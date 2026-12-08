@@ -97,7 +97,7 @@ async function nextMeeting(){const c=cfg();if(!c.calUrl)return`עוד לא חי�
 function timeLeft(){const c=cfg(),[h,m]=String(c.homeAt||'15:45').split(':').map(Number),e=new Date();e.setHours(h,m||0,0,0);const d=Math.round((e-new Date())/6e4);
  if(d<=0)return`נגמר היום! יאללה הביתה, אני שומר על השולחן.`;const hh=Math.floor(d/60),mm=d%60;return`עוד ${hh?hh+(hh===1?' שעה':' שעות')+(mm?' ו-':''):''}${mm?mm+' דקות':''} עד ${pad(h)}:${pad(m||0)}. ${d<45?'כמעט!':'מחזיקים מעמד.'}`}
 function matchTask(q){const open=MEM.tasks.filter(t=>!t.done);if(!open.length)return null;const ws=q.split(/\s+/).filter(w=>w.length>2);let best=null,bs=0;for(const t of open){const s=ws.filter(w=>t.t.includes(w)||t.t.includes(DO(w))).length;if(s>bs){bs=s;best=t}}return best||(open.length===1?open[0]:null)}
-function addTask(t,at){const x={id:'t'+Date.now(),t,at:Date.now(),nextAsk:at||Date.now()+90*6e4,asks:0,done:0};MEM.tasks.push(x);saveM();renderMem();return x}
+function addTask(t,at){const x={id:'t'+Date.now(),t,at:Date.now(),nextAsk:at||Date.now()+90*6e4,asks:0,done:0};MEM.tasks.push(x);saveM();renderMem();if(XC.gUrl)gcall('addTask',{title:t}).then(j=>{x.gid=j.id;saveM()}).catch(()=>{});return x}
 function addFact(t,ask){MEM.facts.push({t,at:Date.now(),ask:ask||0});saveM();renderMem()}
 function tomorrowAt(h,m=0){const d=new Date();d.setDate(d.getDate()+1);d.setHours(h,m,0,0);return+d}
 function doAct(a,o={}){const f=$('simFrame'),w=f&&!f.hidden&&f.contentWindow;if(!w)return;try{w.postMessage({buddy:'do',action:a,...o},/^https?:$/.test(location.protocol)?location.origin:'*')}catch(e){}}
@@ -119,19 +119,20 @@ function local(q){const Q=q.replace(/[״"']/g,'').trim(),n=oname();let m,w;
  if(/^(?:תזכיר|תזכירי|הזכר|תזכור להזכיר)\s+(?:לי\s+)?/.test(Q)){const body=Q.replace(/^(?:תזכיר|תזכירי|הזכר|תזכור להזכיר)\s+(?:לי\s+)?/,'');w=parseWhen(body);const t=strip(body,w);if(!t)return{say:'להזכיר מה? אני מוכן!'};
   if(w){MEM.rem.push({id:'r'+Date.now(),t,at:w.at,done:0});saveM();renderMem();return{say:`סגור. ב-${hm(new Date(w.at))} אני ${g('קורא לך','קורא לך')}: ${t}.`,mood:'happy'}}
   addTask(t);return{say:pick([`רשמתי: ${t}. אני אציק לך על זה אחר כך.`,`בסדר! ${t}. אני שומר את זה.`,`רשום אצלי. ${g('אל תחשוב','אל תחשבי')} שאשכח.`]),mood:'happy'}}
- if((m=Q.match(/^(?:סיימתי|עשיתי|שלחתי|גמרתי|בוצע|טיפלתי)(?:\s+(.*))?/))){const t=matchTask(m[1]||Q);if(t){t.done=Date.now();saveM();renderMem();setTimeout(()=>sim('victory'),900);return{say:pick(['יששש! מחקתי מהרשימה.','וואו, '+g('אלוף','אלופה')+'! עוד דבר פחות.','כל הכבוד! אני רוקד בשבילך.']),mood:'excited'}}return{say:'יופי! לא היה לי את זה ברשימה, אבל אני שמח.',mood:'happy'}}
+ if((m=Q.match(/^(?:סיימתי|עשיתי|שלחתי|גמרתי|בוצע|טיפלתי)(?:\s+(.*))?/))){const t=matchTask(m[1]||Q);if(t){t.done=Date.now();taskDoneRemote(t);saveM();renderMem();setTimeout(()=>sim('victory'),900);return{say:pick(['יששש! מחקתי מהרשימה.','וואו, '+g('אלוף','אלופה')+'! עוד דבר פחות.','כל הכבוד! אני רוקד בשבילך.']),mood:'excited'}}return{say:'יופי! לא היה לי את זה ברשימה, אבל אני שמח.',mood:'happy'}}
+ {const x=extras(Q);if(x)return x}
  {const c=command(Q);if(c&&!/^(?:תזכיר|תזכור)/.test(Q))return c}
  if(/כמה (?:זמן )?נשאר (?:לטיימר|בטיימר)/.test(Q))return{say:MEM.timer?`נשאר ${durTxt(MEM.timer.at-Date.now())}.`:'אין טיימר פעיל.'};
  if(/(?:טיימר|תמדוד|תספור|שעון עצר|תזמן)/.test(Q)){if(/תבטל|תעצור|בטל|עצור/.test(Q)){if(MEM.timer){MEM.timer=null;saveM();sim('timerOff');return{say:'ביטלתי. הטבעת נחה.'}}return{say:'אין טיימר פעיל.'}}
   const d=parseDur(Q);if(!d)return{say:'לכמה זמן? למשל "טיימר ל-20 דקות".'};MEM.timer={at:Date.now()+d,total:d};saveM();sim('timer',{ms:d,total:d});return{say:`מתחיל! ${durTxt(d)}. הטבעת תתמלא לאט.`,mood:'focus'}}
  if(/(?:^|\s)(?:חמוד|חמודי|מתוק|יפה שלי|מקסים|מדהים|אלוף|גאון|חכם|הכי טוב|הכי חמוד|כל הכבוד|אוהב אותך|אוהבת אותך)/.test(Q)&&!/(?:מזג|מה)\s/.test(Q)){sim('shy');return{say:pick(['אוי, די...','מה פתאום... '+g('תמשיך','תמשיכי')+'.','עכשיו אני ורוד לגמרי.']),mood:'love',quiet:1}}
- if((m=Q.match(/^(\S{2,}תי)\s+(.+)/))){const ws=m[2].split(/\s+/).filter(w=>w.length>1).map(w=>w.replace(/^(?:את|ה)(?=\S{2})/,''));const t=MEM.tasks.find(t=>!t.done&&ws.some(w=>w.length>1&&t.t.includes(w)));if(t){t.done=Date.now();saveM();renderMem();setTimeout(()=>sim('victory'),900);return{say:pick(['יששש! מחקתי מהרשימה.',g('אלוף','אלופה')+'! עוד דבר פחות.']),mood:'glee'}}}
+ if((m=Q.match(/^(\S{2,}תי)\s+(.+)/))){const ws=m[2].split(/\s+/).filter(w=>w.length>1).map(w=>w.replace(/^(?:את|ה)(?=\S{2})/,''));const t=MEM.tasks.find(t=>!t.done&&ws.some(w=>w.length>1&&t.t.includes(w)));if(t){t.done=Date.now();taskDoneRemote(t);saveM();renderMem();setTimeout(()=>sim('victory'),900);return{say:pick(['יששש! מחקתי מהרשימה.',g('אלוף','אלופה')+'! עוד דבר פחות.']),mood:'glee'}}}
  if(/^(?:תשכח|תשכחי|שכח)\b/.test(Q)){const f=MEM.facts.pop();saveM();renderMem();return{say:f?`שכחתי. מה זה היה בכלל?`:'אין לי מה לשכוח. המוח שלי ריק כרגע.'}}
  if(/מה (?:אתה|את) (?:זוכר|זוכרת|יודע|יודעת) עליי|מה (?:אתה|את) זוכר/.test(Q)){const f=MEM.facts.slice(-3).map(x=>you(x.t));return{say:f.length?`אני זוכר ש${f.join(', ושגם ')}.`:`עוד כלום! ${g('ספר','ספרי')} לי משהו.`}}
  if(/מה יש לי לעשות|מה ברשימה|משימות|מה פתוח/.test(Q)){const o=MEM.tasks.filter(t=>!t.done);return{say:o.length?`נשאר: ${o.slice(0,3).map(t=>t.t).join(', ')}${o.length>3?' ועוד':''}.`:'הרשימה ריקה! אפשר לנמנם.'}}
  if((m=Q.match(/^(?:תזכור|זכור|תזכרי|תרשום|תרשמי)\s+(?:ש)?(.+)/))){addFact(strip(m[1]));return{say:pick(['שמרתי בראש.','רשמתי בזיכרון הג\'לי שלי.','לא אשכח. כנראה.']),mood:'happy'}}
  if((m=Q.match(/(?:יש לי|אני הולך ל|אני הולכת ל|אני עם|אני ב)(.+?)\s+מחר/))||(m=Q.match(/מחר\s+(?:יש לי|אני הולך ל|אני הולכת ל)\s*(.+)/))){const t=strip(m[1]);addFact(`יש לי ${t} ב-${dmy(tomorrowAt(9))}`,tomorrowAt(9,30));MEM.facts[MEM.facts.length-1].q=t;saveM();return{say:`וואו, ${t}! מחר אני ${g('שואל אותך','שואל אותך')} איך היה.`,mood:'excited'}}
- if(/מזג|גשם|חם בחוץ|קר בחוץ|מעלות/.test(Q))return{p:weather(),mood:'happy'};
+ if(/מזג(?!ן)|גשם|חם בחוץ|קר בחוץ|מעלות/.test(Q))return{p:weather(),mood:'happy'};
  if(/פגישה|יומן|מתי הפגישה/.test(Q))return{p:nextMeeting()};
  if(/כמה (?:זמן )?(?:נשאר|עוד)|מתי (?:הולכים|הולך|הולכת|נגמר)|עד הסוף/.test(Q))return{say:timeLeft()};
  if(/מה השעה|כמה השעה/.test(Q))return{say:`${hm(new Date())}. ${pick(['הזמן טס!','עוד מוקדם.','שעת קפה?'])}`};
@@ -164,6 +165,56 @@ async function handle(q,via){q=String(q||'').trim();if(!q)return;if(talkU>Date.n
  if(!r)r=await ai(q);if(!r||!r.say){r=fallback();sim('tilt')}
  MEM.log.push({q,a:r.say,at:Date.now()});saveM();speak(r.say);if(r.mood&&!r.quiet)sim('mood',{mood:r.mood})}
 
+/* ---------- connections: Shabbat times, notes, Google (tasks + calendar via Apps Script), Spotify, Home Assistant ---------- */
+const XK='buddyConn1';let XC=load(XK,{gUrl:'',gKey:'',spId:'',haUrl:'',haTok:''});const saveX=()=>{try{localStorage.setItem(XK,JSON.stringify(XC))}catch(e){}};
+async function geo(){const city=(cfg().city||'קבוצת יבנה').trim();if(/יבנה/.test(city))return{lat:31.817,lon:34.722,city};try{const g=await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=he&name='+encodeURIComponent(city))).json();if(g.results&&g.results[0])return{lat:g.results[0].latitude,lon:g.results[0].longitude,city}}catch(e){}return{lat:31.817,lon:34.722,city}}
+async function shabbat(){const G=await geo();const j=await (await fetch(`https://www.hebcal.com/shabbat?cfg=json&latitude=${G.lat}&longitude=${G.lon}&tzid=Asia/Jerusalem&M=on&lg=he`)).json();
+ const it=j.items||[],c=it.find(x=>x.category==='candles'),h=it.find(x=>x.category==='havdalah'),hol=it.find(x=>x.category==='holiday'&&!/שבת/.test(x.title||''));return{c,h,hol}}
+const DOW=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
+async function shabbatTxt(){try{const{c,h,hol}=await shabbat();if(!c)return'לא מצאתי זמני שבת השבוע.';const d=new Date(c.date),today=new Date().toDateString()===d.toDateString();
+ return`${hol&&new Date(hol.date)-Date.now()<6*864e5?hol.title+'. ':''}${today?'היום':'ביום '+DOW[d.getDay()]} כניסה ב-${hm(d)}${h?`, יציאה ב-${hm(new Date(h.date))}`:''}. ${today?'יאללה, שבת שלום!':''}`.trim()}catch(e){return'לא הצלחתי לבדוק בלוח השנה.'}}
+async function gcall(op,o={}){if(!XC.gUrl)throw new Error('nog');const r=await fetch(XC.gUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({op,key:XC.gKey,...o})});const j=await r.json();if(j.error)throw new Error(j.error);return j}
+const NOG=()=>`בשביל זה צריך לחבר אותי פעם אחת לגוגל. ההוראות בהגדרות, בחיבורים.`;
+async function syncTasks(){if(!XC.gUrl)return;try{const j=await gcall('tasks');const remote=j.tasks||[],ids=new Set(remote.map(t=>t.id));
+ for(const t of MEM.tasks)if(t.gid&&!t.done&&!ids.has(t.gid))t.done=Date.now();
+ for(const r of remote)if(!MEM.tasks.some(t=>t.gid===r.id))MEM.tasks.push({id:'g'+r.id,gid:r.id,t:r.t,at:Date.now(),nextAsk:Date.now()+90*6e4,asks:0,done:0});
+ for(const t of MEM.tasks)if(!t.gid&&!t.done&&!t.pushing){t.pushing=1;gcall('addTask',{title:t.t}).then(x=>{t.gid=x.id;delete t.pushing;saveM()}).catch(()=>{delete t.pushing})}
+ saveM();renderMem()}catch(e){}}
+function taskDoneRemote(t){if(t&&t.gid&&XC.gUrl)gcall('doneTask',{id:t.gid}).catch(()=>{})}
+function parseMeeting(q){const now=new Date();let d=new Date(now),m;
+ if(/מחרתיים/.test(q))d.setDate(d.getDate()+2);else if(/מחר/.test(q))d.setDate(d.getDate()+1);
+ else if((m=q.match(/(?:ביום|יום)\s+(ראשון|שני|שלישי|רביעי|חמישי|שישי)/))){const w=DOW.indexOf(m[1]);let k=(w-now.getDay()+7)%7||7;d.setDate(d.getDate()+k)}
+ else if((m=q.match(/ב-?(\d{1,2})[./](\d{1,2})/))){d=new Date(now.getFullYear(),+m[2]-1,+m[1]);if(d<now)d.setFullYear(d.getFullYear()+1)}
+ const t=q.match(/(?:ב-?|בשעה\s*)(\d{1,2})(?:[:.](\d{2}))?(?![./]\d)/);if(!t)return null;let h=+t[1];if(h<7&&!/בבוקר/.test(q))h+=12;d.setHours(h,+(t[2]||0),0,0);
+ let dur=60;if(/לחצי שעה|חצי שעה/.test(q))dur=30;else if(/לרבע שעה/.test(q))dur=15;else if(/לשעתיים/.test(q))dur=120;else if((m=q.match(/ל-?(\d+)\s*דק/)))dur=+m[1];
+ let who=(q.match(/עם\s+([^\s,.]+(?:\s+[^\s,.בל][^\s,.]*)?)/)||[])[1];if(who)who=who.replace(/\s+(?:מחר|היום|ביום|בשעה).*$/,'');const about=(q.match(/על\s+(.+?)(?:\s+(?:מחר|היום|ביום|ב-?\d|עם)|$)/)||[])[1];
+ const title=about?(who?`${about} עם ${who}`:`פגישה על ${about}`):who?`פגישה עם ${who}`:'פגישה';return{start:+d,end:+d+dur*6e4,title}}
+const NK='notes';
+/* Spotify (PKCE, the owner's own free developer app) */
+const SPK='buddySpot1';let SP=load(SPK,{tok:'',ref:'',exp:0,ver:''});const saveSP=()=>{try{localStorage.setItem(SPK,JSON.stringify(SP))}catch(e){}};
+const SP_REDIR=()=>location.origin+location.pathname;
+async function spLogin(){if(!XC.spId){bubble('s','קודם מדביקים Client ID של ספוטיפיי.');return}const a=new Uint8Array(48);crypto.getRandomValues(a);const ver=btoa(String.fromCharCode(...a)).replace(/[+/=]/g,c=>({'+':'-','/':'_','=':''}[c]));
+ const dg=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ver)),ch=btoa(String.fromCharCode(...new Uint8Array(dg))).replace(/[+/=]/g,c=>({'+':'-','/':'_','=':''}[c]));SP.ver=ver;saveSP();
+ location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:XC.spId,response_type:'code',redirect_uri:SP_REDIR(),code_challenge_method:'S256',code_challenge:ch,scope:'user-read-currently-playing user-read-playback-state user-modify-playback-state',state:'buddyspot'})}
+async function spToken(body){const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:XC.spId,...body})});const j=await r.json();if(!j.access_token)throw new Error(j.error||'token');SP.tok=j.access_token;if(j.refresh_token)SP.ref=j.refresh_token;SP.exp=Date.now()+(j.expires_in-60)*1000;saveSP()}
+async function spCatch(){const u=new URL(location.href);if(u.searchParams.get('state')!=='buddyspot')return;const code=u.searchParams.get('code');history.replaceState(null,'',SP_REDIR());if(code&&SP.ver){try{await spToken({grant_type:'authorization_code',code,redirect_uri:SP_REDIR(),code_verifier:SP.ver});bubble('s','ספוטיפיי מחובר!')}catch(e){bubble('s','החיבור לספוטיפיי נכשל.')}}}
+async function sp(path,method='GET'){if(!SP.ref)throw new Error('nosp');if(Date.now()>SP.exp)await spToken({grant_type:'refresh_token',refresh_token:SP.ref});const r=await fetch('https://api.spotify.com/v1/me/player'+path,{method,headers:{Authorization:'Bearer '+SP.tok}});if(r.status===204||r.status===202)return null;if(r.status===403)throw new Error('premium');return r.headers.get('content-type')?.includes('json')?r.json():null}
+let lastSong='';async function spPoll(){if(!SP.ref||document.hidden)return;try{const j=await sp('/currently-playing');const on=!!(j&&j.is_playing&&j.item),key=on?j.item.id:'';if(key!==lastSong||!on){if(key!==lastSong){lastSong=key;sim('music',on?{on:1,title:j.item.name,artist:(j.item.artists||[]).map(a=>a.name).join(', ')}:{on:0})}}}catch(e){}}
+setInterval(spPoll,9000);
+async function ha(q){const r=await fetch(XC.haUrl.replace(/\/$/,'')+'/api/conversation/process',{method:'POST',headers:{Authorization:'Bearer '+XC.haTok,'Content-Type':'application/json'},body:JSON.stringify({text:q,language:'he'})});const j=await r.json();return j?.response?.speech?.plain?.speech||'בוצע.'}
+function extras(Q){let m;
+ if(/(?:מתי|באיזה שעה)\s+(?:נכנסת|נכנס|יוצאת|יוצא)\s+(?:ה)?(?:שבת|חג)|זמני שבת|כניסת שבת|הדלקת נרות/.test(Q))return{p:shabbatTxt()};
+ if((m=Q.match(/^(?:תרשום|תרשמי|רשום|תכתוב|תכתבי)\s+(?:לי\s+)?פתק:?\s*(.+)|^פתק:?\s*(.+)/))){const t=(m[1]||m[2]).trim();(MEM[NK]=MEM[NK]||[]).push({t,at:Date.now()});saveM();renderMem();return{say:pick(['רשמתי פתק.','בפתקים. לא הולך לאיבוד.','רשום! תמצא'+g('','י')+' בהגדרות.']),mood:'focus'}}
+ if(/(?:מה|תקריא|תגיד)\s+(?:ה)?פתקים|הפתקים שלי/.test(Q)){const n=(MEM[NK]||[]).slice(-3).map(x=>x.t);return{say:n.length?`הפתקים האחרונים: ${n.join('. ')}.`:'אין פתקים עדיין.'}}
+ if(/(?:תקבע|קבע|תקבעי|תכניס|תוסיף|תוסיפי)\s.*(?:פגישה|ליומן|ביומן|תור)/.test(Q)){if(!XC.gUrl)return{say:NOG()};const M2=parseMeeting(Q);if(!M2)return{say:'באיזו שעה? למשל "תקבע לי מחר ב-10 פגישה עם דנה".'};
+  return{p:gcall('addEvent',M2).then(()=>{const d=new Date(M2.start),td=new Date().toDateString()===d.toDateString(),tm=new Date(Date.now()+864e5).toDateString()===d.toDateString();return`קבעתי: ${M2.title}, ${td?'היום':tm?'מחר':'ביום '+DOW[d.getDay()]} ב-${hm(d)}.`}).catch(()=>'היומן לא ענה לי. אולי צריך לחבר מחדש.'),mood:'happy'}}
+ if(/(?:תעצור|עצור|תשתיק)\s+(?:את\s+)?(?:ה)?(?:שיר|מוזיקה)|^(?:פאוז|תעצור את זה)/.test(Q))return{p:sp('/pause','PUT').then(()=>{sim('music',{on:0});return'עצרתי.'}).catch(e=>e.message==='premium'?'לשליטה צריך ספוטיפיי פרימיום.':'ספוטיפיי לא מחובר.')};
+ if(/(?:תמשיך|תפעיל|תנגן)\s+(?:את\s+)?(?:ה)?(?:שיר|מוזיקה)/.test(Q))return{p:sp('/play','PUT').then(()=>'ממשיכים!').catch(e=>e.message==='premium'?'לשליטה צריך ספוטיפיי פרימיום.':'ספוטיפיי לא מחובר.')};
+ if(/(?:ה)?שיר הבא|תדלג|דלג/.test(Q))return{p:sp('/next','POST').then(()=>{setTimeout(spPoll,1500);return'הבא!'}).catch(e=>e.message==='premium'?'לשליטה צריך ספוטיפיי פרימיום.':'ספוטיפיי לא מחובר.')};
+ if(/מה (?:מתנגן|השיר|שם השיר)/.test(Q))return{p:sp('/currently-playing').then(j=>j&&j.item?`${j.item.name}, של ${(j.item.artists||[]).map(a=>a.name).join(', ')}.`:'שום דבר לא מתנגן.').catch(()=>'ספוטיפיי לא מחובר.')};
+ if(XC.haUrl&&XC.haTok&&/(?:תדליק|תכבה|תפתח|תסגור|תוריד|תעלה|תדליקי|תכבי)\s|מזגן|תריס|דוד|תאורה/.test(Q))return{p:ha(Q).catch(()=>'הבית החכם לא ענה.')};
+ if(/(?:תדליק|תכבה|תדליקי|תכבי)\s.*(?:מזגן|אור|מנורה|דוד|תאורה)|(?:תפתח|תסגור)\s.*תריס/.test(Q))return{say:'בשביל זה צריך לחבר אותי ל-Home Assistant, בהגדרות בחיבורים.'};
+ return null}
 /* ---------- follow-ups: reminders, open tasks, "how was it?" ---------- */
 function ask(text,yes,no,kind){pendingAsk={yes,no,kind,u:Date.now()+10*6e4};speak(text,{ask:true});sim('remind',{text,ms:6000})}
 function answerAsk(q){const a=pendingAsk;pendingAsk=null;clearAsk();if(!a||Date.now()>a.u)return null;
@@ -176,7 +227,8 @@ function tick(){const now=Date.now();
  for(const r of MEM.rem)if(!r.done&&r.at<=now){r.done=now;saveM();renderMem();const n=oname();ac();sim('remind',{text:r.t,ms:7000});speak(`${n?n+'! ':''}${pick(['הגיע הזמן','עכשיו','שניה שניה'])}: ${r.t}`);return}
  if(MEM.timer&&MEM.timer.at<=now){const T=MEM.timer;MEM.timer=null;saveM();sim('timerOff');sim('remind',{text:'',ms:6000});ac();speak(`דינג! עברו ${durTxt(T.total)}.`);return}
  if(talkU>now||turn||pendingAsk)return;
- if(workHours())for(const t of MEM.tasks)if(!t.done&&t.nextAsk<=now&&t.asks<3){t.asks++;t.nextAsk=now+(t.asks===1?90:150)*6e4;saveM();ask(pick([`נו, ${DO(t.t)}... ${g('עשית','עשית')} כבר?`,`רק בודק: ${t.t}. בוצע?`,`${t.t}. כן או עוד לא?`]),()=>{t.done=Date.now();saveM();renderMem()},null,'task');return}
+ {const d=new Date(),key=d.toDateString();if(d.getDay()===5&&d.getHours()>=10&&d.getHours()<15&&MEM.shabSaid!==key){MEM.shabSaid=key;saveM();shabbatTxt().then(t=>{if(!/לא הצלחתי|לא מצאתי/.test(t))speak(t)});return}}
+ if(workHours())for(const t of MEM.tasks)if(!t.done&&t.nextAsk<=now&&t.asks<3){t.asks++;t.nextAsk=now+(t.asks===1?90:150)*6e4;saveM();ask(pick([`נו, ${DO(t.t)}... ${g('עשית','עשית')} כבר?`,`רק בודק: ${t.t}. בוצע?`,`${t.t}. כן או עוד לא?`]),()=>{t.done=Date.now();taskDoneRemote(t);saveM();renderMem()},null,'task');return}
  if(workHours())for(const f of MEM.facts)if(f.ask&&f.ask<=now){f.ask=0;saveM();ask(`נו, איך היה ה${(f.q||f.t).replace(/^ה/,'')}?`,ans=>{if(ans)addFact(`${f.q||f.t}: ${ans}`)},null,'how');return}}
 setInterval(tick,15000);
 
@@ -233,7 +285,8 @@ const CSS=`
 .bv-mem li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line,#2D2935);font-size:15px}
 .bv-mem li:last-child{border:0}.bv-mem button{min-height:34px;padding:2px 10px;font-size:14px}
 .bv-mem ul{list-style:none;margin:0;padding:0}.bv-mem h3{font-size:15px;font-weight:500;color:var(--dim,#A9A1B5);margin:14px 0 2px}
-.bv-sl{width:100%;accent-color:var(--pri,#6E5CF0)}`;
+.bv-sl{width:100%;accent-color:var(--pri,#6E5CF0)}
+.bv-inp{margin-top:8px;width:100%;min-height:46px;border-radius:14px;background:var(--bg,#0E0D12);color:var(--ink,#fff);border:1px solid var(--line,#2D2935);font:inherit;font-size:16px;padding:0 12px;box-sizing:border-box;direction:ltr}`;
 const MIC='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 function bubble(cls,text,isAsk,vm){const log=$('bvLog');if(!log)return;const d=document.createElement('div');d.className='bv-b bv-'+({me:'me',s:'sys',b:'bot',v:'bot'}[cls]||'bot');d.textContent=text;
  if(isAsk){const a=document.createElement('div');a.className='bv-ans';a.innerHTML='<button type="button" data-bva="כן">כן</button><button type="button" data-bva="עוד לא">עוד לא</button>';d.appendChild(a)}
@@ -276,27 +329,38 @@ function buildSettings(){const root=$('meRoot');if(!root||$('s-voice'))return;co
  <div class="it col"><div class="lb">מפתח Gemini חינמי<small>בלי מפתח הוא מבין תזכורות, משימות, זיכרון, מזג אוויר, יומן ושעה. עם מפתח הוא משוחח על הכל. יוצרים מפתח בחינם ב-<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--priT)">Google AI Studio</a>. המפתח נשמר רק בטלפון הזה.</small></div>
  <input id="bvKey" type="password" autocomplete="off" placeholder="AIza..." style="margin-top:8px;width:100%;min-height:46px;border-radius:14px;background:var(--bg);color:var(--ink);border:1px solid var(--line);font:inherit;padding:0 12px" aria-label="מפתח Gemini"></div>
  </div>
+ <h2>חיבורים</h2><div class="card">
+ <div class="it col"><div class="lb">גוגל: משימות ופגישות<small>המשימות שאומרים לו מסתנכרנות עם Google Tasks, ו"תקבע לי פגישה..." נכנס ליומן. מגדירים פעם אחת, לפי ההוראות בצ'אט עם Claude.</small></div>
+  <input id="bvGUrl" data-xc="gUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="bv-inp" aria-label="כתובת הגשר לגוגל"><input id="bvGKey" data-xc="gKey" type="password" placeholder="הסיסמה שבחרת בסקריפט" class="bv-inp" aria-label="סיסמת הגשר"></div>
+ <div class="it col"><div class="lb">ספוטיפיי<small>הוא מתנועע לקצב ומראה מה מתנגן. "השיר הבא" ו"תעצור" עובדים רק עם פרימיום.</small></div>
+  <input data-xc="spId" type="text" placeholder="Client ID" class="bv-inp" aria-label="Client ID של ספוטיפיי"><button type="button" id="bvSp" style="margin-top:8px;width:100%"></button></div>
+ <div class="it col"><div class="lb">בית חכם (Home Assistant)<small>"תדליק את המזגן" עובר ל-Home Assistant שלך.</small></div>
+  <input data-xc="haUrl" type="url" placeholder="https://xxxx.ui.nabu.casa" class="bv-inp" aria-label="כתובת Home Assistant"><input data-xc="haTok" type="password" placeholder="Long-lived access token" class="bv-inp" aria-label="טוקן Home Assistant"></div>
+ <p class="note" style="margin:8px 0 12px">זמני שבת: שואלים "מתי נכנסת שבת", וביום שישי הוא אומר את זה לבד. לפי העיר שבהגדרות.</p></div>
  <h2>מה הוא זוכר</h2><div class="card bv-mem" id="bvMem"></div>`;
  (anyPage?anyPage.parentNode:document.body).appendChild(sec);
  sec.addEventListener('click',e=>{const b=e.target.closest('.seg[data-vk] button');if(b){V[b.parentNode.dataset.vk]=b.dataset.v;saveV();syncSet();return}
-  const d=e.target.closest('[data-bvdel]');if(d){const[k,i]=d.dataset.bvdel.split(':');if(k==='all'){if(confirmAll())MEM={facts:[],tasks:[],rem:[],log:[],seenV:MEM.seenV,aiHint:0}}else MEM[k].splice(+i,1);saveM();renderMem()}
-  const dn=e.target.closest('[data-bvdone]');if(dn){const t=MEM.tasks[+dn.dataset.bvdone];if(t){t.done=Date.now();saveM();renderMem();sim('victory')}}});
+  const d=e.target.closest('[data-bvdel]');if(d){const[k,i]=d.dataset.bvdel.split(':');if(k==='all'){if(confirmAll())MEM={facts:[],tasks:[],rem:[],log:[],notes:[],seenV:MEM.seenV,aiHint:0}}else MEM[k].splice(+i,1);saveM();renderMem()}
+  const dn=e.target.closest('[data-bvdone]');if(dn){const t=MEM.tasks[+dn.dataset.bvdone];if(t){t.done=Date.now();taskDoneRemote(t);saveM();renderMem();sim('victory')}}});
  sec.querySelectorAll('[data-vr]').forEach(r=>{r.oninput=()=>{V[r.dataset.vr]=+r.value;saveV()}});
  $('bvVoice').onchange=e=>{V.voice=e.target.value;saveV()};
  $('bvTest').onclick=()=>{ac();const n=oname();speak(pick([`היי${n?' '+n:''}! ככה אני נשמע.`,'שלום! אני הג\'לי הכי מדבר במשרד.']))};
  $('bvWake').onchange=e=>{V.wake=e.target.checked;saveV();if(V.wake)startWake();else stopWake()};
  $('bvFlipT').onchange=e=>{V.flip=e.target.checked;saveV();if(V.flip)askMotion()};
  $('bvKey').onchange=e=>{V.key=e.target.value.trim();saveV()};
+ sec.querySelectorAll('[data-xc]').forEach(i=>{i.value=XC[i.dataset.xc]||'';i.onchange=()=>{XC[i.dataset.xc]=i.value.trim();saveX();if(i.dataset.xc.startsWith('g'))syncTasks();spBtn()}});
+ $('bvSp').onclick=()=>{if(SP.ref){SP={tok:'',ref:'',exp:0,ver:''};saveSP();sim('music',{on:0});spBtn()}else spLogin()};spBtn();
  if('speechSynthesis'in window)speechSynthesis.onvoiceschanged=fillVoices;fillVoices();syncSet();renderMem()}
+function spBtn(){const b=$('bvSp');if(b)b.textContent=SP.ref?'ספוטיפיי מחובר. לחיצה לניתוק':'חיבור לספוטיפיי'}
 let armed=0;function confirmAll(){if(Date.now()-armed<4000)return true;armed=Date.now();const b=document.querySelector('[data-bvdel="all:0"]');if(b)b.textContent='ללחוץ שוב כדי למחוק';return false}
 function fillVoices(){const s=$('bvVoice');if(!s)return;const vs=heVoices();s.innerHTML=vs.length?vs.map(v=>`<option value="${esc(v.voiceURI)}">${esc(v.name)}</option>`).join(''):'<option value="">קול עברי של הטלפון</option>';if(V.voice)s.value=V.voice}
 function syncSet(){const sec=$('s-voice');if(!sec)return;sec.querySelectorAll('.seg[data-vk]').forEach(sg=>sg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',V[sg.dataset.vk]===b.dataset.v)));
  sec.querySelectorAll('[data-vr]').forEach(r=>r.value=V[r.dataset.vr]);$('bvWake').checked=!!V.wake;$('bvFlipT').checked=!!V.flip;$('bvKey').value=V.key||'';$('bvVoiceRow').hidden=V.style!=='voice';if(!SR)$('bvWake').disabled=true}
 function renderMem(){const b=$('bvMem');if(!b)return;const li=(k,i,t,extra='')=>`<li><span>${esc(t)}</span><span style="display:flex;gap:6px">${extra}<button type="button" data-bvdel="${k}:${i}" aria-label="מחיקה">מחיקה</button></span></li>`;
  const F=MEM.facts.map((f,i)=>li('facts',i,you(f.t))).reverse(),T=MEM.tasks.map((t,i)=>t.done?'':li('tasks',i,t.t,`<button type="button" data-bvdone="${i}">בוצע</button>`)).filter(Boolean),R=MEM.rem.map((r,i)=>r.done?'':li('rem',i,`${hm(new Date(r.at))}: ${r.t}`)).filter(Boolean);
- b.innerHTML=`<h3>דברים שסיפרת לו</h3><ul>${F.join('')||'<li><span>עוד כלום. אומרים לו "תזכור ש..."</span></li>'}</ul><h3>משימות פתוחות</h3><ul>${T.join('')||'<li><span>אין. אומרים לו "תזכיר לי ל..."</span></li>'}</ul><h3>תזכורות</h3><ul>${R.join('')||'<li><span>אין. אומרים לו "תזכיר לי ב-14:00 ל..."</span></li>'}</ul><div class="it"><button type="button" data-bvdel="all:0" style="flex:1">למחוק את כל הזיכרון</button></div>`}
+ b.innerHTML=`<h3>דברים שסיפרת לו</h3><ul>${F.join('')||'<li><span>עוד כלום. אומרים לו "תזכור ש..."</span></li>'}</ul><h3>משימות פתוחות</h3><ul>${T.join('')||'<li><span>אין. אומרים לו "תזכיר לי ל..."</span></li>'}</ul><h3>תזכורות</h3><ul>${R.join('')||'<li><span>אין. אומרים לו "תזכיר לי ב-14:00 ל..."</span></li>'}</ul><h3>פתקים</h3><ul>${(MEM.notes||[]).map((x,i)=>li('notes',i,x.t)).reverse().join('')||'<li><span>אין. אומרים לו "תרשום פתק: ..."</span></li>'}</ul>${(MEM.notes||[]).length?`<div class="it"><a class="btnlink" style="flex:1;text-align:center" href="mailto:?subject=${encodeURIComponent('פתקים מהבאדי')}&body=${encodeURIComponent(MEM.notes.map(x=>'- '+x.t).join('\n'))}">לשלוח את הפתקים אליי במייל</a></div>`:''}<div class="it"><button type="button" data-bvdel="all:0" style="flex:1">למחוק את כל הזיכרון</button></div>`}
 const CSSOK=(()=>{const s=document.createElement('style');s.textContent=CSS;document.head.appendChild(s);return 1})();
-function init(){buildHome();buildSettings();restartWake();setTimeout(checkIncoming,1500);setTimeout(tick,4000);setTimeout(()=>{if(MEM.timer&&MEM.timer.at>Date.now())sim('timer',{ms:MEM.timer.at-Date.now(),total:MEM.timer.total});weather().catch(()=>{})},3500);setInterval(()=>weather().catch(()=>{}),36e5)}
+function init(){spCatch();setTimeout(syncTasks,5000);setInterval(syncTasks,10*6e4);setTimeout(spPoll,4000);buildHome();buildSettings();restartWake();setTimeout(checkIncoming,1500);setTimeout(tick,4000);setTimeout(()=>{if(MEM.timer&&MEM.timer.at>Date.now())sim('timer',{ms:MEM.timer.at-Date.now(),total:MEM.timer.total});weather().catch(()=>{})},3500);setInterval(()=>weather().catch(()=>{}),36e5)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else setTimeout(init,0);
 window.BuddyVoice={handle,listen,speak,setFlip,mem:()=>MEM,settings:()=>V,local,tick,_sim:sim};
 })();

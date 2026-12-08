@@ -1933,6 +1933,10 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
    c.fillStyle='rgba(255,255,255,.85)';c.beginPath();c.ellipse(x-r*.4,y-r*.45,r*.18,r*.1,-.6,0,7);c.fill();c.restore();B.lx=x;B.ly=y;B.lr=r}
   else{if(!B.popped){B.popped=1;blinkP=now;tmp('surprised',500);hop(10);try{tone(1600,500,.09,'square',.05)}catch(_){}}const p=(e-4000)/600;c.save();c.fillStyle=`rgba(255,255,255,${.8*(1-p)})`;for(let i=0;i<9;i++){const an=i/9*6.283;c.beginPath();c.arc(B.lx+Math.cos(an)*B.lr*(1+p*1.2),B.ly+Math.sin(an)*B.lr*(1+p*1.2),3*(1-p)+.5,0,7);c.fill()}c.restore()}}
  // shy: blush, sinks half below the bottom edge, peeks back up
+ // music: bobs to the beat, note + song name shown for a few seconds after it changes
+ function music(){const S=L2.mus;if(!S||mode!=='idle'||busyAny())return;oy=Math.min(oy,-Math.abs(Math.sin(now*Math.PI/545))*7);if(Math.random()<.002){gzx=pick([-.6,.6]);gzy=-.3;gzU=now+600}}
+ function drawMus(){const S=L2.mus;if(!S||mode==='sleep')return;const e=now-S.t0,c=X,col=eyeCol;c.save();c.fillStyle=col;c.strokeStyle=col;c.lineWidth=3;const nx=M+128,ny=M-150+Math.sin(now/300)*4;c.beginPath();c.ellipse(nx,ny+14,7,5,-.4,0,7);c.fill();c.beginPath();c.moveTo(nx+6,ny+12);c.lineTo(nx+6,ny-12);c.lineTo(nx+16,ny-6);c.stroke();
+  if(e<6000){c.globalAlpha=Math.min(1,e/400,(6000-e)/600);wrapC(c,'\u2066'+S.title+(S.artist?' · '+S.artist:'')+'\u2069',M,M+178,19,250,'#ddd')}c.restore()}
  function shyOy(){const S=L2.shy;if(!S)return;const e=now-S.t0;if(e>4300){L2.shy=null;return}emo.blush=Math.max(emo.blush,.9);const dn=sm(150,700,e)*(1-sm(2500,2900,e))*190+sm(2500,2900,e)*(1-sm(3500,4200,e))*120;oy=Math.max(oy,dn);gzx=e<2600?.45:-.2;gzy=e<2600?.9:.4;gzU=now+200}
  // victory: raised jelly arm with a fist, pumping, proud hops
  function drawVic(){const V=L2.vic;if(!V)return;const e=now-V.t0;if(e>2600){L2.vic=null;return}const a=sm(0,250,e)*(1-sm(2200,2600,e)),pump=Math.abs(Math.sin(e/180))*14,c=X,col=eyeCol,hx=M+118,hy=M-105-pump+(1-a)*160;
@@ -1943,13 +1947,14 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
  const _inc2=incoming;incoming=function(m){try{note({heart:'hearts',food:'food',hug:'hug',five:'highfive',img:'snapshot',text:'send',voice:'send'}[m&&m.kind]||'send')}catch(_){}return _inc2.apply(this,arguments)};
  const _end2=endScene;endScene=function(){try{if(stay&&stay.guest&&stay.guest!=='me')note('visit')}catch(_){}return _end2.apply(this,arguments)};
  ['tickle','dance','hug'].forEach(k=>{if(GA[k]){const f=GA[k];GA[k]=function(){note(k);return f.apply(this,arguments)}}});
- const _d2=draw;draw=function(){try{shyOy()}catch(_){}_d2.apply(this,arguments);try{X.save();X.beginPath();X.arc(M,M,M,0,7);X.clip();if(mode!=='sleep'&&!fb&&!stay){drawDrum();drawBub();drawVic()}drawDreamDay();X.restore()}catch(_){}};
+ const _d2=draw;draw=function(){try{shyOy();music()}catch(_){}_d2.apply(this,arguments);try{X.save();X.beginPath();X.arc(M,M,M,0,7);X.clip();if(mode!=='sleep'&&!fb&&!stay){drawDrum();drawBub();drawVic();drawMus()}drawDreamDay();X.restore()}catch(_){}};
  window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent===window)return;if(/^https?:$/.test(location.protocol)&&e.origin!==location.origin)return;const d=e.data;if(!d||d.buddy!=='voice')return;const k=d.k;
   if(k==='shy'){if(busyAny())snapHome();L2.shy={t0:now};tmp('glee',3000);glowSet('255,120,170',.7);setTimeout(()=>toastS(pick(['אוי, די...','מה פתאום...','אני מסמיק!']),1800),700)}
   else if(k==='victory'){if(busyAny())snapHome();if(mode==='sleep')mode='idle';L2.vic={t0:now};note('highfive');tmp('glee',2400);ringOn('vic',{st:'rainbow',spd:1.6,prio:7,u:now+2000});[0,420,840].forEach((t,i)=>setTimeout(()=>{hop(30-i*6);try{tone(660+i*220,900+i*220,.12,'triangle',.06)}catch(_){}},t))}
   else if(k==='wx'){if(['sun','rain','cold','hot'].includes(d.w)&&d.w!==wx){try{weather(d.w)}catch(_){wx=d.w}}}
   else if(k==='timer'){const tot=+d.total||+d.ms,t0=now-(tot-(+d.ms));ringOn('timer',{st:'progress',p:()=>(now-t0)/tot,c:'159,243,225',a:.9,prio:3,u:now+(+d.ms)})}
-  else if(k==='timerOff'){ringOff('timer')}});
+  else if(k==='timerOff'){ringOff('timer')}
+  else if(k==='music'){if(d.on){const nw=!L2.mus||L2.mus.title!==d.title;L2.mus={title:String(d.title||'').slice(0,40),artist:String(d.artist||'').slice(0,40),t0:nw?now:(L2.mus?L2.mus.t0:now)};if(nw&&mode==='idle'){tmp('glee',1200);hop(14)}}else L2.mus=null}});
  window.__l2=k=>{({drum:()=>HAB.drum(),bubble:()=>HAB.bubble(),shy:()=>{L2.shy={t0:now};tmp('glee',3000)},vic:()=>{L2.vic={t0:now};tmp('glee',2400)},dream:()=>{L2.day=['food','hug','visit'];mode='sleep';lastDream=0}})[k]()};
  // cold days: an occasional proper shiver
  setInterval(()=>{if(wx==='cold'&&mode==='idle'&&!busyAny()&&Math.random()<.35){emo.tremble=1;shakeA=Math.max(shakeA,7);toastS(pick(['ברררר...','קר פה!']),1500)}},40000);
