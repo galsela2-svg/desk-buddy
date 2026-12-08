@@ -173,7 +173,7 @@ async function shabbat(){const G=await geo();const j=await (await fetch(`https:/
 const DOW=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
 async function shabbatTxt(){try{const{c,h,hol}=await shabbat();if(!c)return'לא מצאתי זמני שבת השבוע.';const d=new Date(c.date),today=new Date().toDateString()===d.toDateString();
  return`${hol&&new Date(hol.date)-Date.now()<6*864e5?hol.title+'. ':''}${today?'היום':'ביום '+DOW[d.getDay()]} כניסה ב-${hm(d)}${h?`, יציאה ב-${hm(new Date(h.date))}`:''}. ${today?'יאללה, שבת שלום!':''}`.trim()}catch(e){return'לא הצלחתי לבדוק בלוח השנה.'}}
-async function gcall(op,o={}){if(!XC.gUrl)throw new Error('nog');const r=await fetch(XC.gUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({op,key:XC.gKey,...o})});const j=await r.json();if(j.error)throw new Error(j.error);return j}
+async function gcall(op,o={}){if(!XC.gUrl)throw new Error('nog');if(!XC.gKey||XC.gKey.length<16){const r=new Uint8Array(18);crypto.getRandomValues(r);XC.gKey=Array.from(r,x=>x.toString(16).padStart(2,'0')).join('');saveX()}const r=await fetch(XC.gUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({op,key:XC.gKey,...o})});const j=await r.json();if(j.error)throw new Error(j.error);return j}
 const NOG=()=>`בשביל זה צריך לחבר אותי פעם אחת לגוגל. ההוראות בהגדרות, בחיבורים.`;
 async function syncTasks(){if(!XC.gUrl)return;try{const j=await gcall('tasks');const remote=j.tasks||[],ids=new Set(remote.map(t=>t.id));
  for(const t of MEM.tasks)if(t.gid&&!t.done&&!ids.has(t.gid))t.done=Date.now();
@@ -330,8 +330,8 @@ function buildSettings(){const root=$('meRoot');if(!root||$('s-voice'))return;co
  <input id="bvKey" type="password" autocomplete="off" placeholder="AIza..." style="margin-top:8px;width:100%;min-height:46px;border-radius:14px;background:var(--bg);color:var(--ink);border:1px solid var(--line);font:inherit;padding:0 12px" aria-label="מפתח Gemini"></div>
  </div>
  <h2>חיבורים</h2><div class="card">
- <div class="it col"><div class="lb">גוגל: משימות ופגישות<small>המשימות שאומרים לו מסתנכרנות עם Google Tasks, ו"תקבע לי פגישה..." נכנס ליומן. מגדירים פעם אחת, לפי ההוראות בצ'אט עם Claude.</small></div>
-  <input id="bvGUrl" data-xc="gUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="bv-inp" aria-label="כתובת הגשר לגוגל"><input id="bvGKey" data-xc="gKey" type="password" placeholder="הסיסמה שבחרת בסקריפט" class="bv-inp" aria-label="סיסמת הגשר"></div>
+ <div class="it col"><div class="lb">גוגל: משימות ופגישות<small>המשימות שאומרים לו מסתנכרנות עם Google Tasks, ו"תקבע לי פגישה..." נכנס ליומן. מגדירים פעם אחת, לפי ההוראות בצ'אט עם Claude. מדביקים כאן את כתובת ה-Web app.</small></div>
+  <input id="bvGUrl" data-xc="gUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="bv-inp" aria-label="כתובת הגשר לגוגל"></div>
  <div class="it col"><div class="lb">ספוטיפיי<small>הוא מתנועע לקצב ומראה מה מתנגן. "השיר הבא" ו"תעצור" עובדים רק עם פרימיום.</small></div>
   <input data-xc="spId" type="text" placeholder="Client ID" class="bv-inp" aria-label="Client ID של ספוטיפיי"><button type="button" id="bvSp" style="margin-top:8px;width:100%"></button></div>
  <div class="it col"><div class="lb">בית חכם (Home Assistant)<small>"תדליק את המזגן" עובר ל-Home Assistant שלך.</small></div>
