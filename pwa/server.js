@@ -44,6 +44,20 @@ function listen(){
   addEventListener('online',()=>bump());
 }
 
+/* ---- push notifications ---- */
+const standalone=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+const pushOk=()=>'serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window;
+function notify(o){if(!sb||!grp)return;sb.functions.invoke('notify',{body:{op:'send',grp,...o}}).then(()=>{},()=>{})}
+const u8=b=>{const p='='.repeat((4-b.length%4)%4),r=atob((b+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+async function savePush(sub){const j=sub.toJSON();await sb.from('push_subs').upsert({endpoint:j.endpoint,user_id:uid,grp,sub:j})}
+async function enablePush(){await ready;if(!sb)throw new Error('no server');
+  const perm=await Notification.requestPermission();if(perm!=='granted')return false;
+  const r=await sb.functions.invoke('notify',{body:{op:'key'}});if(r.error||!r.data||!r.data.key)throw new Error('notify function missing');
+  const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(r.data.key)});
+  await savePush(sub);return true}
+ready.then(async ok=>{if(!ok||!pushOk()||Notification.permission!=='granted')return;try{const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(sub)await savePush(sub)}catch(e){}});
+
 /* ---- Firestore-like API used by the app ---- */
 const snap=rows=>{const docs=rows.map(r=>({id:r.id,data:()=>r.data}));return{docs,size:docs.length,empty:!docs.length,forEach:f=>docs.forEach(f)}};
 const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -61,7 +75,9 @@ class Query{
   onSnapshot(cb,err){const self={c:this.c,dead:false,busy:false,again:false,run:async()=>{if(self.dead)return;if(self.busy){self.again=true;return}self.busy=true;
       try{const s=await this.get();if(!self.dead)cb(s)}catch(e){err&&err(e)}self.busy=false;if(self.again){self.again=false;self.run()}}};
     queries.add(self);self.run();return()=>{self.dead=true;queries.delete(self)}}
-  async add(obj){const id=rid();await put(this.c,id,obj);return{id}}
+  async add(obj){const id=rid();await put(this.c,id,obj);
+    if(this.c==='msgs')notify({to:obj.to,kind:obj.kind,text:obj.text});else if(this.c==='rounds')notify({to:['all'],kind:'round'});
+    return{id}}
   doc(id){return new Doc(this.c,id)}
 }
 class Doc{
@@ -96,7 +112,15 @@ function card(){
   const inp=el('input');inp.id='grpCode';inp.placeholder='קוד';inp.autocapitalize='characters';inp.autocomplete='off';inp.maxLength=12;
   inp.style.cssText='width:120px;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--ink);direction:ltr;text-align:center;letter-spacing:.1em';
   const jb=el('button','','הצטרפות');jb.type='button';row.append(inp,jb);jn.append(jl,row);
-  jn.style.borderBottom='0';box.append(head,list,inv,jn);
+  const nt=el('div','it');const nl=el('div','lb','התראות לטלפון');const ns=el('small');nl.append(ns);const nb=el('button','','להפעיל');nb.type='button';nt.append(nl,nb);
+  jn.style.borderBottom='0';box.append(head,list,inv,nt,jn);
+  function drawPush(){nb.hidden=true;
+    if(!pushOk()){ns.textContent=standalone()?'הטלפון הזה לא תומך בהתראות':'קודם שומרים את האפליקציה במסך הבית (שיתוף, הוסף למסך הבית) ופותחים משם';return}
+    if(Notification.permission==='granted'){ns.textContent='פועלות ✓ כשחבר שולח לך משהו, תקבל/י התראה';return}
+    if(Notification.permission==='denied'){ns.textContent='חסומות. אפשר להפעיל בהגדרות האייפון, תחת התראות';return}
+    ns.textContent='כשחבר שולח לך משהו, הטלפון יודיע לך';nb.hidden=false}
+  nb.onclick=async()=>{nb.disabled=true;try{const ok=await enablePush();toast(ok?'ההתראות פועלות!':'לא אושרו התראות')}catch(e){toast('השרת עוד לא מוכן להתראות')}nb.disabled=false;drawPush()};
+  drawPush();
   host.insertBefore(box,host.firstChild);
   const toast=t=>{const s=document.getElementById('saved');if(s)s.textContent=t};
   async function draw(){
