@@ -350,8 +350,8 @@ function buildSettings(){const root=$('meRoot');if(!root||$('s-voice'))return;co
  $('bvWake').onchange=e=>{V.wake=e.target.checked;saveV();if(V.wake)startWake();else stopWake()};
  $('bvFlipT').onchange=e=>{V.flip=e.target.checked;saveV();if(V.flip)askMotion()};
  $('bvKey').onchange=e=>{V.key=e.target.value.trim();saveV()};
- sec.querySelectorAll('[data-xc]').forEach(i=>{i.value=XC[i.dataset.xc]||'';i.onchange=()=>{XC[i.dataset.xc]=i.value.trim();if(i.dataset.xc==='gUrl'){const f=fixG(XC.gUrl);if(!f.bad){XC.gUrl=f.u;i.value=f.u}}saveX();if(i.dataset.xc.startsWith('g'))syncTasks();spBtn()}});
- $('bvGTest').onclick=async()=>{const o=$('bvGRes');o.textContent='בודק...';const f=fixG(XC.gUrl);if(!XC.gUrl){o.textContent='אין כתובת.';return}if(f.bad){o.textContent='זו לא כתובת של סקריפט: '+String(XC.gUrl).slice(0,60);return}XC.gUrl=f.u;saveX();$('bvGUrl').value=f.u;const u=f.u;
+ sec.querySelectorAll('[data-xc]').forEach(i=>{i.value=XC[i.dataset.xc]||'';i.oninput=()=>{XC[i.dataset.xc]=i.value.trim();saveX()};i.onchange=()=>{XC[i.dataset.xc]=i.value.trim();if(i.dataset.xc==='gUrl'){const f=fixG(XC.gUrl);if(!f.bad){XC.gUrl=f.u;i.value=f.u}}saveX();if(i.dataset.xc.startsWith('g'))syncTasks();spBtn()}});
+ $('bvGTest').onclick=async()=>{const o=$('bvGRes');o.textContent='בודק...';{const iv=$('bvGUrl').value.trim();if(iv&&iv!==XC.gUrl){XC.gUrl=iv;saveX()}}const f=fixG(XC.gUrl);if(!XC.gUrl){o.textContent='אין כתובת.';return}if(f.bad){o.textContent='זו לא כתובת של סקריפט: '+String(XC.gUrl).slice(0,60);return}XC.gUrl=f.u;saveX();$('bvGUrl').value=f.u;const u=f.u;
   try{const g=await fetch(u);o.textContent='GET '+g.status+': '+(await g.text()).slice(0,120)}catch(e){o.textContent='GET נכשל: '+e.message;return}
   try{const j=await gcall('tasks');o.textContent+=' | משימות: '+(j.tasks||[]).length+' ✓'}catch(e){o.textContent+=' | POST: '+e.message}};
  $('bvSp').onclick=()=>{if(SP.ref){SP={tok:'',ref:'',exp:0,ver:''};saveSP();sim('music',{on:0});spBtn()}else spLogin()};spBtn();
