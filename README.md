@@ -15,4 +15,5 @@ To deploy a new version: `./publish.sh` (builds, commits, pushes main and the `g
 - `pwa/server.js` gives the app the same small database API it used inside Claude, on top of Supabase,
   and adds the "my group" card (invite link, join with code) to the friends settings page.
 - `server/notify/index.ts` is the Edge Function "notify" (push notifications; JWT check turned off, it checks the caller itself).
+- `server/reminders.sql` turns on the every-minute "time to eat" check (pg_cron calls notify with op due).
 - `pwa/config.js` holds the project URL and publishable key (public by design).

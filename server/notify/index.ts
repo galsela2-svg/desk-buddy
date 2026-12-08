@@ -4,6 +4,8 @@
 // POST {op:'key'}                         -> {key}  the public key phones use to subscribe
 // POST {op:'send', grp, to, kind, text}   -> sends a notification to the group members in `to`
 //                                             (user ids, or 'all'), never to the sender.
+// POST {op:'due'}                         -> called every minute by the database (reminders.sql):
+//                                             "time to eat" for food invites whose agreed time has come.
 // The signing keys are made on first use and kept in the push_subs table, which phones can't read.
 import webpush from 'npm:web-push@3.6.7';
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -52,12 +54,72 @@ const LINES: Record<string, string> = {
   face: 'הבאדי שלו/ה עשה פרצוף לשלך',
 };
 
+async function pushTo(users: string[], payload: string) {
+  if (!users.length) return 0;
+  const { data: subs } = await admin.from('push_subs').select('endpoint,sub').in('user_id', users);
+  let sent = 0;
+  await Promise.all((subs || []).map(async (s) => {
+    try {
+      await webpush.sendNotification(s.sub, payload, { TTL: 3600, urgency: 'high' });
+      sent++;
+    } catch (e) {
+      const code = (e as { statusCode?: number }).statusCode;
+      if (code === 404 || code === 410) await admin.from('push_subs').delete().eq('endpoint', s.endpoint);
+    }
+  }));
+  return sent;
+}
+
+// Israel wall clock: date (YYYY-MM-DD) and minutes since midnight.
+function il(ms: number) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
+  return { day: `${p.year}-${p.month}-${p.day}`, min: +p.hour * 60 + +p.minute };
+}
+
+// Food invites: when the agreed time comes, remind everyone who said yes, and the one who invited.
+async function due() {
+  const nowMs = Date.now(), now = il(nowMs);
+  const { data: invites } = await admin.from('docs').select('grp,id,data,at')
+    .eq('coll', 'msgs').eq('data->>kind', 'food').gte('at', nowMs - 20 * 3600e3);
+  let sent = 0;
+  for (const m of invites || []) {
+    if (il(m.at).day !== now.day) continue;
+    const { data: acts } = await admin.from('docs').select('data').eq('grp', m.grp).eq('coll', 'acts').like('id', m.id + '_%');
+    const A = (acts || []).map((a) => a.data);
+    const yes = A.filter((a) => a.k === 'food' && a.v === 'yes');
+    if (!yes.length) continue;
+    const tm = String((yes.find((a) => a.time) || {}).time || m.data.time || '');
+    if (!/^\d\d:\d\d$/.test(tm)) continue;
+    const at = +tm.slice(0, 2) * 60 + +tm.slice(3);
+    if (now.min < at || now.min > at + 30) continue;
+    const mark = await admin.from('docs').insert({ grp: m.grp, coll: 'sys_reminded', id: m.id, data: { at: nowMs }, at: nowMs, created_by: null });
+    if (mark.error) continue; // already reminded
+    const hidden = new Set(A.filter((a) => a.k === 'hide').map((a) => a.uid));
+    const people = [...new Set([m.data.from, ...yes.map((a) => a.uid)])].filter((u) => u && !hidden.has(u));
+    const { data: mem } = await admin.from('group_members').select('user_id,name').eq('grp', m.grp);
+    const name = (u: string) => mem?.find((x) => x.user_id === u)?.name || 'חבר/ה';
+    for (const u of people) {
+      const others = people.filter((x) => x !== u).map(name).slice(0, 3);
+      sent += await pushTo([u], JSON.stringify({
+        title: 'הגיע הזמן לאכול!',
+        body: `אוכל ב-${tm}` + (others.length ? ` עם ${others.join(', ')}` : ''),
+        tag: 'buddy-food-' + m.id,
+        url: './',
+      }));
+    }
+  }
+  return { sent };
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   try {
     const body = await req.json().catch(() => ({}));
     const k = await getKeys();
     if (body.op === 'key') return json({ key: k.publicKey });
+    if (body.op === 'due') return json(await due());
     if (body.op !== 'send') return json({ error: 'unknown op' }, 400);
 
     // Who is calling?
@@ -84,17 +146,7 @@ Deno.serve(async (req) => {
       url: './',
     });
 
-    const { data: subs } = await admin.from('push_subs').select('endpoint,sub').in('user_id', targets);
-    let sent = 0;
-    await Promise.all((subs || []).map(async (s) => {
-      try {
-        await webpush.sendNotification(s.sub, payload, { TTL: 3600, urgency: 'high' });
-        sent++;
-      } catch (e) {
-        const code = (e as { statusCode?: number }).statusCode;
-        if (code === 404 || code === 410) await admin.from('push_subs').delete().eq('endpoint', s.endpoint);
-      }
-    }));
+    const sent = await pushTo(targets, payload);
     return json({ sent });
   } catch (e) {
     return json({ error: String((e as Error).message || e) }, 500);

@@ -240,6 +240,8 @@ details li{margin:6px 0;color:var(--dim)}
 .inb .ia{display:flex;gap:4px}.inb .ia button{min-height:44px;min-width:44px;padding:0 8px;border-radius:22px;font-size:18px}
 .inb .ia button.on{background:var(--priS);border-color:var(--pri)}
 .lunchBan{display:flex;align-items:center;gap:10px;margin:6px 0 4px;padding:12px 16px;border-radius:var(--r);background:rgba(61,214,140,.12);border:1px solid #2F8F5E;color:#8EF0BD;font-size:17px}.lunchBan span{font-size:24px}
+.lunchBan b{flex:1}
+.lunchBan .lbX{min-height:36px;min-width:36px;padding:0;border-radius:18px;border:0;background:rgba(142,240,189,.14);color:#8EF0BD;font-size:16px;display:grid;place-items:center}
 .qrow{display:grid;grid-template-columns:64px 1fr auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.qrow input{text-align:center}.qrow input+input{text-align:start}
 .qchips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.qchips button{min-height:40px;border-radius:20px;font-size:15px;padding:4px 12px}
 #gestList .it{flex-wrap:nowrap}#gestList .it>label{flex:1 1 auto}#gestList select{flex:none;width:50%}
@@ -325,7 +327,7 @@ dialog{background:#17151C;border-top:1px solid var(--glassB)}
 <body>
 <div class="wrap">
 <div class="snapBan" id="snapBan" hidden role="alert"><b>תמונת מצב!</b><span id="snapBanTxt">מישהו ביקש תמונת מצב. צלם/י סלפי ושלח/י.</span><label class="camBtn">📷 צילום עכשיו<input type="file" accept="image/*" capture="user" class="camIn"></label></div>
-<div class="lunchBan" id="lunchBan" hidden role="status"><span aria-hidden="true">🍽️</span><b></b></div>
+<div class="lunchBan" id="lunchBan" hidden role="status"><span aria-hidden="true">🍽️</span><b></b><button type="button" class="lbX" id="lunchX" aria-label="להסיר את התזכורת">✕</button></div>
 
 <main class="tab" id="t-home">
  <header class="top"><div class="ttl"><h1 id="homeName"></h1><p class="st" id="homeNow"><span class="dot in"></span><span></span></p></div>
@@ -835,10 +837,15 @@ function actsOf(mid,k){return ACTS.filter(a=>a.mid===mid&&a.k===k)}
 let seenActs=null;
 function lunchCheck(){const me=myId(),now=Date.now(),today=new Date().toDateString();let best=null;
  for(const m of MS){if(m.kind!=='food'||new Date(m.at).toDateString()!==today)continue;const yes=ACTS.filter(a=>a.mid===m.id&&a.k==='food'&&a.v==='yes');
+  if(ACTS.some(a=>a.mid===m.id&&a.uid===me&&a.k==='hide'))continue;
   const mineSent=m.from===me,iSaid=yes.find(a=>a.uid===me);if(!(mineSent&&yes.length)&&!iSaid)continue;
   const tm=(yes.find(a=>a.time)||{}).time||m.time;if(!/^\d\d:\d\d$/.test(tm||''))continue;const d=new Date();d.setHours(+tm.slice(0,2),+tm.slice(3),0,0);if(now>d.getTime()+3600e3)continue;
-  const who=mineSent?yes.filter(a=>a.uid!==me).map(a=>person(a.uid).n):[person(m.from).n];if(!best||d<best.d)best={d,tm,who}}
- const el=$('lunchBan');el.hidden=!best;if(best)el.lastElementChild.textContent=`אוכל ב-${best.tm}`+(best.who.length?` עם ${best.who.slice(0,3).join(', ')}`:'')}
+  const who=mineSent?yes.filter(a=>a.uid!==me).map(a=>person(a.uid).n):[person(m.from).n];if(!best||d<best.d)best={d,tm,who,mid:m.id}}
+ const el=$('lunchBan');el.hidden=!best;if(!best)return;el.dataset.mid=best.mid;el.querySelector('b').textContent=`אוכל ב-${best.tm}`+(best.who.length?` עם ${best.who.slice(0,3).join(', ')}`:'');
+ /* Gal: when the agreed time comes, say so (the phone notification comes from the server) */
+ if(now>=best.d.getTime()){let done=[];try{done=JSON.parse(localStorage.getItem('buddyLunchDone')||'[]')}catch(e){}if(!done.includes(best.mid)){done.push(best.mid);try{localStorage.setItem('buddyLunchDone',JSON.stringify(done.slice(-30)))}catch(e){}say('הגיע הזמן לאכול! 🍽️'+(best.who.length?' '+best.who.slice(0,3).join(', ')+' מחכים':''))}}}
+$('lunchX').addEventListener('click',()=>{const mid=$('lunchBan').dataset.mid;if(mid){act(mid,'hide',1);say('התזכורת הוסרה')}});
+setInterval(lunchCheck,20e3);
 function rxToasts(){const me=myId(),mine=new Set(MS.filter(m=>m.from===me).map(m=>m.id)),cur=ACTS.filter(a=>a.uid!==me&&mine.has(a.mid)&&(a.k==='rx'||a.k==='food'));
  const key=a=>a.mid+'_'+a.uid+'_'+a.k+'_'+a.v;if(!seenActs){try{seenActs=new Set(JSON.parse(localStorage.getItem('buddySeenActs')||'[]'))}catch(e){seenActs=new Set()}if(!seenActs.size)cur.forEach(a=>seenActs.add(key(a)))}
  const fresh=cur.filter(a=>!seenActs.has(key(a)));fresh.forEach(a=>seenActs.add(key(a)));try{localStorage.setItem('buddySeenActs',JSON.stringify([...seenActs].slice(-300)))}catch(e){}
