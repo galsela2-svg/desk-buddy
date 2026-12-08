@@ -1848,23 +1848,49 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
  if(a==='visit'||a==='invite'){if(busyAny())snapHome();if(mode==='sleep')wake('האפליקציה <b>העירה</b> אותו.');if(mode!=='idle')try{back()}catch(_){}present=true;forceHost=d.to==='f'||d.to===1?'f':'p';startScene(a==='visit'?'stayOut':'stayIn');forceHost=null;lastState='';return}
  if(!GA[a])return;if(busyAny())snapHome();if(mode==='sleep'&&a!=='sleep')wake('האפליקציה <b>העירה</b> אותו.');GA[a](M,M);lastState=''});
 // voice bridge (voice thread, Muse Charm features): listen / think / talk / mood / remind / vmsg / flip / unflip from shared/voice.js in the app
-(()=>{let tk=null,vu=0;const MO={happy:1,excited:1,sad:1,surprised:1,love:1,mischief:1,neutral:1};
+(()=>{let tk=null,vu=0,LS=null;const MO={happy:1,excited:1,sad:1,surprised:1,love:1,mischief:1,neutral:1};
  function mouthTalk(ms){clearInterval(tk);let i=0;const end=now+ms;tk=setInterval(()=>{if(now>end){clearInterval(tk);tk=null;return}smile(i++%3===2?'smile':'o',260)},190)}
  function rot(deg,dur){C.style.transition=`transform ${dur}ms cubic-bezier(.34,1.45,.55,1)`;C.style.transform=deg?`rotate(${deg}deg)`:''}
  window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent===window)return;if(/^https?:$/.test(location.protocol)&&e.origin!==location.origin)return;const d=e.data;if(!d||d.buddy!=='voice')return;
   uT=now;try{unlock&&unlock()}catch(_){}const k=d.k;
   if(k!=='idle'&&k!=='mood'){if(busyAny())snapHome();if(mode==='sleep')wake('קול <b>העיר</b> אותו.');else if(mode!=='idle'&&mode!=='focus'&&mode!=='msg'){try{back()}catch(_){mode='idle'}}present=true}
-  if(k==='listen'){ringOn('voice',{st:'breathe',c:'120,200,255',per:1300,prio:8,u:now+12000});gzx=0;gzy=-.55;gzU=now+12000;tmp('surprised',260);hop(10);vu=now+12000}
-  else if(k==='think'){ringOn('voice',{st:'spin',c:'190,150,255',spd:.9,prio:8,u:now+15000});gzx=.7;gzy=-.85;gzU=now+15000;tmp('neutral',300)}
-  else if(k==='talk'){const ms=Math.max(800,+d.ms||2500);ringOn('voice',{st:'pulse',c:'255,211,77',prio:7,u:now+ms});gzU=0;if(d.text)toastS(d.text,ms+600);mouthTalk(ms);if(!d.ask)tmp('happy',Math.min(ms,2500))}
+  if(k==='listen'){ringOn('voice',{st:'breathe',c:'120,200,255',per:1300,prio:8,u:now+12000});tmp('surprised',260);hop(8);vu=now+12000;if(!LS||LS.out)LS={t0:now,out:0};setTimeout(()=>{if(LS&&!LS.out){gzx=-.95;gzy=-.5;gzU=now+11000}},380)}
+  else if(k==='think'){if(LS)LS.out=now;ringOn('voice',{st:'spin',c:'190,150,255',spd:.9,prio:8,u:now+15000});gzx=.7;gzy=-.85;gzU=now+15000;tmp('neutral',300)}
+  else if(k==='talk'){if(LS&&!LS.out)LS.out=now;const ms=Math.max(800,+d.ms||2500);ringOn('voice',{st:'pulse',c:'255,211,77',prio:7,u:now+ms});gzU=0;if(d.text)toastS(d.text,ms+600);mouthTalk(ms);if(!d.ask)tmp('happy',Math.min(ms,2500))}
   else if(k==='mood'){if(MO[d.mood])tmp(d.mood,1800);if(d.mood==='excited'||d.mood==='love')hop(22)}
-  else if(k==='idle'){ringOff('voice');gzU=0;clearInterval(tk);tk=null}
+  else if(k==='idle'){if(LS&&!LS.out)LS.out=now;ringOff('voice');gzU=0;clearInterval(tk);tk=null}
   else if(k==='remind'){ringOn('remind',{st:'pulse',c:'255,211,77',a:1,prio:8,u:now+(+d.ms||6000)});glowSet('255,211,77',.8);tmp('excited',900);hop(30);try{tone(880,1320,.18,'sine',.08);tone(1320,1760,.22,'sine',.07,.2)}catch(_){}}
   else if(k==='vmsg'){ringOn('vmsg',{st:'heart',c:'255,158,207',prio:7,u:now+5000});tmp('surprised',400);setTimeout(()=>{tmp('happy',1500);hop(20)},450);toastS(`הודעה קולית מ${d.from||'חבר'}!`,3500)}
   else if(k==='flip'){rot(d.real?180:360,900);special('dizzy',d.real?2400:1800);shakeA=12;tmp('surprised',700);ringOn('flip',{st:'flicker',c:'255,120,90',a:.9,prio:8,u:now+1800});try{tone(900,300,.5,'triangle',.08)}catch(_){}
    if(!d.real)setTimeout(()=>{C.style.transition='none';C.style.transform=''},950);setTimeout(()=>{emo.tremble=1;tmp('sad',1800)},1300)}
   else if(k==='unflip'){rot(d.real?0:-360,800);special('dizzy',1600);shakeA=8;setTimeout(()=>{C.style.transition='none';C.style.transform='';emo.wobble=1;tmp('skeptic',1600)},850);try{tone(400,700,.3,'sine',.06)}catch(_){}}
   lastState=''});
+ // listening pose (Gal): a little jelly hand rises to the side of the head like cupping an ear, gaze turns diagonally away, sound waves flow into the cup
+ const E=x=>1-Math.pow(1-Math.min(1,Math.max(0,x)),3);
+ function drawEar(){if(!LS)return;let a=E((now-LS.t0)/420);if(LS.out){a*=1-E((now-LS.out)/380);if(now-LS.out>400){LS=null;return}}if(a<.02||mode==='sleep'||fb||stay)return;
+  const col=(typeof eyeCol==='string'&&eyeCol)||'#9ff3e1',c=X,t=now/1000,hx=M+168,hy=M-22+(1-a)*150+Math.sin(t*2.2)*3,wob=Math.sin(t*5)*.05;
+  c.save();c.globalAlpha=a;c.strokeStyle=col;c.fillStyle=col;c.shadowColor=col;c.shadowBlur=14;c.lineCap='round';
+  c.lineWidth=15;c.beginPath();c.moveTo(M+150,M+215);c.quadraticCurveTo(M+215,M+110,hx+12,hy+22);c.stroke();
+  c.translate(hx,hy);c.rotate(.15+wob);c.lineWidth=17;c.beginPath();c.arc(0,0,27,-Math.PI*.62,Math.PI*.6);c.stroke();c.lineWidth=15;c.beginPath();c.moveTo(Math.cos(-Math.PI*.62)*27,Math.sin(-Math.PI*.62)*27);c.lineTo(-20,-34);c.stroke();
+  c.shadowBlur=0;c.lineWidth=4;for(let i=0;i<3;i++){const p=((t*1.1+i/3)%1),r=78-p*52;c.globalAlpha=a*Math.sin(p*Math.PI)*.85;c.beginPath();c.arc(8,0,r,Math.PI*.86,Math.PI*1.14);c.stroke()}
+  c.restore()}
+ const _dr=draw;draw=function(){_dr.apply(this,arguments);try{X.save();X.beginPath();X.arc(M,M,M,0,7);X.clip();drawEar();X.restore()}catch(_){}};
+ window.__ear=()=>{LS={t0:now,out:0};gzx=-.95;gzy=-.5;gzU=now+5000};
+})();
+// keepsake after a friend's visit (voice thread, Gal 2026-12-08): the guest leaves a small item in the corner for ~1.5 days; tap = buddy admires it
+(()=>{const KK='buddyKeep1';let K=null;try{K=JSON.parse(localStorage.getItem(KK)||'null')}catch(_){}if(K&&Date.now()-K.at>36*36e5)K=null;
+ const KP={x:M-150,y:M+132},ITEMS=['leaf','star','flower','button','shell'];
+ const _end=endScene;endScene=function(){try{if(stay&&stay.host==='me'&&stay.guest&&stay.guest!=='me'&&now-stay.t0>4000){K={k:pick(ITEMS),from:NAME[stay.guest]||'חבר',at:Date.now()};localStorage.setItem(KK,JSON.stringify(K));setTimeout(()=>{if(mode==='idle'){gzx=-.9;gzy=.8;gzU=now+1600;tmp('surprised',500);setTimeout(()=>{tmp('love',1500);toastS(`${K.from} השאיר לי מזכרת!`,2600)},600)}},1400)}}catch(_){}return _end.apply(this,arguments)};
+ function drawKeep(){if(!K||mode!=='idle'||fb||stay||scene&&scene!=='group'||bodyV||runHome||poop)return;const t=now/1000,b=Math.sin(t*1.6)*2,c=X;c.save();c.translate(KP.x,KP.y+b);c.rotate(Math.sin(t*.9)*.08);c.lineWidth=3;c.lineJoin=c.lineCap='round';
+  if(K.k==='leaf'){c.fillStyle='#6fd18a';c.beginPath();c.moveTo(-16,8);c.quadraticCurveTo(-14,-14,14,-12);c.quadraticCurveTo(12,12,-16,8);c.fill();c.strokeStyle='#2f8f4e';c.beginPath();c.moveTo(-18,10);c.lineTo(10,-9);c.stroke()}
+  else if(K.k==='star'){c.fillStyle='#ffd34d';c.beginPath();for(let i=0;i<10;i++){const r=i%2?7:16,a=-Math.PI/2+i*Math.PI/5;c.lineTo(Math.cos(a)*r,Math.sin(a)*r)}c.closePath();c.fill()}
+  else if(K.k==='flower'){c.fillStyle='#ff9ecf';for(let i=0;i<5;i++){const a=i*1.2566;c.beginPath();c.arc(Math.cos(a)*9,Math.sin(a)*9,7,0,7);c.fill()}c.fillStyle='#ffd34d';c.beginPath();c.arc(0,0,5,0,7);c.fill()}
+  else if(K.k==='button'){c.fillStyle='#79c8ff';c.beginPath();c.arc(0,0,14,0,7);c.fill();c.fillStyle='#000';for(const[dx,dy]of[[-4,-4],[4,-4],[-4,4],[4,4]]){c.beginPath();c.arc(dx,dy,2.2,0,7);c.fill()}}
+  else{c.fillStyle='#ffd7b0';c.beginPath();c.moveTo(0,12);for(let i=0;i<=8;i++){const a=Math.PI+i*Math.PI/8;c.lineTo(Math.cos(a)*16,Math.sin(a)*15+2)}c.closePath();c.fill();c.strokeStyle='#d99a6c';c.lineWidth=2;for(let i=1;i<8;i+=2){const a=Math.PI+i*Math.PI/8;c.beginPath();c.moveTo(0,10);c.lineTo(Math.cos(a)*14,Math.sin(a)*13+2);c.stroke()}}
+  c.restore()}
+ const _draw=draw;draw=function(){_draw.apply(this,arguments);try{X.save();X.beginPath();X.arc(M,M,M,0,7);X.clip();drawKeep();X.restore()}catch(_){}};
+ const _tap=tap;tap=function(x,y){if(K&&mode==='idle'&&!busyAny()&&Math.hypot(x-KP.x,y-KP.y)<34){gzx=-.9;gzy=.8;gzU=now+1800;tmp('love',1600);hop(14);toastS(pick([`${K.from} השאיר לי את זה.`,'האוצר שלי! לא נוגעים.','מזכרת מהביקור.']),2400);return}return _tap.apply(this,arguments)};
+ window.__keep=()=>{K={k:pick(ITEMS),from:NAME.p,at:Date.now()};localStorage.setItem(KK,JSON.stringify(K))};
 })();
 if(EMBED){$('status')&&($('status').style.display='none')}
 newPlan();drawCols();drawEars();drawTraits();drawStyles();syncBtns();requestAnimationFrame(loop);
