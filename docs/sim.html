@@ -1847,6 +1847,25 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
  if(a==='home'){if(runHome)return;if(fb||stay||scene||bodyV||layO||robDemo){stopAll();robDemo=null;callHome();return}if(mode!=='idle'&&mode!=='sleep'&&mode!=='focus'){try{back()}catch(_){mode='idle'}}tmp('happy',700);return}
  if(a==='visit'||a==='invite'){if(busyAny())snapHome();if(mode==='sleep')wake('האפליקציה <b>העירה</b> אותו.');if(mode!=='idle')try{back()}catch(_){}present=true;forceHost=d.to==='f'||d.to===1?'f':'p';startScene(a==='visit'?'stayOut':'stayIn');forceHost=null;lastState='';return}
  if(!GA[a])return;if(busyAny())snapHome();if(mode==='sleep'&&a!=='sleep')wake('האפליקציה <b>העירה</b> אותו.');GA[a](M,M);lastState=''});
+// voice bridge (voice thread, Muse Charm features): listen / think / talk / mood / remind / vmsg / flip / unflip from shared/voice.js in the app
+(()=>{let tk=null,vu=0;const MO={happy:1,excited:1,sad:1,surprised:1,love:1,mischief:1,neutral:1};
+ function mouthTalk(ms){clearInterval(tk);let i=0;const end=now+ms;tk=setInterval(()=>{if(now>end){clearInterval(tk);tk=null;return}smile(i++%3===2?'smile':'o',260)},190)}
+ function rot(deg,dur){C.style.transition=`transform ${dur}ms cubic-bezier(.34,1.45,.55,1)`;C.style.transform=deg?`rotate(${deg}deg)`:''}
+ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent===window)return;if(/^https?:$/.test(location.protocol)&&e.origin!==location.origin)return;const d=e.data;if(!d||d.buddy!=='voice')return;
+  uT=now;try{unlock&&unlock()}catch(_){}const k=d.k;
+  if(k!=='idle'&&k!=='mood'){if(busyAny())snapHome();if(mode==='sleep')wake('קול <b>העיר</b> אותו.');else if(mode!=='idle'&&mode!=='focus'&&mode!=='msg'){try{back()}catch(_){mode='idle'}}present=true}
+  if(k==='listen'){ringOn('voice',{st:'breathe',c:'120,200,255',per:1300,prio:8,u:now+12000});gzx=0;gzy=-.55;gzU=now+12000;tmp('surprised',260);hop(10);vu=now+12000}
+  else if(k==='think'){ringOn('voice',{st:'spin',c:'190,150,255',spd:.9,prio:8,u:now+15000});gzx=.7;gzy=-.85;gzU=now+15000;tmp('neutral',300)}
+  else if(k==='talk'){const ms=Math.max(800,+d.ms||2500);ringOn('voice',{st:'pulse',c:'255,211,77',prio:7,u:now+ms});gzU=0;if(d.text)toastS(d.text,ms+600);mouthTalk(ms);if(!d.ask)tmp('happy',Math.min(ms,2500))}
+  else if(k==='mood'){if(MO[d.mood])tmp(d.mood,1800);if(d.mood==='excited'||d.mood==='love')hop(22)}
+  else if(k==='idle'){ringOff('voice');gzU=0;clearInterval(tk);tk=null}
+  else if(k==='remind'){ringOn('remind',{st:'pulse',c:'255,211,77',a:1,prio:8,u:now+(+d.ms||6000)});glowSet('255,211,77',.8);tmp('excited',900);hop(30);try{tone(880,1320,.18,'sine',.08);tone(1320,1760,.22,'sine',.07,.2)}catch(_){}}
+  else if(k==='vmsg'){ringOn('vmsg',{st:'heart',c:'255,158,207',prio:7,u:now+5000});tmp('surprised',400);setTimeout(()=>{tmp('happy',1500);hop(20)},450);toastS(`הודעה קולית מ${d.from||'חבר'}!`,3500)}
+  else if(k==='flip'){rot(d.real?180:360,900);special('dizzy',d.real?2400:1800);shakeA=12;tmp('surprised',700);ringOn('flip',{st:'flicker',c:'255,120,90',a:.9,prio:8,u:now+1800});try{tone(900,300,.5,'triangle',.08)}catch(_){}
+   if(!d.real)setTimeout(()=>{C.style.transition='none';C.style.transform=''},950);setTimeout(()=>{emo.tremble=1;tmp('sad',1800)},1300)}
+  else if(k==='unflip'){rot(d.real?0:-360,800);special('dizzy',1600);shakeA=8;setTimeout(()=>{C.style.transition='none';C.style.transform='';emo.wobble=1;tmp('skeptic',1600)},850);try{tone(400,700,.3,'sine',.06)}catch(_){}}
+  lastState=''});
+})();
 if(EMBED){$('status')&&($('status').style.display='none')}
 newPlan();drawCols();drawEars();drawTraits();drawStyles();syncBtns();requestAnimationFrame(loop);
 }

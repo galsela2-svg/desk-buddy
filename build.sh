@@ -8,7 +8,7 @@ cd "$(dirname "$0")"
 rm -rf docs && mkdir -p docs/icons
 cp "$SRC/app/index.html" docs/index.html
 cp "$SRC/simulator/index.html" docs/sim.html
-for f in look.js figure.js noodle-data.js noodle.js jelly.js anim.js anim-data.js lottie_light_canvas.min.js; do cp "$SRC/shared/$f" docs/; done
+for f in look.js figure.js noodle-data.js noodle.js jelly.js anim.js anim-data.js lottie_light_canvas.min.js voice.js; do cp "$SRC/shared/$f" docs/; done
 cp "$SRC"/shared/icons/*.png docs/icons/
 cp pwa/*.png pwa/manifest.webmanifest pwa/supabase.js pwa/server.js pwa/config.js docs/
 VER=$(cat docs/*.html docs/*.js | sha256sum | cut -c1-12)

@@ -522,6 +522,7 @@ dialog{background:#17151C;border-top:1px solid var(--glassB)}
 <script src="noodle-data.js"></script>
 <script src="jelly.js"></script>
 <script src="noodle.js"></script>
+<script src="voice.js"></script>
 <script>
 
 {
@@ -815,6 +816,7 @@ $('shForm').addEventListener('submit',e=>{const sub=e.submitter;if(!sub||sub.val
  else if(shMode==='visit'){if(!shTo.length){say('בוחרים אצל מי');return}visitFr=person(shTo[0]);visitUntil=Date.now()+3*60e3;{const i=people().findIndex(p=>p.id===shTo[0]);doBuddy('visit',{to:i===0?'p':'f'})}say(`${st.name||'הבאדי'} הלך לבקר את ${visitFr.n}`);sheet.close('sent');renderNow();setTimeout(renderNow,3*60e3+500)}});
 
 /* ---------- messages store ---------- */
+window.BuddyApp={msgs:()=>MS,me:()=>myId(),person:id=>person(id),people:()=>people(),send:(to,k,x)=>send(to,k,x)};/* used by voice.js */
 let MS=[],ACTS=[];const LKEY='buddyMsgs1',RKEY='buddyRead1';let READ={};try{READ=JSON.parse(localStorage.getItem(RKEY)||'{}')}catch(e){}
 function seedDemo(){const t=Date.now(),m=60e3;return{ms:[
  {id:'d1',from:'f1',to:['me'],at:t-95*m,kind:'text',text:'הבאדי שלך עשה לשלי פרצוף מהמסך 😂'},
