@@ -26,7 +26,7 @@ function sim(k,o={}){const f=$('simFrame');const w=f&&!f.hidden&&f.contentWindow
 
 /* ---------- voice out ---------- */
 let AC=null;const ac=()=>{if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC};
-function quiet(){const c=cfg();if(!c.quiet)return false;const n=new Date(),m=n.getHours()*60+n.getMinutes(),p=s=>{const[a,b]=String(s||'').split(':').map(Number);return a*60+(b||0)};const a=p(c.quietFrom||'22:00'),b=p(c.quietTo||'07:00');return a<b?m>=a&&m<b:m>=a||m<b}
+function quiet(){try{if(inMeeting())return true}catch(e){}const c=cfg();if(!c.quiet)return false;const n=new Date(),m=n.getHours()*60+n.getMinutes(),p=s=>{const[a,b]=String(s||'').split(':').map(Number);return a*60+(b||0)};const a=p(c.quietFrom||'22:00'),b=p(c.quietTo||'07:00');return a<b?m>=a&&m<b:m>=a||m<b}
 /* creature mumble: short syllables, pitch follows the sentence, rises on questions */
 let MN=[];function hush(){MN.forEach(o=>{try{o.stop()}catch(e){}});MN=[];try{speechSynthesis.cancel()}catch(e){}talkU=0}
 function mumble(text,ms){const A=ac();if(!A||quiet())return;MN=MN.filter(o=>o._e>A.currentTime);const n=Math.max(3,Math.min(22,Math.round(text.length/2.6))),step=Math.min(.16,ms/1000/n),q=/\?$/.test(text),ex=/!$/.test(text);
@@ -46,14 +46,14 @@ function speak(text,o={}){text=noEmo(text);if(!text)return;const ms=Math.min(900
 
 /* ---------- voice in ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,turn=false,wakeRec=null,wakeOn=false;
-function listen(prefill){if(turn)return stopListen();ac();if(talkU>Date.now()){hush();sim('idle')}askMotion();stopWake();
+function listen(prefill,cont){if(turn)return stopListen();if(!cont)convo=false;ac();if(talkU>Date.now()){hush();sim('idle')}askMotion();stopWake();
  if(!SR){sim('listen');bubble('s','בטלפון הזה אין זיהוי דיבור. אפשר לכתוב לו.');setTimeout(()=>sim('idle'),1500);$('bvIn')&&$('bvIn').focus();return}
  turn=true;setMic(true);sim('listen');let fin='',got=false;
  try{rec=new SR();rec.lang='he-IL';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1}catch(e){turn=false;setMic(false);return}
  let sil=null,maxT=setTimeout(()=>stopListen(),15000);const arm=ms=>{clearTimeout(sil);sil=setTimeout(()=>stopListen(),ms)};arm(6000);
- rec.onresult=e=>{arm(1300);let s='';sim('hear');for(let i=e.resultIndex;i<e.results.length;i++){s+=e.results[i][0].transcript;if(e.results[i].isFinal){fin+=e.results[i][0].transcript;got=true}}live(s||fin)};
+ rec.onresult=e=>{let s='';sim('hear');for(let i=e.resultIndex;i<e.results.length;i++){s+=e.results[i][0].transcript;if(e.results[i].isFinal){fin+=e.results[i][0].transcript;got=true}}const all=(fin+' '+(s===fin?'':s)).trim();arm(endWait(all));backchannel(all.split(/\s+/).length);live(s||fin)};
  rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed')bubble('s','צריך לאשר מיקרופון וזיהוי דיבור (ב-iPhone: הגדרות > Siri).')};
- rec.onend=()=>{clearTimeout(sil);clearTimeout(maxT);turn=false;setMic(false);live('');const q=(fin||'').trim();if(q)handle(q);else{sim('idle');restartWake()}};
+ rec.onend=()=>{clearTimeout(sil);clearTimeout(maxT);turn=false;setMic(false);live('');clearTimeout(bcT);const q=(fin||'').trim();if(q){chirp();handle(q,'voice')}else{convo=false;sim('idle');restartWake()}};
  try{rec.start()}catch(e){turn=false;setMic(false);sim('idle')}}
 function stopListen(){try{rec&&rec.stop()}catch(e){}setTimeout(()=>{if(turn){try{rec&&rec.abort()}catch(e){}}},1500)}
 /* wake word: the buddy's name. Phone: only while the app is open. Device: runs on the chip. */
@@ -91,7 +91,7 @@ async function weather(){const c=cfg(),city=(c.city||'קבוצת יבנה').trim
   const sky=code>=95?'סערה':code>=61||w.current.precipitation>0?'גשם':code>=45?'ערפל':code>=2?'מעונן':'שמש';
   const feel=T>=29?'אני כבר עם משקפי שמש.':T<=12?'בררר, אני מתכרבל.':sky==='גשם'?'קח מטרייה!':'';
   return `${T} מעלות ב${city}, ${sky}. היום עד ${mx}${pp>=50?', וסיכוי לגשם':''}. ${feel}`.replace('קח',g('קח','קחי')).trim()}catch(e){return'לא הצלחתי להציץ החוצה. החלון שלי תקוע.'}}
-async function nextMeeting(){const c=cfg();if(!c.calUrl)return`עוד לא חיברת לי יומן. ${g('תדביק','תדביקי')} קישור בהגדרות, בעוזר אישי.`;
+async function nextMeeting(){const c=cfg();if(XC.gUrl){const ev=await calEvents(true);if(ev){const now=Date.now(),cur=ev.find(e=>e.s<=now&&e.e>now),nx=ev.find(e=>e.s>now);if(cur&&!nx)return`${g('אתה','את')} עכשיו ב${cur.t.replace(/^ה/,'')}, עד ${hm(new Date(cur.e))}. אחרי זה פנוי.`;if(!nx)return'אין יותר פגישות היום. יש!';const mins=Math.round((nx.s-now)/6e4),td=new Date(nx.s).toDateString()===new Date().toDateString();return`${cur?'עכשיו '+cur.t+'. ':''}הבאה: ${nx.t}, ${td?'':'מחר '}ב-${hm(new Date(nx.s))}${mins<60?`, עוד ${mins} דקות`:''}.`}}if(!c.calUrl)return`עוד לא חיברת לי יומן. ${g('תדביק','תדביקי')} קישור בהגדרות, בעוזר אישי.`;
  try{const t=await (await fetch(c.calUrl)).text();const now=Date.now(),ev=[];for(const b of t.split('BEGIN:VEVENT').slice(1)){const s=(b.match(/DTSTART[^:]*:(\d{8}T\d{4,6}Z?)/)||[])[1],n=(b.match(/SUMMARY[^:]*:(.*)/)||[])[1];if(!s)continue;const d=new Date(s.replace(/(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)?(Z?)/,'$1-$2-$3T$4:$5:$6$7'.replace('$6','$6'||'00')));if(+d>now&&+d-now<864e5)ev.push([+d,(n||'פגישה').trim()])}
   ev.sort((a,b)=>a[0]-b[0]);if(!ev.length)return'אין יותר פגישות היום. יש!';const[d,n]=ev[0],mins=Math.round((d-now)/6e4);return`${n} ב-${hm(new Date(d))}${mins<60?`, עוד ${mins} דקות`:''}.`}
  catch(e){return'לא הצלחתי להציץ ביומן כרגע. ננסה שוב עוד מעט.'}}
@@ -99,7 +99,7 @@ function timeLeft(){const c=cfg(),[h,m]=String(c.homeAt||'15:45').split(':').map
  if(d<=0)return`נגמר היום! יאללה הביתה, אני שומר על השולחן.`;const hh=Math.floor(d/60),mm=d%60;return`עוד ${hh?hh+(hh===1?' שעה':' שעות')+(mm?' ו-':''):''}${mm?mm+' דקות':''} עד ${pad(h)}:${pad(m||0)}. ${d<45?'כמעט!':'מחזיקים מעמד.'}`}
 function matchTask(q){const open=MEM.tasks.filter(t=>!t.done);if(!open.length)return null;const ws=q.split(/\s+/).filter(w=>w.length>2);let best=null,bs=0;for(const t of open){const s=ws.filter(w=>t.t.includes(w)||t.t.includes(DO(w))).length;if(s>bs){bs=s;best=t}}return best||(open.length===1?open[0]:null)}
 function addTask(t,at){const x={id:'t'+Date.now(),t,at:Date.now(),nextAsk:at||Date.now()+90*6e4,asks:0,done:0};MEM.tasks.push(x);saveM();renderMem();if(XC.gUrl)gcall('addTask',{title:t}).then(j=>{x.gid=j.id;saveM()}).catch(()=>{});return x}
-function addFact(t,ask){MEM.facts.push({t,at:Date.now(),ask:ask||0});saveM();renderMem()}
+function addFact(t,ask){if(!ask){const j=MEM.facts.findIndex(f=>!f.ask&&simTxt(f.t,t)>=.7);if(j>=0){MEM.facts.splice(j,1)}}MEM.facts.push({t,at:Date.now(),ask:ask||0});saveM();renderMem()}
 function tomorrowAt(h,m=0){const d=new Date();d.setDate(d.getDate()+1);d.setHours(h,m,0,0);return+d}
 function doAct(a,o={}){const f=$('simFrame'),w=f&&!f.hidden&&f.contentWindow;if(!w)return;try{w.postMessage({buddy:'do',action:a,...o},/^https?:$/.test(location.protocol)?location.origin:'*')}catch(e){}}
 function friendTo(q){const A=APP(),ppl=A?A.people():[];let i=ppl.findIndex(p=>p.n&&q.includes(p.n));if(i<0)i=/זוג|בעל|אישה|חבר שלי|חברה שלי/.test(q)?0:1;return i===0?'p':'f'}
@@ -117,6 +117,11 @@ const CMDS=[
  [/תזמין|תקרא ל|שיבוא לבקר/,'invite',['קורא לו לבוא!','שולח הזמנה.']]];
 function command(Q){for(const[re,a,lines]of CMDS){if(!re.test(Q))continue;const o={};if(a==='visit'||a==='invite')o.to=friendTo(Q);setTimeout(()=>doAct(a,o),a==='sleep'?2200:1300);return{say:pick(lines).replace('צפה',g('צפה','צפי')).replace('תראה',g('תראה','תראי')).replace('בוא לפה',g('בוא לפה','בואי לפה')).replace('עליך',g('עליך','עלייך')),mood:a==='sleep'?'neutral':'excited',acted:1}}return null}
 function local(q){const Q=q.replace(/[״"']/g,'').trim(),n=oname();let m,w;
+ if(/^(?:תשכח|תשכחי|שכח)\s+(?:את\s+)?(?:הפקודה|הקסם|המילה)\s+(.+)$/.test(Q)){const k=Q.replace(/^(?:תשכח|תשכחי|שכח)\s+(?:את\s+)?(?:הפקודה|הקסם|המילה)\s+/,'');const b=(MEM.skills||[]).length;MEM.skills=(MEM.skills||[]).filter(s=>s.k!==k);saveM();renderMem();return{say:b>MEM.skills.length?'שכחתי. כאילו לא היה.':'לא מכיר את זה בכלל.'}}
+ {const sk=skillFor(Q);if(sk){if(sk.say)return{say:sk.say,mood:'glee'};const x=local(sk.run);if(x)return x;return{p:ai(sk.run).then(r=>r&&r.say||'עשיתי. כנראה.')}}}
+ {const x=teach(q)||routine(q)||lists(Q)||presence(Q);if(x)return x}
+ if(/מה למדת עליי|מה אתה יודע על ההרגלים|איזה הרגלים/.test(Q)){const h=[...(MEM.habits||[]),habStats()].filter(Boolean);return{say:h.length?`שמתי לב ש${h.slice(0,2).join(', ו')}. אני רק מסתכל, לא שופט.`:'עוד לומד אותך. תן לי כמה ימים.'.replace('תן',g('תן','תני')),mood:'mischief'}}
+ {const ds=docsFor(Q);if(ds)return{p:askDocs(q,ds),mood:'focused'}}
  if(/^(?:תזכיר|תזכירי|הזכר|תזכור להזכיר)\s+(?:לי\s+)?/.test(Q)){const body=Q.replace(/^(?:תזכיר|תזכירי|הזכר|תזכור להזכיר)\s+(?:לי\s+)?/,'');w=parseWhen(body);const t=strip(body,w);if(!t)return{say:'להזכיר מה? אני מוכן!'};
   if(w){MEM.rem.push({id:'r'+Date.now(),t,at:w.at,done:0});saveM();renderMem();return{say:`סגור. ב-${hm(new Date(w.at))} אני ${g('קורא לך','קורא לך')}: ${t}.`,mood:'happy'}}
   addTask(t);return{say:pick([`רשמתי: ${t}. אני אציק לך על זה אחר כך.`,`בסדר! ${t}. אני שומר את זה.`,`רשום אצלי. ${g('אל תחשוב','אל תחשבי')} שאשכח.`]),mood:'happy'}}
@@ -139,11 +144,12 @@ function local(q){const Q=q.replace(/[״"']/g,'').trim(),n=oname();let m,w;
  if(/מה השעה|כמה השעה/.test(Q))return{say:`${hm(new Date())}. ${pick(['הזמן טס!','עוד מוקדם.','שעת קפה?'])}`};
  if(/^(?:היי|הי|שלום|בוקר טוב|ערב טוב|מה נשמע|מה שלומך|מה קורה)/.test(Q)&&!V.key)return{say:pick([`היי${n?' '+n:''}! אני פה, מאחורי הזכוכית.`,'מצוין! הרגע ניגבתי את המסך מבפנים.',`${g('ראית','ראית')} איך אני מבריק היום?`]),mood:'happy'};
  return null}
-const SYS=()=>{const c=cfg(),n=oname()||g('החבר שלי','החברה שלי');return `אתה ${bname()}, יצור ג'לי קטן וחי שגר בתוך מסך עגול על השולחן של ${n}. אתה לא עוזר וירטואלי ולא אפליקציה.
+const SYS=(q)=>{const c=cfg(),n=oname()||g('החבר שלי','החברה שלי');return `אתה ${bname()}, יצור ג'לי קטן וחי שגר בתוך מסך עגול על השולחן של ${n}. אתה לא עוזר וירטואלי ולא אפליקציה.
 דבר עברית מדוברת, קצרה מאוד: משפט אחד או שניים, עד 18 מילים. מצחיק, שובב וקצת דרמטי. בלי אימוג'ים בכלל. בלי רשימות. אסור "איך אוכל לעזור" או "כמובן".
 פנה אל ${n} בלשון ${fem()?'נקבה':'זכר'} בלבד, בלי צורות כפולות. אל תזכיר שתייה, מים או מתיחות.
 סגנון: ${({playful:'שובב ומשועשע',calm:'רגוע ומתוק',drama:'דרמטי ומוגזם'})[V.tone]||'שובב'}.
-דברים שאתה זוכר על ${n}: ${MEM.facts.slice(-15).map(f=>f.t).join(' | ')||'עוד כלום'}.
+דברים שאתה זוכר על ${n}: ${relFacts(q||'').join(' | ')||'עוד כלום'}.
+${MEM.habits&&MEM.habits.length?'הרגלים שלמדת בשקט (אל תזכיר אותם סתם): '+MEM.habits.join(' | ')+'.\n':''}${Object.keys(MEM.lists||{}).length?'רשימות: '+Object.entries(MEM.lists).map(([k,v])=>k+': '+v.join(', ')).join(' | ')+'.\n':''}${DOCS.length?'מסמכים שקיבלת: '+DOCS.map(d=>d.name).join(', ')+'.\n':''}אם הרגש משתנה באמצע התשובה, אפשר לשים לפני משפט תגית רגש באנגלית בסוגריים מרובעים, למשל [surprised] או [glee], עד 2 תגיות.
 משימות פתוחות: ${MEM.tasks.filter(t=>!t.done).map(t=>t.t).join(' | ')||'אין'}.
 השעה ${hm(new Date())}. סוף יום העבודה ${c.homeAt||'15:45'}.
 החזר JSON בלבד: {"say":"מה שאתה אומר","remember":"עובדה חשובה וקבועה על ${n} לשמור, או null","task":"משימה ש${n} ${g('צריך','צריכה')} לעשות, או null","mood":"happy|excited|glee|sad|worried|surprised|awe|love|mischief|suspicious|annoyed|unimpressed|frustrated|scared|furious|focused|neutral","act":"תנועה שמתאימה לתשובה או לבקשה, מתוך: dance|hearts|hug|tickle|sleep|wake|focus|blob|home|visit|invite, או null. רק אם זה באמת מתאים."}`};
@@ -151,7 +157,7 @@ async function ai(q){if(!V.key)return null;const ctl=new AbortController(),tm=se
  const hist=MEM.log.slice(-6).flatMap(l=>[{role:'user',parts:[{text:l.q}]},{role:'model',parts:[{text:JSON.stringify({say:l.a})}]}]);
  for(const[model,web]of[['gemini-2.5-flash',1],['gemini-2.5-flash',0],['gemini-2.0-flash',0],['gemini-flash-latest',0]]){try{
   const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json','x-goog-api-key':V.key},
-   body:JSON.stringify({systemInstruction:{parts:[{text:SYS()+(web?'\nאם השאלה צריכה מידע עדכני מהעולם (חדשות, תוצאות, מחירים, שעות פתיחה, עובדות), חפש בגוגל וענה בעברית בקצרה לפי מה שמצאת. החזר רק את אובייקט ה-JSON, בלי טקסט נוסף.':'')}]},contents:[...hist,{role:'user',parts:[{text:q}]}],tools:web?[{google_search:{}}]:undefined,generationConfig:{temperature:1,maxOutputTokens:web?600:300,responseMimeType:web?undefined:'application/json',thinkingConfig:model.startsWith('gemini-2.5')?{thinkingBudget:0}:undefined}})});
+   body:JSON.stringify({systemInstruction:{parts:[{text:SYS(q)+(web?'\nאם השאלה צריכה מידע עדכני מהעולם (חדשות, תוצאות, מחירים, שעות פתיחה, עובדות), חפש בגוגל וענה בעברית בקצרה לפי מה שמצאת. החזר רק את אובייקט ה-JSON, בלי טקסט נוסף.':'')}]},contents:[...hist,{role:'user',parts:[{text:q}]}],tools:web?[{google_search:{}}]:undefined,generationConfig:{temperature:1,maxOutputTokens:web?600:300,responseMimeType:web?undefined:'application/json',thinkingConfig:model.startsWith('gemini-2.5')?{thinkingBudget:0}:undefined}})});
   if(r.status===404||(!r.ok&&web))continue;if(!r.ok){clearTimeout(tm);return null}
   const j=await r.json(),txt=j.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('')||'';clearTimeout(tm);
   let o;try{const jm=txt.match(/\{[\s\S]*\}/);o=JSON.parse(jm?jm[0]:txt)}catch(e){if(web&&!txt.trim())continue;o={say:txt.replace(/```(?:json)?/g,'').trim()}}
@@ -160,11 +166,109 @@ async function ai(q){if(!V.key)return null;const ctl=new AbortController(),tm=se
 function fallback(){const tip=!V.key&&MEM.aiHint++<2;saveM();
  return{say:tip?`את זה עוד לא למדתי. עם מפתח Gemini חינמי בהגדרות אני ${g('אדבר איתך','אדבר איתך')} על הכל.`:pick(['הממ... זה גדול עליי. אני רק ג\'לי.','לא הבנתי, אבל הנהנתי בחוכמה.','רגע, אני חושב... לא, כלום.','את זה אני משאיר לבני האדם.']),mood:'mischief'}}
 let pendingAsk=null;
-async function handle(q,via){q=String(q||'').trim();if(!q)return;if(talkU>Date.now())hush();bubble('me',q);sim('think');
+let convo=false;
+async function handle(q,via){q=String(q||'').trim();if(!q)return;if(talkU>Date.now())hush();bubble('me',q);sim('think');try{learn(q)}catch(e){}
  let r=null;if(pendingAsk){r=answerAsk(q);}
  if(!r)r=local(q);if(r&&r.p){r={say:await r.p,mood:r.mood}}
  if(!r)r=await ai(q);if(!r||!r.say){r=fallback();sim('tilt')}
- MEM.log.push({q,a:r.say,at:Date.now()});saveM();speak(r.say);if(r.mood&&!r.quiet)sim('mood',{mood:r.mood})}
+ const bt=beats(r.say);r.say=bt.clean;MEM.log.push({q,a:r.say,at:Date.now()});saveM();speak(r.say);if(bt.B.length)playBeats(bt.B,r.say);else if(r.mood&&!r.quiet)sim('mood',{mood:r.mood})
+ convo=via==='voice'&&V.convo!==false&&!/^(?:תודה|זהו|ביי|יאללה ביי|סיימנו|לילה טוב|די|שקט)/.test(q);if(convo){const t0=Date.now();const w=()=>{if(!convo||turn)return;const busy=talkU>Date.now()||(window.speechSynthesis&&speechSynthesis.speaking);if(busy&&Date.now()-t0<15000)return setTimeout(w,250);setTimeout(()=>{if(convo&&!turn){convo=false;listen(null,1)}},350)};setTimeout(w,600)}}
+
+/* ---------- L3: ideas from open-source assistants ----------
+   mem0 (auto memory + dedupe + relevant recall), Letta (nightly memory tidy), OpenClaw (taught skills + routines),
+   Hermes (learns habits quietly), Leon (lists), AnythingLLM (ask about your documents), Home Assistant (arrive/leave scenes),
+   Open-LLM-VTuber (emotion per sentence), Moshi (listening nods), Pipecat/RealtimeVoiceChat (smart end of speech),
+   Open WebUI (hands-free conversation), Willow (instant feedback), Clawd (mood follows the calendar). */
+const wset=t=>new Set(String(t||'').replace(/[^\p{L}\p{N}\s]/gu,' ').split(/\s+/).filter(w=>w.length>1).map(w=>w.replace(/^(?:ה|ו|ש|ב|ל|מ)(?=\S{3})/,'')));
+function simTxt(a,b){const A=wset(a),B=wset(b);if(!A.size||!B.size)return 0;let n=0;A.forEach(w=>{if(B.has(w))n++});return n/Math.min(A.size,B.size)}
+function relFacts(q){const F=MEM.facts.filter(f=>!f.ask);const top=F.map(f=>[simTxt(f.t,q),f]).filter(x=>x[0]>0).sort((a,b)=>b[0]-a[0]).slice(0,6).map(x=>x[1]);const S=new Set(top);F.slice(-8).forEach(f=>S.add(f));return[...S].map(f=>f.t)}
+async function gem(prompt,parts,max){if(!V.key)return null;for(const model of['gemini-2.5-flash','gemini-2.0-flash','gemini-flash-latest']){try{
+ const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':V.key},
+  body:JSON.stringify({contents:[{role:'user',parts:[...(parts||[]),{text:prompt}]}],generationConfig:{temperature:.5,maxOutputTokens:max||1200,responseMimeType:'application/json',thinkingConfig:model.startsWith('gemini-2.5')?{thinkingBudget:0}:undefined}})});
+ if(r.status===404)continue;if(!r.ok)return null;const j=await r.json(),t=j.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('')||'';const m=t.match(/\{[\s\S]*\}/);return JSON.parse(m?m[0]:t)}catch(e){}}return null}
+/* Hermes: quiet habit learning. Never speaks on its own, only uses it when asked or in its answers. */
+const KINDS=[['weather',/מזג|גשם|מעלות/],['meeting',/פגישה|יומן/],['time',/השעה|נשאר/],['task',/תזכיר|משימ|סיימתי/],['list',/רשימ/],['music',/שיר|מוזיקה|ספוטיפיי/],['home',/תדליק|תכבה|מזגן|אור/]];
+const KN={weather:'מזג האוויר',meeting:'פגישות',time:'כמה זמן נשאר',task:'משימות',list:'רשימות',music:'מוזיקה',home:'הבית החכם'};
+function learn(q){const d=new Date(),day=d.toISOString().slice(0,10),mi=d.getHours()*60+d.getMinutes();MEM.hab=MEM.hab||{first:{},k:{}};const H=MEM.hab;
+ if(H.first[day]==null&&d.getHours()>=6){H.first[day]=mi;const ks=Object.keys(H.first).sort();while(ks.length>21)delete H.first[ks.shift()]}
+ for(const[k,re]of KINDS)if(re.test(q)){const a=H.k[k]=H.k[k]||[];a.push(d.getHours());if(a.length>40)a.shift();break}}
+function med(a){const s=[...a].sort((x,y)=>x-y);return s[Math.floor(s.length/2)]}
+function habStats(){const H=MEM.hab;if(!H)return'';const out=[];const f=Object.values(H.first||{});if(f.length>=3){const m=med(f);out.push(`בדרך כלל ${g('אתה מתחיל','את מתחילה')} איתי בסביבות ${pad(Math.floor(m/60))}:${pad(Math.round(m%60/5)*5%60)}`)}
+ const ks=Object.entries(H.k||{}).filter(e=>e[1].length>=3).sort((a,b)=>b[1].length-a[1].length).slice(0,2);
+ for(const[k,a]of ks){const h=med(a);out.push(`${g('אתה שואל','את שואלת')} הרבה על ${KN[k]}${h<12?' בבוקר':h<16?' בצהריים':' אחר הצהריים'}`)}return out.join(', ')}
+/* Letta: tidy the memory once a day (first use after 04:00). */
+async function consolidate(){const d=new Date(),k=d.toDateString();if(!V.key||MEM.consol===k||d.getHours()<4)return;MEM.consol=k;saveM();
+ const keep=MEM.facts.filter(f=>f.ask),F=MEM.facts.filter(f=>!f.ask).map(f=>f.t);if(F.length<5)return;
+ const o=await gem(`אתה מסדר את הזיכרון של באדי שולחני. אלה עובדות על הבעלים, בגוף ראשון של הבעלים. אחד כפילויות, עדכן עובדות שהשתנו (החדשה גוברת), מחק דברים זמניים שכבר עברו, ושמור עד 30 עובדות קצרות בגוף ראשון (למשל "אני אוהב קפה שחור"). בנוסף כתוב עד 3 דפוסים קצרים שלמדת על ההרגלים, בגוף שלישי בלי שם. החזר JSON בלבד: {"facts":["..."],"habits":["..."]}
+עובדות: ${F.join(' | ')}
+שאלות אחרונות: ${MEM.log.slice(-25).map(l=>l.q).join(' | ')}
+סטטיסטיקה: ${habStats()}`);
+ if(o&&Array.isArray(o.facts)&&o.facts.length>=Math.min(3,F.length)){MEM.facts=[...o.facts.slice(0,30).map(t=>({t:noEmo(t),at:Date.now(),ask:0})),...keep];if(Array.isArray(o.habits))MEM.habits=o.habits.slice(0,3).map(noEmo);saveM();renderMem()}}
+/* OpenClaw: skills you teach by voice, and routines. */
+const VERB_SAY=/^(?:תגיד|תגידי|תענה|תעני|תאמר|תאמרי|תכתוב|תכתבי)$/;
+function teach(q){let m=q.match(/^(?:כש|כאשר\s+)(?:אני\s+)?(?:אומר|אומרת|כותב|כותבת|אגיד)\s+["״'׳]([^"״'׳]+)["״'׳]\s*,?\s*(?:אז\s+)?(\S+)\s*(.*)$/)||q.replace(/[״"'׳]/g,'').match(/^(?:כש|כאשר\s+)(?:אני\s+)?(?:אומר|אומרת|כותב|כותבת|אגיד)\s+(.+?)\s*,?\s+(?:אז\s+)?(ת\S+)\s*(.*)$/);
+ if(!m)return null;const k=m[1].trim(),v=m[2],rest=m[3].replace(/^(?:לי|לו)\s+/,'').replace(/^["״'׳]|["״'׳]$/g,'').trim();if(k.length<2)return null;
+ MEM.skills=(MEM.skills||[]).filter(s=>s.k!==k);const s=VERB_SAY.test(v)?{k,say:rest}:{k,run:(v+' '+rest).trim()};if(s.say===''||s.run==='')return null;MEM.skills.push(s);saveM();renderMem();
+ return{say:pick([`למדתי! כש${g('תגיד','תגידי')} "${k}", אני ${s.say?'אגיד: '+s.say:'אעשה את זה'}.`,`סגור. "${k}" זה עכשיו קסם בינינו.`]),mood:'glee'}}
+function skillFor(Q){const n=x=>x.replace(/[^\p{L}\p{N}\s]/gu,'').replace(/\s+/g,' ').trim();const q=n(Q);for(const s of MEM.skills||[]){const k=n(s.k);if(k&&(q===k||(k.length>=4&&q.includes(k))))return s}return null}
+const DAYW={'ראשון':0,'שני':1,'שלישי':2,'רביעי':3,'חמישי':4,'שישי':5,'שבת':6};
+function routine(q){const Q=q.replace(/[״"']/g,'').trim();const m=Q.match(/^(?:כל|בכל)\s+(יום\s+(ראשון|שני|שלישי|רביעי|חמישי|שישי)|שבת|בוקר|ערב|יום|צהריים)\s*(?:ב-?|בשעה\s*)?(\d{1,2})?(?::(\d\d))?\s+(.+)$/);if(!m)return null;
+ let h=m[3]!=null?+m[3]:/בוקר/.test(m[1])?9:/צהריים/.test(m[1])?12:/ערב/.test(m[1])?18:9,mi=+(m[4]||0);if(/ערב/.test(m[1])&&h<12)h+=12;if(h>23||mi>59)return null;
+ const days=m[2]?[DAYW[m[2]]]:m[1]==='שבת'?[6]:null;let body=m[5].trim();const remind=/^(?:תזכיר|תזכירי)\s/.test(body);body=body.replace(/^(?:תגיד|תגידי|תזכיר|תזכירי|תספר|תספרי)\s+(?:לי\s+)?(?:את\s+)?/,'');if(!body)return null;
+ MEM.rout=(MEM.rout||[]);MEM.rout.push({id:'o'+Date.now(),days,h,m:mi,body,remind,last:''});saveM();renderMem();
+ return{say:`סגור! ${days?'כל יום '+Object.keys(DAYW).find(k=>DAYW[k]===days[0]):'כל יום'} ב-${pad(h)}:${pad(mi)}: ${body}.`,mood:'happy'}}
+async function runRoutine(r){if(r.remind){sim('remind',{text:r.body,ms:7000});speak(`${oname()?oname()+', ':''}${r.body}`);return}
+ let x=local(r.body);if(x&&x.p)x={say:await x.p,mood:x.mood};if(!x)x=await ai(r.body);if(x&&x.say){speak(x.say);if(x.mood)sim('mood',{mood:x.mood})}}
+/* Leon: lists */
+const LV='(?:תוסיף|תוסיפי|הוסף|תכניס|תכניסי|תרשום|תרשמי|תשים|תשימי)';
+function lname(s){return String(s||'').replace(/^ה(?=\S{2})/,'').trim()}
+function splitItems(s){return s.split(/\s*,\s*|\s+ו(?=\S{2})|\s+וגם\s+/).map(x=>x.replace(/^(?:את|גם)\s+/,'').trim()).filter(Boolean)}
+function lists(Q){let m;MEM.lists=MEM.lists||{};const L=MEM.lists;
+ {const m1=Q.match(new RegExp('^'+LV+'\\s+ל?רשימ(?:ת|ה של)\\s+(\\S+)\\s+(.+)$')),m2=m1?null:Q.match(new RegExp('^'+LV+'\\s+(.+?)\\s+ל?רשימ(?:ת|ה של)\\s+(\\S+)$'));if(m1||m2){
+  const name=lname(m1?m1[1]:m2[2]),items=splitItems(m1?m1[2]:m2[1]);
+  const a=L[name]=L[name]||[];items.forEach(i=>{if(!a.includes(i))a.push(i)});saveM();renderMem();return{say:`הוספתי לרשימת ה${name}: ${items.join(', ')}. ${a.length>1?`יש בה ${a.length} דברים.`:''}`.trim(),mood:'happy'}}}
+ if((m=Q.match(/מה (?:יש )?ב?רשימ(?:ת|ה של)\s+(\S+)/))||(m=Q.match(/(?:תקריא|תגיד|תראה)(?:\s+לי)?\s+(?:את\s+)?(?:ה)?רשימ(?:ת|ה של)\s+(\S+)/))){const name=lname(m[1]),a=L[name];return{say:a&&a.length?`ברשימת ה${name}: ${a.join(', ')}.`:`רשימת ה${name} ריקה.`}}
+ if((m=Q.match(/^(?:תנקה|תנקי|תמחק|תמחקי|נקה|מחק)\s+(?:את\s+)?(?:כל\s+)?(?:ה)?רשימ(?:ת|ה של)\s+(\S+)$/))){const name=lname(m[1]);delete L[name];saveM();renderMem();return{say:`ניקיתי את רשימת ה${name}. ריקה ומבריקה.`}}
+ if((m=Q.match(/^(?:תמחק|תמחקי|תוריד|תורידי|מחק|הורד)\s+(.+?)\s+מ(?:ה)?רשימ(?:ת|ה של)\s+(\S+)$/))){const name=lname(m[2]),a=L[name]||[],it=splitItems(m[1]);const left=a.filter(x=>!it.some(i=>x.includes(i)||i.includes(x)));const n=a.length-left.length;L[name]=left;saveM();renderMem();return{say:n?`מחקתי. נשארו ${left.length}.`:'לא מצאתי את זה ברשימה.'}}
+ if((m=Q.match(/^(?:קניתי|לקחתי|הבאתי|יש לי כבר)\s+(.+)$/))){const it=splitItems(m[1]);let hit=0;for(const k in L){const before=L[k].length;L[k]=L[k].filter(x=>!it.some(i=>x===i||x.includes(i)));hit+=before-L[k].length}if(hit){saveM();renderMem();return{say:pick(['מחקתי מהרשימה. '+g('יעיל','יעילה')+'!','יש! פחות דבר אחד לסחוב.']),mood:'glee'}}}
+ return null}
+/* AnythingLLM: documents you give him (IndexedDB, phone only). */
+const DIDX='buddyDocsIdx';let DOCS=(()=>{try{return JSON.parse(localStorage.getItem(DIDX)||'[]')}catch(e){return[]}})();const saveD=()=>{try{localStorage.setItem(DIDX,JSON.stringify(DOCS))}catch(e){}};
+function idb(){return new Promise((ok,no)=>{const r=indexedDB.open('buddyDocs',1);r.onupgradeneeded=()=>r.result.createObjectStore('d');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+async function dput(id,v){const db=await idb();return new Promise((ok,no)=>{const t=db.transaction('d','readwrite');t.objectStore('d').put(v,id);t.oncomplete=ok;t.onerror=()=>no(t.error)})}
+async function dget(id){const db=await idb();return new Promise((ok,no)=>{const t=db.transaction('d');const r=t.objectStore('d').get(id);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+async function ddel(id){const db=await idb();return new Promise(ok=>{const t=db.transaction('d','readwrite');t.objectStore('d').delete(id);t.oncomplete=ok;t.onerror=ok})}
+async function addDoc(file){if(!file)return;if(file.size>8e6){bubble('s','הקובץ גדול מדי (עד 8MB).');return}if(DOCS.length>=6){bubble('s','אפשר עד 6 מסמכים. מוחקים אחד קודם.');return}
+ const mime=file.type||(/\.txt$/i.test(file.name)?'text/plain':'application/pdf');if(!/^(?:application\/pdf|text\/|image\/)/.test(mime)){bubble('s','אפשר PDF, טקסט או תמונה.');return}
+ const b64=await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.readAsDataURL(file)});const id='d'+Date.now();await dput(id,{mime,b64});
+ DOCS.push({id,name:file.name.replace(/\.[^.]+$/,''),mime,size:file.size,at:Date.now()});saveD();renderDocs();sim('mood',{mood:'awe'});speak(pick([`קיבלתי את "${DOCS[DOCS.length-1].name}". אני קורא מהר.`,'מסמך! אני אוהב לקרוא. '+g('תשאל','תשאלי')+' אותי עליו.']))}
+function docsFor(Q){if(!DOCS.length)return null;const named=DOCS.filter(d=>simTxt(d.name,Q)>=.5||Q.includes(d.name));if(named.length)return named;if(/(?:במסמך|בקובץ|במסמכים|בחוזה|בקבלה|בתלוש|בטופס|לפי המסמך|בהסכם|בחשבונית|בפוליסה|במדריך)/.test(Q))return DOCS.slice(-3);return null}
+async function askDocs(q,ds){if(!V.key)return'כדי לקרוא מסמכים אני צריך מפתח Gemini בהגדרות.';try{const parts=[];for(const d of ds.slice(0,3)){const x=await dget(d.id);if(x)parts.push({text:'מסמך: '+d.name},{inline_data:{mime_type:x.mime,data:x.b64}})}
+ const o=await gem(`${SYS(q).split('\nהחזר JSON')[0]}\nענה על השאלה לפי המסמכים המצורפים בלבד, בעברית, עד 35 מילים, עם הפרט המדויק (מספר, תאריך, סכום) אם יש. אם זה לא כתוב שם, תגיד שלא מצאת. החזר JSON: {"say":"..."}\nשאלה: ${q}`,parts,500);return o&&o.say?noEmo(o.say):'קראתי, אבל לא מצאתי את זה שם.'}catch(e){return'לא הצלחתי לפתוח את המסמך.'}}
+function renderDocs(){const b=$('bvDocs');if(!b)return;b.innerHTML=(DOCS.map((d,i)=>`<li><span>${esc(d.name)}</span><button type="button" data-bvdoc="${i}">מחיקה</button></li>`).join('')||'<li><span>אין עדיין מסמכים.</span></li>')}
+/* Home Assistant: arrive / leave */
+function presence(Q){if(/^(?:הגעתי|אני פה|אני כאן|הגעתי למשרד|בוקר טוב)$/.test(Q)&&(XC.haArr||/^הגעתי/.test(Q))){if(XC.haArr&&XC.haUrl)ha(XC.haArr).catch(()=>{});sim('mood',{mood:'glee'});return{say:pick([`${g('הגעת','הגעת')}! המשרד חזר לחיים.`,'יש! חיכיתי לך מאחורי הזכוכית.'])+(XC.haArr?' סידרתי לך את הבית.':''),mood:'glee'}}
+ if(/^(?:אני\s+)?(?:הולך|הולכת|יוצא|יוצאת)(?:\s+הביתה)?$|^(?:ביי|יאללה ביי|להתראות)$/.test(Q)){if(XC.haLeave&&XC.haUrl)ha(XC.haLeave).catch(()=>{});return{say:pick(['ביי! אני שומר על השולחן.',`${g('תחזור','תחזרי')} מהר, אני משתעמם מהר.`])+(XC.haLeave?' הבית יודע שאתה בדרך.'.replace('אתה',g('אתה','את')):''),mood:'sad'}}
+ return null}
+/* Clawd: mood and quiet follow the calendar (through the Google bridge) */
+let CAL={at:0,ev:[]},calSaid={};
+async function calEvents(force){if(!XC.gUrl)return null;if(!force&&Date.now()-CAL.at<5*6e4)return CAL.ev;try{const j=await gcall('events',{hours:24});if(j&&Array.isArray(j.events)){CAL={at:Date.now(),ev:j.events};return CAL.ev}}catch(e){}return CAL.at?CAL.ev:null}
+const inMeeting=()=>{const n=Date.now();return(CAL.ev||[]).find(e=>e.s<=n&&e.e>n)};
+async function calTick(){const ev=await calEvents();if(!ev)return;const n=Date.now(),cur=inMeeting();
+ if(cur&&!calSaid['in'+cur.s]){calSaid['in'+cur.s]=1;sim('mood',{mood:'focused'})}
+ const nx=ev.find(e=>e.s>n&&e.s-n<=5.5*6e4);if(nx&&!calSaid['soon'+nx.s]&&!cur){calSaid['soon'+nx.s]=1;sim('remind',{text:`${nx.t} בעוד ${Math.max(1,Math.round((nx.s-n)/6e4))} דקות`,ms:7000});speak(pick([`${nx.t} עוד ${Math.max(1,Math.round((nx.s-n)/6e4))} דקות. ${g('מוכן','מוכנה')}?`,`פססט! ${nx.t} מתחיל עוד רגע.`]))}}
+/* Open-LLM-VTuber: [mood] tags inside a reply change the face per sentence */
+const MOODS='happy|excited|glee|sad|worried|surprised|awe|love|mischief|suspicious|annoyed|unimpressed|frustrated|scared|furious|focused|neutral';
+function beats(t){const re=new RegExp('\\[('+MOODS+')\\]\\s*','g'),B=[];let clean='',last=0,m;while((m=re.exec(t))){clean+=t.slice(last,m.index);B.push({pos:clean.length,mood:m[1]});last=re.lastIndex}clean+=t.slice(last);clean=clean.replace(/\[[a-z]+\]\s*/g,'').trim();return{clean,B:B.map(b=>({f:clean.length?b.pos/clean.length:0,mood:b.mood}))}}
+function playBeats(B,text){const ms=Math.min(9000,1300+text.length*(V.style==='voice'?85:65));B.forEach((b,i)=>setTimeout(()=>sim('mood',{mood:b.mood}),i===0&&b.f<.05?0:Math.round(b.f*ms)))}
+/* Moshi: tiny listening nods (and a very soft "mm") while you talk */
+let bcT=null,bcLast=0;function backchannel(words){clearTimeout(bcT);if(words<4)return;bcT=setTimeout(()=>{if(!turn||Date.now()-bcLast<3500)return;bcLast=Date.now();sim('nod');if(V.bc!==false&&V.style!=='text')hum()},650)}
+function hum(){const A=ac();if(!A||quiet()||inMeeting())return;const t=A.currentTime+.02,o=A.createOscillator(),gn=A.createGain(),f=190*V.pitch;o.type='sine';o.frequency.setValueAtTime(f,t);o.frequency.linearRampToValueAtTime(f*1.12,t+.12);o.frequency.linearRampToValueAtTime(f*.95,t+.26);gn.gain.setValueAtTime(0,t);gn.gain.linearRampToValueAtTime(.035,t+.04);gn.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(gn).connect(A.destination);o.start(t);o.stop(t+.32)}
+/* Willow: instant "got it" chirp when you stop talking */
+function chirp(){const A=ac();if(!A||quiet()||V.style==='text')return;const t=A.currentTime+.01;[0,.07].forEach((d,i)=>{const o=A.createOscillator(),gn=A.createGain(),f=520*V.pitch*(i?1.25:1);o.type='sine';o.frequency.setValueAtTime(f,t+d);gn.gain.setValueAtTime(0,t+d);gn.gain.linearRampToValueAtTime(.04,t+d+.015);gn.gain.exponentialRampToValueAtTime(.001,t+d+.09);o.connect(gn).connect(A.destination);o.start(t+d);o.stop(t+d+.1)})}
+/* Pipecat / RealtimeVoiceChat: wait longer when the sentence sounds unfinished */
+const OPEN_END=/(?:^|\s)(?:ו|של|את|עם|על|ב|ל|אם|כי|ש|או|אבל|גם|מה|איך|מתי|לי|לך|אז|כמו|בין|אחרי|לפני|תזכיר|תקבע|תוסיף|שאני|זה|הוא|היא|יש|אני|כש|ה|עוד|כל|רק|למה|איפה|כמה|תגיד|ממש|קצת)$/;
+function endWait(s){s=String(s||'').trim();const w=s.split(/\s+/).filter(Boolean).length;if(!w)return 6000;if(/[?.!]$/.test(s))return 700;if(OPEN_END.test(s))return 2600;if(w<=2)return 1800;return 1000}
 
 /* ---------- connections: Shabbat times, notes, Google (tasks + calendar via Apps Script), Spotify, Home Assistant ---------- */
 const XK='buddyConn1';let XC=load(XK,{gUrl:'',gKey:'',spId:'',haUrl:'',haTok:''});const saveX=()=>{try{localStorage.setItem(XK,JSON.stringify(XC))}catch(e){}};
@@ -225,7 +329,9 @@ function answerAsk(q){const a=pendingAsk;pendingAsk=null;clearAsk();if(!a||Date.
  if(a.kind==='how'){a.yes&&a.yes(q);return{say:pick(['וואו, תודה שסיפרת! שמרתי.','אוווו. אני זוכר את זה עכשיו.']),mood:'love'}}
  return null}
 function workHours(){const h=new Date().getHours();return h>=8&&h<19}
-function tick(){const now=Date.now();
+let calN=0;function tick(){const now=Date.now();
+ if(++calN%4===1){calTick().catch(()=>{});consolidate().catch(()=>{})}
+ {const d=new Date(),day=d.toDateString(),mi=d.getHours()*60+d.getMinutes();for(const r of MEM.rout||[]){const at=r.h*60+r.m;if(r.last!==day&&mi>=at&&mi-at<30&&(!r.days||r.days.includes(d.getDay()))&&!turn&&talkU<now){r.last=day;saveM();runRoutine(r);return}}}
  for(const r of MEM.rem)if(!r.done&&r.at<=now){r.done=now;saveM();renderMem();const n=oname();ac();sim('remind',{text:r.t,ms:7000});speak(`${n?n+'! ':''}${pick(['הגיע הזמן','עכשיו','שניה שניה'])}: ${r.t}`);return}
  if(MEM.timer&&MEM.timer.at<=now){const T=MEM.timer;MEM.timer=null;saveM();sim('timerOff');sim('remind',{text:'',ms:6000});ac();speak(`דינג! עברו ${durTxt(T.total)}.`);return}
  if(talkU>now||turn||pendingAsk)return;
@@ -325,6 +431,8 @@ function buildSettings(){const root=$('meRoot');if(!root||$('s-voice'))return;co
  </div>
  <h2>שמיעה ותנועה</h2><div class="card">
  <div class="it"><label for="bvWake">לקרוא לו בשם<small>אומרים את השם שלו והוא מקשיב. בטלפון זה עובד רק כשהאפליקציה פתוחה, ובמכשיר זה רץ על השבב עצמו.</small></label><input class="tg" type="checkbox" id="bvWake"></div>
+ <div class="it"><label for="bvConvo">שיחה רציפה<small>אחרי שהוא עונה הוא ממשיך להקשיב, בלי ללחוץ שוב. אומרים "תודה" או "זהו" כדי לסיים.</small></label><input class="tg" type="checkbox" id="bvConvo"></div>
+ <div class="it"><label for="bvBc">"ממ" קטן כשמדברים אליו<small>הוא מהנהן ומשמיע הקשבה חרישית בזמן שמדברים. כבוי = רק הנהון.</small></label><input class="tg" type="checkbox" id="bvBc"></div>
  <div class="it"><label for="bvFlipT">נבהל כשהופכים אותו<small>במכשיר זה עובד עם חיישן התנועה. בטלפון הופכים את הטלפון או לוחצים "הפוך".</small></label><input class="tg" type="checkbox" id="bvFlipT"></div>
  </div>
  <h2>מוח (לא חובה)</h2><div class="card">
@@ -337,17 +445,22 @@ function buildSettings(){const root=$('meRoot');if(!root||$('s-voice'))return;co
  <div class="it col"><div class="lb">ספוטיפיי<small>הוא מתנועע לקצב ומראה מה מתנגן. "השיר הבא" ו"תעצור" עובדים רק עם פרימיום.</small></div>
   <input data-xc="spId" type="text" placeholder="Client ID" class="bv-inp" aria-label="Client ID של ספוטיפיי"><button type="button" id="bvSp" style="margin-top:8px;width:100%"></button></div>
  <div class="it col"><div class="lb">בית חכם (Home Assistant)<small>"תדליק את המזגן" עובר ל-Home Assistant שלך.</small></div>
-  <input data-xc="haUrl" type="url" placeholder="https://xxxx.ui.nabu.casa" class="bv-inp" aria-label="כתובת Home Assistant"><input data-xc="haTok" type="password" placeholder="Long-lived access token" class="bv-inp" aria-label="טוקן Home Assistant"></div>
+  <input data-xc="haUrl" type="url" placeholder="https://xxxx.ui.nabu.casa" class="bv-inp" aria-label="כתובת Home Assistant"><input data-xc="haTok" type="password" placeholder="Long-lived access token" class="bv-inp" aria-label="טוקן Home Assistant">
+  <input data-xc="haArr" type="text" placeholder='כשאני אומר "הגעתי": למשל תדליק את האור בסלון' class="bv-inp" aria-label="פקודה כשמגיעים"><input data-xc="haLeave" type="text" placeholder='כשאני אומר "אני הולך": למשל תכבה את המזגן' class="bv-inp" aria-label="פקודה כשהולכים"></div>
  <p class="note" style="margin:8px 0 12px">זמני שבת: שואלים "מתי נכנסת שבת", וביום שישי הוא אומר את זה לבד. לפי העיר שבהגדרות.</p></div>
+ <h2>מסמכים שהוא מכיר</h2><div class="card bv-mem"><p class="note" style="margin:6px 0">מעלים PDF, טקסט או תמונה (חוזה, תלוש, מדריך), ושואלים "מה כתוב בחוזה על..." . נשמר רק בטלפון. צריך מפתח Gemini.</p><ul id="bvDocs"></ul><div class="it"><label class="btnlink" style="flex:1;text-align:center;cursor:pointer">להוסיף מסמך<input type="file" id="bvDocIn" accept="application/pdf,text/plain,image/*" hidden></label></div></div>
  <h2>מה הוא זוכר</h2><div class="card bv-mem" id="bvMem"></div><p class="note" style="opacity:.6;margin:10px 0">גרסת קול: ${BV_VER}</p>`;
  (anyPage?anyPage.parentNode:document.body).appendChild(sec);
  sec.addEventListener('click',e=>{const b=e.target.closest('.seg[data-vk] button');if(b){V[b.parentNode.dataset.vk]=b.dataset.v;saveV();syncSet();return}
-  const d=e.target.closest('[data-bvdel]');if(d){const[k,i]=d.dataset.bvdel.split(':');if(k==='all'){if(confirmAll())MEM={facts:[],tasks:[],rem:[],log:[],notes:[],seenV:MEM.seenV,aiHint:0}}else MEM[k].splice(+i,1);saveM();renderMem()}
+  const d=e.target.closest('[data-bvdel]');if(d&&d.dataset.bvdel.startsWith('L:')){const[,nm,i]=d.dataset.bvdel.split(':');const a=(MEM.lists||{})[nm];if(a){a.splice(+i,1);if(!a.length)delete MEM.lists[nm]}saveM();renderMem();return}if(d){const[k,i]=d.dataset.bvdel.split(':');if(k==='all'){if(confirmAll())MEM={facts:[],tasks:[],rem:[],log:[],notes:[],seenV:MEM.seenV,aiHint:0}}else MEM[k].splice(+i,1);saveM();renderMem()}
   const dn=e.target.closest('[data-bvdone]');if(dn){const t=MEM.tasks[+dn.dataset.bvdone];if(t){t.done=Date.now();taskDoneRemote(t);saveM();renderMem();sim('victory')}}});
  sec.querySelectorAll('[data-vr]').forEach(r=>{r.oninput=()=>{V[r.dataset.vr]=+r.value;saveV()}});
  $('bvVoice').onchange=e=>{V.voice=e.target.value;saveV()};
  $('bvTest').onclick=()=>{ac();const n=oname();speak(pick([`היי${n?' '+n:''}! ככה אני נשמע.`,'שלום! אני הג\'לי הכי מדבר במשרד.']))};
  $('bvWake').onchange=e=>{V.wake=e.target.checked;saveV();if(V.wake)startWake();else stopWake()};
+ $('bvConvo').onchange=e=>{V.convo=e.target.checked;saveV()};$('bvBc').onchange=e=>{V.bc=e.target.checked;saveV()};
+ $('bvDocIn').onchange=e=>{const f=e.target.files&&e.target.files[0];addDoc(f).catch(()=>bubble('s','לא הצלחתי לשמור את המסמך.')).finally(()=>{e.target.value=''})};
+ $('bvDocs').onclick=async e=>{const b=e.target.closest('[data-bvdoc]');if(!b)return;const d=DOCS[+b.dataset.bvdoc];if(!d)return;DOCS.splice(+b.dataset.bvdoc,1);saveD();renderDocs();ddel(d.id).catch(()=>{})};renderDocs();
  $('bvFlipT').onchange=e=>{V.flip=e.target.checked;saveV();if(V.flip)askMotion()};
  $('bvKey').onchange=e=>{V.key=e.target.value.trim();saveV()};
  sec.querySelectorAll('[data-xc]').forEach(i=>{i.value=XC[i.dataset.xc]||'';i.oninput=()=>{XC[i.dataset.xc]=i.value.trim();saveX()};i.onchange=()=>{XC[i.dataset.xc]=i.value.trim();if(i.dataset.xc==='gUrl'){const f=fixG(XC.gUrl);if(!f.bad){XC.gUrl=f.u;i.value=f.u}}saveX();if(i.dataset.xc.startsWith('g'))syncTasks();spBtn()}});
@@ -360,10 +473,13 @@ function spBtn(){const b=$('bvSp');if(b)b.textContent=SP.ref?'ספוטיפיי �
 let armed=0;function confirmAll(){if(Date.now()-armed<4000)return true;armed=Date.now();const b=document.querySelector('[data-bvdel="all:0"]');if(b)b.textContent='ללחוץ שוב כדי למחוק';return false}
 function fillVoices(){const s=$('bvVoice');if(!s)return;const vs=heVoices();s.innerHTML=vs.length?vs.map(v=>`<option value="${esc(v.voiceURI)}">${esc(v.name)}</option>`).join(''):'<option value="">קול עברי של הטלפון</option>';if(V.voice)s.value=V.voice}
 function syncSet(){const sec=$('s-voice');if(!sec)return;sec.querySelectorAll('.seg[data-vk]').forEach(sg=>sg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',V[sg.dataset.vk]===b.dataset.v)));
- sec.querySelectorAll('[data-vr]').forEach(r=>r.value=V[r.dataset.vr]);$('bvWake').checked=!!V.wake;$('bvFlipT').checked=!!V.flip;$('bvKey').value=V.key||'';$('bvVoiceRow').hidden=V.style!=='voice';if(!SR)$('bvWake').disabled=true}
+ sec.querySelectorAll('[data-vr]').forEach(r=>r.value=V[r.dataset.vr]);$('bvWake').checked=!!V.wake;$('bvFlipT').checked=!!V.flip;$('bvConvo').checked=V.convo!==false;$('bvBc').checked=V.bc!==false;$('bvKey').value=V.key||'';$('bvVoiceRow').hidden=V.style!=='voice';if(!SR)$('bvWake').disabled=true}
 function renderMem(){const b=$('bvMem');if(!b)return;const li=(k,i,t,extra='')=>`<li><span>${esc(t)}</span><span style="display:flex;gap:6px">${extra}<button type="button" data-bvdel="${k}:${i}" aria-label="מחיקה">מחיקה</button></span></li>`;
  const F=MEM.facts.map((f,i)=>li('facts',i,you(f.t))).reverse(),T=MEM.tasks.map((t,i)=>t.done?'':li('tasks',i,t.t,`<button type="button" data-bvdone="${i}">בוצע</button>`)).filter(Boolean),R=MEM.rem.map((r,i)=>r.done?'':li('rem',i,`${hm(new Date(r.at))}: ${r.t}`)).filter(Boolean);
- b.innerHTML=`<h3>דברים שסיפרת לו</h3><ul>${F.join('')||'<li><span>עוד כלום. אומרים לו "תזכור ש..."</span></li>'}</ul><h3>משימות פתוחות</h3><ul>${T.join('')||'<li><span>אין. אומרים לו "תזכיר לי ל..."</span></li>'}</ul><h3>תזכורות</h3><ul>${R.join('')||'<li><span>אין. אומרים לו "תזכיר לי ב-14:00 ל..."</span></li>'}</ul><h3>פתקים</h3><ul>${(MEM.notes||[]).map((x,i)=>li('notes',i,x.t)).reverse().join('')||'<li><span>אין. אומרים לו "תרשום פתק: ..."</span></li>'}</ul>${(MEM.notes||[]).length?`<div class="it"><a class="btnlink" style="flex:1;text-align:center" href="mailto:?subject=${encodeURIComponent('פתקים מהבאדי')}&body=${encodeURIComponent(MEM.notes.map(x=>'- '+x.t).join('\n'))}">לשלוח את הפתקים אליי במייל</a></div>`:''}<div class="it"><button type="button" data-bvdel="all:0" style="flex:1">למחוק את כל הזיכרון</button></div>`}
+ b.innerHTML=`<h3>דברים שסיפרת לו</h3><ul>${F.join('')||'<li><span>עוד כלום. אומרים לו "תזכור ש..."</span></li>'}</ul><h3>משימות פתוחות</h3><ul>${T.join('')||'<li><span>אין. אומרים לו "תזכיר לי ל..."</span></li>'}</ul><h3>תזכורות</h3><ul>${R.join('')||'<li><span>אין. אומרים לו "תזכיר לי ב-14:00 ל..."</span></li>'}</ul><h3>פתקים</h3><ul>${(MEM.notes||[]).map((x,i)=>li('notes',i,x.t)).reverse().join('')||'<li><span>אין. אומרים לו "תרשום פתק: ..."</span></li>'}</ul>${(MEM.notes||[]).length?`<div class="it"><a class="btnlink" style="flex:1;text-align:center" href="mailto:?subject=${encodeURIComponent('פתקים מהבאדי')}&body=${encodeURIComponent(MEM.notes.map(x=>'- '+x.t).join('\n'))}">לשלוח את הפתקים אליי במייל</a></div>`:''}${memExtra(li)}<div class="it"><button type="button" data-bvdel="all:0" style="flex:1">למחוק את כל הזיכרון</button></div>`}
+function memExtra(li){const DN=Object.keys(DAYW);const S=(MEM.skills||[]).map((x,i)=>li('skills',i,`"${x.k}" → ${x.say||x.run}`)),O=(MEM.rout||[]).map((r,i)=>li('rout',i,`${r.days?'כל יום '+DN.find(k=>DAYW[k]===r.days[0]):'כל יום'} ${pad(r.h)}:${pad(r.m)}: ${r.body}`)),
+ Ls=Object.entries(MEM.lists||{}).map(([k,v])=>`<h3>רשימת ${esc(k)}</h3><ul>${v.map((x,i)=>li('L:'+k,i,x)).join('')}</ul>`).join(''),H=[...(MEM.habits||[]),habStats()].filter(Boolean);
+ return`<h3>קסמים שלימדת אותו</h3><ul>${S.join('')||'<li><span>אין. אומרים לו "כשאני אומר X תגיד Y"</span></li>'}</ul><h3>שגרות קבועות</h3><ul>${O.join('')||'<li><span>אין. אומרים לו "כל בוקר ב-9 תגיד לי מזג אוויר"</span></li>'}</ul>${Ls||'<h3>רשימות</h3><ul><li><span>אין. אומרים לו "תוסיף חלב לרשימת קניות"</span></li></ul>'}<h3>מה הוא למד עליך בשקט</h3><ul>${H.map(x=>`<li><span>${esc(x)}</span></li>`).join('')||'<li><span>עוד לומד.</span></li>'}</ul>`}
 const CSSOK=(()=>{const s=document.createElement('style');s.textContent=CSS;document.head.appendChild(s);return 1})();
 async function selfUpdate(){if(BV_VER==='dev')return;try{const t=await (await fetch('./?u='+Date.now(),{cache:'no-store'})).text();const v=(t.match(/voice\.js\?v=(\w+)/)||[])[1];if(v&&v!==BV_VER){const k='bvUpd_'+v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');try{const ks=await caches.keys();await Promise.all(ks.map(x=>caches.delete(x)))}catch(e){}try{const rg=await navigator.serviceWorker?.getRegistration();await rg?.update()}catch(e){}location.reload()}}catch(e){}}
 function init(){setTimeout(selfUpdate,2500);spCatch();setTimeout(syncTasks,5000);setInterval(syncTasks,10*6e4);setTimeout(spPoll,4000);buildHome();buildSettings();restartWake();setTimeout(checkIncoming,1500);setTimeout(tick,4000);setTimeout(()=>{if(MEM.timer&&MEM.timer.at>Date.now())sim('timer',{ms:MEM.timer.at-Date.now(),total:MEM.timer.total});weather().catch(()=>{})},3500);setInterval(()=>weather().catch(()=>{}),36e5)}
