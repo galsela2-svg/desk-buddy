@@ -50,7 +50,7 @@ function listen(prefill){if(turn)return stopListen();ac();if(talkU>Date.now()){h
  if(!SR){sim('listen');bubble('s','בטלפון הזה אין זיהוי דיבור. אפשר לכתוב לו.');setTimeout(()=>sim('idle'),1500);$('bvIn')&&$('bvIn').focus();return}
  turn=true;setMic(true);sim('listen');let fin='',got=false;
  try{rec=new SR();rec.lang='he-IL';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1}catch(e){turn=false;setMic(false);return}
- rec.onresult=e=>{let s='';for(let i=e.resultIndex;i<e.results.length;i++){s+=e.results[i][0].transcript;if(e.results[i].isFinal){fin+=e.results[i][0].transcript;got=true}}live(s||fin)};
+ rec.onresult=e=>{let s='';sim('hear');for(let i=e.resultIndex;i<e.results.length;i++){s+=e.results[i][0].transcript;if(e.results[i].isFinal){fin+=e.results[i][0].transcript;got=true}}live(s||fin)};
  rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed')bubble('s','צריך לאשר מיקרופון וזיהוי דיבור (ב-iPhone: הגדרות > Siri).')};
  rec.onend=()=>{turn=false;setMic(false);live('');const q=(fin||'').trim();if(q)handle(q);else{sim('idle');restartWake()}};
  try{rec.start()}catch(e){turn=false;setMic(false);sim('idle')}}
@@ -60,7 +60,7 @@ function startWake(){if(!V.wake||!SR||wakeOn||turn||document.hidden)return;try{w
  wakeOn=true;const nm=bname();
  wakeRec.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){const s=e.results[i][0].transcript,k=s.indexOf(nm);if(k<0)continue;
   const rest=s.slice(k+nm.length).replace(/^[\s,.!?]+/,'');if(!e.results[i].isFinal&&rest.length<2){sim('listen');continue}
-  stopWake();if(rest.length>3)handle(rest);else listen();return}};
+  stopWake();sim('perk');if(rest.length>3)setTimeout(()=>handle(rest),500);else setTimeout(()=>listen(),550);return}};
  wakeRec.onend=()=>{wakeOn=false;setTimeout(startWake,700)};wakeRec.onerror=e=>{if(e.error==='not-allowed'){V.wake=false;saveV();syncSet()}};
  try{wakeRec.start()}catch(e){wakeOn=false}}
 function stopWake(){const r=wakeRec;wakeRec=null;wakeOn=false;if(r){r.onend=null;try{r.abort()}catch(e){}}}
@@ -110,7 +110,7 @@ const CMDS=[
  [/תחזור|בוא הנה|בוא הביתה|תבוא/,'home',['הגעתי!','רץ!']],
  [/(?:תלך|לך|תקפוץ)\s+לבקר|תבקר/,'visit',['יאללה, הולך לבקר!','אני כבר בדרך.']],
  [/תזמין|תקרא ל|שיבוא לבקר/,'invite',['קורא לו לבוא!','שולח הזמנה.']]];
-function command(Q){for(const[re,a,lines]of CMDS){if(!re.test(Q))continue;const o={};if(a==='visit'||a==='invite')o.to=friendTo(Q);setTimeout(()=>doAct(a,o),a==='sleep'?2200:1300);return{say:pick(lines).replace('תראה',g('תראה','תראי')).replace('בוא לפה',g('בוא לפה','בואי לפה')).replace('עליך',g('עליך','עלייך')),mood:a==='sleep'?'neutral':'excited',acted:1}}return null}
+function command(Q){for(const[re,a,lines]of CMDS){if(!re.test(Q))continue;const o={};if(a==='visit'||a==='invite')o.to=friendTo(Q);setTimeout(()=>doAct(a,o),a==='sleep'?2200:1300);return{say:pick(lines).replace('צפה',g('צפה','צפי')).replace('תראה',g('תראה','תראי')).replace('בוא לפה',g('בוא לפה','בואי לפה')).replace('עליך',g('עליך','עלייך')),mood:a==='sleep'?'neutral':'excited',acted:1}}return null}
 function local(q){const Q=q.replace(/[״"']/g,'').trim(),n=oname();let m,w;
  if(/^(?:תזכיר|תזכירי|הזכר|תזכור להזכיר)\s+(?:לי\s+)?/.test(Q)){const body=Q.replace(/^(?:תזכיר|תזכירי|הזכר|תזכור להזכיר)\s+(?:לי\s+)?/,'');w=parseWhen(body);const t=strip(body,w);if(!t)return{say:'להזכיר מה? אני מוכן!'};
   if(w){MEM.rem.push({id:'r'+Date.now(),t,at:w.at,done:0});saveM();renderMem();return{say:`סגור. ב-${hm(new Date(w.at))} אני ${g('קורא לך','קורא לך')}: ${t}.`,mood:'happy'}}
@@ -135,7 +135,7 @@ const SYS=()=>{const c=cfg(),n=oname()||g('החבר שלי','החברה שלי')
 דברים שאתה זוכר על ${n}: ${MEM.facts.slice(-15).map(f=>f.t).join(' | ')||'עוד כלום'}.
 משימות פתוחות: ${MEM.tasks.filter(t=>!t.done).map(t=>t.t).join(' | ')||'אין'}.
 השעה ${hm(new Date())}. סוף יום העבודה ${c.homeAt||'15:45'}.
-החזר JSON בלבד: {"say":"מה שאתה אומר","remember":"עובדה חשובה וקבועה על ${n} לשמור, או null","task":"משימה ש${n} ${g('צריך','צריכה')} לעשות, או null","mood":"happy|excited|sad|surprised|love|mischief|neutral","act":"תנועה שמתאימה לתשובה או לבקשה, מתוך: dance|hearts|hug|tickle|sleep|wake|focus|blob|home|visit|invite, או null. רק אם זה באמת מתאים."}`};
+החזר JSON בלבד: {"say":"מה שאתה אומר","remember":"עובדה חשובה וקבועה על ${n} לשמור, או null","task":"משימה ש${n} ${g('צריך','צריכה')} לעשות, או null","mood":"happy|excited|glee|sad|worried|surprised|awe|love|mischief|suspicious|annoyed|unimpressed|frustrated|scared|furious|focused|neutral","act":"תנועה שמתאימה לתשובה או לבקשה, מתוך: dance|hearts|hug|tickle|sleep|wake|focus|blob|home|visit|invite, או null. רק אם זה באמת מתאים."}`};
 async function ai(q){if(!V.key)return null;const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),14000);
  const hist=MEM.log.slice(-6).flatMap(l=>[{role:'user',parts:[{text:l.q}]},{role:'model',parts:[{text:JSON.stringify({say:l.a})}]}]);
  for(const model of['gemini-2.5-flash','gemini-2.0-flash','gemini-flash-latest']){try{
@@ -152,7 +152,7 @@ let pendingAsk=null;
 async function handle(q,via){q=String(q||'').trim();if(!q)return;if(talkU>Date.now())hush();bubble('me',q);sim('think');
  let r=null;if(pendingAsk){r=answerAsk(q);}
  if(!r)r=local(q);if(r&&r.p){r={say:await r.p,mood:r.mood}}
- if(!r)r=await ai(q);if(!r||!r.say)r=fallback();
+ if(!r)r=await ai(q);if(!r||!r.say){r=fallback();sim('tilt')}
  MEM.log.push({q,a:r.say,at:Date.now()});saveM();speak(r.say);if(r.mood)sim('mood',{mood:r.mood})}
 
 /* ---------- follow-ups: reminders, open tasks, "how was it?" ---------- */
@@ -238,11 +238,12 @@ function buildHome(){const L=$('live');if(!L||$('bvMic'))return;
  const stage=L.closest('section');const sec=document.createElement('section');sec.className='blk';sec.setAttribute('aria-label','לדבר איתו');
  sec.innerHTML=`<div class="card bv-card" id="bvCard"><div class="bv-log" id="bvLog" aria-live="polite"></div><div class="bv-live" id="bvLive"></div>
  <form class="bv-row" id="bvForm"><input id="bvIn" enterkeyhint="send" autocomplete="off" placeholder="לכתוב לו משהו..." aria-label="לכתוב לבאדי"><button type="submit">שליחה</button></form>
- <div class="bv-row" style="padding-top:0"><button type="button" class="bv-rec" id="bvRec" style="flex:1">הודעה קולית</button><button type="button" id="bvFlip" aria-label="להפוך אותו">הפוך</button></div><div id="bvTo" hidden></div></div>`;
+ <div class="bv-row" style="padding-top:0"><button type="button" class="bv-rec" id="bvRec" style="flex:1">הודעה קולית</button><button type="button" id="bvFlip" aria-label="להפוך אותו">הפוך</button><button type="button" id="bvLift" aria-label="להרים אותו">להרים</button></div><div id="bvTo" hidden></div></div>`;
  stage.after(sec);
  $('bvForm').onsubmit=e=>{e.preventDefault();ac();const v=$('bvIn').value;$('bvIn').value='';handle(v)};
  const r=$('bvRec');r.addEventListener('pointerdown',e=>{e.preventDefault();recStart()});['pointerup','pointerleave','pointercancel'].forEach(k=>r.addEventListener(k,()=>{if(mr)recStop()}));r.oncontextmenu=e=>e.preventDefault();
  $('bvFlip').onclick=()=>{if(flipped)return;setFlip(true,false);setTimeout(()=>setFlip(false,false),2600)};
+ let lifted=false;$('bvLift').onclick=()=>{lifted=!lifted;sim(lifted?'lift':'drop');$('bvLift').textContent=lifted?'להניח':'להרים'};
  $('bvLog').addEventListener('click',e=>{const b=e.target.closest('[data-bva]');if(b)handle(b.dataset.bva)});
  bubble('s',`לוחצים על המיקרופון ומדברים, או כותבים. ${V.wake?`אפשר גם לקרוא לו בשם: "${bname()}".`:''}`)}
 function buildSettings(){const root=$('meRoot');if(!root||$('s-voice'))return;const ul=root.querySelector('ul.glist');const helpLi=ul&&ul.querySelector('[data-page="s-help"]');

@@ -268,6 +268,7 @@ P.mischief.asym=.22;P.surprised.asym=-.08;for(const k in P)P[k].asym=P[k].asym||
 const E={...P.neutral},EV={};for(const n in E)EV[n]=0;let gvx=0,gvy=0,ecol=null,jx=0,jy=0,jvx=0,jvy=0;
 function mixHex(a,b,t){const A=hex2rgb(a).split(',').map(Number),B=hex2rgb(b).split(',').map(Number);return`rgb(${A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(',')})`}
 let now=0,mode='idle',ret='idle',present=true,awaySince=0,petting=false,bday=false,showCal=true,simT=-1;
+var VX={sx:1,sy:1,tilt:0,cur:1};/* voice-thread eye effects: squash/stretch, head tilt, curiosity */
 let tmpE=null,tmpU=0,spec=null,specU=0,gx=0,gy=0,tgx=0,tgy=0,gzU=0,gzx=0,gzy=0,nextSac=0,wink=[0,0],winkU=[0,0];
 let BLB=null;
 /* Eye blob (Gal 2026-12-08): the two eyes melt into one liquid blob ONLY with a reason. Each reason has its own path, pace, elasticity
@@ -353,9 +354,9 @@ function eye(dx,dy,kk){
  const side=dx<0?-1:1;{const mk=MG.k;if(mk){dx=MG.dir===0?dx*(1-.8*mk):(side===MG.dir?dx*(1-.18*mk):dx*(1-1.72*mk))}}
  const i=side<0?0:1,L=BL.layout(eyeStyle),s=lay.s,br=1+Math.sin(now/1400)*(mode==='sleep'?.04:.015),cl=Math.max(blinkFrac(),wink[i]);
  const as=1-side*(E.asym||0)*.45,etop=Math.max(0,Math.min(.9,E.top+side*(E.asym||0)*.5)),vx=Math.min(1,Math.abs(jx)),vy=Math.min(1,Math.abs(jy)),sx=Math.min(1.55,Math.max(.75,1+.6*vx-.28*vy+(jx*jvx<0?-.12*vx:0))),sy=Math.min(1.55,Math.max(.75,1+.6*vy-.28*vx));
- const w=E.w*s*L.w*kk*(1+side*gx*.08)*as*sx,h=E.h*s*L.h*kk*Math.max(.06,1-cl*.94)*br*as*sy;
+ const w=E.w*s*L.w*kk*(1+side*gx*.08)*as*sx*VX.sx,h=E.h*s*L.h*kk*Math.max(.06,1-cl*.94)*br*as*sy*VX.sy*(1+VX.cur*Math.max(0,side*gx)*.26)*(1-VX.cur*Math.max(0,-side*gx)*.08);
  const lag=-Math.sign(jx)*vx*E.w*L.w*.28,lagY=-Math.sign(jy)*vy*E.h*L.h*.22;
- const cx=M+lay.x+(dx+(gx+emoWob())*44+lag)*s+shakeA*Math.sin(now/22),cy=M+lay.y+(dy+gy*40+lagY)*s+oy+emoBob()*s;
+ const cx=M+lay.x+(dx+(gx+emoWob())*44+lag)*s+shakeA*Math.sin(now/22),cy=M+lay.y+(dy+gy*40+lagY)*s+oy+emoBob()*s+dx*s*VX.tilt;
  EYC[i]={x:cx,y:cy,w,h,f:now};
  X.fillStyle=ecol||eyeCol;X.strokeStyle=ecol||eyeCol;
  if(spec==='love'){heart(cx,cy+8*s,w*1.25*(1+.08*Math.sin(now/120)));return}
@@ -1848,17 +1849,40 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
  if(a==='visit'||a==='invite'){if(busyAny())snapHome();if(mode==='sleep')wake('האפליקציה <b>העירה</b> אותו.');if(mode!=='idle')try{back()}catch(_){}present=true;forceHost=d.to==='f'||d.to===1?'f':'p';startScene(a==='visit'?'stayOut':'stayIn');forceHost=null;lastState='';return}
  if(!GA[a])return;if(busyAny())snapHome();if(mode==='sleep'&&a!=='sleep')wake('האפליקציה <b>העירה</b> אותו.');GA[a](M,M);lastState=''});
 // voice bridge (voice thread, Muse Charm features): listen / think / talk / mood / remind / vmsg / flip / unflip from shared/voice.js in the app
-(()=>{let tk=null,vu=0,LS=null;const MO={happy:1,excited:1,sad:1,surprised:1,love:1,mischief:1,neutral:1};
- function mouthTalk(ms){clearInterval(tk);let i=0;const end=now+ms;tk=setInterval(()=>{if(now>end){clearInterval(tk);tk=null;return}smile(i++%3===2?'smile':'o',260)},190)}
+(()=>{let tk=null,vu=0,LS=null;
+ Object.assign(P,{annoyed:{w:104,h:96,r:28,top:.42,tilt:.25,bot:.1,asym:0},unimpressed:{w:108,h:92,r:30,top:.5,tilt:0,bot:.2,asym:0},suspicious:{w:104,h:84,r:24,top:.38,tilt:.15,bot:.3,asym:.35},
+  awe:{w:126,h:152,r:62,top:0,tilt:-.15,bot:0,asym:0},frustrated:{w:100,h:96,r:30,top:.34,tilt:.55,bot:.25,asym:-.12},glee:{w:114,h:112,r:50,top:0,tilt:0,bot:.55,asym:0},
+  scared:{w:94,h:134,r:46,top:.04,tilt:-.45,bot:.05,asym:.12},furious:{w:100,h:86,r:22,top:.5,tilt:1,bot:.22,asym:0}});
+ const MO={happy:1,excited:1,sad:1,surprised:1,love:1,mischief:1,neutral:1,worried:1,annoyed:1,unimpressed:1,suspicious:1,awe:1,frustrated:1,glee:1,scared:1,furious:1,focus:1,focused:1,skeptic:1,confused:1};
+ // effect timeline -> VX (squash/stretch, tilt); all ramp in and out
+ const FX={perk:null,yawn:null,lift:false,think:null,tilt:0,tiltU:0,pulse:0};const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
+ function updVX(){let sx=1,sy=1;
+  if(FX.perk){const e=now-FX.perk;if(e>900)FX.perk=null;else{const b=Math.sin(Math.min(1,e/450)*Math.PI);sy+=.24*b;sx-=.06*b}}
+  if(FX.yawn){const e=now-FX.yawn.t0;if(e>1900){const f=FX.yawn.fn;FX.yawn=null;f&&f()}else{const up=sm(0,700,e)*(1-sm(800,1100,e)),sq=sm(900,1150,e)*(1-sm(1500,1900,e));sy+=.38*up-.45*sq;sx+=-.14*up+.2*sq}}
+  if(FX.pulse>0){sy+=.08*FX.pulse;FX.pulse*=.86}
+  if(LS&&!LS.out&&now-(FX.nod||0)>2300){FX.nod=now;oy=Math.max(oy,8)}
+  const tt=now<FX.tiltU?FX.tilt:0;VX.tilt+=(tt-VX.tilt)*.12;VX.sx+=(sx-VX.sx)*.35;VX.sy+=(sy-VX.sy)*.35;
+  if(FX.lift){emo.tremble=Math.max(emo.tremble,.6);gzx=Math.sin(now/300)*.25;gzy=1;gzU=now+300;if(now>tmpU-200)tmp('scared',1500)}}
+ function perk(){FX.perk=now;hop(18);tmp('awe',700);blinkP=now+260;setTimeout(()=>{blinkP=now},620)}
+ function drawThink(){if(FX.think&&now-FX.think>15000)FX.think=null;if(!FX.think||mode==='sleep'||fb||stay)return;const a=Math.min(1,(now-FX.think)/400);for(const e of EYC){if(!e||now-e.f>200)continue;X.save();X.beginPath();X.roundRect(e.x-e.w/2,e.y-e.h/2,e.w,e.h,Math.min(e.w,e.h)*.4);X.clip();X.strokeStyle='rgba(0,0,0,'+(.38*a)+')';X.lineWidth=7;X.lineCap='round';X.beginPath();
+   for(let q=0;q<9.4;q+=.25){const r=q/9.4*Math.min(e.w,e.h)*.46,an=q-now/260;X.lineTo(e.x+Math.cos(an)*r,e.y+Math.sin(an)*r*1.1)}X.stroke();X.restore()}}
+ const _inc=incoming;incoming=function(m){if(mode==='idle'&&!busyAny()&&!FX.lift){const d=pick([-1,1]);gzx=d;gzy=.2;gzU=now+520;tmp('neutral',520);setTimeout(()=>{gzx=0;gzy=-.1;gzU=now+300;tmp('surprised',700);hop(26);FX.pulse=1;setTimeout(()=>_inc(m),380)},560);return}return _inc(m)};
+ const _sl=GA.sleep;GA.sleep=function(){if(mode==='sleep'||FX.yawn)return _sl.apply(this,arguments);gzx=0;gzy=-.6;gzU=now+1000;FX.yawn={t0:now,fn:()=>_sl()};try{tone(330,220,.9,'sine',.05)}catch(_){}};
+ function mouthTalk(ms){clearInterval(tk);let i=0;const end=now+ms;tk=setInterval(()=>{if(now>end){clearInterval(tk);tk=null;return}smile(i++%3===2?'smile':'o',260);if(i%2)FX.pulse=Math.max(FX.pulse,.6)},190)}
  function rot(deg,dur){C.style.transition=`transform ${dur}ms cubic-bezier(.34,1.45,.55,1)`;C.style.transform=deg?`rotate(${deg}deg)`:''}
  window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent===window)return;if(/^https?:$/.test(location.protocol)&&e.origin!==location.origin)return;const d=e.data;if(!d||d.buddy!=='voice')return;
   uT=now;try{unlock&&unlock()}catch(_){}const k=d.k;
   if(k!=='idle'&&k!=='mood'){if(busyAny())snapHome();if(mode==='sleep')wake('קול <b>העיר</b> אותו.');else if(mode!=='idle'&&mode!=='focus'&&mode!=='msg'){try{back()}catch(_){mode='idle'}}present=true}
+  if(k==='perk'){perk();return}
+  if(k==='hear'){FX.pulse=1;if(Math.random()<.25)oy=Math.max(oy,7);return}
+  if(k==='tilt'){FX.tilt=pick([-.28,.28]);FX.tiltU=now+1700;tmp('confused',1700);return}
+  if(k==='lift'){FX.lift=true;ringOn('lift',{st:'flicker',c:'255,255,255',a:.8,prio:8,u:now+1500});hop(20);toastS(pick(['אוי! לאן?!','רגע רגע, גבוה פה!','תוריד אותי!']),2200);lastState='';return}
+  if(k==='drop'){FX.lift=false;emo.tremble=0;gzU=0;tmp('happy',1400);oy=10;setTimeout(()=>{FX.pulse=1;toastS(pick(['פיו. קרקע.','אף פעם יותר.','טוב, היה כיף בסוף.']),2000)},350);return}
   if(k==='listen'){ringOn('voice',{st:'breathe',c:'120,200,255',per:1300,prio:8,u:now+12000});tmp('surprised',260);hop(8);vu=now+12000;if(!LS||LS.out)LS={t0:now,out:0};setTimeout(()=>{if(LS&&!LS.out){gzx=-.95;gzy=-.5;gzU=now+11000}},380)}
-  else if(k==='think'){if(LS)LS.out=now;ringOn('voice',{st:'spin',c:'190,150,255',spd:.9,prio:8,u:now+15000});gzx=.7;gzy=-.85;gzU=now+15000;tmp('neutral',300)}
-  else if(k==='talk'){if(LS&&!LS.out)LS.out=now;const ms=Math.max(800,+d.ms||2500);ringOn('voice',{st:'pulse',c:'255,211,77',prio:7,u:now+ms});gzU=0;if(d.text)toastS(d.text,ms+600);mouthTalk(ms);if(!d.ask)tmp('happy',Math.min(ms,2500))}
-  else if(k==='mood'){if(MO[d.mood])tmp(d.mood,1800);if(d.mood==='excited'||d.mood==='love')hop(22)}
-  else if(k==='idle'){if(LS&&!LS.out)LS.out=now;ringOff('voice');gzU=0;clearInterval(tk);tk=null}
+  else if(k==='think'){if(LS)LS.out=now;FX.think=now;ringOn('voice',{st:'spin',c:'190,150,255',spd:.9,prio:8,u:now+15000});gzx=.7;gzy=-.85;gzU=now+15000;tmp('neutral',300)}
+  else if(k==='talk'){FX.think=null;if(LS&&!LS.out)LS.out=now;const ms=Math.max(800,+d.ms||2500);ringOn('voice',{st:'pulse',c:'255,211,77',prio:7,u:now+ms});gzU=0;if(d.text)toastS(d.text,ms+600);mouthTalk(ms);if(!d.ask)tmp('happy',Math.min(ms,2500))}
+  else if(k==='mood'){const mm=d.mood==='focused'?'focus':d.mood;if(MO[mm])tmp(mm==='furious'?'angry':mm,1900);if(mm==='furious')setTimeout(()=>tmp('furious',1400),300);if(d.mood==='excited'||d.mood==='love')hop(22)}
+  else if(k==='idle'){FX.think=null;if(LS&&!LS.out)LS.out=now;ringOff('voice');gzU=0;clearInterval(tk);tk=null}
   else if(k==='remind'){ringOn('remind',{st:'pulse',c:'255,211,77',a:1,prio:8,u:now+(+d.ms||6000)});glowSet('255,211,77',.8);tmp('excited',900);hop(30);try{tone(880,1320,.18,'sine',.08);tone(1320,1760,.22,'sine',.07,.2)}catch(_){}}
   else if(k==='vmsg'){ringOn('vmsg',{st:'heart',c:'255,158,207',prio:7,u:now+5000});tmp('surprised',400);setTimeout(()=>{tmp('happy',1500);hop(20)},450);toastS(`הודעה קולית מ${d.from||'חבר'}!`,3500)}
   else if(k==='flip'){rot(d.real?180:360,900);special('dizzy',d.real?2400:1800);shakeA=12;tmp('surprised',700);ringOn('flip',{st:'flicker',c:'255,120,90',a:.9,prio:8,u:now+1800});try{tone(900,300,.5,'triangle',.08)}catch(_){}
@@ -1874,7 +1898,8 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
   c.translate(hx,hy);c.rotate(.15+wob);c.lineWidth=17;c.beginPath();c.arc(0,0,27,-Math.PI*.62,Math.PI*.6);c.stroke();c.lineWidth=15;c.beginPath();c.moveTo(Math.cos(-Math.PI*.62)*27,Math.sin(-Math.PI*.62)*27);c.lineTo(-20,-34);c.stroke();
   c.shadowBlur=0;c.lineWidth=4;for(let i=0;i<3;i++){const p=((t*1.1+i/3)%1),r=78-p*52;c.globalAlpha=a*Math.sin(p*Math.PI)*.85;c.beginPath();c.arc(8,0,r,Math.PI*.86,Math.PI*1.14);c.stroke()}
   c.restore()}
- const _dr=draw;draw=function(){_dr.apply(this,arguments);try{X.save();X.beginPath();X.arc(M,M,M,0,7);X.clip();drawEar();X.restore()}catch(_){}};
+ const _dr=draw;draw=function(){try{updVX()}catch(_){}_dr.apply(this,arguments);try{X.save();X.beginPath();X.arc(M,M,M,0,7);X.clip();drawThink();drawEar();X.restore()}catch(_){}};
+ window.__fx=k=>{({perk,yawn:()=>GA.sleep(),tilt:()=>{FX.tilt=.2;FX.tiltU=now+1700;tmp('confused',1700)},think:()=>{FX.think=now},lift:()=>{FX.lift=true},drop:()=>{FX.lift=false},dbl:()=>incoming({from:'p',kind:'heart',text:''})})[k]()};
  window.__ear=()=>{LS={t0:now,out:0};gzx=-.95;gzy=-.5;gzU=now+5000};
 })();
 // keepsake after a friend's visit (voice thread, Gal 2026-12-08): the guest leaves a small item in the corner for ~1.5 days; tap = buddy admires it
