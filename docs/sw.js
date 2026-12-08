@@ -1,8 +1,8 @@
 // Desk buddy service worker. VERSION is replaced by build.sh on each deploy.
-const VERSION='84f931663209';
+const VERSION='10fa5d1832bf';
 const CACHE='buddy-'+VERSION;
 const CORE=['./','index.html','sim.html','manifest.webmanifest','apple-touch-icon.png','icon-192.png',
-  'look.js','figure.js','noodle-data.js','noodle.js','jelly.js','anim.js','anim-data.js','lottie_light_canvas.min.js'];
+  'look.js','figure.js','noodle-data.js','noodle.js','jelly.js','anim.js','anim-data.js','lottie_light_canvas.min.js','config.js','supabase.js','server.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{

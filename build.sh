@@ -10,16 +10,18 @@ cp "$SRC/app/index.html" docs/index.html
 cp "$SRC/simulator/index.html" docs/sim.html
 for f in look.js figure.js noodle-data.js noodle.js jelly.js anim.js anim-data.js lottie_light_canvas.min.js; do cp "$SRC/shared/$f" docs/; done
 cp "$SRC"/shared/icons/*.png docs/icons/
-cp pwa/*.png pwa/manifest.webmanifest docs/
+cp pwa/*.png pwa/manifest.webmanifest pwa/supabase.js pwa/server.js pwa/config.js docs/
 VER=$(cat docs/*.html docs/*.js | sha256sum | cut -c1-12)
 sed "s/__VERSION__/$VER/" pwa/sw.js > docs/sw.js
 # Inject the install tags right after <title> in both pages.
 python3 - "$VER" <<'PY'
 import sys,re
 head=open('pwa/head.html').read()+open('pwa/splash-links.html').read()
+srv='<script src="config.js"></script>\n<script src="supabase.js"></script>\n<script src="server.js"></script>\n'
 for p in ('docs/index.html','docs/sim.html'):
     s=open(p,encoding='utf-8').read()
-    s=re.sub(r'(</title>)',lambda m:m.group(1)+'\n'+head,s,count=1)
+    extra=head+(srv if p.endswith('index.html') else '')
+    s=re.sub(r'(</title>)',lambda m:m.group(1)+'\n'+extra,s,count=1)
     s=s.replace('content="width=device-width, initial-scale=1"','content="width=device-width, initial-scale=1, viewport-fit=cover"',1)
     if 'theme-color' not in s: s=s.replace('</title>','</title>\n<meta name="theme-color" content="#0E0D12">',1)
     open(p,'w',encoding='utf-8').write(s)
