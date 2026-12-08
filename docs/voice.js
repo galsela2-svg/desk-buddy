@@ -74,6 +74,9 @@ function parseWhen(q){const now=new Date();let m;
  if((m=q.match(/בעוד\s+(רבע\s+שעה|חצי\s+שעה|שעה|שעתיים|דקה)/))){const ms={רבע:15,חצי:30,שעה:60,שעתיים:120,דקה:1}[m[1].split(/\s/)[0]]*6e4;return{at:Date.now()+ms,txt:m[0]}}
  if((m=q.match(/(?:ב|בשעה\s*)(\d{1,2})(?:[:.](\d{2}))?(?!\d)/))){let h=+m[1],mi=+(m[2]||0);if(h<7&&!/בבוקר/.test(q))h+=12;const d=new Date(now);d.setHours(h,mi,0,0);if(/מחר/.test(q)||d<now)d.setDate(d.getDate()+1);return{at:+d,txt:m[0]}}
  return null}
+function parseDur(q){let m;if((m=q.match(/(\d+)\s*(דק(?:ות|ה|')?|שנ(?:יות|יה|')|שע(?:ות|ה))/))||(m=q.match(/(?:^|\s)(\S+)\s+(דק(?:ות|ה|')?|שנ(?:יות|יה|')|שע(?:ות|ה))/))){const n=+m[1]||HE_NUM[m[1]]||1;return n*(/^שנ/.test(m[2])?1e3:/^שע/.test(m[2])?36e5:6e4)}
+ if((m=q.match(/(רבע\s+שעה|חצי\s+שעה|שעתיים|שעה|דקה)/)))return{רבע:15,חצי:30,שעה:60,שעתיים:120,דקה:1}[m[1].split(/\s/)[0]]*6e4;return 0}
+const durTxt=ms=>{const m=Math.max(0,Math.round(ms/6e4));if(m<1)return Math.round(ms/1000)+' שניות';const h=Math.floor(m/60),r=m%60;return(h?(h===1?'שעה':h+' שעות')+(r?' ו-':''):'')+(r?(r===1?'דקה':r+' דקות'):'')};
 function strip(s,w){if(w)s=s.replace(w.txt,'');return s.replace(/\s*(?:בעוד|בשעה|מחר|היום)\s*$/,'').replace(/^\s*(?:על\s+)/,'').replace(/^(?:לי|לנו)\s+/,'').replace(/[.?!]+$/,'').trim()}
 const DO=t=>t;
 const PR={'אני':()=>g('אתה','את'),'שלי':()=>'שלך','לי':()=>'לך','אותי':()=>'אותך','בשבילי':()=>'בשבילך','ממני':()=>'ממך','איתי':()=>'איתך','עליי':()=>'עליך','אצלי':()=>'אצלך'};
@@ -83,6 +86,7 @@ async function weather(){const c=cfg(),city=(c.city||'קבוצת יבנה').trim
  try{let lat=31.81,lon=34.72;if(!/יבנה/.test(city)){const g=await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=he&name='+encodeURIComponent(city))).json();if(g.results&&g.results[0]){lat=g.results[0].latitude;lon=g.results[0].longitude}}
   const w=await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,precipitation,weather_code&daily=temperature_2m_max,precipitation_probability_max&timezone=auto&forecast_days=1`)).json();
   const T=Math.round(w.current.temperature_2m),code=w.current.weather_code,mx=Math.round(w.daily.temperature_2m_max[0]),pp=w.daily.precipitation_probability_max[0];
+  try{sim('wx',{w:T>=29?'hot':T<=12?'cold':(code>=61||w.current.precipitation>0)?'rain':'sun'})}catch(e){}
   const sky=code>=95?'סערה':code>=61||w.current.precipitation>0?'גשם':code>=45?'ערפל':code>=2?'מעונן':'שמש';
   const feel=T>=29?'אני כבר עם משקפי שמש.':T<=12?'בררר, אני מתכרבל.':sky==='גשם'?'קח מטרייה!':'';
   return `${T} מעלות ב${city}, ${sky}. היום עד ${mx}${pp>=50?', וסיכוי לגשם':''}. ${feel}`.replace('קח',g('קח','קחי')).trim()}catch(e){return'לא הצלחתי להציץ החוצה. החלון שלי תקוע.'}}
@@ -115,8 +119,13 @@ function local(q){const Q=q.replace(/[״"']/g,'').trim(),n=oname();let m,w;
  if(/^(?:תזכיר|תזכירי|הזכר|תזכור להזכיר)\s+(?:לי\s+)?/.test(Q)){const body=Q.replace(/^(?:תזכיר|תזכירי|הזכר|תזכור להזכיר)\s+(?:לי\s+)?/,'');w=parseWhen(body);const t=strip(body,w);if(!t)return{say:'להזכיר מה? אני מוכן!'};
   if(w){MEM.rem.push({id:'r'+Date.now(),t,at:w.at,done:0});saveM();renderMem();return{say:`סגור. ב-${hm(new Date(w.at))} אני ${g('קורא לך','קורא לך')}: ${t}.`,mood:'happy'}}
   addTask(t);return{say:pick([`רשמתי: ${t}. אני אציק לך על זה אחר כך.`,`בסדר! ${t}. אני שומר את זה.`,`רשום אצלי. ${g('אל תחשוב','אל תחשבי')} שאשכח.`]),mood:'happy'}}
- if((m=Q.match(/^(?:סיימתי|עשיתי|שלחתי|גמרתי|בוצע|טיפלתי)(?:\s+(.*))?/))){const t=matchTask(m[1]||Q);if(t){t.done=Date.now();saveM();renderMem();return{say:pick(['יששש! מחקתי מהרשימה.','וואו, '+g('אלוף','אלופה')+'! עוד דבר פחות.','כל הכבוד! אני רוקד בשבילך.']),mood:'excited'}}return{say:'יופי! לא היה לי את זה ברשימה, אבל אני שמח.',mood:'happy'}}
+ if((m=Q.match(/^(?:סיימתי|עשיתי|שלחתי|גמרתי|בוצע|טיפלתי)(?:\s+(.*))?/))){const t=matchTask(m[1]||Q);if(t){t.done=Date.now();saveM();renderMem();setTimeout(()=>sim('victory'),900);return{say:pick(['יששש! מחקתי מהרשימה.','וואו, '+g('אלוף','אלופה')+'! עוד דבר פחות.','כל הכבוד! אני רוקד בשבילך.']),mood:'excited'}}return{say:'יופי! לא היה לי את זה ברשימה, אבל אני שמח.',mood:'happy'}}
  {const c=command(Q);if(c&&!/^(?:תזכיר|תזכור)/.test(Q))return c}
+ if(/כמה (?:זמן )?נשאר (?:לטיימר|בטיימר)/.test(Q))return{say:MEM.timer?`נשאר ${durTxt(MEM.timer.at-Date.now())}.`:'אין טיימר פעיל.'};
+ if(/(?:טיימר|תמדוד|תספור|שעון עצר|תזמן)/.test(Q)){if(/תבטל|תעצור|בטל|עצור/.test(Q)){if(MEM.timer){MEM.timer=null;saveM();sim('timerOff');return{say:'ביטלתי. הטבעת נחה.'}}return{say:'אין טיימר פעיל.'}}
+  const d=parseDur(Q);if(!d)return{say:'לכמה זמן? למשל "טיימר ל-20 דקות".'};MEM.timer={at:Date.now()+d,total:d};saveM();sim('timer',{ms:d,total:d});return{say:`מתחיל! ${durTxt(d)}. הטבעת תתמלא לאט.`,mood:'focus'}}
+ if(/(?:^|\s)(?:חמוד|חמודי|מתוק|יפה שלי|מקסים|מדהים|אלוף|גאון|חכם|הכי טוב|הכי חמוד|כל הכבוד|אוהב אותך|אוהבת אותך)/.test(Q)&&!/(?:מזג|מה)\s/.test(Q)){sim('shy');return{say:pick(['אוי, די...','מה פתאום... '+g('תמשיך','תמשיכי')+'.','עכשיו אני ורוד לגמרי.']),mood:'love',quiet:1}}
+ if((m=Q.match(/^(\S{2,}תי)\s+(.+)/))){const ws=m[2].split(/\s+/).filter(w=>w.length>1).map(w=>w.replace(/^(?:את|ה)(?=\S{2})/,''));const t=MEM.tasks.find(t=>!t.done&&ws.some(w=>w.length>1&&t.t.includes(w)));if(t){t.done=Date.now();saveM();renderMem();setTimeout(()=>sim('victory'),900);return{say:pick(['יששש! מחקתי מהרשימה.',g('אלוף','אלופה')+'! עוד דבר פחות.']),mood:'glee'}}}
  if(/^(?:תשכח|תשכחי|שכח)\b/.test(Q)){const f=MEM.facts.pop();saveM();renderMem();return{say:f?`שכחתי. מה זה היה בכלל?`:'אין לי מה לשכוח. המוח שלי ריק כרגע.'}}
  if(/מה (?:אתה|את) (?:זוכר|זוכרת|יודע|יודעת) עליי|מה (?:אתה|את) זוכר/.test(Q)){const f=MEM.facts.slice(-3).map(x=>you(x.t));return{say:f.length?`אני זוכר ש${f.join(', ושגם ')}.`:`עוד כלום! ${g('ספר','ספרי')} לי משהו.`}}
  if(/מה יש לי לעשות|מה ברשימה|משימות|מה פתוח/.test(Q)){const o=MEM.tasks.filter(t=>!t.done);return{say:o.length?`נשאר: ${o.slice(0,3).map(t=>t.t).join(', ')}${o.length>3?' ועוד':''}.`:'הרשימה ריקה! אפשר לנמנם.'}}
@@ -138,12 +147,12 @@ const SYS=()=>{const c=cfg(),n=oname()||g('החבר שלי','החברה שלי')
 החזר JSON בלבד: {"say":"מה שאתה אומר","remember":"עובדה חשובה וקבועה על ${n} לשמור, או null","task":"משימה ש${n} ${g('צריך','צריכה')} לעשות, או null","mood":"happy|excited|glee|sad|worried|surprised|awe|love|mischief|suspicious|annoyed|unimpressed|frustrated|scared|furious|focused|neutral","act":"תנועה שמתאימה לתשובה או לבקשה, מתוך: dance|hearts|hug|tickle|sleep|wake|focus|blob|home|visit|invite, או null. רק אם זה באמת מתאים."}`};
 async function ai(q){if(!V.key)return null;const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),14000);
  const hist=MEM.log.slice(-6).flatMap(l=>[{role:'user',parts:[{text:l.q}]},{role:'model',parts:[{text:JSON.stringify({say:l.a})}]}]);
- for(const model of['gemini-2.5-flash','gemini-2.0-flash','gemini-flash-latest']){try{
+ for(const[model,web]of[['gemini-2.5-flash',1],['gemini-2.5-flash',0],['gemini-2.0-flash',0],['gemini-flash-latest',0]]){try{
   const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json','x-goog-api-key':V.key},
-   body:JSON.stringify({systemInstruction:{parts:[{text:SYS()}]},contents:[...hist,{role:'user',parts:[{text:q}]}],generationConfig:{temperature:1,maxOutputTokens:300,responseMimeType:'application/json',thinkingConfig:model.startsWith('gemini-2.5')?{thinkingBudget:0}:undefined}})});
-  if(r.status===404)continue;if(!r.ok){clearTimeout(tm);return null}
+   body:JSON.stringify({systemInstruction:{parts:[{text:SYS()+(web?'\nאם השאלה צריכה מידע עדכני מהעולם (חדשות, תוצאות, מחירים, שעות פתיחה, עובדות), חפש בגוגל וענה בעברית בקצרה לפי מה שמצאת. החזר רק את אובייקט ה-JSON, בלי טקסט נוסף.':'')}]},contents:[...hist,{role:'user',parts:[{text:q}]}],tools:web?[{google_search:{}}]:undefined,generationConfig:{temperature:1,maxOutputTokens:web?600:300,responseMimeType:web?undefined:'application/json',thinkingConfig:model.startsWith('gemini-2.5')?{thinkingBudget:0}:undefined}})});
+  if(r.status===404||(!r.ok&&web))continue;if(!r.ok){clearTimeout(tm);return null}
   const j=await r.json(),txt=j.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('')||'';clearTimeout(tm);
-  let o;try{o=JSON.parse(txt.replace(/^```json|```$/g,''))}catch(e){o={say:txt}}
+  let o;try{const jm=txt.match(/\{[\s\S]*\}/);o=JSON.parse(jm?jm[0]:txt)}catch(e){if(web&&!txt.trim())continue;o={say:txt.replace(/```(?:json)?/g,'').trim()}}
   if(o.remember&&o.remember!=='null')addFact(noEmo(o.remember));if(o.task&&o.task!=='null')addTask(noEmo(o.task));const ACT=['dance','hearts','hug','tickle','sleep','wake','focus','blob','home','visit','invite'];if(ACT.includes(o.act))setTimeout(()=>doAct(o.act,o.act==='visit'||o.act==='invite'?{to:friendTo(q)}:{}),1500);return{say:noEmo(o.say||''),mood:o.mood}}catch(e){if(e.name==='AbortError')break}}
  clearTimeout(tm);return null}
 function fallback(){const tip=!V.key&&MEM.aiHint++<2;saveM();
@@ -153,18 +162,19 @@ async function handle(q,via){q=String(q||'').trim();if(!q)return;if(talkU>Date.n
  let r=null;if(pendingAsk){r=answerAsk(q);}
  if(!r)r=local(q);if(r&&r.p){r={say:await r.p,mood:r.mood}}
  if(!r)r=await ai(q);if(!r||!r.say){r=fallback();sim('tilt')}
- MEM.log.push({q,a:r.say,at:Date.now()});saveM();speak(r.say);if(r.mood)sim('mood',{mood:r.mood})}
+ MEM.log.push({q,a:r.say,at:Date.now()});saveM();speak(r.say);if(r.mood&&!r.quiet)sim('mood',{mood:r.mood})}
 
 /* ---------- follow-ups: reminders, open tasks, "how was it?" ---------- */
 function ask(text,yes,no,kind){pendingAsk={yes,no,kind,u:Date.now()+10*6e4};speak(text,{ask:true});sim('remind',{text,ms:6000})}
 function answerAsk(q){const a=pendingAsk;pendingAsk=null;clearAsk();if(!a||Date.now()>a.u)return null;
- if(/^(?:כן|בטח|עשיתי|סיימתי|יופי|כן כן|ברור)/.test(q)){a.yes&&a.yes();return{say:pick(['יששש! אני גאה בך.',g('אלוף','אלופה')+'! מחקתי.']),mood:'excited'}}
+ if(/^(?:כן|בטח|עשיתי|סיימתי|יופי|כן כן|ברור)/.test(q)){a.yes&&a.yes();if(a.kind==='task')setTimeout(()=>sim('victory'),900);return{say:pick(['יששש! אני גאה בך.',g('אלוף','אלופה')+'! מחקתי.']),mood:'excited'}}
  if(/^(?:לא|עוד לא|עדיין לא|אחר כך|אחכ)/.test(q)){a.no&&a.no();return{say:pick(['בסדר, אני אחכה. בשקט. כמעט.','אוקיי, אשאל שוב אחר כך.']),mood:'neutral'}}
  if(a.kind==='how'){a.yes&&a.yes(q);return{say:pick(['וואו, תודה שסיפרת! שמרתי.','אוווו. אני זוכר את זה עכשיו.']),mood:'love'}}
  return null}
 function workHours(){const h=new Date().getHours();return h>=8&&h<19}
 function tick(){const now=Date.now();
  for(const r of MEM.rem)if(!r.done&&r.at<=now){r.done=now;saveM();renderMem();const n=oname();ac();sim('remind',{text:r.t,ms:7000});speak(`${n?n+'! ':''}${pick(['הגיע הזמן','עכשיו','שניה שניה'])}: ${r.t}`);return}
+ if(MEM.timer&&MEM.timer.at<=now){const T=MEM.timer;MEM.timer=null;saveM();sim('timerOff');sim('remind',{text:'',ms:6000});ac();speak(`דינג! עברו ${durTxt(T.total)}.`);return}
  if(talkU>now||turn||pendingAsk)return;
  if(workHours())for(const t of MEM.tasks)if(!t.done&&t.nextAsk<=now&&t.asks<3){t.asks++;t.nextAsk=now+(t.asks===1?90:150)*6e4;saveM();ask(pick([`נו, ${DO(t.t)}... ${g('עשית','עשית')} כבר?`,`רק בודק: ${t.t}. בוצע?`,`${t.t}. כן או עוד לא?`]),()=>{t.done=Date.now();saveM();renderMem()},null,'task');return}
  if(workHours())for(const f of MEM.facts)if(f.ask&&f.ask<=now){f.ask=0;saveM();ask(`נו, איך היה ה${(f.q||f.t).replace(/^ה/,'')}?`,ans=>{if(ans)addFact(`${f.q||f.t}: ${ans}`)},null,'how');return}}
@@ -270,7 +280,7 @@ function buildSettings(){const root=$('meRoot');if(!root||$('s-voice'))return;co
  (anyPage?anyPage.parentNode:document.body).appendChild(sec);
  sec.addEventListener('click',e=>{const b=e.target.closest('.seg[data-vk] button');if(b){V[b.parentNode.dataset.vk]=b.dataset.v;saveV();syncSet();return}
   const d=e.target.closest('[data-bvdel]');if(d){const[k,i]=d.dataset.bvdel.split(':');if(k==='all'){if(confirmAll())MEM={facts:[],tasks:[],rem:[],log:[],seenV:MEM.seenV,aiHint:0}}else MEM[k].splice(+i,1);saveM();renderMem()}
-  const dn=e.target.closest('[data-bvdone]');if(dn){const t=MEM.tasks[+dn.dataset.bvdone];if(t){t.done=Date.now();saveM();renderMem()}}});
+  const dn=e.target.closest('[data-bvdone]');if(dn){const t=MEM.tasks[+dn.dataset.bvdone];if(t){t.done=Date.now();saveM();renderMem();sim('victory')}}});
  sec.querySelectorAll('[data-vr]').forEach(r=>{r.oninput=()=>{V[r.dataset.vr]=+r.value;saveV()}});
  $('bvVoice').onchange=e=>{V.voice=e.target.value;saveV()};
  $('bvTest').onclick=()=>{ac();const n=oname();speak(pick([`היי${n?' '+n:''}! ככה אני נשמע.`,'שלום! אני הג\'לי הכי מדבר במשרד.']))};
@@ -286,7 +296,7 @@ function renderMem(){const b=$('bvMem');if(!b)return;const li=(k,i,t,extra='')=>
  const F=MEM.facts.map((f,i)=>li('facts',i,you(f.t))).reverse(),T=MEM.tasks.map((t,i)=>t.done?'':li('tasks',i,t.t,`<button type="button" data-bvdone="${i}">בוצע</button>`)).filter(Boolean),R=MEM.rem.map((r,i)=>r.done?'':li('rem',i,`${hm(new Date(r.at))}: ${r.t}`)).filter(Boolean);
  b.innerHTML=`<h3>דברים שסיפרת לו</h3><ul>${F.join('')||'<li><span>עוד כלום. אומרים לו "תזכור ש..."</span></li>'}</ul><h3>משימות פתוחות</h3><ul>${T.join('')||'<li><span>אין. אומרים לו "תזכיר לי ל..."</span></li>'}</ul><h3>תזכורות</h3><ul>${R.join('')||'<li><span>אין. אומרים לו "תזכיר לי ב-14:00 ל..."</span></li>'}</ul><div class="it"><button type="button" data-bvdel="all:0" style="flex:1">למחוק את כל הזיכרון</button></div>`}
 const CSSOK=(()=>{const s=document.createElement('style');s.textContent=CSS;document.head.appendChild(s);return 1})();
-function init(){buildHome();buildSettings();restartWake();setTimeout(checkIncoming,1500);setTimeout(tick,4000)}
+function init(){buildHome();buildSettings();restartWake();setTimeout(checkIncoming,1500);setTimeout(tick,4000);setTimeout(()=>{if(MEM.timer&&MEM.timer.at>Date.now())sim('timer',{ms:MEM.timer.at-Date.now(),total:MEM.timer.total});weather().catch(()=>{})},3500);setInterval(()=>weather().catch(()=>{}),36e5)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else setTimeout(init,0);
 window.BuddyVoice={handle,listen,speak,setFlip,mem:()=>MEM,settings:()=>V,local,tick,_sim:sim};
 })();

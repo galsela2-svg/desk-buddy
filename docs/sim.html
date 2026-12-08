@@ -1917,6 +1917,43 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
  const _tap=tap;tap=function(x,y){if(K&&mode==='idle'&&!busyAny()&&Math.hypot(x-KP.x,y-KP.y)<34){gzx=-.9;gzy=.8;gzU=now+1800;tmp('love',1600);hop(14);toastS(pick([`${K.from} השאיר לי את זה.`,'האוצר שלי! לא נוגעים.','מזכרת מהביקור.']),2400);return}return _tap.apply(this,arguments)};
  window.__keep=()=>{K={k:pick(ITEMS),from:NAME.p,at:Date.now()};localStorage.setItem(KK,JSON.stringify(K))};
 })();
+// voice-thread animations, round 2 (Gal 2026-12-08): drumming when bored, soap bubble, shy on compliments, real weather, day dreams, victory hop, timer ring
+(()=>{const L2={drum:null,bub:null,shy:null,vic:null,day:[]};const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
+ const DK='buddyDay1';try{const d=JSON.parse(localStorage.getItem(DK)||'null');if(d&&d.date===new Date().toDateString())L2.day=d.ev||[]}catch(_){}
+ function note(k){if(!ICON[k])return;L2.day.push(k);L2.day=L2.day.slice(-12);try{localStorage.setItem(DK,JSON.stringify({date:new Date().toDateString(),ev:L2.day}))}catch(_){}}
+ HAB.drum=function(){busyU=now+3600;L2.drum={t0:now};tmp('unimpressed',3400);gzx=.15;gzy=.95;gzU=now+3300;for(let i=0;i<10;i++)setTimeout(()=>{if(L2.drum)try{tone(i%2?1150:950,700,.05,'triangle',.035)}catch(_){}},200+i*300)};
+ HAB.bubble=function(){busyU=now+4800;L2.bub={t0:now,x0:M+R(-30,30)};tmp('awe',900);setTimeout(()=>tmp('glee',2200),1300)};
+ const _hb=habit;habit=function(n){if(!n&&mode==='idle'&&present){const r=Math.random();if(r<.08)n='drum';else if(r<.15)n='bubble'}return _hb(n)};
+ function drawDrum(){const D=L2.drum;if(!D)return;const e=now-D.t0;if(e>3400){L2.drum=null;return}const a=sm(0,300,e)*(1-sm(3000,3400,e)),c=X,col=eyeCol;c.save();c.globalAlpha=a;c.fillStyle=col;c.shadowColor=col;c.shadowBlur=10;
+  for(let i=0;i<3;i++){const ph=((e/300)+i*.33)%1,up=Math.max(0,Math.sin(ph*Math.PI*2))*16,x=M-34+i*34,y=M+196-26*a+up*.9;c.beginPath();c.roundRect(x-11,y-24,22,48,11);c.fill();if(up<1.5&&Math.sin(ph*Math.PI*2)<-.95){c.globalAlpha=a*.5;c.strokeStyle=col;c.lineWidth=2;c.beginPath();c.arc(x,y-26,10,Math.PI*1.15,Math.PI*1.85);c.stroke();c.globalAlpha=a}}c.restore()}
+ function drawBub(){const B=L2.bub;if(!B)return;const e=now-B.t0;if(e>4600){L2.bub=null;return}const c=X;
+  if(e<4000){const g=sm(0,1200,e),r=6+30*g,fy=sm(1200,4000,e),x=B.x0+Math.sin(e/420)*26*fy,y=M+112-fy*290+Math.sin(e/260)*3*(1-fy);gzx=(x-M)/150;gzy=(y-M)/130;gzU=now+200;
+   c.save();c.lineWidth=2.5;c.strokeStyle='rgba(255,255,255,.75)';c.beginPath();c.ellipse(x,y,r*(1+.04*Math.sin(e/90)),r*(1-.04*Math.sin(e/90)),0,0,7);c.stroke();
+   const gr=c.createLinearGradient(x-r,y-r,x+r,y+r);gr.addColorStop(0,'rgba(255,120,200,.35)');gr.addColorStop(.5,'rgba(120,220,255,.3)');gr.addColorStop(1,'rgba(255,230,120,.35)');c.strokeStyle=gr;c.lineWidth=5;c.beginPath();c.arc(x,y,r-3,Math.PI*.1,Math.PI*.9);c.stroke();
+   c.fillStyle='rgba(255,255,255,.85)';c.beginPath();c.ellipse(x-r*.4,y-r*.45,r*.18,r*.1,-.6,0,7);c.fill();c.restore();B.lx=x;B.ly=y;B.lr=r}
+  else{if(!B.popped){B.popped=1;blinkP=now;tmp('surprised',500);hop(10);try{tone(1600,500,.09,'square',.05)}catch(_){}}const p=(e-4000)/600;c.save();c.fillStyle=`rgba(255,255,255,${.8*(1-p)})`;for(let i=0;i<9;i++){const an=i/9*6.283;c.beginPath();c.arc(B.lx+Math.cos(an)*B.lr*(1+p*1.2),B.ly+Math.sin(an)*B.lr*(1+p*1.2),3*(1-p)+.5,0,7);c.fill()}c.restore()}}
+ // shy: blush, sinks half below the bottom edge, peeks back up
+ function shyOy(){const S=L2.shy;if(!S)return;const e=now-S.t0;if(e>4300){L2.shy=null;return}emo.blush=Math.max(emo.blush,.9);const dn=sm(150,700,e)*(1-sm(2500,2900,e))*190+sm(2500,2900,e)*(1-sm(3500,4200,e))*120;oy=Math.max(oy,dn);gzx=e<2600?.45:-.2;gzy=e<2600?.9:.4;gzU=now+200}
+ // victory: raised jelly arm with a fist, pumping, proud hops
+ function drawVic(){const V=L2.vic;if(!V)return;const e=now-V.t0;if(e>2600){L2.vic=null;return}const a=sm(0,250,e)*(1-sm(2200,2600,e)),pump=Math.abs(Math.sin(e/180))*14,c=X,col=eyeCol,hx=M+118,hy=M-105-pump+(1-a)*160;
+  c.save();c.globalAlpha=a;c.strokeStyle=col;c.fillStyle=col;c.shadowColor=col;c.shadowBlur=14;c.lineCap='round';c.lineWidth=17;c.beginPath();c.moveTo(M+100,M+220);c.quadraticCurveTo(M+175,M+60,hx,hy+30);c.stroke();
+  c.beginPath();c.arc(hx,hy,24,0,7);c.fill();c.fillStyle='rgba(0,0,0,.35)';c.shadowBlur=0;for(let i=0;i<3;i++){c.fillRect(hx-15+i*10,hy-6,2.5,14)}c.restore()}
+ // dreams from today's events (messages, visits, hugs...) instead of generic ones
+ function drawDreamDay(){if(!dream||mode!=='sleep'||!L2.day.length)return;if(!dream.d2){dream.d2=pick(L2.day);dream.e=''}const a=Math.max(0,Math.min(1,(dream.u-now)/500,(now-dream.s)/500));X.save();X.globalAlpha=a*.9;icon(dream.d2,M+112,M-124+Math.sin(now/400)*3,58);X.restore()}
+ const _inc2=incoming;incoming=function(m){try{note({heart:'hearts',food:'food',hug:'hug',five:'highfive',img:'snapshot',text:'send',voice:'send'}[m&&m.kind]||'send')}catch(_){}return _inc2.apply(this,arguments)};
+ const _end2=endScene;endScene=function(){try{if(stay&&stay.guest&&stay.guest!=='me')note('visit')}catch(_){}return _end2.apply(this,arguments)};
+ ['tickle','dance','hug'].forEach(k=>{if(GA[k]){const f=GA[k];GA[k]=function(){note(k);return f.apply(this,arguments)}}});
+ const _d2=draw;draw=function(){try{shyOy()}catch(_){}_d2.apply(this,arguments);try{X.save();X.beginPath();X.arc(M,M,M,0,7);X.clip();if(mode!=='sleep'&&!fb&&!stay){drawDrum();drawBub();drawVic()}drawDreamDay();X.restore()}catch(_){}};
+ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent===window)return;if(/^https?:$/.test(location.protocol)&&e.origin!==location.origin)return;const d=e.data;if(!d||d.buddy!=='voice')return;const k=d.k;
+  if(k==='shy'){if(busyAny())snapHome();L2.shy={t0:now};tmp('glee',3000);glowSet('255,120,170',.7);setTimeout(()=>toastS(pick(['אוי, די...','מה פתאום...','אני מסמיק!']),1800),700)}
+  else if(k==='victory'){if(busyAny())snapHome();if(mode==='sleep')mode='idle';L2.vic={t0:now};note('highfive');tmp('glee',2400);ringOn('vic',{st:'rainbow',spd:1.6,prio:7,u:now+2000});[0,420,840].forEach((t,i)=>setTimeout(()=>{hop(30-i*6);try{tone(660+i*220,900+i*220,.12,'triangle',.06)}catch(_){}},t))}
+  else if(k==='wx'){if(['sun','rain','cold','hot'].includes(d.w)&&d.w!==wx){try{weather(d.w)}catch(_){wx=d.w}}}
+  else if(k==='timer'){const tot=+d.total||+d.ms,t0=now-(tot-(+d.ms));ringOn('timer',{st:'progress',p:()=>(now-t0)/tot,c:'159,243,225',a:.9,prio:3,u:now+(+d.ms)})}
+  else if(k==='timerOff'){ringOff('timer')}});
+ window.__l2=k=>{({drum:()=>HAB.drum(),bubble:()=>HAB.bubble(),shy:()=>{L2.shy={t0:now};tmp('glee',3000)},vic:()=>{L2.vic={t0:now};tmp('glee',2400)},dream:()=>{L2.day=['food','hug','visit'];mode='sleep';lastDream=0}})[k]()};
+ // cold days: an occasional proper shiver
+ setInterval(()=>{if(wx==='cold'&&mode==='idle'&&!busyAny()&&Math.random()<.35){emo.tremble=1;shakeA=Math.max(shakeA,7);toastS(pick(['ברררר...','קר פה!']),1500)}},40000);
+})();
 if(EMBED){$('status')&&($('status').style.display='none')}
 newPlan();drawCols();drawEars();drawTraits();drawStyles();syncBtns();requestAnimationFrame(loop);
 }
