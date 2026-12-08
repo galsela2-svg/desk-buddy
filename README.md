@@ -7,4 +7,4 @@ The buddy app as an installable iPhone web app (PWA), served by GitHub Pages fro
   splash screens, service worker for offline use and notifications).
 - `pwa/` holds those bits; `tools/make_icons.py` redraws the icon and splash screens.
 
-To deploy a new version: `./build.sh && git add -A && git commit -m "Update app" && git push`.
+To deploy a new version: `./publish.sh` (builds, commits, pushes main and the `gh-pages` branch the site is served from).
