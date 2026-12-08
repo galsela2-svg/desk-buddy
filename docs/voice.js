@@ -174,7 +174,8 @@ async function shabbat(){const G=await geo();const j=await (await fetch(`https:/
 const DOW=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
 async function shabbatTxt(){try{const{c,h,hol}=await shabbat();if(!c)return'לא מצאתי זמני שבת השבוע.';const d=new Date(c.date),today=new Date().toDateString()===d.toDateString();
  return`${hol&&new Date(hol.date)-Date.now()<6*864e5?hol.title+'. ':''}${today?'היום':'ביום '+DOW[d.getDay()]} כניסה ב-${hm(d)}${h?`, יציאה ב-${hm(new Date(h.date))}`:''}. ${today?'יאללה, שבת שלום!':''}`.trim()}catch(e){return'לא הצלחתי לבדוק בלוח השנה.'}}
-async function gcall(op,o={}){if(!XC.gUrl)throw new Error('nog');if(!XC.gKey||XC.gKey.length<16){const r=new Uint8Array(18);crypto.getRandomValues(r);XC.gKey=Array.from(r,x=>x.toString(16).padStart(2,'0')).join('');saveX()}const r=await fetch(XC.gUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({op,key:XC.gKey,...o})});const j=await r.json();if(j.error)throw new Error(j.error);return j}
+async function gcall(op,o={}){if(!XC.gUrl)throw new Error('nog');{const f=fixG(XC.gUrl);if(!f.bad&&f.u!==XC.gUrl){XC.gUrl=f.u;saveX()}}if(!XC.gKey||XC.gKey.length<16){const r=new Uint8Array(18);crypto.getRandomValues(r);XC.gKey=Array.from(r,x=>x.toString(16).padStart(2,'0')).join('');saveX()}const r=await fetch(XC.gUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({op,key:XC.gKey,...o})});const j=await r.json();if(j.error)throw new Error(j.error);return j}
+function fixG(u){u=String(u||'').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069\s]/g,'');const m=u.match(/https:\/\/script\.google\.com\/(?:a\/[^/]+\/)?macros\/s\/([\w-]+)(?:\/(exec|dev))?/);if(!m)return{u,bad:1};return{u:`https://script.google.com/macros/s/${m[1]}/exec`,dev:m[2]==='dev'}}
 const NOG=()=>`בשביל זה צריך לחבר אותי פעם אחת לגוגל. ההוראות בהגדרות, בחיבורים.`;
 async function syncTasks(){if(!XC.gUrl)return;try{const j=await gcall('tasks');const remote=j.tasks||[],ids=new Set(remote.map(t=>t.id));
  for(const t of MEM.tasks)if(t.gid&&!t.done&&!ids.has(t.gid))t.done=Date.now();
@@ -349,8 +350,8 @@ function buildSettings(){const root=$('meRoot');if(!root||$('s-voice'))return;co
  $('bvWake').onchange=e=>{V.wake=e.target.checked;saveV();if(V.wake)startWake();else stopWake()};
  $('bvFlipT').onchange=e=>{V.flip=e.target.checked;saveV();if(V.flip)askMotion()};
  $('bvKey').onchange=e=>{V.key=e.target.value.trim();saveV()};
- sec.querySelectorAll('[data-xc]').forEach(i=>{i.value=XC[i.dataset.xc]||'';i.onchange=()=>{XC[i.dataset.xc]=i.value.trim();saveX();if(i.dataset.xc.startsWith('g'))syncTasks();spBtn()}});
- $('bvGTest').onclick=async()=>{const o=$('bvGRes');o.textContent='בודק...';const u=(XC.gUrl||'').trim();if(!u){o.textContent='אין כתובת.';return}if(!/\/exec(\?|$)/.test(u)){o.textContent='הכתובת צריכה להסתיים ב-/exec';return}
+ sec.querySelectorAll('[data-xc]').forEach(i=>{i.value=XC[i.dataset.xc]||'';i.onchange=()=>{XC[i.dataset.xc]=i.value.trim();if(i.dataset.xc==='gUrl'){const f=fixG(XC.gUrl);if(!f.bad){XC.gUrl=f.u;i.value=f.u}}saveX();if(i.dataset.xc.startsWith('g'))syncTasks();spBtn()}});
+ $('bvGTest').onclick=async()=>{const o=$('bvGRes');o.textContent='בודק...';const f=fixG(XC.gUrl);if(!XC.gUrl){o.textContent='אין כתובת.';return}if(f.bad){o.textContent='זו לא כתובת של סקריפט: '+String(XC.gUrl).slice(0,60);return}XC.gUrl=f.u;saveX();$('bvGUrl').value=f.u;const u=f.u;
   try{const g=await fetch(u);o.textContent='GET '+g.status+': '+(await g.text()).slice(0,120)}catch(e){o.textContent='GET נכשל: '+e.message;return}
   try{const j=await gcall('tasks');o.textContent+=' | משימות: '+(j.tasks||[]).length+' ✓'}catch(e){o.textContent+=' | POST: '+e.message}};
  $('bvSp').onclick=()=>{if(SP.ref){SP={tok:'',ref:'',exp:0,ver:''};saveSP();sim('music',{on:0});spBtn()}else spLogin()};spBtn();
