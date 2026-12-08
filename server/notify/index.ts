@@ -52,6 +52,7 @@ const LINES: Record<string, string> = {
   pat: 'הבאדי שלו/ה בא ללטף את שלך',
   callOver: 'קורא/ת לבאדי שלך לבוא',
   face: 'הבאדי שלו/ה עשה פרצוף לשלך',
+  voice: 'שלח/ה לך הודעה קולית',
 };
 
 async function pushTo(users: string[], payload: string) {
