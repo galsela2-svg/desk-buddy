@@ -512,7 +512,7 @@ function drawTraits(){const a=aff(),m=mis();$('traits').innerHTML=[['חיבה',a
 /* ---------- behaviour ---------- */
 function face(){if(covered)return'asleep';if(now<tmpU)return tmpE;if(petting)return mode==='sleep'||emo.bliss>.5?'asleep':'happy';if(mode==='sleep')return'asleep';
  if(mode==='focus')return'focus';if(mode==='five')return'excited';if(mode==='waiting')return'neutral';if(!present)return now-awaySince>20000?'sad':'neutral';
- const n=nowMin();if(n>=1320||n<360)return'sleepy';if(wx==='cold')return'worried';if(wx==='hot')return'sleepy';return'neutral'}
+ const n=nowMin();if(n>=1320||n<360)return'sleepy';if(wx==='hot')return'sleepy';return'neutral'}
 const flyPos=()=>{const t=(now-fly.t)/1000;return[M+Math.sin(t*2.3)*120+Math.sin(t*5.1)*40,M-40+Math.sin(t*3.1+1)*90]};
 let modeWas='',modeT=0,sceneWas=null,sceneT=0;
 function watchdog(){if(mode!==modeWas){modeWas=mode;modeT=now}if(scene!==sceneWas){sceneWas=scene;sceneT=now}
@@ -568,7 +568,7 @@ function update(dt){if(typeof nbUpdate==='function')nbUpdate(dt);
  parts=parts.filter(p=>(p.l-=dt)>0);for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt}
  if(mode==='sleep'&&now-lastDream>7000){lastDream=now;const D={cat:['🐟','🦋','🧶','❤️'],dog:['🦴','🎾','🐿️','❤️'],monkey:['🍌','🌴','🐒','❤️'],robot:['⚡','🔋','⚙️','❤️']}[animal];dream={e:pick(D),s:now,u:now+3500}}
  if(wx==='rain'&&now-lastRain>60){lastRain=now;parts.push({k:'r',x:R(0,S+60),y:-20,vx:-30,vy:R(380,480),l:1.4,s:1,c:''})}
- if(wx==='cold'&&mode!=='sleep')shakeA=Math.max(shakeA,2.2);
+ 
  if(mode==='sleep'&&now-lastZ>1400){lastZ=now;parts.push({k:'z',x:M+70+R(0,20),y:M-30,vx:R(10,25),vy:-40,l:2.2,s:R(22,34),c:'#ffffffaa'})}
  if(focusEnd&&now>focusEnd){focusEnd=0;if(mode==='focus'||ret==='focus'){ret='idle';if(mode==='focus')mode='idle';tmp('tall',600);setTimeout(()=>tmp('happy',1800),600);setTimeout(()=>blobGo('switch'),900);hop();burst('c',30,'bottom');flash={c:'169,139,255',u:now+2500};yay();toastS('סיימת! הפסקה של 5 דק\'',3500);bump('care');say('<b>הטיימר נגמר</b>: הוא מתמתח, חוגג ומציע הפסקה.');syncBtns()}}
  if(mode==='five'&&now>fiveEnd){mode=ret;tmp('sad',1500);toastS('פספסנו...');say('לא הספקת לעשות כיף בזמן, אז הוא <b>קצת מאוכזב</b>.')}
@@ -1874,9 +1874,10 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
   uT=now;try{unlock&&unlock()}catch(_){}const k=d.k;
   if(k!=='idle'&&k!=='mood'){if(busyAny())snapHome();if(mode==='sleep')wake('קול <b>העיר</b> אותו.');else if(mode!=='idle'&&mode!=='focus'&&mode!=='msg'){try{back()}catch(_){mode='idle'}}present=true}
   if(k==='perk'){perk();return}
+  if(k==='nod'){FX.pulse=1;oy=Math.max(oy,9);setTimeout(()=>{oy=Math.max(oy,7)},300);return}
   if(k==='hear'){FX.pulse=1;if(Math.random()<.25)oy=Math.max(oy,7);return}
   if(k==='tilt'){FX.tilt=pick([-.28,.28]);FX.tiltU=now+1700;tmp('confused',1700);return}
-  if(k==='lift'){FX.lift=true;ringOn('lift',{st:'flicker',c:'255,255,255',a:.8,prio:8,u:now+1500});hop(20);toastS(pick(['אוי! לאן?!','רגע רגע, גבוה פה!','תוריד אותי!']),2200);lastState='';return}
+  if(k==='lift'){FX.lift=true;clearTimeout(FX.liftT);FX.liftT=setTimeout(()=>{if(FX.lift){FX.lift=false;emo.tremble=0;tmp('happy',1200)}},8000);ringOn('lift',{st:'flicker',c:'255,255,255',a:.8,prio:8,u:now+1500});hop(20);toastS(pick(['אוי! לאן?!','רגע רגע, גבוה פה!','תוריד אותי!']),2200);lastState='';return}
   if(k==='drop'){FX.lift=false;emo.tremble=0;gzU=0;tmp('happy',1400);oy=10;setTimeout(()=>{FX.pulse=1;toastS(pick(['פיו. קרקע.','אף פעם יותר.','טוב, היה כיף בסוף.']),2000)},350);return}
   if(k==='listen'){ringOn('voice',{st:'breathe',c:'120,200,255',per:1300,prio:8,u:now+12000});tmp('surprised',260);hop(8);vu=now+12000;if(!LS||LS.out)LS={t0:now,out:0};setTimeout(()=>{if(LS&&!LS.out){gzx=-.95;gzy=-.5;gzU=now+11000}},380)}
   else if(k==='think'){if(LS)LS.out=now;FX.think=now;ringOn('voice',{st:'spin',c:'190,150,255',spd:.9,prio:8,u:now+15000});gzx=.7;gzy=-.85;gzU=now+15000;tmp('neutral',300)}

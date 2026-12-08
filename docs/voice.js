@@ -87,7 +87,7 @@ async function weather(){const c=cfg(),city=(c.city||'קבוצת יבנה').trim
  try{let lat=31.81,lon=34.72;if(!/יבנה/.test(city)){const g=await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=he&name='+encodeURIComponent(city))).json();if(g.results&&g.results[0]){lat=g.results[0].latitude;lon=g.results[0].longitude}}
   const w=await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,precipitation,weather_code&daily=temperature_2m_max,precipitation_probability_max&timezone=auto&forecast_days=1`)).json();
   const T=Math.round(w.current.temperature_2m),code=w.current.weather_code,mx=Math.round(w.daily.temperature_2m_max[0]),pp=w.daily.precipitation_probability_max[0];
-  try{sim('wx',{w:T>=29?'hot':T<=12?'cold':(code>=61||w.current.precipitation>0)?'rain':'sun'})}catch(e){}
+  try{sim('wx',{w:mx>=31?'hot':mx<=13?'cold':(code>=61||w.current.precipitation>0)?'rain':'sun'})}catch(e){}
   const sky=code>=95?'סערה':code>=61||w.current.precipitation>0?'גשם':code>=45?'ערפל':code>=2?'מעונן':'שמש';
   const feel=T>=29?'אני כבר עם משקפי שמש.':T<=12?'בררר, אני מתכרבל.':sky==='גשם'?'קח מטרייה!':'';
   return `${T} מעלות ב${city}, ${sky}. היום עד ${mx}${pp>=50?', וסיכוי לגשם':''}. ${feel}`.replace('קח',g('קח','קחי')).trim()}catch(e){return'לא הצלחתי להציץ החוצה. החלון שלי תקוע.'}}
@@ -308,7 +308,7 @@ function buildHome(){const L=$('live');if(!L||$('bvMic'))return;
  $('bvForm').onsubmit=e=>{e.preventDefault();ac();const v=$('bvIn').value;$('bvIn').value='';handle(v)};
  const r=$('bvRec');let rdT=0,starting=false;r.addEventListener('pointerdown',async e=>{e.preventDefault();if(mr){recStop();return}if(starting)return;starting=true;rdT=Date.now();await recStart();starting=false;if(mr&&rdT<0)recStop()});r.addEventListener('pointerup',()=>{if(starting){if(Date.now()-rdT>700)rdT=-1;return}if(mr&&Date.now()-rdT>700)recStop()});r.oncontextmenu=e=>e.preventDefault();
  $('bvFlip').onclick=()=>{if(flipped)return;setFlip(true,false);setTimeout(()=>setFlip(false,false),2600)};
- let lifted=false;$('bvLift').onclick=()=>{lifted=!lifted;sim(lifted?'lift':'drop');$('bvLift').textContent=lifted?'להניח':'להרים'};
+ let lifted=false,liftT=0;$('bvLift').onclick=()=>{lifted=!lifted;sim(lifted?'lift':'drop');$('bvLift').textContent=lifted?'להניח':'להרים';clearTimeout(liftT);if(lifted)liftT=setTimeout(()=>{if(lifted){lifted=false;$('bvLift').textContent='להרים'}},8000)};
  $('bvLog').addEventListener('click',e=>{const b=e.target.closest('[data-bva]');if(b)handle(b.dataset.bva)});
  bubble('s',`לוחצים על המיקרופון ומדברים, או כותבים. ${V.wake?`אפשר גם לקרוא לו בשם: "${bname()}".`:''}`)}
 function buildSettings(){const root=$('meRoot');if(!root||$('s-voice'))return;const ul=root.querySelector('ul.glist');const helpLi=ul&&ul.querySelector('[data-page="s-help"]');
