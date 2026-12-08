@@ -22,6 +22,7 @@ for p in ('docs/index.html','docs/sim.html'):
     s=open(p,encoding='utf-8').read()
     extra=head+(srv if p.endswith('index.html') else '')
     s=re.sub(r'(</title>)',lambda m:m.group(1)+'\n'+extra,s,count=1)
+    s=s.replace('src="voice.js"','src="voice.js?v='+sys.argv[1]+'"')  # bust HTTP/SW cache for the voice module
     s=s.replace('content="width=device-width, initial-scale=1"','content="width=device-width, initial-scale=1, viewport-fit=cover"',1)
     if 'theme-color' not in s: s=s.replace('</title>','</title>\n<meta name="theme-color" content="#0E0D12">',1)
     open(p,'w',encoding='utf-8').write(s)
