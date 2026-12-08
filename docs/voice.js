@@ -5,7 +5,7 @@
    Storage: localStorage buddyVoice1 (settings), buddyMem1 (memory). Reads buddyCfg1 (name, owner, city, homeAt, calUrl).
    Brain: local Hebrew intents first, then Gemini (free key, optional), then playful fallback lines. Never breaks. */
 (()=>{'use strict';
-const VK='buddyVoice1',MK='buddyMem1';
+const VK='buddyVoice1',MK='buddyMem1';const BV_VER=((document.currentScript&&document.currentScript.src||'').match(/v=([\w]+)/)||[])[1]||'dev';
 const DEFV={style:'creature',voice:'',rate:1.05,pitch:1.35,wake:false,flip:true,key:'',tone:'playful'};
 const clone=o=>JSON.parse(JSON.stringify(o));
 function load(k,d){try{return Object.assign(clone(d),JSON.parse(localStorage.getItem(k)||'{}'))}catch(e){return clone(d)}}
@@ -50,11 +50,12 @@ function listen(prefill){if(turn)return stopListen();ac();if(talkU>Date.now()){h
  if(!SR){sim('listen');bubble('s','בטלפון הזה אין זיהוי דיבור. אפשר לכתוב לו.');setTimeout(()=>sim('idle'),1500);$('bvIn')&&$('bvIn').focus();return}
  turn=true;setMic(true);sim('listen');let fin='',got=false;
  try{rec=new SR();rec.lang='he-IL';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1}catch(e){turn=false;setMic(false);return}
- rec.onresult=e=>{let s='';sim('hear');for(let i=e.resultIndex;i<e.results.length;i++){s+=e.results[i][0].transcript;if(e.results[i].isFinal){fin+=e.results[i][0].transcript;got=true}}live(s||fin)};
+ let sil=null,maxT=setTimeout(()=>stopListen(),15000);const arm=ms=>{clearTimeout(sil);sil=setTimeout(()=>stopListen(),ms)};arm(6000);
+ rec.onresult=e=>{arm(1300);let s='';sim('hear');for(let i=e.resultIndex;i<e.results.length;i++){s+=e.results[i][0].transcript;if(e.results[i].isFinal){fin+=e.results[i][0].transcript;got=true}}live(s||fin)};
  rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed')bubble('s','צריך לאשר מיקרופון וזיהוי דיבור (ב-iPhone: הגדרות > Siri).')};
- rec.onend=()=>{turn=false;setMic(false);live('');const q=(fin||'').trim();if(q)handle(q);else{sim('idle');restartWake()}};
+ rec.onend=()=>{clearTimeout(sil);clearTimeout(maxT);turn=false;setMic(false);live('');const q=(fin||'').trim();if(q)handle(q);else{sim('idle');restartWake()}};
  try{rec.start()}catch(e){turn=false;setMic(false);sim('idle')}}
-function stopListen(){try{rec&&rec.stop()}catch(e){}}
+function stopListen(){try{rec&&rec.stop()}catch(e){}setTimeout(()=>{if(turn){try{rec&&rec.abort()}catch(e){}}},1500)}
 /* wake word: the buddy's name. Phone: only while the app is open. Device: runs on the chip. */
 function startWake(){if(!V.wake||!SR||wakeOn||turn||document.hidden)return;try{wakeRec=new SR();wakeRec.lang='he-IL';wakeRec.continuous=true;wakeRec.interimResults=true}catch(e){return}
  wakeOn=true;const nm=bname();
@@ -295,16 +296,16 @@ function bubble(cls,text,isAsk,vm){const log=$('bvLog');if(!log)return;const d=d
 function clearAsk(){document.querySelectorAll('#bvLog .bv-ans [data-bva]').forEach(b=>b.parentNode.remove())}
 const live=s=>{const l=$('bvLive');if(l)l.textContent=s?s+'…':''};
 const setMic=on=>{const b=$('bvMic');if(b){b.classList.toggle('on',on);b.setAttribute('aria-label',on?'מקשיב, לחיצה לעצירה':'לדבר עם הבאדי')}};
-const setRec=on=>{const b=$('bvRec');if(b){b.classList.toggle('on',on);b.textContent=on?'מקליט... לשחרר לשליחה':'הודעה קולית'}};
+const setRec=on=>{const b=$('bvRec');if(b){b.classList.toggle('on',on);b.textContent=on?'מקליט... נגיעה לעצירה':'הודעה קולית'}};
 function buildHome(){const L=$('live');if(!L||$('bvMic'))return;
- const mic=document.createElement('button');mic.type='button';mic.id='bvMic';mic.className='bv-mic';mic.innerHTML=MIC;mic.setAttribute('aria-label','לדבר עם הבאדי');mic.onclick=()=>listen();L.appendChild(mic);
+ const mic=document.createElement('button');mic.type='button';mic.id='bvMic';mic.className='bv-mic';mic.innerHTML=MIC;mic.setAttribute('aria-label','לדבר עם הבאדי');let mdT=0;mic.addEventListener('pointerdown',e=>{e.preventDefault();mdT=Date.now();listen()});mic.addEventListener('pointerup',()=>{if(turn&&Date.now()-mdT>700)stopListen()});mic.oncontextmenu=e=>e.preventDefault();L.appendChild(mic);
  const stage=L.closest('section');const sec=document.createElement('section');sec.className='blk';sec.setAttribute('aria-label','לדבר איתו');
  sec.innerHTML=`<div class="card bv-card" id="bvCard"><div class="bv-log" id="bvLog" aria-live="polite"></div><div class="bv-live" id="bvLive"></div>
  <form class="bv-row" id="bvForm"><input id="bvIn" enterkeyhint="send" autocomplete="off" placeholder="לכתוב לו משהו..." aria-label="לכתוב לבאדי"><button type="submit">שליחה</button></form>
  <div class="bv-row" style="padding-top:0"><button type="button" class="bv-rec" id="bvRec" style="flex:1">הודעה קולית</button><button type="button" id="bvFlip" aria-label="להפוך אותו">הפוך</button><button type="button" id="bvLift" aria-label="להרים אותו">להרים</button></div><div id="bvTo" hidden></div></div>`;
  stage.after(sec);
  $('bvForm').onsubmit=e=>{e.preventDefault();ac();const v=$('bvIn').value;$('bvIn').value='';handle(v)};
- const r=$('bvRec');r.addEventListener('pointerdown',e=>{e.preventDefault();recStart()});['pointerup','pointerleave','pointercancel'].forEach(k=>r.addEventListener(k,()=>{if(mr)recStop()}));r.oncontextmenu=e=>e.preventDefault();
+ const r=$('bvRec');let rdT=0,starting=false;r.addEventListener('pointerdown',async e=>{e.preventDefault();if(mr){recStop();return}if(starting)return;starting=true;rdT=Date.now();await recStart();starting=false;if(mr&&rdT<0)recStop()});r.addEventListener('pointerup',()=>{if(starting){if(Date.now()-rdT>700)rdT=-1;return}if(mr&&Date.now()-rdT>700)recStop()});r.oncontextmenu=e=>e.preventDefault();
  $('bvFlip').onclick=()=>{if(flipped)return;setFlip(true,false);setTimeout(()=>setFlip(false,false),2600)};
  let lifted=false;$('bvLift').onclick=()=>{lifted=!lifted;sim(lifted?'lift':'drop');$('bvLift').textContent=lifted?'להניח':'להרים'};
  $('bvLog').addEventListener('click',e=>{const b=e.target.closest('[data-bva]');if(b)handle(b.dataset.bva)});
@@ -331,13 +332,13 @@ function buildSettings(){const root=$('meRoot');if(!root||$('s-voice'))return;co
  </div>
  <h2>חיבורים</h2><div class="card">
  <div class="it col"><div class="lb">גוגל: משימות ופגישות<small>המשימות שאומרים לו מסתנכרנות עם Google Tasks, ו"תקבע לי פגישה..." נכנס ליומן. מגדירים פעם אחת, לפי ההוראות בצ'אט עם Claude. מדביקים כאן את כתובת ה-Web app.</small></div>
-  <input id="bvGUrl" data-xc="gUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="bv-inp" aria-label="כתובת הגשר לגוגל"></div>
+  <input id="bvGUrl" data-xc="gUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="bv-inp" aria-label="כתובת הגשר לגוגל"><button type="button" id="bvGTest" style="margin-top:8px;width:100%">בדיקת חיבור לגוגל</button><div id="bvGRes" class="bv-lbl" style="margin-top:6px;direction:ltr;text-align:start;word-break:break-all"></div></div>
  <div class="it col"><div class="lb">ספוטיפיי<small>הוא מתנועע לקצב ומראה מה מתנגן. "השיר הבא" ו"תעצור" עובדים רק עם פרימיום.</small></div>
   <input data-xc="spId" type="text" placeholder="Client ID" class="bv-inp" aria-label="Client ID של ספוטיפיי"><button type="button" id="bvSp" style="margin-top:8px;width:100%"></button></div>
  <div class="it col"><div class="lb">בית חכם (Home Assistant)<small>"תדליק את המזגן" עובר ל-Home Assistant שלך.</small></div>
   <input data-xc="haUrl" type="url" placeholder="https://xxxx.ui.nabu.casa" class="bv-inp" aria-label="כתובת Home Assistant"><input data-xc="haTok" type="password" placeholder="Long-lived access token" class="bv-inp" aria-label="טוקן Home Assistant"></div>
  <p class="note" style="margin:8px 0 12px">זמני שבת: שואלים "מתי נכנסת שבת", וביום שישי הוא אומר את זה לבד. לפי העיר שבהגדרות.</p></div>
- <h2>מה הוא זוכר</h2><div class="card bv-mem" id="bvMem"></div>`;
+ <h2>מה הוא זוכר</h2><div class="card bv-mem" id="bvMem"></div><p class="note" style="opacity:.6;margin:10px 0">גרסת קול: ${BV_VER}</p>`;
  (anyPage?anyPage.parentNode:document.body).appendChild(sec);
  sec.addEventListener('click',e=>{const b=e.target.closest('.seg[data-vk] button');if(b){V[b.parentNode.dataset.vk]=b.dataset.v;saveV();syncSet();return}
   const d=e.target.closest('[data-bvdel]');if(d){const[k,i]=d.dataset.bvdel.split(':');if(k==='all'){if(confirmAll())MEM={facts:[],tasks:[],rem:[],log:[],notes:[],seenV:MEM.seenV,aiHint:0}}else MEM[k].splice(+i,1);saveM();renderMem()}
@@ -349,6 +350,9 @@ function buildSettings(){const root=$('meRoot');if(!root||$('s-voice'))return;co
  $('bvFlipT').onchange=e=>{V.flip=e.target.checked;saveV();if(V.flip)askMotion()};
  $('bvKey').onchange=e=>{V.key=e.target.value.trim();saveV()};
  sec.querySelectorAll('[data-xc]').forEach(i=>{i.value=XC[i.dataset.xc]||'';i.onchange=()=>{XC[i.dataset.xc]=i.value.trim();saveX();if(i.dataset.xc.startsWith('g'))syncTasks();spBtn()}});
+ $('bvGTest').onclick=async()=>{const o=$('bvGRes');o.textContent='בודק...';const u=(XC.gUrl||'').trim();if(!u){o.textContent='אין כתובת.';return}if(!/\/exec(\?|$)/.test(u)){o.textContent='הכתובת צריכה להסתיים ב-/exec';return}
+  try{const g=await fetch(u);o.textContent='GET '+g.status+': '+(await g.text()).slice(0,120)}catch(e){o.textContent='GET נכשל: '+e.message;return}
+  try{const j=await gcall('tasks');o.textContent+=' | משימות: '+(j.tasks||[]).length+' ✓'}catch(e){o.textContent+=' | POST: '+e.message}};
  $('bvSp').onclick=()=>{if(SP.ref){SP={tok:'',ref:'',exp:0,ver:''};saveSP();sim('music',{on:0});spBtn()}else spLogin()};spBtn();
  if('speechSynthesis'in window)speechSynthesis.onvoiceschanged=fillVoices;fillVoices();syncSet();renderMem()}
 function spBtn(){const b=$('bvSp');if(b)b.textContent=SP.ref?'ספוטיפיי מחובר. לחיצה לניתוק':'חיבור לספוטיפיי'}
