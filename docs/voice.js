@@ -254,7 +254,7 @@ function fallback(){const tip=!V.key;saveM();if(V.key&&gemErr){const e=gemErr;ge
  return{say:tip?`את זה עוד לא למדתי. עם מפתח Gemini חינמי בהגדרות אני ${g('אדבר איתך','אדבר איתך')} על הכל.`:pick(['הממ... זה גדול עליי. אני רק ג\'לי.','לא הבנתי, אבל הנהנתי בחוכמה.','רגע, אני חושב... לא, כלום.','את זה אני משאיר לבני האדם.']),mood:'mischief'}}
 let pendingAsk=null;
 let convo=false;
-async function handle(q,via){q=String(q||'').trim();if(!q)return;if(talkU>Date.now())hush();bubble('me',q);sim('think');try{learn(q)}catch(e){}
+async function handle(q,via){q=String(q||'').trim();if(!q)return;if(talkU>Date.now())hush();bubble('me',q);sim('heard',{text:q});sim('think');try{learn(q)}catch(e){}
  let r=null;if(pendingAsk){r=answerAsk(q);}
  if(!r){const pr=promiseCheck(q);if(pr)r={say:pick([`רשמתי. מחר ב-10 אשאל אם ${pr.split(' ')[0].replace(/^א/,'')} יצא לפועל.`,`סגור. מחר בבוקר אני בודק איתך: ${pr}.`]).replace(/אם \S+ יצא לפועל/,'איך הלך'),mood:'focus'}}
  if(!r&&V.key&&q.split(/\s+/).length>=9)r=await aiTools(q);

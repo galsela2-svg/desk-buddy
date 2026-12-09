@@ -237,14 +237,14 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=3ee440318510"></script>
-<script src="figure.js?v=3ee440318510"></script>
+<script src="look.js?v=8a746809db88"></script>
+<script src="figure.js?v=8a746809db88"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=3ee440318510"></script>
-<script src="noodle-data.js?v=3ee440318510"></script>
-<script src="jelly.js?v=3ee440318510"></script>
-<script src="noodle.js?v=3ee440318510"></script>
+<script src="anim.js?v=8a746809db88"></script>
+<script src="noodle-data.js?v=8a746809db88"></script>
+<script src="jelly.js?v=8a746809db88"></script>
+<script src="noodle.js?v=8a746809db88"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -1195,7 +1195,15 @@ function topItems(){const L=[],h=curHol();if(h)L.push({key:'hol',icon:h.k==='fas
 let arriveT=0;const BIGMS=600000; // big for 10 minutes after the morning arrival
 function morningBig(){if(dayRun&&plan)return simT>=0&&simT<plan.arrive+10;return now-arriveT<BIGMS}
 function topBig(k){if(store.topOff)return false;const tk2=todayKey();if(store.topHide&&store.topHide[k]===tk2)return false;return morningBig()||!!(topSeen[k]&&now-topSeen[k]<6000)}
-function drawTops(){drawFoodTop();if(drawSentTop())return;if(store.topOff)return;const L=topItems();if(!L.length)return;const big=L.filter(i=>topBig(i.key));
+let HEARD=null;
+/* what the owner said or typed, small and quiet at the top, so they know it was understood (not part of the buddy's answer) */
+function heardY(){const TL=store.topOff?[]:topItems(),nb=TL.filter(i=>topBig(i.key)).length;return nb?64+nb*32+8:(TL.length?58:34)}
+function drawHeard(){if(!HEARD)return;const age=now-HEARD.at;if(age>14000){HEARD=null;return}const a=Math.min(1,age/300,(14000-age)/800);
+ X.save();X.globalAlpha=a;X.font='400 13px Rubik,system-ui';X.direction='rtl';let t=HEARD.t.replace(/\s+/g,' ');const mw=200;if(X.measureText(t).width>mw){while(t.length>3&&X.measureText(t+'…').width>mw)t=t.slice(0,-1);t+='…'}
+ const w=X.measureText(t).width+34,y=heardY();X.fillStyle='rgba(255,255,255,.08)';X.beginPath();X.roundRect(M-w/2,y-11,w,22,11);X.fill();
+ X.fillStyle='rgba(255,255,255,.62)';X.textAlign='center';X.textBaseline='middle';X.fillText('״'+t+'״',M+6,y+1);
+ X.fillStyle='rgba(255,255,255,.45)';X.beginPath();X.arc(M+w/2-12,y,3,0,7);X.fill();X.restore()}
+function drawTops(){drawHeard();drawFoodTop();if(drawSentTop())return;if(store.topOff)return;const L=topItems();if(!L.length)return;const big=L.filter(i=>topBig(i.key));
  if(big.length){big.forEach((i,n)=>txt(i.full,64+n*32,25,i.col,300));topDecor(M,30+0,1.1);if(topAsk&&now-topAsk<5000)txt('הקש/י להסתרה',62+big.length*32,14,'#888',260);return}
  X.save();X.globalAlpha=.75;const w=L.length*24;L.forEach((i,n)=>{X.font='17px system-ui';X.textAlign='center';X.textBaseline='middle';X.fillText(i.icon,M-w/2+12+n*24,30)});
  topDecor(M+w/2+30,36,1);X.restore()}
@@ -1291,7 +1299,7 @@ function drawInfo(){const d=new Date(),n=nowMin(),hh=String(Math.floor(n/60)%24)
 let sentU=0,sentTxt='',lunchAt=null;const RX=['❤️','😂','👍','😮','😢'];
 function sentTop(t){sentTxt=noEmo(t);sentU=now+4000;ringOn('sent',{st:'once',spd:1.4,u:now+1300,prio:7})}
 function drawSentTop(){if(now<sentU){X.save();X.globalAlpha=Math.min(1,(sentU-now)/600);txt(sentTxt,30,15,'#cfe',260);X.restore();return true}return false}
-function drawFoodTop(){if(lunchAt==null)return;if(nowMin()>lunchAt+60){lunchAt=null;return}if(ICON.food){const t=`אוכל ב-${hm(lunchAt)}`;const TL=store.topOff?[]:topItems(),nb=TL.filter(i=>topBig(i.key)).length,yy=nb?64+nb*32+8+(topAsk&&now-topAsk<5000?22:0):(TL.length?58:34);txt(t,yy,15,'#ffc46b',220);icon('food',M+X.measureText(t).width/2+19,yy,20)}else{const TL=store.topOff?[]:topItems(),nb=TL.filter(i=>topBig(i.key)).length;txt(`🍽️ אוכל ב-${hm(lunchAt)}`,nb?64+nb*32+8:(TL.length?58:34),15,'#ffc46b',220)}}
+function drawFoodTop(){if(lunchAt==null)return;const HS=HEARD?24:0;if(nowMin()>lunchAt+60){lunchAt=null;return}if(ICON.food){const t=`אוכל ב-${hm(lunchAt)}`;const TL=store.topOff?[]:topItems(),nb=TL.filter(i=>topBig(i.key)).length,yy=nb?64+nb*32+8+(topAsk&&now-topAsk<5000?22:0):(TL.length?58:34);txt(t,yy+HS,15,'#ffc46b',220);icon('food',M+X.measureText(t).width/2+19,yy+HS,20)}else{const TL=store.topOff?[]:topItems(),nb=TL.filter(i=>topBig(i.key)).length;txt(`🍽️ אוכל ב-${hm(lunchAt)}`,(nb?64+nb*32+8:(TL.length?58:34))+HS,15,'#ffc46b',220)}}
 function drawRx(){if(mode!=='msg'||!msg)return;const y=msg.img?S-46:M+168;if(msg.img){X.fillStyle='rgba(0,0,0,.55)';X.fillRect(0,y-30,S,60)}RX.forEach((e,i)=>{const x=M+(i-2)*56;X.font='34px system-ui';X.textAlign='center';X.textBaseline='middle';X.fillText(e,x,y)})}
 function rxHit(x,y){if(!msg)return -1;const yy=msg.img?S-46:M+168;if(Math.abs(y-yy)>28)return -1;const i=Math.round((x-M)/56)+2;return i>=0&&i<5&&Math.abs(x-(M+(i-2)*56))<26?i:-1}
 function foodYes(t){ringOn('food',{st:'rainbow',spd:2,u:now+2600,prio:7});AN('food',{x:M,y:M+140,size:130,loops:2,id:'food'});lunchAt=t;flash={c:'80,220,140',u:now+2600};burst('c',30,'top');glowSet('255,196,107',1);tmp('excited',1500);hop(24);yay&&yay();toastS(`🎉 אוכל ב-${hm(t)}!`,2600);setTimeout(()=>{if(mode==='idle')fbGo('cheer')},1600);
@@ -1961,6 +1969,7 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
   if(k==='listen'){ringOn('voice',{st:'breathe',c:'120,200,255',per:1300,prio:8,u:now+12000});tmp('surprised',260);hop(8);vu=now+12000;if(!LS||LS.out)LS={t0:now,out:0};setTimeout(()=>{if(LS&&!LS.out){gzx=-.95;gzy=-.5;gzU=now+11000}},380)}
   else if(k==='read'){FX.think=null;if(!(+d.len)){FX.read=0;gzU=0;return}FX.read=now;if(LS&&!LS.out)LS.out=now;const n=+d.len,c=(n%18)/18;gzx=.8-c*1.6;gzy=.78;gzU=now+2600;if(n%18===0)oy=Math.max(oy,6);if(!d.quiet)ringOn('voice',{st:'breathe',c:'159,243,225',per:1600,a:.35,prio:6,u:now+2600})}
   else if(k==='think'){if(LS)LS.out=now;FX.think=now;ringOn('voice',{st:'spin',c:'190,150,255',spd:.9,prio:8,u:now+15000});gzU=0;tmp('neutral',300)}
+  else if(k==='heard'){HEARD=d.text?{t:String(d.text),at:now}:null}
   else if(k==='talk'){FX.think=null;if(LS&&!LS.out)LS.out=now;const ms=Math.max(800,+d.ms||2500);ringOn('voice',{st:'pulse',c:'255,211,77',prio:7,u:now+ms});gzU=0;if(d.text)toastS(d.text,ms+600);mouthTalk(ms);if(!d.ask)tmp('happy',Math.min(ms,2500))}
   else if(k==='mood'){const mm=d.mood==='focused'?'focus':d.mood;if(MO[mm])tmp(mm==='furious'?'angry':mm,1900);if(mm==='furious')setTimeout(()=>tmp('furious',1400),300);if(d.mood==='excited'||d.mood==='love')hop(22)}
   else if(k==='idle'){FX.think=null;if(LS&&!LS.out)LS.out=now;ringOff('voice');gzU=0;clearInterval(tk);tk=null}
