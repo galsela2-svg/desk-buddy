@@ -43,7 +43,7 @@ function card(){const host=document.getElementById('s-friends');if(!host||docume
   const row=el('div');row.style.cssText='display:flex;gap:8px;align-items:center';const inp=el('input');inp.id='cloudCode';inp.placeholder='ABC123-123456';inp.autocomplete='off';inp.autocapitalize='characters';
   inp.style.cssText='width:170px;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--ink);direction:ltr;text-align:center';
   const jb=el('button','','חיבור');jb.type='button';row.append(inp,jb);jn.append(jl,row);const hm=el('div','it');const hl=el('div','lb','מצב בית');hl.append(el('small','','מסך גדול עם שעון, מזג אוויר, כפתורי הבית, יומן ורשימת קניות. פותחים בטאבלט ומוסיפים למסך הבית.'));const ha=el('a','btnlink','לפתוח');ha.href='home.html?home=1';hm.append(hl,ha);box.append(head,add,hm,jn);
-  const g=document.getElementById('grpCard');host.insertBefore(box,g?g.nextSibling:host.firstChild);
+  const g=document.getElementById('grpCard');host.insertBefore(box,g&&g.parentNode===host?g.nextSibling:host.firstChild);
   const toast=t=>{const s=document.getElementById('saved');if(s)s.textContent=t};
   async function draw(){const L=await screens();const K={app:'אפליקציה',web:'דפדפן',home:'מסך בית'};sm.textContent=L.length?('מסכים: '+L.map(x=>(K[x.kind]||x.kind)+(x.me?' (זה)':'')).join(' · ')+(status?' · '+status:'')):DEF}
   ab.onclick=async()=>{ab.disabled=true;try{const c=await makeCode();as.textContent='הקוד: '+c+' . מקלידים אותו במסך החדש, באותו מקום. עובד 10 דקות.'}catch(e){as.textContent='צריך חיבור לשרת כדי ליצור קוד'}ab.disabled=false};

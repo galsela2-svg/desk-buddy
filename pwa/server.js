@@ -109,14 +109,19 @@ window.BuddyServer={ready,get group(){return grp},get uid(){return uid},get clie
 
 /* ---- "my friends group" card ---- */
 function card(){
-  const host=document.getElementById('s-friends');if(!host||document.getElementById('grpCard'))return;
+  const root=document.getElementById('meRoot'),fr=document.getElementById('s-friends');if((!root&&!fr)||document.getElementById('grpCard'))return;
   const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
   const box=el('div','card');box.id='grpCard';box.style.marginBottom='16px';
   const head=el('div','it');const lb=el('div','lb','הקבוצה שלי');const sm=el('small');lb.append(sm);head.append(lb);
+  lb.style.fontSize='20px';
+  const cd=el('div','it');const cdl=el('div','lb','קוד הקבוצה');cdl.append(el('small','','מי שמקליד את הקוד הזה נכנס לקבוצה'));
+  const cdr=el('div');cdr.style.cssText='display:flex;gap:8px;align-items:center';const cdv=el('b','','…');cdv.style.cssText='direction:ltr;font-size:22px;letter-spacing:.12em;font-family:ui-monospace,Menlo,monospace;user-select:all;-webkit-user-select:all';
+  const cdb=el('button','','העתקה');cdb.type='button';cdr.append(cdv,cdb);cd.append(cdl,cdr);
+  cdb.onclick=async()=>{await ready;if(!grp)return;try{await navigator.clipboard.writeText(grp);toast('הקוד הועתק')}catch(e){prompt('הקוד:',grp)}};
   const list=el('div','it');list.style.flexWrap='wrap';list.style.gap='8px';
   const inv=el('div','it');const il=el('div','lb','להזמין חבר');il.append(el('small','','שולחים לו קישור. הוא פותח אותו ב-Safari ושומר את האפליקציה במסך הבית.'));
   const ib=el('button','btn-hot','הזמנה');ib.type='button';inv.append(il,ib);
-  const jn=el('div','it');const jl=el('label','lb','הצטרפות לקבוצה של חבר');jl.htmlFor='grpCode';jl.append(el('small','','מקלידים את הקוד שהחבר שלח'));
+  const jn=el('div','it');const jl=el('label','lb','הצטרפות לקבוצה עם קוד');jl.htmlFor='grpCode';jl.append(el('small','','מקלידים קוד של קבוצה ונכנסים, בלי הזמנה'));
   const row=el('div');row.style.cssText='display:flex;gap:8px;align-items:center';
   const inp=el('input');inp.id='grpCode';inp.placeholder='קוד';inp.autocapitalize='characters';inp.autocomplete='off';inp.maxLength=12;
   inp.style.cssText='width:120px;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--ink);direction:ltr;text-align:center;letter-spacing:.1em';
@@ -127,7 +132,7 @@ function card(){
   const nmb=el('button','','שמירה');nmb.type='button';nmr.append(nmi,nmb);nmRow.append(nml,nmr);
   const gr=el('div','it');gr.style.cssText='flex-direction:column;align-items:stretch;gap:8px';const grl=el('div','lb','הקבוצות שלי');grl.append(el('small','','נוגעים בקבוצה כדי לעבור אליה'));
   const glist=el('div');glist.style.cssText='display:flex;flex-wrap:wrap;gap:8px';gr.append(grl,glist);
-  jn.style.borderBottom='0';box.append(head,list,nmRow,inv,nt,gr,jn);
+  gr.style.borderBottom='0';box.append(head,cd,nmRow,jn,list,inv,nt,gr);
   nmb.onclick=async()=>{nmb.disabled=true;const ok=await window.BuddyServer.setGroupName(nmi.value);nmb.disabled=false;toast(ok?'השם נשמר':'צריך לכתוב שם');if(ok){lb.firstChild.textContent=nmi.value.trim();drawGroups()}};
   async function drawGroups(){if(state!=='on')return;const G=await window.BuddyServer.myGroups();glist.textContent='';
     G.forEach((g,i)=>{const b=el('button','',g.name||('קבוצה '+(i+1)));b.type='button';b.style.cssText='border-radius:14px;padding:8px 14px;font-size:14px;border:1px solid '+(g.active?'var(--hot,#a98bff)':'var(--line)')+';background:'+(g.active?'var(--card2)':'transparent')+';color:var(--ink)';
@@ -143,14 +148,14 @@ function card(){
     ns.textContent='כשחבר שולח לך משהו, הטלפון יודיע לך';nb.hidden=false}
   nb.onclick=async()=>{nb.disabled=true;try{const ok=await enablePush();toast(ok?'ההתראות פועלות!':'לא אושרו התראות')}catch(e){toast('השרת עוד לא מוכן להתראות')}nb.disabled=false;drawPush()};
   drawPush();
-  host.insertBefore(box,host.firstChild);
+  const h2=root&&root.querySelector(':scope > h2');if(h2)root.insertBefore(box,h2);else (fr||root).insertBefore(box,(fr||root).firstChild);
   const toast=t=>{const s=document.getElementById('saved');if(s)s.textContent=t};
   async function draw(){
     if(state==='off'){sm.textContent='אין חיבור לשרת בגרסה הזו';return}
     if(state==='error'){sm.textContent='השרת עוד לא מוכן ('+lastErr.slice(0,80)+')';return}
     if(state!=='on'){sm.textContent='מתחבר...';return}
     const gn=await window.BuddyServer.groupName();lb.firstChild.textContent=gn||'הקבוצה שלי';if(document.activeElement!==nmi)nmi.value=gn;drawGroups();
-    const ms=await window.BuddyServer.members();sm.textContent='קוד הקבוצה: '+grp+' · '+ms.length+(ms.length===1?' חבר':' חברים');
+    const ms=await window.BuddyServer.members();cdv.textContent=grp;sm.textContent=ms.length===1?'רק את/ה כרגע':ms.length+' חברים בקבוצה';
     list.textContent='';for(const m of ms){const p=el('span','',(m.user_id===uid?'את/ה':(m.name||'חבר/ה')));p.style.cssText='background:var(--card2);border-radius:14px;padding:6px 12px;font-size:14px';list.append(p)}
     list.hidden=!ms.length}
   ib.onclick=async()=>{await ready;if(!grp)return;const url=window.BuddyServer.inviteLink();const text='בוא להצטרף לבאדים שלנו! קוד: '+grp;
