@@ -237,14 +237,14 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=9df71042babf"></script>
-<script src="figure.js?v=9df71042babf"></script>
+<script src="look.js?v=9701353a98c7"></script>
+<script src="figure.js?v=9701353a98c7"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=9df71042babf"></script>
-<script src="noodle-data.js?v=9df71042babf"></script>
-<script src="jelly.js?v=9df71042babf"></script>
-<script src="noodle.js?v=9df71042babf"></script>
+<script src="anim.js?v=9701353a98c7"></script>
+<script src="noodle-data.js?v=9701353a98c7"></script>
+<script src="jelly.js?v=9701353a98c7"></script>
+<script src="noodle.js?v=9701353a98c7"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -1980,6 +1980,8 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
  const _sl=GA.sleep;GA.sleep=function(){if(mode==='sleep'||FX.yawn)return _sl.apply(this,arguments);gzx=0;gzy=-.6;gzU=now+1000;FX.yawn={t0:now,fn:()=>_sl()};try{tone(330,220,.9,'sine',.05)}catch(_){}};
  function mouthTalk(ms){clearInterval(tk);let i=0;const end=now+ms;tk=setInterval(()=>{if(now>end){clearInterval(tk);tk=null;return}smile(i++%3===2?'smile':'o',260);if(i%2)FX.pulse=Math.max(FX.pulse,.6)},190)}
  function rot(deg,dur){C.style.transition=`transform ${dur}ms cubic-bezier(.34,1.45,.55,1)`;C.style.transform=deg?`rotate(${deg}deg)`:''}
+ let TALKU=0;/* tap while he speaks = cut him off (Gal 2026-12-09) */
+ C.addEventListener('pointerdown',()=>{if(now<TALKU&&window.parent!==window){TALKU=0;try{window.parent.postMessage({buddy:'hush'},'*')}catch(_){}clearInterval(tk);tk=null;toast=null;ringOff('voice');tmp('surprised',350);chatU=0}},true);
  window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent===window)return;if(/^https?:$/.test(location.protocol)&&e.origin!==location.origin)return;const d=e.data;if(!d||d.buddy!=='voice')return;
   uT=now;try{unlock&&unlock()}catch(_){}const k=d.k;
   if(k!=='idle'&&k!=='mood'){if(busyAny())snapHome();if(mode==='sleep')wake('קול <b>העיר</b> אותו.');else if(mode!=='idle'&&mode!=='focus'&&mode!=='msg'){try{back()}catch(_){mode='idle'}}present=true}
@@ -1994,7 +1996,7 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
   else if(k==='read'){chatHold(8000);FX.think=null;if(!(+d.len)){FX.read=0;gzU=0;return}FX.read=now;if(LS&&!LS.out)LS.out=now;const n=+d.len,c=(n%18)/18;gzx=.8-c*1.6;gzy=.78;gzU=now+2600;if(n%18===0)oy=Math.max(oy,6);if(!d.quiet)ringOn('voice',{st:'breathe',c:'159,243,225',per:1600,a:.35,prio:6,u:now+2600})}
   else if(k==='think'){chatHold(20000);if(LS)LS.out=now;FX.think=now;ringOn('voice',{st:'spin',c:'190,150,255',spd:.9,prio:8,u:now+15000});gzU=0;tmp('neutral',300)}
   else if(k==='heard'){chatHold(20000);HEARD=d.text?{t:String(d.text),at:now}:null}
-  else if(k==='talk'){chatU=0;chatHold(Math.max(800,+d.ms||2500)+5000);FX.think=null;if(LS&&!LS.out)LS.out=now;const ms=Math.max(800,+d.ms||2500);ringOn('voice',{st:'pulse',c:'255,211,77',prio:7,u:now+ms});gzU=0;if(d.text)toastS(d.text,ms+600);mouthTalk(ms);if(!d.ask)tmp('happy',Math.min(ms,2500))}
+  else if(k==='talk'){TALKU=now+Math.max(800,+d.ms||2500);chatU=0;chatHold(Math.max(800,+d.ms||2500)+5000);FX.think=null;if(LS&&!LS.out)LS.out=now;const ms=Math.max(800,+d.ms||2500);ringOn('voice',{st:'pulse',c:'255,211,77',prio:7,u:now+ms});gzU=0;if(d.text)toastS(d.text,ms+600);mouthTalk(ms);if(!d.ask)tmp('happy',Math.min(ms,2500))}
   else if(k==='mood'){const mm=d.mood==='focused'?'focus':d.mood;if(MO[mm])tmp(mm==='furious'?'angry':mm,1900);if(mm==='furious')setTimeout(()=>tmp('furious',1400),300);if(d.mood==='excited'||d.mood==='love')hop(22)}
   else if(k==='idle'){FX.think=null;if(LS&&!LS.out)LS.out=now;ringOff('voice');gzU=0;clearInterval(tk);tk=null}
   else if(k==='remind'){ringOn('remind',{st:'pulse',c:'255,211,77',a:1,prio:8,u:now+(+d.ms||6000)});glowSet('255,211,77',.8);tmp('excited',900);hop(30);try{tone(880,1320,.18,'sine',.08);tone(1320,1760,.22,'sine',.07,.2)}catch(_){}}
