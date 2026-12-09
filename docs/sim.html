@@ -304,7 +304,7 @@ function blobSpin(){return blobGo('excited',{force:1})}
 let EBR={x:233,y:233,vx:0,vy:0,att:true,sq:0,sqv:0,va:0};let MG={k:0,v:0,dir:0,vx:0,vy:0,plx:0,ply:0},EYC=[],blinkP=-1,nextBlink=2000,oy=0,shakeA=0,lay={x:0,y:0,s:1},nextHabit=20000,busyU=0,focusEnd=0,fiveEnd=0,hi=0,card=null,pMood=null,cups=0,wx='',pHere=false,lastDream=0,dream=null,hugT=0,covered=false,tapTm=0,lastRain=0;
 const ptrs=new Map();
 let fly=null,toast=null,flash=null,msg=null,inv=null,pickT=750,acc=0,parts=[],lastZ=0,tapN=0,tapT=0;
-const HIST=[{t:'בוקר טוב ☀️',m:492,f:1},{t:'אל תשכח/י לאכול 🍎',m:700,f:1}];
+const HIST=[{t:'בוקר טוב ☀️',m:492,f:1}];
 const tmp=(n,ms)=>{tmpE=n;tmpU=now+ms;if(n==='confused'&&typeof onConfused==='function')onConfused();if(n==='angry'&&typeof onAngry==='function')onAngry();if(n==='excited'&&typeof blobGo==='function'&&Math.random()<.5)setTimeout(()=>blobGo('excited'),250)};
 const special=(n,ms)=>{spec=n;specU=now+ms};
 const winkEye=(i,ms)=>winkU[i]=now+ms;
