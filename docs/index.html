@@ -567,7 +567,7 @@ body:has(#t-home:not([hidden])) .wrap,body:has(#meRoot:not([hidden])) .wrap{heig
 <script src="noodle-data.js"></script>
 <script src="jelly.js"></script>
 <script src="noodle.js"></script>
-<script src="voice.js?v=634d0c275835"></script>
+<script src="voice.js?v=7b9283bede51"></script>
 <script>
 
 {
@@ -1011,6 +1011,43 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
   else{done();return}
   requestAnimationFrame(frame)}
  requestAnimationFrame(frame);setTimeout(done,6000)})();
+</script>
+<style>
+/* UX round (Gal picked all, 2026-12-09) */
+::view-transition-old(root),::view-transition-new(root){animation-duration:.28s}
+body.night .wrap{filter:brightness(.62) saturate(.8)}
+body.night #t-home .live{box-shadow:0 0 0 5px #000,0 0 0 6px rgba(255,90,60,.25),0 16px 40px rgba(0,0,0,.55)}
+#setFind{width:100%;box-sizing:border-box;min-height:42px;border-radius:14px;border:1px solid var(--glassB,var(--line));background:var(--glass,var(--card));color:var(--ink);font:inherit;font-size:15px;padding:0 14px;margin-top:10px;flex:none}
+#meRoot .glist li.nomatch{display:none}
+#tour{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center;padding:24px 18px calc(28px + env(safe-area-inset-bottom));direction:rtl}
+#tour .tc{background:#1b1b24;border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:18px 18px 14px;max-width:420px;width:100%;text-align:center}
+#tour b{display:block;font-size:19px;margin-bottom:6px}#tour p{margin:0 0 12px;color:var(--dim,#bbb);font-size:15px;line-height:1.45}
+#tour .dots{display:flex;gap:6px;justify-content:center;margin-bottom:10px}#tour .dots i{width:7px;height:7px;border-radius:50%;background:#555}#tour .dots i.on{background:var(--eyec,#9ff3e1)}
+#tour button{width:100%;min-height:46px;border-radius:14px;font-weight:600}
+#hapt{position:fixed;left:-99px;top:-99px;opacity:0;pointer-events:none}
+</style>
+<label id="hapt" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>
+<script>
+(()=>{const $=id=>document.getElementById(id);
+ /* 5. a light tap feel on every button (iPhone: the hidden switch trick gives a haptic tick), smooth page changes */
+ const H=$('hapt');document.addEventListener('click',e=>{if(e.target.closest('button,[data-do],[data-page],.fb')&&H)try{H.click()}catch(_){}},true);
+ if(document.startViewTransition&&typeof show==='function'){const _s=show;window.show=function(){const a=arguments;try{document.startViewTransition(()=>_s.apply(this,a))}catch(_){_s.apply(this,a)}}}
+ /* 4. action tiles follow the time of day */
+ function orderDo(){const r=$('doRow');if(!r)return;const h=new Date().getHours(),pri=h<11?['snap','focus','tickle']:h<15?['food','focus','visit']:h<19?['visit','tickle','snap']:['sleep','tickle','visit'];[...r.children].forEach(b=>{const i=pri.indexOf(b.dataset.do);b.style.order=i<0?10:i})}
+ orderDo();setInterval(orderDo,10*6e4);
+ /* 6. night mode 22:00-06:30: softer, dimmer, warmer */
+ function night(){const d=new Date(),m=d.getHours()*60+d.getMinutes();document.body.classList.toggle('night',m>=22*60||m<6*60+30)}night();setInterval(night,6e4);
+ /* 7. settings search: finds a setting by words inside its page too */
+ const mr=$('meRoot'),gl=mr&&mr.querySelector('.glist');if(gl&&!$('setFind')){const inp=document.createElement('input');inp.id='setFind';inp.type='search';inp.placeholder='מה לשנות? (למשל: קול, ספוטיפיי, שקט)';inp.setAttribute('aria-label','חיפוש בהגדרות');
+  const hero=mr.querySelector('.hero');(hero||gl.closest('.card')).after(inp);
+  inp.oninput=()=>{const q=inp.value.trim();gl.querySelectorAll('li').forEach(li=>{const b=li.querySelector('[data-page]');const pg=b&&document.getElementById(b.dataset.page);const t=(li.textContent+' '+(pg?pg.textContent:'')).toLowerCase();li.classList.toggle('nomatch',!!q&&!t.includes(q.toLowerCase()))})};
+  document.addEventListener('click',e=>{if(e.target.closest('#meRoot [data-page]'))setTimeout(()=>{inp.value='';inp.oninput()},400)})}
+ /* 8. first-run tour: 3 short cards, the buddy shows each move */
+ if(!localStorage.getItem('buddyTour1')){const C=[['נעים להכיר!','זה הבאדי שלך. נוגעים בו, מלטפים ומחליקים בדיוק כמו על המכשיר.','react'],['מחוות','החלקה מלמעלה = מצב שקט. ימינה = שעה ומזג אוויר. לחיצה ארוכה = התפריט.','clock'],['לדבר איתו','כותבים או לוחצים על המיקרופון ומדברים בעברית. "תזכיר לי...", "קבע פגישה...", "מה מתנגן?"','hello']];let i=0;
+  const tourGo=()=>{if(document.getElementById('intro'))return setTimeout(tourGo,800);const o=document.createElement('div');o.id='tour';o.innerHTML='<div class="tc"><div class="dots"></div><b></b><p></p><button type="button" class="btn-hot"></button></div>';document.body.appendChild(o);
+   const r=()=>{const c=C[i];o.querySelector('b').textContent=c[0];o.querySelector('p').textContent=c[1];o.querySelector('.dots').innerHTML=C.map((_,k)=>'<i class="'+(k===i?'on':'')+'"></i>').join('');o.querySelector('button').textContent=i<C.length-1?'הבא':'יאללה!';try{doBuddy(c[2])}catch(_){}};
+   o.querySelector('button').onclick=()=>{i++;if(i>=C.length){o.remove();localStorage.setItem('buddyTour1','1')}else r()};r()};setTimeout(tourGo,3500)}
+})();
 </script>
 <script>document.addEventListener("contextmenu",e=>{if(!e.target.closest("input,textarea,[contenteditable]"))e.preventDefault()},{capture:true})</script>
 </body>
