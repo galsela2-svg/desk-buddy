@@ -24,6 +24,8 @@ for p in ('docs/index.html','docs/sim.html','docs/home.html'):
     extra=head+(srv if not p.endswith('sim.html') else '')
     s=re.sub(r'(</title>)',lambda m:m.group(1)+'\n'+extra,s,count=1)
     s=s.replace('src="voice.js"','src="voice.js?v='+sys.argv[1]+'"')  # bust HTTP/SW cache for the voice module
+    for js in ('look.js','figure.js','noodle.js','noodle-data.js','jelly.js','anim.js','cloud.js','server.js'):
+        s=s.replace('src="'+js+'"','src="'+js+'?v='+sys.argv[1]+'"')
     s=s.replace('content="width=device-width, initial-scale=1"','content="width=device-width, initial-scale=1, viewport-fit=cover"',1)
     if 'theme-color' not in s: s=s.replace('</title>','</title>\n<meta name="theme-color" content="#0E0D12">',1)
     open(p,'w',encoding='utf-8').write(s)
