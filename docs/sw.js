@@ -3,16 +3,27 @@ const VERSION='eb370b86981e';
 const CACHE='buddy-'+VERSION;
 const CORE=['./','index.html','sim.html','manifest.webmanifest','apple-touch-icon.png','icon-192.png',
   'look.js','figure.js','noodle-data.js','noodle.js','jelly.js','anim.js','anim-data.js','lottie_light_canvas.min.js','config.js','supabase.js','server.js','cloud.js','home.html'];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});
+self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>Promise.all(CORE.map(u=>c.add(new Request(u,{cache:'reload'})).catch(()=>{})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
+// Pages: network first so updates show up, cache when offline. Always answers with a page:
+// a failed answer here is what Safari shows as "the server stopped responding".
+const OFFLINE='<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body dir="rtl" style="background:#0E0D12;color:#eee;font:18px system-ui;display:grid;place-items:center;height:100vh;margin:0;text-align:center"><div><p>אין כרגע חיבור לאינטרנט</p><button onclick="location.reload()" style="font:inherit;padding:10px 20px;border-radius:20px;border:0">לנסות שוב</button></div>';
+async function page(r){
+  try{const res=await fetch(r.url,{cache:'no-store',credentials:'same-origin'});if(res&&res.redirected)return Response.redirect(res.url,302);if(res&&(res.ok||res.status===404)){if(res.ok){const cp=res.clone();caches.open(CACHE).then(c=>c.put(r.url,cp)).catch(()=>{})}return res}throw new Error('status '+(res&&res.status))}
+  catch(err){
+    const m=await caches.match(r,{ignoreSearch:true})||await caches.match(new URL(r.url).pathname.endsWith('/')?'./':'index.html',{ignoreSearch:true})||await caches.match('index.html',{ignoreSearch:true});
+    if(m)return m;
+    try{return await fetch(r)}catch(_){return new Response(OFFLINE,{headers:{'Content-Type':'text/html; charset=utf-8'}})}
+  }
+}
 self.addEventListener('fetch',e=>{
   const r=e.request;if(r.method!=='GET')return;
   const u=new URL(r.url);
   // Pages: network first so updates show up, cache when offline.
-  if(r.mode==='navigate'){e.respondWith(fetch(r,{cache:'no-store'}).then(res=>{const cp=res.clone();caches.open(CACHE).then(c=>c.put(r,cp));return res}).catch(()=>caches.match(r,{ignoreSearch:true}).then(m=>m||caches.match('index.html'))));return}
+  if(r.mode==='navigate'){e.respondWith(page(r));return}
   // Same-origin files and Google fonts: cache first.
   if(u.origin===location.origin||u.host.endsWith('gstatic.com')||u.host.endsWith('googleapis.com')){
-    e.respondWith(caches.match(r).then(m=>m||fetch(r).then(res=>{if(res.ok||res.type==='opaque'){const cp=res.clone();caches.open(CACHE).then(c=>c.put(r,cp))}return res})));
+    e.respondWith(caches.match(r).then(m=>m||fetch(r).then(res=>{if(res.ok||res.type==='opaque'){const cp=res.clone();caches.open(CACHE).then(c=>c.put(r,cp)).catch(()=>{})}return res})).catch(()=>fetch(r)));
   }
 });
 // Push notifications (used once the message server is connected).
