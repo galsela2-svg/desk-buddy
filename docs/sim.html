@@ -237,14 +237,14 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=8a746809db88"></script>
-<script src="figure.js?v=8a746809db88"></script>
+<script src="look.js?v=34aac32d5098"></script>
+<script src="figure.js?v=34aac32d5098"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=8a746809db88"></script>
-<script src="noodle-data.js?v=8a746809db88"></script>
-<script src="jelly.js?v=8a746809db88"></script>
-<script src="noodle.js?v=8a746809db88"></script>
+<script src="anim.js?v=34aac32d5098"></script>
+<script src="noodle-data.js?v=34aac32d5098"></script>
+<script src="jelly.js?v=34aac32d5098"></script>
+<script src="noodle.js?v=34aac32d5098"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -511,11 +511,12 @@ function draw(){
   for(const[a,b]of MEET){X.strokeStyle=b<n?'rgba(120,200,255,.25)':'rgba(120,200,255,.8)';X.beginPath();X.arc(M,M,222,ang(a),ang(b));X.stroke()}
   const an=ang(n);X.fillStyle='#fff';X.beginPath();X.arc(M+Math.cos(an)*222,M+Math.sin(an)*222,5,0,7);X.fill()}
  if(mode==='five'){const p=Math.max(0,(fiveEnd-now)/6000);X.lineWidth=8;X.strokeStyle='#ffd34d';X.beginPath();X.arc(M,M,222,-Math.PI/2,-Math.PI/2+p*2*Math.PI);X.stroke()}
+ drawAura();
  if(!['menu','mood','picker','snap','info','qpick','qto','msg'].includes(mode)&&!fb&&!robDemo)drawTops();
  if(bday&&topBig('bday')){X.save();X.translate(M+gx*12+150,130+lay.y*.15);X.rotate(.4);X.scale(.6,.6);X.fillStyle='#ff6fae';X.beginPath();X.moveTo(0,-30);X.lineTo(-42,62);X.lineTo(42,62);X.fill();
   X.fillStyle='#ffd34d';for(let i=0;i<3;i++){X.beginPath();X.arc(-14+i*14,10+i*16,6,0,7);X.fill()}X.beginPath();X.arc(0,-32,11,0,7);X.fill();X.restore()}
  if(mode==='snap'&&snap&&snap.view!=null){}else if(poopKick)drawKick();else if(robDemo&&RB&&RB.ok)drawRobDemo();else if(fb&&!scene)drawFB();else if(scene&&scene!=='group')drawWorld(X,0);else if(runHome&&now-runHome.t0<2100)drawRunHome(now-runHome.t0);else if(bodyV&&bodyState(now-bodyV.t0)){const st=bodyState(now-bodyV.t0);drawBody(X,animal,M+st.x,M+120,st.s,eyeCol,st)}else{X=OX;X.clearRect(0,0,S,S);if(!(mode==='msg'&&msg&&msg.img)){if(!drawJellyEyes()){for(const[dx,dy,k]of BL.eyeLayout(eyeStyle))eye(dx,dy,k);drawBridge()}}X=Y;X.save();X.setTransform(1,0,0,1,0,0);if(night&&mode==='sleep')X.globalAlpha=.55;X.shadowColor=ecol||eyeCol;X.shadowBlur=26*(C.width/S);X.drawImage(O,0,0);X.shadowBlur=0;X.restore();drawBlush();drawMouth();drawSweat();drawHol();drawPoop();if(typeof nbDraw==='function')nbDraw()}
- drawScrFx();
+ drawScrFx();drawBolts();
  if(fly){const p=flyPos();X.fillStyle='#fff';X.beginPath();X.arc(p[0],p[1],5,0,7);X.fill();X.fillStyle='rgba(255,255,255,.35)';const f=Math.sin(now/15)*4;X.beginPath();X.ellipse(p[0]-5,p[1]-4-f,6,3,.5,0,7);X.ellipse(p[0]+5,p[1]-4-f,6,3,-.5,0,7);X.fill()}
  if(mode==='notify'){drawEnvelope(M,M+120+Math.sin(now/260)*6,.9,`rgb(${msgRGB()})`,0);txt(msg&&msg.from?`מ${msg.from}`:'הודעה חדשה · הקש/י לפתיחה',M+190,18,`rgba(${msgRGB()},.95)`,260)}
  if(mode==='info')drawInfo();
@@ -812,13 +813,34 @@ const GDEF={tap:'react',dbl:'kiss',long:'menu',swipeR:'clock',swipeL:'messages',
 function gmap(g){let c=null;try{c=JSON.parse(localStorage.getItem('buddyCfg1')||'{}').gestures}catch(e){}return(c&&c[g])||GDEF[g]}
 /* Power-up (Gal 2026-12-09): eyes climb through the power levels (look.js pw0..pw6) with aura, sparks and shake */
 let PWR=null,pwLast=0;const PWC={pw0:'255,255,255',pw1:'255,210,63',pw2:'255,220,80',pw3:'255,225,110',pw4:'212,22,27',pw5:'226,70,76',pw6:'47,109,255'};
-const PWSEQ={full:[['pw0',700],['pw1',1500],['pw2',1500],['pw3',1600],['pw4',2000]],rage:[['pw1',1300],['pw2',1300],['pw4',1700]],gold:[['pw1',2200]],god:[['pw5',1000],['pw6',1800]]};
+const PWSEQ={full:[['pw0',600],['pw1',3200],['pw2',3200],['pw4',3400],['pw5',3200],['pw6',3800]],rage:[['pw1',1300],['pw2',1300],['pw4',1700]],gold:[['pw1',2200]],god:[['pw5',1000],['pw6',1800]]};
 function powerUp(kind){if(PWR||mode!=='idle'||isBusy())return false;const seq=PWSEQ[kind]||PWSEQ.full;if(!BL.EYE_STYLES.some(x=>x[0]==='pw1'))return false;
  PWR={base:eyeStyle,kind};pwLast=now;let t=0;tmp('surprised',300);hop(10);
- seq.forEach(([lv,ms],i)=>{setTimeout(()=>{if(!PWR)return;eyeStyle=lv;const c=PWC[lv];shakeA=Math.max(shakeA,lv==='pw0'?3:9);flash={c,u:now+380};
+ seq.forEach(([lv,ms],i)=>{setTimeout(()=>{if(!PWR)return;eyeStyle=lv;const c=PWC[lv];shakeA=Math.max(shakeA,lv==='pw0'?3:9);flash={c,u:now+380};if(lv!=='pw0'){pwScream(2300,i);AURA.b=now}
    ringOn('pw',{st:lv==='pw0'?'breathe':'electric',c,k:1+i*.4,a:1,prio:9,u:now+ms+400});for(let j=0;j<10+i*6;j++)ringSpark(Math.random()*7,c,110);
    if(i===seq.length-1&&seq.length>2)toastS(pick(['אאאאאאאאא!','זה עוד לא כל הכוח שלי!','הרגשתי את זה!']),1800)},t);t+=ms});
  setTimeout(()=>{if(!PWR)return;eyeStyle=PWR.base;PWR=null;ringOn('pw',{st:'once',c:'255,255,255',u:now+900,prio:9});tmp('sleepy',900);setTimeout(()=>{tmp('happy',1200)},900);if(seq.length>2)toastS('פיו... זה היה הרבה.',1800)},t+200);return true}
+/* long rising power-up yell (synth voice: detuned saws through "AAA" formants + breath noise) */
+function pwScream(ms,i){try{if(!AC)unlock();if(!AC||quietNow())return;const t=AC.currentTime,d=ms/1000,f0=150+i*22;
+ const out=AC.createGain();out.gain.setValueAtTime(0,t);out.gain.linearRampToValueAtTime(.16,t+.25);out.gain.linearRampToValueAtTime(.22,t+d*.75);out.gain.exponentialRampToValueAtTime(.001,t+d);
+ const sh=AC.createWaveShaper(),cv=new Float32Array(256);for(let k=0;k<256;k++){const x=k/128-1;cv[k]=Math.tanh(x*2.6)}sh.curve=cv;
+ const mix=AC.createGain();mix.gain.value=.5;mix.connect(sh);[[750,5,1],[1150,6,.8],[2500,8,.45],[3300,9,.25]].forEach(([f,q,g])=>{const b=AC.createBiquadFilter();b.type='bandpass';b.frequency.value=f;b.Q.value=q;const gg=AC.createGain();gg.gain.value=g*3;sh.connect(b);b.connect(gg);gg.connect(out)});out.connect(AC.destination);
+ const lfo=AC.createOscillator(),lg=AC.createGain();lfo.frequency.value=5.5;lg.gain.value=f0*.035;lfo.connect(lg);
+ [0,-9,8].forEach(det=>{const o=AC.createOscillator();o.type='sawtooth';o.detune.value=det;o.frequency.setValueAtTime(f0*.8,t);o.frequency.exponentialRampToValueAtTime(f0,t+.3);o.frequency.linearRampToValueAtTime(f0*1.22,t+d*.85);o.frequency.exponentialRampToValueAtTime(f0*1.5,t+d);lg.connect(o.frequency);o.connect(mix);o.start(t);o.stop(t+d+.05)});
+ const nb=AC.createBuffer(1,AC.sampleRate*d,AC.sampleRate),nd=nb.getChannelData(0);for(let k=0;k<nd.length;k++)nd[k]=Math.random()*2-1;const ns=AC.createBufferSource();ns.buffer=nb;const hp=AC.createBiquadFilter();hp.type='highpass';hp.frequency.value=1800;const ng=AC.createGain();ng.gain.value=.25;ns.connect(hp).connect(ng).connect(mix);ns.start(t);
+ lfo.start(t);lfo.stop(t+d+.05)}catch(_){}}
+/* aura (flames behind the eyes) + lightning bolts, in the current power level's colour */
+const AURA={b:0};
+function drawAura(){if(!PWR||eyeStyle==='pw0')return;const c=PWC[eyeStyle]||'255,220,80',burst=Math.max(0,1-(now-AURA.b)/2600),k=.55+.45*burst,cy=M+20;
+ X.save();X.globalCompositeOperation='lighter';
+ for(let L=0;L<3;L++){const R=120+L*26+burst*30,N=26;X.beginPath();for(let j=0;j<=N;j++){const a=j/N*Math.PI*2,up=Math.max(0,-Math.sin(a)),fl=Math.sin(a*7+now/90+L*2)*.5+Math.sin(a*13-now/60)*.5,r=R*(.86+.1*fl)+up*(40+60*k)*(.7+.3*Math.sin(now/120+j)),x=M+Math.cos(a)*r*.92,y=cy+Math.sin(a)*r*.8-up*20;j?X.lineTo(x,y):X.moveTo(x,y)}X.closePath();
+  const g=X.createRadialGradient(M,cy,60,M,cy-30,R+90);g.addColorStop(0,`rgba(${c},0)`);g.addColorStop(.55,`rgba(${c},${.10*k})`);g.addColorStop(1,`rgba(${c},${.32*k/(L+1)})`);X.fillStyle=g;X.fill()}
+ X.restore()}
+let BOLTS=[];
+function drawBolts(){if(!PWR||eyeStyle==='pw0'){BOLTS=[];return}const c=PWC[eyeStyle]||'255,220,80',burst=Math.max(0,1-(now-AURA.b)/2600),lvl=['pw1','pw2','pw3','pw4','pw5','pw6'].indexOf(eyeStyle);
+ if(Math.random()<.05+.06*lvl+.4*burst){const a=Math.random()*Math.PI*2,r0=95+Math.random()*40,r1=r0+60+Math.random()*70,P=[];let n=6+(Math.random()*4|0);for(let j=0;j<=n;j++){const r=r0+(r1-r0)*j/n,aa=a+(Math.random()-.5)*.35;P.push([M+Math.cos(aa)*r,M+20+Math.sin(aa)*r*.85])}BOLTS.push({P,u:now+90+Math.random()*120})}
+ BOLTS=BOLTS.filter(b=>b.u>now);if(!BOLTS.length)return;X.save();X.globalCompositeOperation='lighter';X.lineJoin='miter';
+ for(const b of BOLTS){for(const[w,col]of[[9,`rgba(${c},.25)`],[4,`rgba(${c},.8)`],[1.6,'rgba(255,255,255,.95)']]){X.lineWidth=w;X.strokeStyle=col;X.beginPath();b.P.forEach((p,j)=>j?X.lineTo(p[0],p[1]):X.moveTo(p[0],p[1]));X.stroke()}}X.restore()}
 function powerStop(){if(!PWR)return;eyeStyle=PWR.base;PWR=null;ringOff('pw')}
 setInterval(()=>{try{if(!PWR&&emo.grump>.6&&now-pwLast>6e4&&Math.random()<.3)powerUp('rage')}catch(_){}},700);
 {const _cel=celebrate;celebrate=function(){const r=_cel.apply(this,arguments);if(Math.random()<.35)setTimeout(()=>powerUp('god'),2900);return r}}
