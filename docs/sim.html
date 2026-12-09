@@ -2005,6 +2005,8 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
   else if(k==='wx'){if(['sun','rain','cold','hot'].includes(d.w)&&d.w!==wx){try{weather(d.w)}catch(_){wx=d.w}}}
   else if(k==='timer'){const tot=+d.total||+d.ms,t0=now-(tot-(+d.ms));ringOn('timer',{st:'progress',p:()=>(now-t0)/tot,c:'159,243,225',a:.9,prio:3,u:now+(+d.ms)})}
   else if(k==='timerOff'){ringOff('timer')}
+  else if(k==='sunrise'){const ms=+d.ms||6e5,t0=now;ringOn('sunrise',{st:'progress',p:()=>(now-t0)/ms,c:'255,170,80',a:.85,prio:3,u:now+ms+2000});setTimeout(()=>{try{wake('בוקר טוב!')}catch(_){}},ms)}
+  else if(k==='night'){if(d.on){ringOn('night',{st:'breathe',c:'90,110,200',a:.35,prio:2,u:now+(+d.ms||18e5)});tmp('sleepy',4000)}else ringOff('night')}
   else if(k==='dnd'){window.__dnd=!!d.on;if(!d.on&&window.__dndQ&&window.__dndQ.length){const Q=window.__dndQ.splice(0);Q.forEach((m,i)=>setTimeout(()=>incoming(m),800+i*4500))}}
   else if(k==='music'){if(d.on){const nw=!L2.mus||L2.mus.title!==d.title;const o=L2.mus;L2.mus={title:String(d.title||'').slice(0,40),artist:String(d.artist||'').slice(0,40),bpm:(+d.bpm>=50&&+d.bpm<=210)?+d.bpm:(nw?0:(o&&o.bpm)),t0:nw?now:(o?o.t0:now),ph:nw?null:o&&o.ph,nx:nw?0:o&&o.nx};if(nw&&mode==='idle'){tmp('glee',1200);hop(14)}}else L2.mus=null}});
  window.__l2=k=>{({drum:()=>HAB.drum(),bubble:()=>HAB.bubble(),shy:()=>{L2.shy={t0:now};tmp('glee',3000)},vic:()=>{L2.vic={t0:now};tmp('glee',2400)},dream:()=>{L2.day=['food','hug','visit'];mode='sleep';lastDream=0}})[k]()};
