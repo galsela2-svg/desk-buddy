@@ -327,7 +327,8 @@ dialog{background:#17151C;border-top:1px solid var(--glassB)}
 body:has(#t-home:not([hidden])),body:has(#meRoot:not([hidden])){overflow:hidden;height:100dvh}
 body:has(#t-home:not([hidden])) .wrap,body:has(#meRoot:not([hidden])) .wrap{height:100dvh;box-sizing:border-box;display:flex;flex-direction:column;padding-bottom:max(10px,env(safe-area-inset-bottom));overflow:hidden}
 #t-home:not([hidden]){flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
-#t-home .top{padding:2px 2px 0;flex:none}
+#t-home .top{padding:12px 2px 0;flex:none}#t-home .top .ttl{flex:1;min-width:0}#t-home .top .gear{order:9;margin-inline-start:auto;width:44px;height:44px;min-width:44px}#t-home .st{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#t-home .big3[hidden]{display:none}#t-home .grid4 button span{white-space:nowrap;font-size:11.5px}
 #t-home .ttl h1{font-size:24px}
 #t-home .stage2{flex:1 1 0;min-height:120px;margin:0;display:flex;align-items:center;justify-content:center;container-type:size}
 #t-home .live{margin:0 auto;width:min(100cqh,100cqw,400px);height:auto;box-shadow:0 0 0 5px #000,0 0 0 6px var(--glassB),0 16px 40px rgba(0,0,0,.55)}
@@ -342,7 +343,7 @@ body:has(#t-home:not([hidden])) .wrap,body:has(#meRoot:not([hidden])) .wrap{heig
 #t-home .grid4{gap:6px}
 #t-home .grid4 button{min-height:0;padding:6px 2px;gap:2px;border-radius:16px;font-size:12px}
 #t-home .grid4 .ico{width:28px;height:28px}
-#t-home .friends{padding-top:5px;padding-bottom:2px}
+#t-home .friends{padding-top:8px;padding-bottom:2px}
 #t-home .fb{width:62px;gap:2px;font-size:12px;padding:0}
 #t-home .fb .av{width:46px;height:46px}
 #t-home .fb small{display:none}
@@ -352,8 +353,9 @@ body:has(#t-home:not([hidden])) .wrap,body:has(#meRoot:not([hidden])) .wrap{heig
 #meRoot:not([hidden]){flex:1;min-height:0;display:flex;flex-direction:column}
 #meRoot .subhead{flex:none;margin-bottom:6px}
 #meRoot .hero{display:grid;grid-template-columns:96px 1fr;grid-template-areas:"pv nm" "pv cap" "pv vw";align-items:center;text-align:start;padding:8px 12px;column-gap:12px;flex:none}
-#meRoot #meSlot{grid-area:pv;width:96px;height:96px;overflow:hidden}
-#meRoot #meSlot>*{width:96px!important;height:96px!important;max-width:96px;margin:0}
+#meRoot #meSlot{grid-area:pv;width:96px;align-self:center}
+#meRoot #meSlot>*{width:96px!important;height:auto!important;max-width:96px;margin:0!important;display:block}
+#meRoot .hero{margin-top:10px;padding-top:16px;padding-bottom:12px}
 #meRoot .nm{grid-area:nm;margin:0;font-size:20px}#meRoot .cap{grid-area:cap;margin:0;font-size:13px}
 #meRoot #views{grid-area:vw;margin-top:6px!important;justify-content:flex-start!important}
 #meRoot #views button{min-height:34px;padding:0 10px;font-size:13px}
@@ -381,14 +383,14 @@ body:has(#t-home:not([hidden])) .wrap,body:has(#meRoot:not([hidden])) .wrap{heig
   <p class="hint" id="liveHint">נוגעים, מחליקים ולוחצים לחיצה ארוכה, בדיוק כמו במכשיר</p>
  </section>
  <section class="blk" aria-labelledby="hDo"><h2 class="lbl2" id="hDo">לעשות איתו</h2>
-  <div class="grid4" id="doRow" style="grid-template-columns:repeat(5,1fr)">
-   <button data-do="tickle"><img class="ico" src="icons/tickle.png" alt=""><span>דגדוג</span></button><button data-do="focus"><img class="ico" src="icons/focus.png" alt=""><span>פוקוס</span></button><button data-do="sleep"><img class="ico" src="icons/sleep.png" alt=""><span>לישון</span></button><button data-do="visit"><img class="ico" src="icons/visit.png" alt=""><span>לבקר חבר</span></button><button data-do="blob"><span class="magic" aria-hidden="true"></span><span>קסם</span></button>
+  <div class="grid4" id="doRow" style="grid-template-columns:repeat(6,1fr)">
+   <button data-do="tickle"><img class="ico" src="icons/tickle.png" alt=""><span>דגדוג</span></button><button data-do="focus"><img class="ico" src="icons/focus.png" alt=""><span>פוקוס</span></button><button data-do="sleep"><img class="ico" src="icons/sleep.png" alt=""><span>לישון</span></button><button data-do="visit"><img class="ico" src="icons/visit.png" alt=""><span>לבקר חבר</span></button><button data-do="snap"><img class="ico" src="icons/snapshot.png" alt=""><span>תמונת מצב</span></button><button data-do="food"><img class="ico" src="icons/food.png" alt=""><span>אוכל?</span></button>
   </div>
  </section>
  <section class="blk" aria-labelledby="hTo"><h2 class="lbl2" id="hTo">לשלוח ל...</h2>
   <div class="friends" id="homeFriends"></div>
  </section>
- <div class="big3"><button data-big="snap" class="btn-hot"><img class="ico" src="icons/snapshot.png" alt=""><span>תמונת מצב!</span></button><button data-big="food" class="btn-soft"><img class="ico" src="icons/food.png" alt=""><span>אוכל?</span></button></div>
+ <div class="big3" hidden><button data-big="snap" class="btn-hot"><img class="ico" src="icons/snapshot.png" alt=""><span>תמונת מצב!</span></button><button data-big="food" class="btn-soft"><img class="ico" src="icons/food.png" alt=""><span>אוכל?</span></button></div>
 </main>
 
 <main class="tab" id="t-snap" hidden>
@@ -565,7 +567,7 @@ body:has(#t-home:not([hidden])) .wrap,body:has(#meRoot:not([hidden])) .wrap{heig
 <script src="noodle-data.js"></script>
 <script src="jelly.js"></script>
 <script src="noodle.js"></script>
-<script src="voice.js?v=ac83faf88728"></script>
+<script src="voice.js?v=1e9289ff7cfc"></script>
 <script>
 
 {
@@ -808,6 +810,7 @@ addEventListener('message',e=>{if(!SIM||e.source!==SIM.contentWindow)return;cons
 function doBuddy(a,extra={}){if(SIM){SIM.contentWindow.postMessage({buddy:'do',action:a,...extra},location.origin==='null'?'*':location.origin);return}
  view='eyes';({hearts:()=>setExpr('love',2200),tickle:()=>{setExpr('happy',2600);mouth('grin',2600)},hug:()=>setExpr('love',2000),dance:()=>{setExpr('happy',2500)},focus:()=>setExpr('neutral',2000),sleep:()=>setExpr('asleep',5000)}[a]||(()=>setExpr('happy',1500)))()}
 $('doRow').addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(!b)return;const a=b.dataset.do;
+ if(a==='snap'){show('snap');return}if(a==='food'){openSend(['all'],'food');return}
  if(a==='visit'){openSend([],'visit');return}
  if(a==='focus'){focusUntil=focusUntil>Date.now()?0:Date.now()+(+st.focus||25)*60e3;say(focusUntil?`${st.name||'הבאדי'} בפוקוס איתך ל-${st.focus} דק'`:'הפוקוס הסתיים');if(focusUntil)doBuddy('focus');else doBuddy('wake');renderHome();return}
  doBuddy(a)});
