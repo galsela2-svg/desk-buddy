@@ -446,6 +446,7 @@ body:has(#t-home:not([hidden])) .wrap,body:has(#meRoot:not([hidden])) .wrap{heig
   <section class="page" id="s-look" data-title="מראה ועיניים" hidden><div class="card">
  <div class="it col" hidden><div class="lb">צורת המעמד<small>זה המעמד המודפס. הוא חייב להתאים למה שהודפס בפועל.</small></div><div class="types" id="types"></div></div>
  <div class="it col"><div class="lb">צבע העיניים (הצבע העיקרי)<small>גם הזוהר סביב המסך והגוף הדיגיטלי יהיו בצבע הזה.</small></div><div class="sw" id="eyeCols"></div></div>
+ <div class="it col"><div class="lb">צבע משני<small>הצבע של הטבעת סביב המסך ושל אפקטים כשהוא שמח, חושב, מקשיב או חוגג. "משתנה" = צבע שונה לכל מצב.</small></div><div class="sw" id="accCols"></div></div>
  <div class="it col"><div class="lb">סגנון עיניים</div><div class="eyes" id="eyeStyles"></div></div>
  <div class="it col"><div class="lb">צבע שני<small>צבע האישון או הקשתית בסגנונות שיש להם.</small></div><div class="sw" id="eyeCols2"></div></div>
  <div class="it col"><div class="lb">תוספות לעיניים</div><div class="chips" id="extras"><button data-ex="lashes">ריסים</button><button data-ex="brows">גבות</button><button data-ex="sparkle">ניצוץ</button></div></div>
@@ -567,7 +568,7 @@ body:has(#t-home:not([hidden])) .wrap,body:has(#meRoot:not([hidden])) .wrap{heig
 <script src="noodle-data.js"></script>
 <script src="jelly.js"></script>
 <script src="noodle.js"></script>
-<script src="voice.js?v=e6379fdbb460"></script>
+<script src="voice.js?v=29fac01100fc"></script>
 <script>
 
 {
@@ -690,7 +691,7 @@ function sync(){
  document.documentElement.style.setProperty('--acc',st.eye);document.documentElement.style.setProperty('--eyec',st.eye);
  $('stand').innerHTML=standSvg(st.type,st.stand);
  $('nmShow').textContent=st.name||'בלי שם עדיין';$('capShow').textContent=(TYPES.find(t=>t[0]===st.type)||[,''])[1]+' · '+(EYES.find(e=>e[0]===st.eyeStyle)||[,''])[1];
- drawTypes();drawEyeStyles();sw('eyeCols',MAINCOLS.includes(st.eye)?MAINCOLS:[...MAINCOLS,st.eye],'eye');{const b=$('eyeCols');if(b&&!b.querySelector('.cpick')){b.insertAdjacentHTML('beforeend',`<label class="cpick" aria-label="צבע אחר" title="צבע אחר" style="display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);cursor:pointer;position:relative"><input type="color" value="${st.eye}" style="opacity:0;position:absolute;inset:0;width:100%;height:100%;cursor:pointer"></label>`);b.querySelector('.cpick input').addEventListener('change',e=>{set('eye',e.target.value)})}}sw('standCols',STANDCOLS,'stand');sw('eyeCols2',EYECOLS2,'eye2');sw('ringCols',['#ffd34d','#ff9ecf','#79c8ff','#b6f27a','#c7a6ff','#ff7a6b','#ffffff','#9ff3e1'],'msgRing');document.querySelectorAll('[data-ex]').forEach(b=>b.classList.toggle('on',!!st[b.dataset.ex]));drawFriends();drawBdays();drawDays();drawFig();drawHol();if(typeof sums==='function')sums()}
+ drawTypes();drawEyeStyles();{const L=MAINCOLS.includes(st.accent||'#x')||!st.accent?MAINCOLS:[...MAINCOLS,st.accent];$('accCols').innerHTML=`<button data-sw="accent" data-v="" aria-label="משתנה" class="${!st.accent?'on':''}" style="background:conic-gradient(#ff5c5c,#ffd34d,#3dd68c,#4dd2ff,#9b6bff,#ff4d94,#ff5c5c);font-size:11px;color:#000;font-weight:700">משתנה</button>`+L.map(c=>`<button data-sw="accent" data-v="${c}" aria-label="צבע ${c}" class="${st.accent===c?'on':''}" style="background:${c}"></button>`).join('')+`<label class="cpick" aria-label="צבע אחר" style="display:inline-flex;width:40px;height:40px;border-radius:50%;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);position:relative"><input type="color" value="${st.accent||'#ffd34d'}" style="opacity:0;position:absolute;inset:0;width:100%;height:100%"></label>`;$('accCols').querySelector('input').addEventListener('change',e=>set('accent',e.target.value))}sw('eyeCols',MAINCOLS.includes(st.eye)?MAINCOLS:[...MAINCOLS,st.eye],'eye');{const b=$('eyeCols');if(b&&!b.querySelector('.cpick')){b.insertAdjacentHTML('beforeend',`<label class="cpick" aria-label="צבע אחר" title="צבע אחר" style="display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);cursor:pointer;position:relative"><input type="color" value="${st.eye}" style="opacity:0;position:absolute;inset:0;width:100%;height:100%;cursor:pointer"></label>`);b.querySelector('.cpick input').addEventListener('change',e=>{set('eye',e.target.value)})}}sw('standCols',STANDCOLS,'stand');sw('eyeCols2',EYECOLS2,'eye2');sw('ringCols',['#ffd34d','#ff9ecf','#79c8ff','#b6f27a','#c7a6ff','#ff7a6b','#ffffff','#9ff3e1'],'msgRing');document.querySelectorAll('[data-ex]').forEach(b=>b.classList.toggle('on',!!st[b.dataset.ex]));drawFriends();drawBdays();drawDays();drawFig();drawHol();if(typeof sums==='function')sums()}
 
 /* ---------- events ---------- */
 document.addEventListener('input',e=>{const el=e.target,k=el.dataset.k;if(!k)return;let v=el.type==='checkbox'?el.checked:el.type==='range'?+el.value:el.value;st[k]=v;

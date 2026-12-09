@@ -417,7 +417,8 @@ function ring(items,hl){items.forEach(([e,l,id],i)=>{const[x,y]=ringPos(items.le
 
 /* ---------- edge ring light: the buddy's colour ring (layers by priority + directional arcs) ---------- */
 const RG={};const RR=226;
-function ringOn(k,o){RG[k]={t0:now,prio:5,st:'solid',...o}}
+const ACCK=new Set(['touch','blob','voice','vic','cel','hearts','timer','read','sent','knock','flip','lift','snd','clean']);function accRGB(){return window.__acc||null}
+function ringOn(k,o){const a=accRGB();if(a&&ACCK.has(k))o={...o,c:a};RG[k]={t0:now,prio:5,st:'solid',...o}}
 function ringOff(k){delete RG[k]}
 const eyeRGB=()=>hex2rgb(eyeCol);
 function ringAmbient(){ // mood ring: what he feels, quietly
@@ -428,13 +429,13 @@ function ringAmbient(){ // mood ring: what he feels, quietly
  if(spec==='love')return{st:'heart',c:'255,110,170'};
  if(bday&&topBig('bday'))return{st:'rainbow',a:.45,spd:.6};
  const f=face();if(f==='sad')return{st:'drop',c:'90,150,255',a:.5};
- if(f==='excited')return{st:'spin',c:'255,200,90',spd:1.4,a:.7};
+ if(f==='excited')return{st:'spin',c:accRGB()||'255,200,90',spd:1.4,a:.7};
  if(f==='sleepy')return{st:'breathe',c:'140,110,255',a:.25,per:3600};
- if(emo.bliss>.3||emo.content>.4||petting)return{st:'breathe',c:'255,190,120',a:.4,per:2600};
+ if(emo.bliss>.3||emo.content>.4||petting)return{st:'breathe',c:accRGB()||'255,190,120',a:.4,per:2600};
  if(holId(curHol())==='mem')return{st:'solid',c:'200,200,200',a:.12};
  return null}
 function edgeArc(a0,a1,c,al,lw=9){if(al<=.01)return;X.strokeStyle=`rgba(${c},${Math.min(1,al)})`;X.lineWidth=lw;X.beginPath();X.arc(M,M,RR,a0,a1);X.stroke()}
-function ringStyle(o){const t=(now-o.t0)/1000,c=o.c||eyeRGB(),A=o.a??.85;
+function ringStyle(o){const t=(now-o.t0)/1000,c=o.c||accRGB()||eyeRGB(),A=o.a??.85;
  switch(o.st){
   case'solid':edgeArc(0,7,c,A);break;
   case'breathe':edgeArc(0,7,c,A*(.35+.65*(.5+.5*Math.sin(t*2*Math.PI/((o.per||2400)/1000)))));break;
@@ -453,8 +454,8 @@ function ringStyle(o){const t=(now-o.t0)/1000,c=o.c||eyeRGB(),A=o.a??.85;
 function drawRingL(){if(covered)return;X.save();X.lineCap='round';X.shadowBlur=16;let top=null;const dirs=[];
  for(const k in RG){const o=RG[k];if(o.u&&now>o.u){delete RG[k];continue}if(o.st==='dir')dirs.push(o);else if(!top||o.prio>=top.prio)top=o}
  if(!top){const a=ringAmbient();if(a)top={t0:0,...a}}
- if(top){X.shadowColor=`rgb(${top.c||eyeRGB()})`;ringStyle(top)}
- for(const o of dirs){X.shadowColor=`rgb(${o.c||eyeRGB()})`;ringStyle(o)}
+ if(top){X.shadowColor=`rgb(${top.c||accRGB()||eyeRGB()})`;ringStyle(top)}
+ for(const o of dirs){X.shadowColor=`rgb(${o.c||accRGB()||eyeRGB()})`;ringStyle(o)}
  X.restore()}
 function draw(){
  const n=nowMin(),night=n>=1320||n<360;
@@ -1508,6 +1509,7 @@ const EMBED=/[?&]embed=1/.test(location.search);
 function animOf(t){t=String(t||'');return /^robot/.test(t)?'robot':(['cat','dog','monkey'].includes(t)?t:null)}
 function applyCfg(){let c=null;try{c=JSON.parse(localStorage.getItem('buddyCfg1')||'null')}catch(e){}if(!c)return;
  if(c.eye){eyeCol=c.eye;A.me.col=eyeCol}
+ {const h=/^#([0-9a-f]{6})$/i.exec(c.accent||'');window.__acc=h?[0,2,4].map(i=>parseInt(h[1].substr(i,2),16)).join(','):null}
  if(c.eyeStyle&&BL.EYE_STYLES.some(x=>x[0]===c.eyeStyle)){eyeStyle=c.eyeStyle;A.me.st=eyeStyle}
  {const an=animOf(c.type);if(an)animal=an}
  if(c.ownerG==='f'||c.ownerG==='m')ownerG=c.ownerG;cityName=(c.city&&String(c.city).trim()&&String(c.city).trim()!=='תל אביב')?String(c.city).trim().slice(0,24):'קבוצת יבנה';if(c.ownerName!=null)ownerName=String(c.ownerName).trim().slice(0,20);
