@@ -444,7 +444,7 @@ body:has(#t-home:not([hidden])) .wrap,body:has(#meRoot:not([hidden])) .wrap{heig
   <div class="seg" data-k="bodyFreq"><button data-v="never">אף פעם</button><button data-v="low">לפעמים</button><button data-v="mid">כמה פעמים ביום</button></div></div>
 </div></section>
   <section class="page" id="s-look" data-title="מראה ועיניים" hidden><div class="card">
- <div class="it col"><div class="lb">צורת המעמד<small>זה המעמד המודפס. הוא חייב להתאים למה שהודפס בפועל.</small></div><div class="types" id="types"></div></div>
+ <div class="it col" hidden><div class="lb">צורת המעמד<small>זה המעמד המודפס. הוא חייב להתאים למה שהודפס בפועל.</small></div><div class="types" id="types"></div></div>
  <div class="it col"><div class="lb">צבע העיניים (הצבע העיקרי)<small>גם הזוהר סביב המסך והגוף הדיגיטלי יהיו בצבע הזה.</small></div><div class="sw" id="eyeCols"></div></div>
  <div class="it col"><div class="lb">סגנון עיניים</div><div class="eyes" id="eyeStyles"></div></div>
  <div class="it col"><div class="lb">צבע שני<small>צבע האישון או הקשתית בסגנונות שיש להם.</small></div><div class="sw" id="eyeCols2"></div></div>
@@ -462,7 +462,7 @@ body:has(#t-home:not([hidden])) .wrap,body:has(#meRoot:not([hidden])) .wrap{heig
 <p class="note">ככה הוא נראה כשהוא מתרחק, הולך לבקר או עושה דברים: ראש עגול עם העיניים שלו, גוף קטן וידיים ורגליים גמישות, בצבע העיקרי. זו אותה דמות כמו בסימולטור.</p>
 <div class="card">
  <div class="figbox"><canvas id="figPrev" aria-label="תצוגה של הדמות המלאה"></canvas></div>
- <div class="it col"><div class="lb">אוזניים</div><div class="chips" id="figPresets"></div></div>
+ <div class="it col" hidden><div class="lb">אוזניים</div><div class="chips" id="figPresets"></div></div>
  <div id="figParts"></div>
 </div></section>
   <section class="page" id="s-friends" data-title="חברים והרשאות" hidden><div class="card">
@@ -567,7 +567,7 @@ body:has(#t-home:not([hidden])) .wrap,body:has(#meRoot:not([hidden])) .wrap{heig
 <script src="noodle-data.js"></script>
 <script src="jelly.js"></script>
 <script src="noodle.js"></script>
-<script src="voice.js?v=b6aa16c979c4"></script>
+<script src="voice.js?v=e6379fdbb460"></script>
 <script>
 
 {
@@ -583,7 +583,7 @@ const KEY='buddyCfg1';let st;
 try{st={...structuredClone(DEF),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){st=structuredClone(DEF)}
 if(!st.nmPik){st.nmPik=1;if(!st.name||st.name==='מיצי')st.name='פיקורו';try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}const hist=[];if(!st.gMigQ){st.gMigQ=1;if(st.gestures&&st.gestures.swipeD==='sleep')st.gestures.swipeD='quiet';try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}if(st.type==='hedgehog')st.type='cat';if(!st.fig)st.fig=window.BuddyFigure.preset(st.type);if(!st.fig.kind)st.fig={...window.BuddyFigure.preset(window.BuddyFigure.kindOf(st.fig)==='robot'?'robot1':window.BuddyFigure.kindOf(st.fig)),line:st.fig.line||'neon'};if(!window.BuddyLook.EYE_STYLES.some(e=>e[0]===st.eyeStyle))st.eyeStyle='soft';
 const TYPES=[['cat','חתול'],['dog','כלב'],['monkey','קוף'],['robot1','רובוט מרובע'],['robot2','רובוט עגול']];
-const EYECOLS=['#9ff3e1','#f4f4f4','#ffc46b','#ff9ecf','#79c8ff','#b6f27a','#c7a6ff','#ff7a6b'];
+const EYECOLS=['#9ff3e1','#f4f4f4','#ffc46b','#ff9ecf','#79c8ff','#b6f27a','#c7a6ff','#ff7a6b'];const MAINCOLS=[...EYECOLS,'#5ce1e6','#3dd68c','#e6ff5c','#ffe14d','#ffa24d','#ff5c5c','#ff4d94','#e05cff','#9b6bff','#6b8cff','#4dd2ff','#7dffc0','#ffd6a5','#cfa6ff','#a8ffef','#ff8fab'];
 const EYECOLS2=['#2b2140','#111111','#79c8ff','#4a8f3c','#8b5a2b','#c7a6ff','#ff6fae','#ffd34d'];
 const STANDCOLS=['#ece5d8','#f7f7f5','#3a3a3d','#9aa0a6','#f2b8c6','#a9d6f5','#f5a05a','#9dd3a8'];
 const EYES=window.BuddyLook.EYE_STYLES,GROUPS=window.BuddyLook.GROUPS;
@@ -606,7 +606,7 @@ function ears(t,s){const d=dark(s),p='#e8a7a7';return{
  hedgehog:Array.from({length:11},(_,i)=>{const a=Math.PI*(1.05+i*.09),x=50+Math.cos(a)*50,y=50+Math.sin(a)*50,x2=50+Math.cos(a)*63,y2=50+Math.sin(a)*63,a1=a-.09,a2=a+.09;return`<polygon points="${50+Math.cos(a1)*49},${50+Math.sin(a1)*49} ${x2},${y2} ${50+Math.cos(a2)*49},${50+Math.sin(a2)*49}" fill="${d}"/>`}).join(''),
  robot1:`<rect x="-6" y="-6" width="112" height="112" rx="16" fill="${s}"/><line x1="50" y1="-6" x2="50" y2="-14" stroke="${d}" stroke-width="2.5"/><circle cx="50" cy="-15" r="4" fill="#ff6f6f"/><rect x="-12" y="38" width="8" height="24" rx="3" fill="${d}"/><rect x="104" y="38" width="8" height="24" rx="3" fill="${d}"/>`,
  robot2:`<line x1="22" y1="12" x2="12" y2="-6" stroke="${d}" stroke-width="2.5"/><circle cx="11" cy="-8" r="4" fill="${p}"/><line x1="78" y1="12" x2="88" y2="-6" stroke="${d}" stroke-width="2.5"/><circle cx="89" cy="-8" r="4" fill="${p}"/><circle cx="-2" cy="50" r="9" fill="${d}"/><circle cx="102" cy="50" r="9" fill="${d}"/>`}[t]||''}
-function standSvg(t,s){return ears(t,s)+(t==='robot1'?'':`<circle cx="50" cy="50" r="50" fill="${s}"/>`)}
+function standSvg(t,s){return `<circle cx="50" cy="50" r="50" fill="${s}"/>`}
 
 /* ---------- drawing ---------- */
 const P={neutral:{top:0,tilt:0,bot:0,h:1},happy:{top:0,tilt:0,bot:.42,h:.95},mischief:{top:.32,tilt:.45,bot:.18,h:.88},sleepy:{top:.56,tilt:-.1,bot:0,h:.95},love:{top:0,tilt:0,bot:0,h:1},asleep:{top:1,tilt:0,bot:0,h:.95},surprised:{top:0,tilt:0,bot:0,h:1.18}};
@@ -629,7 +629,7 @@ function eyes(c,cx,cy,k,o){const BL=window.BuddyLook,E=o.E;OX.clearRect(0,0,466,
   if(o.brows)BL.drawBrow(OX,x,y,w,h0,side,E.tilt,o.col)}
  OX.restore();c.drawImage(OFF,0,0)}
 const NKINDS=[['cat','חתול'],['dog','כלב'],['bear','דובי'],['monkey','קוף'],['none','בלי אוזניים']];const nkind=t=>({cat:'cat',dog:'dog',monkey:'monkey',bear:'bear'})[t]||'none';
-function body(c,t,x,y,k,col,tt,face,flip,walk,mine=true){const N=window.BuddyNoodle;if(N&&N.ok){const no={kind:mine?(st.fig&&st.fig.nk)||nkind(st.type):nkind(t),eyeCol:col,flip,happy:face==='happy',t:tt/1000};if(N.act&&!walk&&face!=='sleep'){N.act(c,'stand',tt/1000,x,y,k*120,col,no);return}N.drawPose(c,x,y,k*120,col,{kind:mine?(st.fig&&st.fig.nk)||nkind(st.type):nkind(t),eyeCol:col,walk,flip,pose:face==='sleep'?'sleep':'stand',happy:face==='happy'&&!walk,t:tt/1000});return}window.BuddyFigure.draw(c,mine?st.fig:window.BuddyFigure.preset(t),x,y,k,{col,eyeStyle:mine?st.eyeStyle:'soft',col2:mine?st.eye2:undefined,sparkle:mine?st.sparkle:false,t:tt/1000,walk,flip,pose:face==='sleep'?'sleep':'stand',happy:face==='happy'})}
+function body(c,t,x,y,k,col,tt,face,flip,walk,mine=true){const N=window.BuddyNoodle;if(N&&N.ok){const no={kind:'',eyeCol:col,flip,happy:face==='happy',t:tt/1000};if(N.act&&!walk&&face!=='sleep'){N.act(c,'stand',tt/1000,x,y,k*120,col,no);return}N.drawPose(c,x,y,k*120,col,{kind:mine?(st.fig&&st.fig.nk)||nkind(st.type):nkind(t),eyeCol:col,walk,flip,pose:face==='sleep'?'sleep':'stand',happy:face==='happy'&&!walk,t:tt/1000});return}window.BuddyFigure.draw(c,mine?st.fig:window.BuddyFigure.preset(t),x,y,k,{col,eyeStyle:mine?st.eyeStyle:'soft',col2:mine?st.eye2:undefined,sparkle:mine?st.sparkle:false,t:tt/1000,walk,flip,pose:face==='sleep'?'sleep':'stand',happy:face==='happy'})}
 /* ---------- live preview ---------- */
 const FP=$('figPrev'),FX=FP.getContext('2d');new ResizeObserver(()=>{const r=FP.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);FP.width=FP.height=Math.round(r.width*d)}).observe(FP);
 const C=$('scr'),X=C.getContext('2d');
@@ -690,7 +690,7 @@ function sync(){
  document.documentElement.style.setProperty('--acc',st.eye);document.documentElement.style.setProperty('--eyec',st.eye);
  $('stand').innerHTML=standSvg(st.type,st.stand);
  $('nmShow').textContent=st.name||'בלי שם עדיין';$('capShow').textContent=(TYPES.find(t=>t[0]===st.type)||[,''])[1]+' · '+(EYES.find(e=>e[0]===st.eyeStyle)||[,''])[1];
- drawTypes();drawEyeStyles();sw('eyeCols',EYECOLS,'eye');sw('standCols',STANDCOLS,'stand');sw('eyeCols2',EYECOLS2,'eye2');sw('ringCols',['#ffd34d','#ff9ecf','#79c8ff','#b6f27a','#c7a6ff','#ff7a6b','#ffffff','#9ff3e1'],'msgRing');document.querySelectorAll('[data-ex]').forEach(b=>b.classList.toggle('on',!!st[b.dataset.ex]));drawFriends();drawBdays();drawDays();drawFig();drawHol();if(typeof sums==='function')sums()}
+ drawTypes();drawEyeStyles();sw('eyeCols',MAINCOLS.includes(st.eye)?MAINCOLS:[...MAINCOLS,st.eye],'eye');{const b=$('eyeCols');if(b&&!b.querySelector('.cpick')){b.insertAdjacentHTML('beforeend',`<label class="cpick" aria-label="צבע אחר" title="צבע אחר" style="display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);cursor:pointer;position:relative"><input type="color" value="${st.eye}" style="opacity:0;position:absolute;inset:0;width:100%;height:100%;cursor:pointer"></label>`);b.querySelector('.cpick input').addEventListener('change',e=>{set('eye',e.target.value)})}}sw('standCols',STANDCOLS,'stand');sw('eyeCols2',EYECOLS2,'eye2');sw('ringCols',['#ffd34d','#ff9ecf','#79c8ff','#b6f27a','#c7a6ff','#ff7a6b','#ffffff','#9ff3e1'],'msgRing');document.querySelectorAll('[data-ex]').forEach(b=>b.classList.toggle('on',!!st[b.dataset.ex]));drawFriends();drawBdays();drawDays();drawFig();drawHol();if(typeof sums==='function')sums()}
 
 /* ---------- events ---------- */
 document.addEventListener('input',e=>{const el=e.target,k=el.dataset.k;if(!k)return;let v=el.type==='checkbox'?el.checked:el.type==='range'?+el.value:el.value;st[k]=v;
