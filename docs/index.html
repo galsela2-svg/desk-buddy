@@ -26,8 +26,8 @@
 <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash-1242x2208.png">
 <script src="config.js"></script>
 <script src="supabase.js"></script>
-<script src="server.js?v=896cf514b320"></script>
-<script src="cloud.js?v=896cf514b320"></script>
+<script src="server.js?v=b084be6b16fc"></script>
+<script src="cloud.js?v=b084be6b16fc"></script>
 
 <meta name="claude:search" content="אפליקציה כהה ויחידה לבאדי שולחני עם מסך עגול ועיניים מונפשות. במסך הבית רואים את הבאדי חי ומה הוא עושה עכשיו, מפעילים אותו בלחיצה (לבבות, דגדוג, חיבוק, ריקוד, פוקוס, שינה, ביקור), ושולחים לחברים הודעות שמורות, לבבות, כיף, הזמנה לאוכל ותמונת מצב, או שולחים את הבאדי לחבק, ללטף, לעשות פרצוף או לקרוא לבאדי של חבר. בהגדרות כותבים את השם שלך ובוחרים פנייה בזכר או בנקבה, ובוחרים לבאדי שם, אופי, עיניים, צורת גוף (10 צורות עם תצוגה חיה), צבע טבעת להודעות, הודעות שמורות, מזג אוויר לפי עיר ומה כל מחווה על המסך עושה.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -564,12 +564,12 @@ body:has(#t-home:not([hidden])) .wrap,body:has(#meRoot:not([hidden])) .wrap{heig
 
 <div id="pool" hidden><div class="buddy" id="buddy"><svg id="stand" viewBox="-15 -15 130 130" aria-hidden="true"></svg><canvas id="scr" aria-label="תצוגה חיה של הבאדי. נגיעה משמחת אותו"></canvas></div></div>
 
-<script src="look.js?v=896cf514b320"></script>
-<script src="figure.js?v=896cf514b320"></script>
-<script src="noodle-data.js?v=896cf514b320"></script>
-<script src="jelly.js?v=896cf514b320"></script>
-<script src="noodle.js?v=896cf514b320"></script>
-<script src="voice.js?v=896cf514b320"></script>
+<script src="look.js?v=b084be6b16fc"></script>
+<script src="figure.js?v=b084be6b16fc"></script>
+<script src="noodle-data.js?v=b084be6b16fc"></script>
+<script src="jelly.js?v=b084be6b16fc"></script>
+<script src="noodle.js?v=b084be6b16fc"></script>
+<script src="voice.js?v=b084be6b16fc"></script>
 <script>
 
 {
@@ -625,10 +625,10 @@ function eyes(c,cx,cy,k,o){const BL=window.BuddyLook,E=o.E;OX.clearRect(0,0,466,
   if(E.top>.93){OX.lineWidth=9;OX.lineCap='round';OX.beginPath();OX.arc(x,y-h0*.25,Math.min(w,150)*.42,.25*Math.PI,.75*Math.PI);OX.stroke();continue}
   OX.save();BL.drawEye(OX,o.style,x,y,w,h,34*sc,{col:o.col,col2:o.col2,gx:o.gx,gy:o.gy,side,t:o.t/1000,sparkle:o.sparkle,lashes:o.lashes});OX.restore();
   OX.save();OX.globalCompositeOperation='destination-out';OX.fillStyle='#000';
-  if(E.top>.01||Math.abs(E.tilt)>.01){const yt=y-h/2+E.top*h,kk=E.tilt*h*.45,xi=x-side*(w/2+8),xo=x+side*(w/2+8);OX.beginPath();OX.moveTo(xi,yt+kk);OX.lineTo(xo,yt-kk);OX.lineTo(xo,y-h);OX.lineTo(xi,y-h);OX.fill()}
+  if(!/^pw/.test(o.style)&&(E.top>.01||Math.abs(E.tilt)>.01)){const yt=y-h/2+E.top*h,kk=E.tilt*h*.45,xi=x-side*(w/2+8),xo=x+side*(w/2+8);OX.beginPath();OX.moveTo(xi,yt+kk);OX.lineTo(xo,yt-kk);OX.lineTo(xo,y-h);OX.lineTo(xi,y-h);OX.fill()}
   if(E.bot>.01){OX.beginPath();OX.ellipse(x,y+h/2+h*(.55-E.bot),w*.85,h*.55,0,0,7);OX.fill()}
   OX.restore();
-  if(o.brows)BL.drawBrow(OX,x,y,w,h0,side,E.tilt,o.col)}
+  if(o.brows&&!/^(pw|hero|superT|wildG|glare)/.test(o.style))BL.drawBrow(OX,x,y,w,h0,side,E.tilt,o.col)}
  OX.restore();c.drawImage(OFF,0,0)}
 const NKINDS=[['cat','חתול'],['dog','כלב'],['bear','דובי'],['monkey','קוף'],['none','בלי אוזניים']];const nkind=t=>({cat:'cat',dog:'dog',monkey:'monkey',bear:'bear'})[t]||'none';
 function body(c,t,x,y,k,col,tt,face,flip,walk,mine=true){const N=window.BuddyNoodle;if(N&&N.ok){const no={kind:'',eyeCol:col,flip,happy:face==='happy',t:tt/1000};if(N.act&&!walk&&face!=='sleep'){N.act(c,'stand',tt/1000,x,y,k*120,col,no);return}N.drawPose(c,x,y,k*120,col,{kind:mine?(st.fig&&st.fig.nk)||nkind(st.type):nkind(t),eyeCol:col,walk,flip,pose:face==='sleep'?'sleep':'stand',happy:face==='happy'&&!walk,t:tt/1000});return}window.BuddyFigure.draw(c,mine?st.fig:window.BuddyFigure.preset(t),x,y,k,{col,eyeStyle:mine?st.eyeStyle:'soft',col2:mine?st.eye2:undefined,sparkle:mine?st.sparkle:false,t:tt/1000,walk,flip,pose:face==='sleep'?'sleep':'stand',happy:face==='happy'})}
