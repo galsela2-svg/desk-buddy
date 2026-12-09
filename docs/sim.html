@@ -1995,6 +1995,8 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
  function drawDreamDay(){if(!dream||mode!=='sleep'||!L2.day.length)return;if(!dream.d2){dream.d2=pick(L2.day);dream.e=''}const a=Math.max(0,Math.min(1,(dream.u-now)/500,(now-dream.s)/500));X.save();X.globalAlpha=a*.9;icon(dream.d2,M+112,M-124+Math.sin(now/400)*3,58);X.restore()}
  const _inc2=incoming;incoming=function(m){try{note({heart:'hearts',food:'food',hug:'hug',five:'highfive',img:'snapshot',text:'send',voice:'send'}[m&&m.kind]||'send')}catch(_){}return _inc2.apply(this,arguments)};
  const _end2=endScene;endScene=function(){try{if(stay&&stay.guest&&stay.guest!=='me')note('visit')}catch(_){}return _end2.apply(this,arguments)};
+ // smart do-not-disturb (meetings/focus): friends' messages wait quietly and arrive afterwards
+ {const _i3=incoming;incoming=function(m){if(window.__dnd){(window.__dndQ=window.__dndQ||[]).push(m);try{ringOn('dnd',{st:'once',c:'150,150,255',a:.35,u:now+900,prio:2})}catch(_){}return}return _i3.apply(this,arguments)}}
  ['tickle','dance','hug'].forEach(k=>{if(GA[k]){const f=GA[k];GA[k]=function(){note(k);return f.apply(this,arguments)}}});
  const _d2=draw;draw=function(){try{shyOy();music()}catch(_){}_d2.apply(this,arguments);try{X.save();X.beginPath();X.arc(M,M,M,0,7);X.clip();if(mode!=='sleep'&&!fb&&!stay){drawDrum();drawBub();drawVic();drawMus()}drawQuiet();drawDreamDay();X.restore()}catch(_){}};
  window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent===window)return;if(/^https?:$/.test(location.protocol)&&e.origin!==location.origin)return;const d=e.data;if(!d||d.buddy!=='voice')return;const k=d.k;
@@ -2003,6 +2005,7 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
   else if(k==='wx'){if(['sun','rain','cold','hot'].includes(d.w)&&d.w!==wx){try{weather(d.w)}catch(_){wx=d.w}}}
   else if(k==='timer'){const tot=+d.total||+d.ms,t0=now-(tot-(+d.ms));ringOn('timer',{st:'progress',p:()=>(now-t0)/tot,c:'159,243,225',a:.9,prio:3,u:now+(+d.ms)})}
   else if(k==='timerOff'){ringOff('timer')}
+  else if(k==='dnd'){window.__dnd=!!d.on;if(!d.on&&window.__dndQ&&window.__dndQ.length){const Q=window.__dndQ.splice(0);Q.forEach((m,i)=>setTimeout(()=>incoming(m),800+i*4500))}}
   else if(k==='music'){if(d.on){const nw=!L2.mus||L2.mus.title!==d.title;const o=L2.mus;L2.mus={title:String(d.title||'').slice(0,40),artist:String(d.artist||'').slice(0,40),bpm:(+d.bpm>=50&&+d.bpm<=210)?+d.bpm:(nw?0:(o&&o.bpm)),t0:nw?now:(o?o.t0:now),ph:nw?null:o&&o.ph,nx:nw?0:o&&o.nx};if(nw&&mode==='idle'){tmp('glee',1200);hop(14)}}else L2.mus=null}});
  window.__l2=k=>{({drum:()=>HAB.drum(),bubble:()=>HAB.bubble(),shy:()=>{L2.shy={t0:now};tmp('glee',3000)},vic:()=>{L2.vic={t0:now};tmp('glee',2400)},dream:()=>{L2.day=['food','hug','visit'];mode='sleep';lastDream=0}})[k]()};
  // cold days: an occasional proper shiver

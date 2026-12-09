@@ -567,7 +567,7 @@ body:has(#t-home:not([hidden])) .wrap,body:has(#meRoot:not([hidden])) .wrap{heig
 <script src="noodle-data.js"></script>
 <script src="jelly.js"></script>
 <script src="noodle.js"></script>
-<script src="voice.js?v=7b9283bede51"></script>
+<script src="voice.js?v=89f1c36561ba"></script>
 <script>
 
 {
@@ -812,7 +812,7 @@ function doBuddy(a,extra={}){if(SIM){SIM.contentWindow.postMessage({buddy:'do',a
 $('doRow').addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(!b)return;const a=b.dataset.do;
  if(a==='snap'){show('snap');return}if(a==='food'){openSend(['all'],'food');return}
  if(a==='visit'){openSend([],'visit');return}
- if(a==='focus'){focusUntil=focusUntil>Date.now()?0:Date.now()+(+st.focus||25)*60e3;say(focusUntil?`${st.name||'הבאדי'} בפוקוס איתך ל-${st.focus} דק'`:'הפוקוס הסתיים');if(focusUntil)doBuddy('focus');else doBuddy('wake');renderHome();return}
+ if(a==='focus'){focusUntil=focusUntil>Date.now()?0:Date.now()+(+st.focus||25)*60e3;window.__focusUntil=focusUntil;say(focusUntil?`${st.name||'הבאדי'} בפוקוס איתך ל-${st.focus} דק'`:'הפוקוס הסתיים');if(focusUntil)doBuddy('focus');else doBuddy('wake');renderHome();return}
  doBuddy(a)});
 
 /* ---------- home ---------- */
