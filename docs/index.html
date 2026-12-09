@@ -567,7 +567,7 @@ body:has(#t-home:not([hidden])) .wrap,body:has(#meRoot:not([hidden])) .wrap{heig
 <script src="noodle-data.js"></script>
 <script src="jelly.js"></script>
 <script src="noodle.js"></script>
-<script src="voice.js?v=2c816cc5e39b"></script>
+<script src="voice.js?v=972faca3fb6d"></script>
 <script>
 
 {
@@ -983,6 +983,9 @@ sync();requestAnimationFrame(frame);
 .introUp #t-home>.stage2{animation:introFade .5s ease both}
 @keyframes introRise{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
 @keyframes introFade{from{opacity:0}to{opacity:1}}
+
+/* Gal 2026-12-09: no long-press menus (save image / select text) anywhere */
+html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}input,textarea,select,[contenteditable],input *,textarea *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}img,canvas,svg{-webkit-user-drag:none}
 </style>
 <script>
 /* Gal 2026-12-09: opening = black screen, a blob comes from far away in a circular path, turns smoothly into the eyes, then the dashboard rises */
@@ -1009,5 +1012,6 @@ sync();requestAnimationFrame(frame);
   requestAnimationFrame(frame)}
  requestAnimationFrame(frame);setTimeout(done,6000)})();
 </script>
+<script>document.addEventListener("contextmenu",e=>{if(!e.target.closest("input,textarea,[contenteditable]"))e.preventDefault()},{capture:true})</script>
 </body>
 </html>

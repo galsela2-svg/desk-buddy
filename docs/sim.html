@@ -78,6 +78,9 @@ summary{cursor:pointer;font-weight:500}
 .friends{}.friends figure{margin:0;text-align:center}.friends canvas{display:block;width:min(15vw,72px);aspect-ratio:1;border-radius:50%;background:#000;border:6px solid var(--stand)}.friends figcaption{font-size:11px;white-space:nowrap;color:var(--dim);margin-top:4px}.gest li{color:var(--dim);font-size:14px}
 details li{margin:4px 0;color:var(--dim)}
 @media (prefers-reduced-motion:reduce){button:active{transform:none}}
+
+/* Gal 2026-12-09: no long-press menus (save image / select text) anywhere */
+html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}input,textarea,select,[contenteditable],input *,textarea *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}img,canvas,svg{-webkit-user-drag:none}
 </style>
 </head>
 <body>
@@ -2007,5 +2010,6 @@ if(EMBED){$('status')&&($('status').style.display='none')}
 newPlan();drawCols();drawEars();drawTraits();drawStyles();syncBtns();requestAnimationFrame(loop);
 }
 </script>
+<script>document.addEventListener("contextmenu",e=>{if(!e.target.closest("input,textarea,[contenteditable]"))e.preventDefault()},{capture:true})</script>
 </body>
 </html>
