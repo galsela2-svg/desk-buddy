@@ -74,7 +74,9 @@ async function start(){
   if(!DB||!ME)return;
   DB.collection('members').onSnapshot(s=>{const was=REAL;REAL=s.size>1;if(REAL!==was)names()},()=>{});
   DB.collection('live').orderBy('at','desc').limit(30).onSnapshot(s=>onLive(s.docs),()=>{});
-  DB.collection('msgs').orderBy('at','desc').limit(30).onSnapshot(s=>onMsgs(s.docs),()=>{});
+  DB.collection('msgs').orderBy('at','desc').limit(30).onSnapshot(s=>{onMsgs(s.docs);MSGS=s.docs.map(d=>({id:d.id,...d.data()})).filter(m=>m&&Array.isArray(m.to));foodCheck()},()=>{});
+  DB.collection('acts').orderBy('at','desc').limit(300).onSnapshot(s=>{ACTS=s.docs.map(d=>d.data()).filter(Boolean);foodCheck()},()=>{});
+  setInterval(foodCheck,30e3);
   setInterval(names,30e3);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
@@ -111,5 +113,58 @@ function addGrafBtn(){const bx=document.querySelector('#shBody .bact');if(!bx||b
   const b=document.createElement('button');b.type='button';b.dataset.graf='1';b.append(Object.assign(document.createElement('span'),{textContent:'🎨'}),'גרפיטי');
   b.addEventListener('click',e=>{e.stopPropagation();const sh=document.getElementById('sheet');try{sh.close('sent')}catch(_){}openDraw(fr)});bx.append(b)}
 document.addEventListener('DOMContentLoaded',()=>{const body=document.getElementById('shBody');if(body)new MutationObserver(addGrafBtn).observe(body,{childList:true,subtree:true})});
+
+/* ---- food invites (Gal): pick a time in 5-minute steps; friend answers yes / no / another time; inviter can accept the other time ---- */
+const pad=n=>String(n).padStart(2,'0'),toHM=m=>pad(Math.floor(m/60)%24)+':'+pad(m%60),toMin=t=>+t.slice(0,2)*60+ +t.slice(3);
+const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
+function stepper(init,onChange){const w=document.createElement('div');w.style.cssText='display:flex;align-items:center;justify-content:center;gap:12px;margin:8px 0';let v=init;
+  const b=t=>{const x=document.createElement('button');x.type='button';x.textContent=t;x.style.cssText='min-width:52px;min-height:48px;border-radius:24px;font-size:20px;font-weight:700';return x};
+  const minus=b('−5'),plus=b('+5'),lab=document.createElement('b');lab.style.cssText='font-size:30px;min-width:96px;text-align:center;direction:ltr;font-variant-numeric:tabular-nums';
+  const set=n=>{v=((n%1440)+1440)%1440;lab.textContent=toHM(v);onChange&&onChange(toHM(v))};
+  let hold=null;const rep=(d)=>{set(v+d);hold=setTimeout(()=>{hold=setInterval(()=>set(v+d),110)},400)},stop=()=>{clearTimeout(hold);clearInterval(hold)};
+  for(const[x,d]of[[minus,-5],[plus,5]]){x.addEventListener('pointerdown',e=>{e.preventDefault();rep(d)});['pointerup','pointerleave','pointercancel'].forEach(t=>x.addEventListener(t,stop))}
+  w.append(plus,lab,minus);set(v);return{el:w,get:()=>toHM(v)}}
+const defTime=()=>{const n=nowMin()+15;return Math.ceil(n/5)*5};
+// 1) sender: a 5-minute time stepper in the "אוכל?" sheet (sets the app's time by clicking a hidden time chip)
+function enhanceFoodSheet(){const B=document.getElementById('shBody');const chips=B&&B.querySelector('.chips [data-time]');if(!chips||B.querySelector('#foodStep'))return;
+  const row=chips.parentNode;const hid=document.createElement('div');hid.hidden=true;const hb=document.createElement('button');hb.type='button';hid.append(hb);
+  const st=stepper(defTime(),t=>{hb.dataset.time=t;hb.click();row.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.time===t))});st.el.id='foodStep';
+  row.addEventListener('click',e=>{const c=e.target.closest('[data-time]');if(!c||c===hb)return;const t=c.dataset.time==='עכשיו'?toHM(Math.ceil(nowMin()/5)*5):c.dataset.time;setTimeout(()=>{hb.dataset.time=t;hb.click();st.el.querySelector('b').textContent=t},0)});
+  row.after(st.el,hid);hb.dataset.time=st.get();hb.click()}
+document.addEventListener('DOMContentLoaded',()=>{const body=document.getElementById('shBody');if(body)new MutationObserver(enhanceFoodSheet).observe(body,{childList:true,subtree:true})});
+// 2+3) answer cards
+let MSGS=[],ACTS=[];const answered=new Set();
+const card=document.createElement('div');card.id='foodAsk';card.setAttribute('role','dialog');
+card.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:60;max-width:460px;margin:0 auto;background:#1c1a22;color:#f4f1f8;border:1px solid #3a3644;border-radius:22px;padding:16px;box-shadow:0 12px 40px rgba(0,0,0,.5);direction:rtl;display:none';
+document.addEventListener('DOMContentLoaded',()=>document.body.append(card));
+const btn=(t,hot)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.style.cssText='flex:1;min-height:48px;border-radius:24px;font:inherit;font-size:16px;'+(hot?'border:0;background:#3dd68c;color:#10231a;font-weight:700':'border:1px solid #3a3644;background:#26232e;color:#f4f1f8');return b};
+async function setAct(mid,v,time){const at=Date.now();try{await DB.doc(`acts/${mid}_${ME}_food`).set(time?{mid,uid:ME,k:'food',v,time,at}:{mid,uid:ME,k:'food',v,at})}catch(e){toast('לא הצלחתי לשלוח')}}
+function showCard(key,build){if(card.style.display==='block'&&card.dataset.key===key)return;card.dataset.key=key;card.textContent='';build(card);card.style.display='block'}
+function hideCard(){card.style.display='none';card.textContent='';card.dataset.key=''}
+function foodCheck(){if(!REAL||!ME){hideCard();return}const now=Date.now(),today=new Date().toDateString();
+  const mine=a=>a.uid===ME&&a.k==='food';
+  for(const m of MSGS){if(m.kind!=='food'||new Date(m.at).toDateString()!==today||!/^\d\d:\d\d$/.test(m.time||''))continue;
+    if(nowMin()>toMin(m.time)+60)continue;const A=ACTS.filter(a=>a.mid===m.id&&a.k==='food');const myA=A.find(mine);
+    // friend invited me and I haven't answered
+    if(m.from!==ME&&(m.to.includes(ME)||m.to.includes('all'))&&!myA&&!answered.has(m.id)){
+      const who=nameOf(m.from);showCard('in'+m.id,c=>{const h=document.createElement('div');h.style.cssText='font-size:18px;font-weight:600;margin-bottom:4px';h.textContent=`🍽️ ${who} מזמין/ה אותך לאכול ב-${m.time}`;c.append(h);
+        if(m.text){const t=document.createElement('div');t.style.cssText='color:#a9a1b5;margin-bottom:8px';t.textContent=m.text;c.append(t)}
+        const r=document.createElement('div');r.style.cssText='display:flex;gap:8px;margin-top:10px';const y=btn('כן, בא/ה!',true),n=btn('לא הפעם'),o=btn('שעה אחרת');r.append(y,n,o);c.append(r);
+        y.onclick=()=>{answered.add(m.id);setAct(m.id,'yes');hideCard();toast('אמרת כן! 🍽️')};
+        n.onclick=()=>{answered.add(m.id);setAct(m.id,'no');hideCard();toast('התשובה נשלחה')};
+        o.onclick=()=>{r.remove();const s=stepper(Math.max(toMin(m.time)+15,defTime()));c.append(s.el);const r2=document.createElement('div');r2.style.cssText='display:flex;gap:8px';const go=btn('להציע את השעה',true),bk=btn('ביטול');r2.append(go,bk);c.append(r2);
+          bk.onclick=()=>{answered.add(m.id);hideCard();setTimeout(()=>{answered.delete(m.id);foodCheck()},400)};
+          go.onclick=()=>{answered.add(m.id);setAct(m.id,'other',s.get());hideCard();toast('הצעת '+s.get())}}});return}
+    // I invited; a friend suggested another time and I haven't agreed to it
+    if(m.from===ME){const o=A.filter(a=>a.uid!==ME&&a.v==='other'&&a.time&&a.at>(myA?myA.at:0)).sort((a,b)=>b.at-a.at)[0];
+      if(o&&!answered.has(m.id+o.at)){const who=nameOf(o.uid);showCard('ct'+m.id+o.at,c=>{const h=document.createElement('div');h.style.cssText='font-size:18px;font-weight:600';h.textContent=`🍽️ ${who} מציע/ה ${o.time} במקום ${m.time}`;c.append(h);
+        const r=document.createElement('div');r.style.cssText='display:flex;gap:8px;margin-top:12px';const y=btn('מתאים לי',true),n=btn('לא מתאים');r.append(y,n);c.append(r);
+        y.onclick=()=>{answered.add(m.id+o.at);setAct(m.id,'yes',o.time);hideCard();toast('קבעתם: אוכל ב-'+o.time+' 🍽️')};
+        n.onclick=()=>{answered.add(m.id+o.at);setAct(m.id,'no');hideCard();toast('התשובה נשלחה')}});return}}
+    // I suggested another time and the inviter accepted it: I'm in
+    if(myA&&myA.v==='other'&&myA.time){const inv=A.find(a=>a.uid===m.from&&a.v==='yes'&&a.time===myA.time);if(inv&&!answered.has('c'+m.id)){answered.add('c'+m.id);setAct(m.id,'yes',myA.time);toast(nameOf(m.from)+' אישר/ה: אוכלים ב-'+myA.time+' 🍽️')}}
+  }
+  hideCard()}
+window.BuddyFood={check:foodCheck};
 window.BuddyLive={post,names,openDraw};
 })();
