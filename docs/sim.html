@@ -237,14 +237,14 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=a7213bc25195"></script>
-<script src="figure.js?v=a7213bc25195"></script>
+<script src="look.js?v=530f85907ca3"></script>
+<script src="figure.js?v=530f85907ca3"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=a7213bc25195"></script>
-<script src="noodle-data.js?v=a7213bc25195"></script>
-<script src="jelly.js?v=a7213bc25195"></script>
-<script src="noodle.js?v=a7213bc25195"></script>
+<script src="anim.js?v=530f85907ca3"></script>
+<script src="noodle-data.js?v=530f85907ca3"></script>
+<script src="jelly.js?v=530f85907ca3"></script>
+<script src="noodle.js?v=530f85907ca3"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -1939,6 +1939,29 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent===window)return;const d=e.data;if(!d||d.buddy!=='do')return;if(d.action!=='tickle')calmLaugh();const to=d.to==='f'||d.to===1?'f':'p';
  if(d.action==='hug')sendHug(to);else if(d.action==='pat')sendPat(to);else if(d.action==='callOver')callOver(to);else if(d.action==='face')sendFace(Math.max(0,FACES.findIndex(f=>f[2]===d.face)),to)});
 applyCfg();window.addEventListener('storage',e=>{if(!e.key||e.key==='buddyCfg1')applyCfg()});
+// live room (web-app thread, pwa/live.js): what friends' real buddies do arrives here as {buddy:'in',k,from:'p'|'f',name}
+window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent===window)return;if(/^https?:$/.test(location.protocol)&&e.origin!==location.origin)return;const d=e.data;if(!d||d.buddy!=='in')return;
+ const fr=d.from==='f'?'f':'p',nm=String(d.name||NAME[fr]||'חבר/ה').slice(0,24);
+ if(d.k==='names'){if(d.p)NAME.p=String(d.p).slice(0,24);if(d.f)NAME.f=String(d.f).slice(0,24);window.__real=!!d.real;return}
+ NAME[fr]=nm;uT=now;try{unlock&&unlock()}catch(_){}
+ const ready=()=>{if(busyAny())snapHome();if(mode==='sleep')wake('<b>'+nm+'</b> העיר/ה אותו.');else if(mode!=='idle'&&mode!=='focus'){try{back()}catch(_){mode='idle'}}present=true};
+ const k=d.k;
+ if(k==='visit'){ready();if(stay&&stay.guest===fr)return;if(scene)endScene();LIVE.quiet=1;forceHost=fr;startScene('stayIn');forceHost=null;LIVE.quiet=0;lastState='';return}
+ if(k==='goVisit'){ready();if(scene)endScene();LIVE.quiet=1;forceHost=fr;startScene('stayOut');forceHost=null;LIVE.quiet=0;lastState='';return}
+ if(k==='poop'){poopIn(nm);return}
+ if(k==='heart'){ACT.hearts();toastS(nm+' שלח/ה לבבות',2200);return}
+ if(k==='five'){ACT.five();return}
+ if(k==='hug'){ready();hug();toastS(nm+' שלח/ה חיבוק 🤗',2200);return}
+ if(k==='pat'){ready();tmp('happy',2600);emo.blush=1;hop(10);toastS(nm+' מלטף/ת אותו',2200);return}
+ if(k==='face'){ready();const F=FACES.find(f=>f[2]===d.face)||FACES[0];tmp(F[2],2600);hop(12);toastS(nm+' שלח/ה פרצוף '+F[1],2200);return}
+ if(k==='msg'){if(d.img){const im=new Image();im.onload=()=>incoming({img:im,g:'מ'+nm});im.src=d.img;return}incoming({t:String(d.t||'').slice(0,300)||'💌',g:'מ'+nm});return}
+});
+// live room: with real friends (window.__real), visits the buddy starts by itself and hearts sent by gesture go out for real
+const LIVE={quiet:0,out(o){if(!window.__real||LIVE.quiet||window.parent===window)return;try{window.parent.postMessage({buddy:'out',...o},/^https?:$/.test(location.protocol)?location.origin:'*')}catch(_){}}};
+{const _ss=startScene;startScene=function(k){_ss(k);if(stay&&scene&&(k==='stayOut'||k==='stayIn'))LIVE.out(stay.guest==='me'?{k:'visit',to:stay.host}:{k:'invite',to:stay.guest})};
+ const _sh=sendHearts;sendHearts=function(){_sh();LIVE.out({k:'heart'})};
+ const _hg=sendHug;sendHug=function(to){_hg(to);LIVE.out({k:'hug',to})};const _pt=sendPat;sendPat=function(to){_pt(to);LIVE.out({k:'pat',to})};
+ const _fc=sendFace;sendFace=function(fi,to){_fc(fi,to);LIVE.out({k:'face',to,face:(FACES[fi]||FACES[0])[2]})}}
 function stateText(){if(mode==='sleep')return'ישן 😴';if(mode==='snap')return'תמונת מצב! 📸';if(mode==='msg')return'מראה הודעה ✉️';if(poop)return'נגעל מקקי 💩';
  if(stay)return stay.guest==='me'?`בביקור אצל ${NAME[stay.host]}`:`${NAME[stay.guest]} מבקר/ת אצלו`;if(scene&&scene!=='group')return'משחק עם החברים';
  if(runHome)return'רץ הביתה 🏃';if(fb)return(FBN[fb.k]||'עסוק').replace(/\s*\(.*\)/,'');if(bodyV)return'מסתובב על המסך';if(robDemo)return'מראה תנועה';

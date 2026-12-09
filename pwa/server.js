@@ -41,6 +41,15 @@ function listen(){
     .on('postgres_changes',{event:'*',schema:'public',table:'group_members',filter:'grp=eq.'+grp},()=>{emit();bump('members')})
     .subscribe();
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){bump();emit()}});
+  /* Backup for live updates (Gal: friends' actions never arrived): every 4s while the app is open, a tiny check of what changed last.
+     Live updates can silently stop on phones (sleep, network switch), so this makes sure nothing is missed. */
+  let lastUp='',lastMem=-1;
+  setInterval(async()=>{if(document.visibilityState!=='visible')return;try{
+    const r=await sb.from('docs').select('coll,updated_at').eq('grp',grp).order('updated_at',{ascending:false}).limit(8);
+    if(!r.error&&r.data&&r.data.length){const top=r.data[0].updated_at;if(lastUp&&top!==lastUp){const cs=new Set(r.data.filter(x=>x.updated_at>lastUp).map(x=>x.coll));cs.forEach(c=>bump(c))}lastUp=top}
+    const m=await sb.from('group_members').select('user_id').eq('grp',grp);
+    if(!m.error&&m.data){if(lastMem>=0&&m.data.length!==lastMem){emit();bump('members')}lastMem=m.data.length}
+  }catch(e){}},4000);
   addEventListener('online',()=>bump());
 }
 
