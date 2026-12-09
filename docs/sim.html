@@ -403,7 +403,7 @@ function btn(x,y,r,label,fill,size=22){label=OG(label);X.fillStyle=fill;X.beginP
 const ang=m=>((m/60)%12)/12*Math.PI*2-Math.PI/2;
 const MEET=[[600,660,'פגישת צוות'],[810,840,'שיחה עם לקוח'],[960,1035,'סקירה שבועית']];
 const ringPos=(n,i,r=150)=>{const a=-Math.PI/2+i*2*Math.PI/n;return[M+Math.cos(a)*r,M+Math.sin(a)*r]};
-const MENU=[['🍽️','ארוחה?','lunch'],['🎯','פוקוס','focus'],['🙂','מצב רוח','mood'],['✋','כיף','five'],['📸','תמונת מצב!','snap'],['✉️','שליחה','send']]; // Gal: no 'חושב/ת עליך', no 'הודעות'
+const MENU=[['🍽️','ארוחה?','lunch'],['🎯','פוקוס','focus'],['✋','כיף','five'],['📸','תמונת מצב!','snap'],['✉️','שליחה','send']]; // Gal: no 'חושב/ת עליך', no 'הודעות'
 const MOODS=[['😊','שמח/ה'],['😴','עייף/ה'],['🤯','עמוס/ה'],['🥰','מתגעגע/ת'],['🍕','רעב/ה']];
 const MOODFACE={'😊':'happy','😴':'sleepy','🤯':'worried','🥰':'excited','🍕':'mischief'};
 /* Gal's icons (shared/icons, served as icons/<name>.png); emoji is only the fallback until an image loads */
@@ -1074,7 +1074,7 @@ let snap=null;const SNAPD=90000; // sim: 90 s stands for the real 2-hour window
 const sCol=c=>typeof c==='function'?c():c;
 function fakeSelfie(i){const c=document.createElement('canvas');c.width=c.height=420;const g=c.getContext('2d'),C=[['#ff9ecf','#7b3fe4'],['#ffc46b','#ff5a1f'],['#79c8ff','#2f6bff'],['#9ff3e1','#1e8a72']][i%4],gr=g.createLinearGradient(0,0,420,420);gr.addColorStop(0,C[0]);gr.addColorStop(1,C[1]);g.fillStyle=gr;g.fillRect(0,0,420,420);
  g.font='200px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(pick(['😎','🤪','😴','🥳','🤓','😋','🙃']),210,200);g.font='70px system-ui';g.fillText(pick(['☕','💻','🍕','📚','🌧️','🏢']),340,340);g.font='600 26px Rubik,system-ui';g.fillStyle='#fff';g.fillText('תמונה לדוגמה',210,385);return c}
-function startSnap(by){{const c=curLv();if(c>=2&&c<3.5)preempt()}ringOn('snap',{st:'pulse',c:'255,70,70',u:now+12000,prio:7});AN('camera',{y:M+150,size:110,loops:2,id:'cam'});if(scene)endScene();if(fb)fb=null;if(mode==='sleep'){mode='idle'}if(free())ret=mode;mode='snap';snap={t0:now,by,sent:{},view:null,phase:0,done:false};
+function startSnap(by){{const c=curLv();if(c>=2&&c<3.5)preempt()}ringOn('snap',{st:'pulse',c:'255,70,70',u:now+12000,prio:7});if(scene)endScene();if(fb)fb=null;if(mode==='sleep'){mode='idle'}if(free())ret=mode;mode='snap';snap={t0:now,by,sent:{},view:null,phase:0,done:false};
  flash={c:'255,60,60',u:now+3200};tmp('surprised',1200);hop(30);[0,180,360].forEach(d=>setTimeout(()=>tone(1320,1320,.12,'square',.07),d));
  const tm=[['p',R(4000,12000)],['f',R(9000,30000)],['x',Math.random()<.5?R(20000,60000):-1]];if(by!=='me')tm.push(['me',-1]);
  for(const[id,t]of tm){if(id===by){snap.sent[id]={img:fakeSelfie(SNAPP.findIndex(p=>p[0]===id)),t:now};continue}if(t>0)setTimeout(()=>{if(snap&&!snap.done)snapGot(id,{img:fakeSelfie(SNAPP.findIndex(p=>p[0]===id))})},t)}
