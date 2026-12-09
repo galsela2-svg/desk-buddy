@@ -1876,8 +1876,15 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
   const tt=now<FX.tiltU?FX.tilt:0;VX.tilt+=(tt-VX.tilt)*.12;VX.sx+=(sx-VX.sx)*.35;VX.sy+=(sy-VX.sy)*.35;
   if(FX.lift){emo.tremble=Math.max(emo.tremble,.6);gzx=Math.sin(now/300)*.25;gzy=1;gzU=now+300;if(now>tmpU-200)tmp('scared',1500)}}
  function perk(){FX.perk=now;hop(18);tmp('awe',700);blinkP=now+260;setTimeout(()=>{blinkP=now},620)}
- function drawThink(){if(FX.think&&now-FX.think>15000)FX.think=null;if(!FX.think||mode==='sleep'||fb||stay)return;const a=Math.min(1,(now-FX.think)/400);for(const e of EYC){if(!e||now-e.f>200)continue;X.save();X.beginPath();X.roundRect(e.x-e.w/2,e.y-e.h/2,e.w,e.h,Math.min(e.w,e.h)*.4);X.clip();X.strokeStyle='rgba(0,0,0,'+(.38*a)+')';X.lineWidth=7;X.lineCap='round';X.beginPath();
-   for(let q=0;q<9.4;q+=.25){const r=q/9.4*Math.min(e.w,e.h)*.46,an=q-now/260;X.lineTo(e.x+Math.cos(an)*r,e.y+Math.sin(an)*r*1.1)}X.stroke();X.restore()}}
+ function drawThink(){if(FX.think&&now-FX.think>15000)FX.think=null;if(!FX.think||mode==='sleep'||fb||stay)return;const t=now-FX.think,a=Math.min(1,t/500);
+  gzx=.5+Math.sin(t/900)*.22;gzy=-.78+Math.cos(t/1300)*.08;gzU=now+300;
+  let ex=M,ey=M,ew=60;const es=EYC.filter(e=>e&&now-e.f<200);if(es.length){ex=Math.max(...es.map(e=>e.x+e.w/2));ey=Math.min(...es.map(e=>e.y-e.h/2));ew=es[0].w}
+  let cx=Math.min(ex+4,M+110),cy=ey-64;{const dx=cx-M,dy=cy-M,dd=Math.hypot(dx,dy);if(dd>170){cx=M+dx*170/dd;cy=M+dy*170/dd}}const bx=cx-36,by=cy+30;
+  X.save();X.globalAlpha=a;X.fillStyle='rgba(255,255,255,.18)';X.strokeStyle='rgba(255,255,255,.55)';X.lineWidth=2.5;
+  X.beginPath();X.arc(bx-8,by+18,5,0,7);X.fill();X.stroke();X.beginPath();X.arc(bx+4,by+4,8,0,7);X.fill();X.stroke();
+  X.beginPath();X.ellipse(cx,cy,40,25,0,0,7);X.fill();X.stroke();
+  for(let i=0;i<3;i++){const ph=((t/420)-i*.55)%3,up=Math.max(0,Math.sin(Math.min(Math.PI,Math.max(0,ph)*Math.PI)));X.fillStyle='rgba(255,255,255,'+(.45+.55*up)+')';X.beginPath();X.arc(cx-17+i*17,cy-up*6,5.2,0,7);X.fill()}
+  X.restore()}
  const _inc=incoming;incoming=function(m){if(mode==='idle'&&!busyAny()&&!FX.lift){const d=pick([-1,1]);gzx=d;gzy=.2;gzU=now+520;tmp('neutral',520);setTimeout(()=>{gzx=0;gzy=-.1;gzU=now+300;tmp('surprised',700);hop(26);FX.pulse=1;setTimeout(()=>_inc(m),380)},560);return}return _inc(m)};
  const _sl=GA.sleep;GA.sleep=function(){if(mode==='sleep'||FX.yawn)return _sl.apply(this,arguments);gzx=0;gzy=-.6;gzU=now+1000;FX.yawn={t0:now,fn:()=>_sl()};try{tone(330,220,.9,'sine',.05)}catch(_){}};
  function mouthTalk(ms){clearInterval(tk);let i=0;const end=now+ms;tk=setInterval(()=>{if(now>end){clearInterval(tk);tk=null;return}smile(i++%3===2?'smile':'o',260);if(i%2)FX.pulse=Math.max(FX.pulse,.6)},190)}
@@ -1893,7 +1900,8 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
   if(k==='lift'){FX.lift=true;clearTimeout(FX.liftT);FX.liftT=setTimeout(()=>{if(FX.lift){FX.lift=false;emo.tremble=0;tmp('happy',1200)}},8000);ringOn('lift',{st:'flicker',c:'255,255,255',a:.8,prio:8,u:now+1500});hop(20);toastS(pick(['אוי! לאן?!','רגע רגע, גבוה פה!','תוריד אותי!']),2200);lastState='';return}
   if(k==='drop'){FX.lift=false;emo.tremble=0;gzU=0;tmp('happy',1400);oy=10;setTimeout(()=>{FX.pulse=1;toastS(pick(['פיו. קרקע.','אף פעם יותר.','טוב, היה כיף בסוף.']),2000)},350);return}
   if(k==='listen'){ringOn('voice',{st:'breathe',c:'120,200,255',per:1300,prio:8,u:now+12000});tmp('surprised',260);hop(8);vu=now+12000;if(!LS||LS.out)LS={t0:now,out:0};setTimeout(()=>{if(LS&&!LS.out){gzx=-.95;gzy=-.5;gzU=now+11000}},380)}
-  else if(k==='think'){if(LS)LS.out=now;FX.think=now;ringOn('voice',{st:'spin',c:'190,150,255',spd:.9,prio:8,u:now+15000});gzx=.7;gzy=-.85;gzU=now+15000;tmp('neutral',300)}
+  else if(k==='read'){FX.think=null;if(!(+d.len)){FX.read=0;gzU=0;return}FX.read=now;if(LS&&!LS.out)LS.out=now;const n=+d.len,c=(n%18)/18;gzx=.8-c*1.6;gzy=.78;gzU=now+2600;if(n%18===0)oy=Math.max(oy,6);if(!d.quiet)ringOn('voice',{st:'breathe',c:'159,243,225',per:1600,a:.35,prio:6,u:now+2600})}
+  else if(k==='think'){if(LS)LS.out=now;FX.think=now;ringOn('voice',{st:'spin',c:'190,150,255',spd:.9,prio:8,u:now+15000});gzU=0;tmp('neutral',300)}
   else if(k==='talk'){FX.think=null;if(LS&&!LS.out)LS.out=now;const ms=Math.max(800,+d.ms||2500);ringOn('voice',{st:'pulse',c:'255,211,77',prio:7,u:now+ms});gzU=0;if(d.text)toastS(d.text,ms+600);mouthTalk(ms);if(!d.ask)tmp('happy',Math.min(ms,2500))}
   else if(k==='mood'){const mm=d.mood==='focused'?'focus':d.mood;if(MO[mm])tmp(mm==='furious'?'angry':mm,1900);if(mm==='furious')setTimeout(()=>tmp('furious',1400),300);if(d.mood==='excited'||d.mood==='love')hop(22)}
   else if(k==='idle'){FX.think=null;if(LS&&!LS.out)LS.out=now;ringOff('voice');gzU=0;clearInterval(tk);tk=null}

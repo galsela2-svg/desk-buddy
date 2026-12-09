@@ -14,7 +14,7 @@ const saveV=()=>{try{localStorage.setItem(VK,JSON.stringify(V))}catch(e){}};
 const saveM=()=>{MEM.log=MEM.log.slice(-40);MEM.facts=MEM.facts.slice(-60);MEM.seenV=MEM.seenV.slice(-200);MEM.tasks=MEM.tasks.filter(t=>!t.done||Date.now()-t.done<864e5*3);MEM.rem=MEM.rem.filter(r=>!r.done||Date.now()-r.done<864e5);try{localStorage.setItem(MK,JSON.stringify(MEM))}catch(e){}};
 const cfg=()=>{try{return JSON.parse(localStorage.getItem('buddyCfg1')||'{}')}catch(e){return{}}};
 const fem=()=>cfg().ownerG==='f',g=(m,f)=>fem()?f:m;
-const bname=()=>(cfg().name||'הבאדי').trim(),oname=()=>(cfg().ownerName||'').trim();
+const bname=()=>(cfg().name||'פיקורו').trim(),oname=()=>(cfg().ownerName||'').trim();
 const noEmo=t=>String(t||'').replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u{1F3FB}-\u{1F3FF}️‍⃣]/gu,'').replace(/\s{2,}/g,' ').trim();
 const pad=n=>String(n).padStart(2,'0'),hm=d=>pad(d.getHours())+':'+pad(d.getMinutes());
 const pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -492,7 +492,7 @@ function buildHome(){const L=$('live');if(!L||$('bvMic'))return;
  /* UX 2: mic lives in the typing row, next to send */ {const f=$('bvForm'),sb=f&&f.querySelector('button[type=submit]');if(f&&sb){mic.classList.add('bv-ic','bv-mic-in');f.insertBefore(mic,sb)}}
  /* UX 1: the chat stays folded; the strip opens it */ $('bvStrip').onclick=()=>{const c=$('bvCard');c.classList.toggle('open');if(c.classList.contains('open')){const l=$('bvLog');l.scrollTop=l.scrollHeight}};stripTick();setInterval(stripTick,5000);
  $('bvPic').onchange=e=>{const f=e.target.files[0];e.target.value='';photoAsk(f)};
- $('bvForm').onsubmit=e=>{e.preventDefault();ac();const v=$('bvIn').value;$('bvIn').value='';handle(v)};
+ $('bvIn').addEventListener('input',e=>{sim('read',{len:e.target.value.length})});$('bvIn').addEventListener('blur',e=>{if(!e.target.value)sim('read',{len:0})});$('bvForm').onsubmit=e=>{e.preventDefault();ac();const v=$('bvIn').value;$('bvIn').value='';handle(v)};
  const r=$('bvRec');let rdT=0,starting=false;r.addEventListener('pointerdown',async e=>{e.preventDefault();if(mr){recStop();return}if(starting)return;starting=true;rdT=Date.now();await recStart();starting=false;if(mr&&rdT<0)recStop()});r.addEventListener('pointerup',()=>{if(starting){if(Date.now()-rdT>700)rdT=-1;return}if(mr&&Date.now()-rdT>700)recStop()});r.oncontextmenu=e=>e.preventDefault();
  if($('bvFlip'))$('bvFlip').onclick=()=>{if(flipped)return;setFlip(true,false);setTimeout(()=>setFlip(false,false),2600)};
  let lifted=false,liftT=0;if($('bvLift'))$('bvLift').onclick=()=>{lifted=!lifted;sim(lifted?'lift':'drop');$('bvLift').textContent=lifted?'להניח':'להרים';clearTimeout(liftT);if(lifted)liftT=setTimeout(()=>{if(lifted){lifted=false;$('bvLift').textContent='להרים'}},8000)};

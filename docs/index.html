@@ -567,12 +567,12 @@ body:has(#t-home:not([hidden])) .wrap,body:has(#meRoot:not([hidden])) .wrap{heig
 <script src="noodle-data.js"></script>
 <script src="jelly.js"></script>
 <script src="noodle.js"></script>
-<script src="voice.js?v=866c210bbe3b"></script>
+<script src="voice.js?v=22554bd65dbe"></script>
 <script>
 
 {
 const $=id=>document.getElementById(id);
-const DEF={name:'מיצי',ownerName:'',ownerG:'m',blobShape:'classic',mischief:55,habits:'mid',bodyFreq:'mid',type:'cat',eye:'#9ff3e1',eye2:'#2b2140',lashes:false,brows:false,sparkle:true,eyeStyle:'soft',eyeSize:100,stand:'#ece5d8',glow:'ring',nightDim:true,
+const DEF={name:'פיקורו',ownerName:'',ownerG:'m',blobShape:'classic',mischief:55,habits:'mid',bodyFreq:'mid',type:'cat',eye:'#9ff3e1',eye2:'#2b2140',lashes:false,brows:false,sparkle:true,eyeStyle:'soft',eyeSize:100,stand:'#ece5d8',glow:'ring',nightDim:true,
  play:'low',goVisit:true,hostVisit:true,groupMsg:true,images:true,
  friends:[{n:'בן/בת הזוג',t:'dog',c:'#ff9ecf',visit:true,msg:true},{n:'נועה',t:'monkey',c:'#ffc46b',visit:true,msg:true},{n:'איתי',t:'robot1',c:'#79c8ff',visit:true,msg:true},{n:'מאיה',t:'robot2',c:'#b6f27a',visit:false,msg:true}],
  sound:true,volume:55,voice:'animal',quietFrom:'22:00',quietTo:'08:00',quietMeet:true,noise:true,
@@ -581,7 +581,7 @@ const DEF={name:'מיצי',ownerName:'',ownerG:'m',blobShape:'classic',mischief:
  fig:null,days:[0,1,2,3,4],workFrom:'09:00',workTo:'18:00',presence:true,holidays:true,holFreq:'mid',topMarkers:'small',unhideAt:0,holOff:[],sleepAfter:'30',shareArrive:true,hearts:true,mouthFreq:'some'};
 const KEY='buddyCfg1';let st;
 try{st={...structuredClone(DEF),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){st=structuredClone(DEF)}
-const hist=[];if(!st.gMigQ){st.gMigQ=1;if(st.gestures&&st.gestures.swipeD==='sleep')st.gestures.swipeD='quiet';try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}if(st.type==='hedgehog')st.type='cat';if(!st.fig)st.fig=window.BuddyFigure.preset(st.type);if(!st.fig.kind)st.fig={...window.BuddyFigure.preset(window.BuddyFigure.kindOf(st.fig)==='robot'?'robot1':window.BuddyFigure.kindOf(st.fig)),line:st.fig.line||'neon'};if(!window.BuddyLook.EYE_STYLES.some(e=>e[0]===st.eyeStyle))st.eyeStyle='soft';
+if(!st.nmPik){st.nmPik=1;if(!st.name||st.name==='מיצי')st.name='פיקורו';try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}const hist=[];if(!st.gMigQ){st.gMigQ=1;if(st.gestures&&st.gestures.swipeD==='sleep')st.gestures.swipeD='quiet';try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}if(st.type==='hedgehog')st.type='cat';if(!st.fig)st.fig=window.BuddyFigure.preset(st.type);if(!st.fig.kind)st.fig={...window.BuddyFigure.preset(window.BuddyFigure.kindOf(st.fig)==='robot'?'robot1':window.BuddyFigure.kindOf(st.fig)),line:st.fig.line||'neon'};if(!window.BuddyLook.EYE_STYLES.some(e=>e[0]===st.eyeStyle))st.eyeStyle='soft';
 const TYPES=[['cat','חתול'],['dog','כלב'],['monkey','קוף'],['robot1','רובוט מרובע'],['robot2','רובוט עגול']];
 const EYECOLS=['#9ff3e1','#f4f4f4','#ffc46b','#ff9ecf','#79c8ff','#b6f27a','#c7a6ff','#ff7a6b'];
 const EYECOLS2=['#2b2140','#111111','#79c8ff','#4a8f3c','#8b5a2b','#c7a6ff','#ff6fae','#ffd34d'];
