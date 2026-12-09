@@ -106,7 +106,7 @@ async function weather(){try{let lat=31.81,lon=34.72;const city=(cfg().city||'')
  wxCode=w.current.weather_code;$('wxT').textContent=Math.round(w.current.temperature_2m)+'°';$('wxD').textContent=(WX[wxCode]||'')+' · '+Math.round(w.daily.temperature_2m_min[0])+'°–'+Math.round(w.daily.temperature_2m_max[0])+'° · גשם '+w.daily.precipitation_probability_max[0]+'%'}catch(e){$('wxD').textContent='אין מזג אוויר כרגע'}}
 function tiles(){const x=XC(),R=x.homeR||[];const t=$('tiles');t.textContent='';
  if(!R.length||!x.vmToken){t.innerHTML='<div class="empty">עוד אין כפתורים. מוסיפים אותם באפליקציה: הגדרות, קול ומוח, הבית דרך אלקסה.</div>';return}
- for(const r of R){const b=document.createElement('button');b.textContent=r.say;b.onclick=async()=>{B.event('tile',b);b.disabled=true;try{await fetch('https://api-v3.voicemonkey.io/trigger?'+new URLSearchParams({token:x.vmToken,device:r.dev}),{mode:'no-cors'});b.classList.add('ok');B.say('בוצע!')}catch(e){B.say('לא הצלחתי')}setTimeout(()=>{b.classList.remove('ok');b.disabled=false},1500)};t.append(b)}}
+ for(const r of R){const b=document.createElement('button');b.textContent=r.say;b.onclick=async()=>{B.event('tile',b);b.disabled=true;try{await fetch('https://api-v3.voicemonkey.io/trigger?'+new URLSearchParams({token:x.vmToken,device:r.dev}),{mode:'no-cors'});b.classList.add('ok');B.say('בוצע!');{const r=b.getBoundingClientRect();ringFx('ok',1400,{u:((r.left+r.width/2)/W)*.25})}}catch(e){B.say('לא הצלחתי')}setTimeout(()=>{b.classList.remove('ok');b.disabled=false},1500)};t.append(b)}}
 async function cal(){const x=XC(),el=$('cal');if(!x.gUrl||!x.gKey){el.textContent='מחברים את היומן באפליקציה (חיבור לגוגל).';return}
  try{const r=await fetch(x.gUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({op:'events',key:x.gKey,hours:24})});const j=await r.json();const now=Date.now(),end=new Date();end.setHours(23,59,59);
   const L=(j.events||[]).filter(e=>e.e>now&&e.s<end.getTime()).sort((a,b)=>a.s-b.s);el.className=L.length?'':'empty';el.textContent=L.length?'':'אין עוד אירועים היום';
@@ -125,7 +125,7 @@ async function spPoll(){if(document.hidden)return;let j=null;try{j=await sp('')}
  const on=!!(j&&j.item&&j.is_playing!==undefined&&(j.is_playing||Date.now()-ST.at<5*6e4&&ST.on));
  if(!j||!j.item){if(ST.on&&!ST.play)setMusic(false);else if(ST.on&&Date.now()-ST.at>15000)setMusic(false);return}
  const it=j.item,id=it.id||it.uri;const nw=id!==ST.id;ST={...ST,on:true,play:!!j.is_playing,id,prog:j.progress_ms||0,dur:it.duration_ms||1,at:Date.now(),bpm:(J('buddyBpm1',{})[id])||110};
- if(nw){$('spTitle').textContent=it.name;$('spArtist').textContent=(it.artists||[]).map(a=>a.name).join(', ');const img=(it.album&&it.album.images&&it.album.images[0]||{}).url||'';$('art').style.backgroundImage=img?`url("${img}")`:'';$('bgArt').style.backgroundImage=img?`url("${img}")`:'';B.event('song')}
+ if(nw){$('spTitle').textContent=it.name;$('spArtist').textContent=(it.artists||[]).map(a=>a.name).join(', ');const img=(it.album&&it.album.images&&it.album.images[0]||{}).url||'';$('art').style.backgroundImage=img?`url("${img}")`:'';$('bgArt').style.backgroundImage=img?`url("${img}")`:'';B.event('song');ringFx('party',2600)}
  $('spDev').textContent=j.device&&j.device.name?'מתנגן ב: '+j.device.name:'';$('spIco').innerHTML=ST.play?'<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>':'<path d="M8 5v14l11-7z"/>';
  setMusic(ST.play||document.body.classList.contains('music'))}
 function setMusic(v){const was=document.body.classList.contains('music');document.body.classList.toggle('music',!!v);if(!v)ST.on=false;if(was!==!!v)setTimeout(()=>B.event('layout'),650)}
@@ -134,6 +134,28 @@ $('spPlay').onclick=async()=>{B.event('tap',$('spPlay'));await sp(ST.play?'/paus
 $('spNext').onclick=async()=>{B.event('tap',$('spNext'));await sp('/next','POST');setTimeout(spPoll,700)};
 $('spPrev').onclick=async()=>{B.event('tap',$('spPrev'));await sp('/previous','POST');setTimeout(spPoll,700)};
 
+
+/* ---------- glow ring around the whole screen ---------- */
+const RING={fx:null,fxU:0,fxT:0};
+function hexRGB(h){const n=parseInt((h||'#9ff3e1').slice(1),16);return[(n>>16)&255,(n>>8)&255,n&255].join(',')}
+function ringFx(k,ms,o){RING.fx={k,...(o||{})};RING.fxT=performance.now();RING.fxU=RING.fxT+ms}
+function rpath(){const i=5,r=Math.min(38,Math.min(W,H)*.05);X.beginPath();X.roundRect(i,i,W-2*i,H-2*i,r)}
+function rlen(){const i=5,r=Math.min(38,Math.min(W,H)*.05);return 2*(W-2*i)+2*(H-2*i)-(8-2*Math.PI)*r}
+function glow(c,a,lw,dash,off){X.save();X.globalCompositeOperation='lighter';X.lineCap='round';if(dash){X.setLineDash(dash);X.lineDashOffset=off||0}
+ for(const [w,k,wc] of [[lw*3.2,.1,0],[lw*1.8,.25,0],[lw,.6,0],[Math.max(1.5,lw*.3),.9,1]]){X.strokeStyle=`rgba(${wc?mixW(c):c},${Math.min(1,a*k)})`;X.lineWidth=w;rpath();X.stroke()}X.restore()}
+function mixW(c){return c.split(',').map(v=>Math.round(+v+(255-v)*.55)).join(',')}
+function seg(c,a,lw,u,len){const P=rlen();glow(c,a,lw,[len*P,P],-u*P)}
+function hsl(h){const f=n=>{const k=(n+h/30)%12;return Math.round(255*(.62-.342*Math.max(-1,Math.min(k-3,9-k,1))))};return f(0)+','+f(8)+','+f(4)}
+function drawRing(now){const c=cfg(),acc=hexRGB(c.accent||c.eye),eye=hexRGB(c.eye),t=now/1000,P=rlen();
+ const fx=RING.fx&&now<RING.fxU?RING.fx:null,e=fx?(now-RING.fxT)/(RING.fxU-RING.fxT):0;
+ if(fx&&fx.k==='party'){for(let i=0;i<4;i++)seg(hsl((t*200+i*90)%360),1,9,(t*.45+i/4)%1,.12);return}
+ if(fx&&fx.k==='ok'){glow(acc,(1-e)*.9,10);seg('255,255,255',(1-e),8,(fx.u||0)-e*.5,e*.5+.02);seg('255,255,255',(1-e),8,(fx.u||0),e*.5+.02);return}
+ if(fx&&fx.k==='giggle'){for(let i=0;i<8;i++)seg(hsl((i*45+t*300)%360),1-e,8,(i/8+t*.8)%1,.05);return}
+ if(B.st.sleep){glow('140,110,255',.12+.1*Math.sin(t*1.4),5);return}
+ if(document.body.classList.contains('music')&&ST.play){const ph=(Date.now()/(60000/ST.bpm))%1,kick=Math.exp(-ph*6);glow(acc,.18+.45*kick,5+7*kick);
+  for(let i=0;i<2;i++)seg('30,215,96',.9,8,(t*ST.bpm/240+i/2)%1,.07);return}
+ if(wxCode>=51&&wxCode<=82){glow('90,150,255',.15,4);for(let i=0;i<6;i++){const ph=(t*.25+i/6)%1;seg('120,170,255',.8*(1-ph),7,(i%2?.25+ph*.25:.75-ph*.25)%1,.025)}return}
+ glow(acc,.13+.07*Math.sin(t*1.1),5);const s=new Date().getSeconds()+new Date().getMilliseconds()/1000;seg(eye,.85,7,(s/60+.0)%1,.03);seg(eye,.25,5,(s/60-.04+1)%1,.04)}
 /* ---------- Pikoro: free creature on the whole screen ---------- */
 const cv=$('cv'),X=cv.getContext('2d'),OC=document.createElement('canvas'),OX=OC.getContext('2d');OC.width=520;OC.height=300;
 let W=0,H=0,DPR=1;function fit(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;X.setTransform(DPR,0,0,DPR,0,0)}
@@ -162,7 +184,7 @@ const B=(()=>{
   if(k==='layout'){st.actU=0}}
  function touch(x,y){const now=performance.now(),u=unit()*st.s;const d=Math.hypot(x-st.x,y-st.y);
   if(st.sleep){st.sleep=false;st.actU=0;mood('surprised',800);say('מה... אה, היי');return}
-  if(d<120*u){mood('happy',1600);st.hop=1.2;st.vs+=.25;say(pick(['היי!','חי חי','זה מדגדג']));return}
+  if(d<120*u){mood('happy',1600);ringFx('giggle',1500);st.hop=1.2;st.vs+=.25;say(pick(['היי!','חי חי','זה מדגדג']));return}
   st.lx=x;st.ly=y;if(Math.random()<.5){go(x,y-60*unit(),Math.max(.8,st.s));st.act='look';st.actU=now+2500}setTimeout(()=>{st.lx=null},1500)}
  let last=performance.now();
  function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;plan();
@@ -179,7 +201,7 @@ const B=(()=>{
   draw(st.x,st.y+bobY+hopY,st.s*unit(),{blink,str,ang,sq,now});
   const e=$('say');if(sayT&&now>sayT){e.style.opacity=0;sayT=0}e.style.left=st.x+'px';e.style.top=(st.y-90*st.s*unit())+'px';
   requestAnimationFrame(frame)}
- function draw(x,y,k,o){X.clearRect(0,0,W,H);const c=cfg(),BL=window.BuddyLook,style=(BL&&BL.EYE_STYLES.some(s=>s[0]===c.eyeStyle))?c.eyeStyle:'soft',col=c.eye||'#9ff3e1';
+ function draw(x,y,k,o){X.clearRect(0,0,W,H);try{drawRing(o.now)}catch(_){}const c=cfg(),BL=window.BuddyLook,style=(BL&&BL.EYE_STYLES.some(s=>s[0]===c.eyeStyle))?c.eyeStyle:'soft',col=c.eye||'#9ff3e1';
   const E={top:0,bot:0,h:1};if(st.sleep)E.top=.97;else if(st.mood==='happy')E.bot=.42;else if(st.mood==='surprised')E.h=1.18;if(st.act==='look'&&st.mood==='idle')E.top=.08;
   OX.clearRect(0,0,OC.width,OC.height);OX.save();OX.translate(OC.width/2,OC.height/2);
   if(BL){const L=BL.layout(style),lay=BL.eyeLayout(style);
