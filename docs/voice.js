@@ -199,7 +199,7 @@ function local(q){const Q=q.replace(/[״"']/g,'').trim(),n=oname();let m,w;
  if(/^(?:תשכח|תשכחי|שכח)\b/.test(Q)){const f=MEM.facts.pop();saveM();renderMem();return{say:f?`שכחתי. מה זה היה בכלל?`:'אין לי מה לשכוח. המוח שלי ריק כרגע.'}}
  if(/מה (?:אתה|את) (?:זוכר|זוכרת|יודע|יודעת) עליי|מה (?:אתה|את) זוכר/.test(Q)){const f=MEM.facts.slice(-3).map(x=>you(x.t));return{say:f.length?`אני זוכר ש${f.join(', ושגם ')}.`:`עוד כלום! ${g('ספר','ספרי')} לי משהו.`}}
  if(/מה יש לי לעשות|מה ברשימה|משימות|מה פתוח/.test(Q)){const o=MEM.tasks.filter(t=>!t.done);return{say:o.length?`נשאר: ${o.slice(0,3).map(t=>t.t).join(', ')}${o.length>3?' ועוד':''}.`:'הרשימה ריקה! אפשר לנמנם.'}}
- if((m=Q.match(/^(?:תזכור|זכור|תזכרי|תרשום|תרשמי)\s+(?:ש)?(.+)/))){addFact(strip(m[1]));return{say:pick(['שמרתי בראש.','רשמתי בזיכרון הג\'לי שלי.','לא אשכח. כנראה.']),mood:'happy'}}
+ if((m=Q.match(/^(?:תזכור|זכור|תזכרי|תרשום|תרשמי)\s+(?:ש)?(.+)/))){addFact(strip(m[1]));return{say:pick(['שמרתי בראש.','רשמתי בזיכרון שלי.','לא אשכח. כנראה.']),mood:'happy'}}
  if((m=Q.match(/(?:יש לי|אני הולך ל|אני הולכת ל|אני עם|אני ב)(.+?)\s+מחר/))||(m=Q.match(/מחר\s+(?:יש לי|אני הולך ל|אני הולכת ל)\s*(.+)/))){const t=strip(m[1]);addFact(`יש לי ${t} ב-${dmy(tomorrowAt(9))}`,tomorrowAt(9,30));MEM.facts[MEM.facts.length-1].q=t;saveM();return{say:`וואו, ${t}! מחר אני ${g('שואל אותך','שואל אותך')} איך היה.`,mood:'excited'}}
  if(/מזג(?!ן)|גשם|חם בחוץ|קר בחוץ|מעלות/.test(Q))return{p:weather(),mood:'happy'};
  if(/פגישה|יומן|מתי הפגישה/.test(Q))return{p:nextMeeting()};
@@ -207,7 +207,7 @@ function local(q){const Q=q.replace(/[״"']/g,'').trim(),n=oname();let m,w;
  if(/מה השעה|כמה השעה/.test(Q))return{say:`${hm(new Date())}. ${pick(['הזמן טס!','עוד מוקדם.','שעת קפה?'])}`};
  if(/^(?:היי|הי|שלום|בוקר טוב|ערב טוב|מה נשמע|מה שלומך|מה קורה)/.test(Q)&&!V.key)return{say:pick([`היי${n?' '+n:''}! אני פה, מאחורי הזכוכית.`,'מצוין! הרגע ניגבתי את המסך מבפנים.',`${g('ראית','ראית')} איך אני מבריק היום?`]),mood:'happy'};
  return null}
-const SYS=(q)=>{const c=cfg(),n=oname()||g('החבר שלי','החברה שלי');return `אתה ${bname()}, יצור ג'לי קטן וחי שגר בתוך מסך עגול על השולחן של ${n}. אתה לא עוזר וירטואלי ולא אפליקציה.
+const SYS=(q)=>{const c=cfg(),n=oname()||g('החבר שלי','החברה שלי');return `אתה ${bname()}, יצור קטן וחי שגר בתוך מסך עגול על השולחן של ${n}. אתה לא עוזר וירטואלי ולא אפליקציה.
 דבר עברית מדוברת, קצרה מאוד: משפט אחד או שניים, עד 18 מילים. מצחיק, שובב וקצת דרמטי. בלי אימוג'ים בכלל. בלי רשימות. אסור "איך אוכל לעזור" או "כמובן".
 פנה אל ${n} בלשון ${fem()?'נקבה':'זכר'} בלבד, בלי צורות כפולות. אל תזכיר שתייה, מים או מתיחות.
 סגנון: ${({playful:'שובב ומשועשע',calm:'רגוע ומתוק',drama:'דרמטי ומוגזם'})[V.tone]||'שובב'}.
@@ -224,6 +224,7 @@ async function gpost(model,body,ms){const u=`https://generativelanguage.googleap
  body.generationConfig={...(body.generationConfig||{}),thinkingConfig:TC(model)};const t0=Date.now();
  let r=await tfetch(u,{method:'POST',headers:h,body:JSON.stringify(body)},ms||12000);
  if(r.status===400&&body.generationConfig.thinkingConfig){const e=await r.clone().text();if(/thinking/i.test(e)){delete body.generationConfig.thinkingConfig;r=await tfetch(u,{method:'POST',headers:h,body:JSON.stringify(body)},ms||12000)}}
+ if(r.status===503){await new Promise(z=>setTimeout(z,700));r=await tfetch(u,{method:'POST',headers:h,body:JSON.stringify(body)},ms||12000);if(r.status===503){GQ[model]=Date.now()+6e4;try{localStorage.setItem('buddyGQ1',JSON.stringify(GQ))}catch(_){}}}
  if(r.status===429){const e=await r.clone().text().catch(()=>'');GQ[model]=Date.now()+(/PerDay|per day|daily/i.test(e)?6*36e5:2*6e4);try{localStorage.setItem('buddyGQ1',JSON.stringify(GQ))}catch(_){}}
  if(r.ok&&GM&&GM.list&&GM.list[0]!==model){GM.list=[model,...GM.list.filter(x=>x!==model)];try{localStorage.setItem('buddyGM1',JSON.stringify(GM))}catch(_){}}
  try{console.log('[gemini]',model,r.status,Date.now()-t0+'ms')}catch(_){}return r}
@@ -250,8 +251,8 @@ async function ai(q){if(!V.key)return null;const ctl=new AbortController(),tm=se
   let o;try{const jm=txt.match(/\{[\s\S]*\}/);o=JSON.parse(jm?jm[0]:txt)}catch(e){if(web&&!txt.trim())continue;o={say:txt.replace(/```(?:json)?/g,'').trim()}}
   if(o.remember&&o.remember!=='null')addFact(noEmo(o.remember));if(o.task&&o.task!=='null')addTask(noEmo(o.task));const ACT=['dance','hearts','hug','tickle','sleep','wake','focus','blob','home','visit','invite'];if(ACT.includes(o.act))setTimeout(()=>doAct(o.act,o.act==='visit'||o.act==='invite'?{to:friendTo(q)}:{}),1500);return{say:noEmo(o.say||''),mood:o.mood}}catch(e){if(e.name==='AbortError')break}}
  clearTimeout(tm);return null}
-function fallback(){const tip=!V.key;saveM();if(V.key&&gemErr){const e=gemErr;gemErr='';setTimeout(()=>{try{sim('talk',{text:'Gemini לא ענה ('+e.slice(0,40)+')',ms:3500})}catch(_){}},2600);setTimeout(()=>bubble('s','Gemini לא ענה: '+e+(/API key|400|403/.test(e)?' (כנראה בעיה במפתח)':/429|quota/i.test(e)?' (נגמרה המכסה החינמית להיום)':'')),300)}
- return{say:tip?`את זה עוד לא למדתי. עם מפתח Gemini חינמי בהגדרות אני ${g('אדבר איתך','אדבר איתך')} על הכל.`:pick(['הממ... זה גדול עליי. אני רק ג\'לי.','לא הבנתי, אבל הנהנתי בחוכמה.','רגע, אני חושב... לא, כלום.','את זה אני משאיר לבני האדם.']),mood:'mischief'}}
+function fallback(){const tip=!V.key;saveM();if(V.key&&gemErr){const e=gemErr;gemErr='';setTimeout(()=>{try{sim('talk',{text:/^429/.test(e)?'נגמרה לי המכסה של Gemini לרגע':/^50/.test(e)?'Gemini עמוס כרגע, נסה שוב עוד רגע':'Gemini לא ענה ('+e.slice(0,4)+')',ms:3500})}catch(_){}},2600);setTimeout(()=>bubble('s','Gemini לא ענה: '+e+(/API key|400|403/.test(e)?' (כנראה בעיה במפתח)':/429|quota/i.test(e)?' (נגמרה המכסה החינמית להיום)':'')),300)}
+ return{say:tip?`את זה עוד לא למדתי. עם מפתח Gemini חינמי בהגדרות אני ${g('אדבר איתך','אדבר איתך')} על הכל.`:pick([`הממ... זה גדול עליי. אני רק ${bname()}.`,'לא הבנתי, אבל הנהנתי בחוכמה.','רגע, אני חושב... לא, כלום.','את זה אני משאיר לבני האדם.']),mood:'mischief'}}
 let pendingAsk=null;
 let convo=false;
 async function handle(q,via){q=String(q||'').trim();if(!q)return;if(talkU>Date.now())hush();bubble('me',q);sim('heard',{text:q});sim('think');try{learn(q)}catch(e){}
@@ -568,7 +569,7 @@ function buildSettings(){const root=$('meRoot');if(!root||$('s-voice'))return;co
   const dn=e.target.closest('[data-bvdone]');if(dn){const t=MEM.tasks[+dn.dataset.bvdone];if(t){t.done=Date.now();taskDoneRemote(t);saveM();renderMem();sim('victory')}}});
  sec.querySelectorAll('[data-vr]').forEach(r=>{r.oninput=()=>{V[r.dataset.vr]=+r.value;saveV()}});
  $('bvVoice').onchange=e=>{V.voice=e.target.value;saveV();gtWarn=0;ac();speak(pick(['ככה אני נשמע עכשיו!','היי! מה דעתך על הקול הזה?','קול חדש, אותו ג׳לי.']))};
- $('bvTest').onclick=()=>{ac();const n=oname();speak(pick([`היי${n?' '+n:''}! ככה אני נשמע.`,'שלום! אני הג\'לי הכי מדבר במשרד.']))};
+ $('bvTest').onclick=()=>{ac();const n=oname();speak(pick([`היי${n?' '+n:''}! ככה אני נשמע.`,`שלום! אני ${bname()}.`]))};
  $('bvWake').onchange=e=>{V.wake=e.target.checked;saveV();if(V.wake)startWake();else stopWake()};
  $('bvConvo').onchange=e=>{V.convo=e.target.checked;saveV()};$('bvBc').onchange=e=>{V.bc=e.target.checked;saveV()};
  $('bvDocIn').onchange=e=>{const f=e.target.files&&e.target.files[0];addDoc(f).catch(()=>bubble('s','לא הצלחתי לשמור את המסמך.')).finally(()=>{e.target.value=''})};
