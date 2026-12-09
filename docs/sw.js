@@ -1,5 +1,5 @@
 // Desk buddy service worker. VERSION is replaced by build.sh on each deploy.
-const VERSION='84dbf2f86ee7';
+const VERSION='216863dd99bd';
 const CACHE='buddy-'+VERSION;
 const CORE=['./','index.html','sim.html','manifest.webmanifest','apple-touch-icon.png','icon-192.png',
   'look.js','figure.js','noodle-data.js','noodle.js','jelly.js','anim.js','anim-data.js','lottie_light_canvas.min.js','config.js','supabase.js','server.js'];
