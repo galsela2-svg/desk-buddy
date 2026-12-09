@@ -46,23 +46,46 @@ function speak(text,o={}){text=noEmo(text);if(!text)return;const ms=Math.min(900
 
 /* ---------- voice in ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,turn=false,wakeRec=null,wakeOn=false;
-function listen(prefill,cont){if(turn)return stopListen();if(!cont)convo=false;ac();if(talkU>Date.now()){hush();sim('idle')}askMotion();stopWake();
+/* iPhone home-screen apps block Apple's speech recognition ("service-not-allowed"), so there we record with the
+   mic (MediaRecorder + silence detection) and let Gemini transcribe the Hebrew. */
+let rl=null;
+const useRecSTT=()=>!!V.key&&(!SR||V.srBad||navigator.standalone===true);
+function blobB64(b){return new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.readAsDataURL(b)})}
+async function recListen(cont){if(rl){rl.stop();return}if(!cont)convo=false;ac();if(talkU>Date.now()){hush();sim('idle')}stopWake();
+ let st;try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch(e){bubble('s','צריך לאשר גישה למיקרופון.');return}
+ turn=true;setMic(true);sim('listen');const A=ac();let src=null,an=null,buf=null;try{src=A.createMediaStreamSource(st);an=A.createAnalyser();an.fftSize=1024;src.connect(an);buf=new Float32Array(an.fftSize)}catch(e){}
+ const mime=window.MediaRecorder&&MediaRecorder.isTypeSupported?(MediaRecorder.isTypeSupported('audio/mp4')?'audio/mp4':MediaRecorder.isTypeSupported('audio/webm')?'audio/webm':''):'';
+ let mr2;try{mr2=new MediaRecorder(st,mime?{mimeType:mime}:undefined)}catch(e){st.getTracks().forEach(t=>t.stop());turn=false;setMic(false);bubble('s','הטלפון לא נותן להקליט כאן.');return}
+ const ch=[];mr2.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
+ let spoke=!an,lastV=Date.now(),t0=Date.now(),noise=0,nN=0,words=0,iv=null;
+ const stop=()=>{if(!rl)return;rl=null;clearInterval(iv);try{mr2.stop()}catch(e){}};rl={stop};
+ iv=setInterval(()=>{const n=Date.now();if(an){an.getFloatTimeDomainData(buf);let s=0;for(let i=0;i<buf.length;i++)s+=buf[i]*buf[i];const rms=Math.sqrt(s/buf.length);
+   if(n-t0<250){noise+=rms;nN++;return}const th=Math.max(.018,(noise/Math.max(1,nN))*2.2);if(rms>th){if(!spoke)sim('hear');spoke=true;if(n-lastV>350){words++;backchannel(words)}lastV=n}}
+  if(spoke&&n-lastV>(words<3?1600:1200)||!spoke&&n-t0>6000||n-t0>15000)stop()},80);
+ mr2.onstop=async()=>{st.getTracks().forEach(t=>t.stop());try{src&&src.disconnect()}catch(e){}turn=false;setMic(false);clearTimeout(bcT);
+  if(!spoke||!ch.length){convo=false;sim('idle');restartWake();return}
+  chirp();sim('think');live('...');const type=(mr2.mimeType||mime||'audio/mp4').split(';')[0],blob=new Blob(ch,{type});const b64=await blobB64(blob);
+  const o=await gem('תמלל את ההקלטה בעברית, מילה במילה, בלי לענות עליה ובלי להוסיף כלום. אם אין דיבור ברור החזר טקסט ריק. החזר JSON בלבד: {"text":"..."}',[{inline_data:{mime_type:type,data:b64}}],300);live('');
+  const q=(o&&o.text||'').trim();if(q)handle(q,'voice');else{convo=false;bubble('s',o?'לא שמעתי טוב. ננסה שוב?':'לא הצלחתי לתמלל. בדקו את מפתח Gemini.');sim('tilt');setTimeout(()=>sim('idle'),1200)}};
+ mr2.start(250)}
+
+function listen(prefill,cont){if(turn||rl)return stopListen();if(useRecSTT())return recListen(cont);if(!cont)convo=false;ac();if(talkU>Date.now()){hush();sim('idle')}askMotion();stopWake();
  if(!SR){sim('listen');bubble('s','בטלפון הזה אין זיהוי דיבור. אפשר לכתוב לו.');setTimeout(()=>sim('idle'),1500);$('bvIn')&&$('bvIn').focus();return}
  turn=true;setMic(true);sim('listen');let fin='',got=false;
  try{rec=new SR();rec.lang='he-IL';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1}catch(e){turn=false;setMic(false);return}
  let sil=null,maxT=setTimeout(()=>stopListen(),15000);const arm=ms=>{clearTimeout(sil);sil=setTimeout(()=>stopListen(),ms)};arm(6000);
  rec.onresult=e=>{let s='';sim('hear');for(let i=e.resultIndex;i<e.results.length;i++){s+=e.results[i][0].transcript;if(e.results[i].isFinal){fin+=e.results[i][0].transcript;got=true}}const all=(fin+' '+(s===fin?'':s)).trim();arm(endWait(all));backchannel(all.split(/\s+/).length);live(s||fin)};
- rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed')bubble('s','צריך לאשר מיקרופון וזיהוי דיבור (ב-iPhone: הגדרות > Siri).')};
+ rec.onerror=e=>{if(e.error==='service-not-allowed'&&V.key){V.srBad=true;saveV();fin='';setTimeout(()=>recListen(cont),300);return}if(e.error==='not-allowed'||e.error==='service-not-allowed')bubble('s',V.key?'צריך לאשר מיקרופון וזיהוי דיבור (ב-iPhone: הגדרות > Siri).':'באפליקציה באייפון הזיהוי עובר דרך Gemini. צריך מפתח Gemini בהגדרות.')};
  rec.onend=()=>{clearTimeout(sil);clearTimeout(maxT);turn=false;setMic(false);live('');clearTimeout(bcT);const q=(fin||'').trim();if(q){chirp();handle(q,'voice')}else{convo=false;sim('idle');restartWake()}};
  try{rec.start()}catch(e){turn=false;setMic(false);sim('idle')}}
-function stopListen(){try{rec&&rec.stop()}catch(e){}setTimeout(()=>{if(turn){try{rec&&rec.abort()}catch(e){}}},1500)}
+function stopListen(){if(rl){rl.stop();return}try{rec&&rec.stop()}catch(e){}setTimeout(()=>{if(turn){try{rec&&rec.abort()}catch(e){}}},1500)}
 /* wake word: the buddy's name. Phone: only while the app is open. Device: runs on the chip. */
-function startWake(){if(!V.wake||!SR||wakeOn||turn||document.hidden)return;try{wakeRec=new SR();wakeRec.lang='he-IL';wakeRec.continuous=true;wakeRec.interimResults=true}catch(e){return}
+function startWake(){if(!V.wake||!SR||V.srBad||navigator.standalone===true||wakeOn||turn||document.hidden)return;try{wakeRec=new SR();wakeRec.lang='he-IL';wakeRec.continuous=true;wakeRec.interimResults=true}catch(e){return}
  wakeOn=true;const nm=bname();
  wakeRec.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){const s=e.results[i][0].transcript,k=s.indexOf(nm);if(k<0)continue;
   const rest=s.slice(k+nm.length).replace(/^[\s,.!?]+/,'');if(!e.results[i].isFinal&&rest.length<2){sim('listen');continue}
   stopWake();sim('perk');if(rest.length>3)setTimeout(()=>handle(rest),500);else setTimeout(()=>listen(),550);return}};
- wakeRec.onend=()=>{wakeOn=false;setTimeout(startWake,700)};wakeRec.onerror=e=>{if(e.error==='not-allowed'){V.wake=false;saveV();syncSet()}};
+ wakeRec.onend=()=>{wakeOn=false;setTimeout(startWake,700)};wakeRec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){V.wake=false;saveV();syncSet();stopWake()}};
  try{wakeRec.start()}catch(e){wakeOn=false}}
 function stopWake(){const r=wakeRec;wakeRec=null;wakeOn=false;if(r){r.onend=null;try{r.abort()}catch(e){}}}
 function restartWake(){if(V.wake&&!turn)setTimeout(startWake,400)}
