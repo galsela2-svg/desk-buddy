@@ -205,12 +205,12 @@ async function ai(q){if(!V.key)return null;const ctl=new AbortController(),tm=se
  for(const[model,web]of[['gemini-2.5-flash',1],['gemini-2.5-flash',0],['gemini-2.0-flash',0],['gemini-flash-latest',0]]){try{
   const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json','x-goog-api-key':V.key},
    body:JSON.stringify({systemInstruction:{parts:[{text:SYS(q)+(web?'\nאם השאלה צריכה מידע עדכני מהעולם (חדשות, תוצאות, מחירים, שעות פתיחה, עובדות), חפש בגוגל וענה בעברית בקצרה לפי מה שמצאת. החזר רק את אובייקט ה-JSON, בלי טקסט נוסף.':'')}]},contents:[...hist,{role:'user',parts:[{text:q}]}],tools:web?[{google_search:{}}]:undefined,generationConfig:{temperature:1,maxOutputTokens:web?600:300,responseMimeType:web?undefined:'application/json',thinkingConfig:model.startsWith('gemini-2.5')?{thinkingBudget:0}:undefined}})});
-  if(r.status===404||(!r.ok&&web))continue;if(!r.ok){clearTimeout(tm);return null}
+  if(!r.ok){try{const ej=await r.clone().json();gemErr=r.status+' '+(ej.error&&ej.error.message||'').slice(0,100)}catch(_){gemErr=String(r.status)}}if(r.status===404||(!r.ok&&web))continue;if(!r.ok){clearTimeout(tm);return null}
   const j=await r.json(),txt=j.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('')||'';clearTimeout(tm);
   let o;try{const jm=txt.match(/\{[\s\S]*\}/);o=JSON.parse(jm?jm[0]:txt)}catch(e){if(web&&!txt.trim())continue;o={say:txt.replace(/```(?:json)?/g,'').trim()}}
   if(o.remember&&o.remember!=='null')addFact(noEmo(o.remember));if(o.task&&o.task!=='null')addTask(noEmo(o.task));const ACT=['dance','hearts','hug','tickle','sleep','wake','focus','blob','home','visit','invite'];if(ACT.includes(o.act))setTimeout(()=>doAct(o.act,o.act==='visit'||o.act==='invite'?{to:friendTo(q)}:{}),1500);return{say:noEmo(o.say||''),mood:o.mood}}catch(e){if(e.name==='AbortError')break}}
  clearTimeout(tm);return null}
-function fallback(){const tip=!V.key&&MEM.aiHint++<2;saveM();
+function fallback(){const tip=!V.key&&MEM.aiHint++<2;saveM();if(V.key&&gemErr){const e=gemErr;gemErr='';setTimeout(()=>bubble('s','Gemini לא ענה: '+e+(/API key|400|403/.test(e)?' (כנראה בעיה במפתח)':/429|quota/i.test(e)?' (נגמרה המכסה החינמית להיום)':'')),300)}
  return{say:tip?`את זה עוד לא למדתי. עם מפתח Gemini חינמי בהגדרות אני ${g('אדבר איתך','אדבר איתך')} על הכל.`:pick(['הממ... זה גדול עליי. אני רק ג\'לי.','לא הבנתי, אבל הנהנתי בחוכמה.','רגע, אני חושב... לא, כלום.','את זה אני משאיר לבני האדם.']),mood:'mischief'}}
 let pendingAsk=null;
 let convo=false;
