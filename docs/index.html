@@ -322,6 +322,50 @@ dialog{background:#17151C;border-top:1px solid var(--glassB)}
 @media (prefers-reduced-motion:reduce){.magic{animation:none}dialog[open]{animation:none}}
 .empty{text-align:center;color:var(--dim);padding:30px 10px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}button:active{transform:none}}
+
+/* one-page layout (Gal 2026-12-09): home and settings fit the screen, no page scroll */
+body:has(#t-home:not([hidden])),body:has(#meRoot:not([hidden])){overflow:hidden;height:100dvh}
+body:has(#t-home:not([hidden])) .wrap,body:has(#meRoot:not([hidden])) .wrap{height:100dvh;box-sizing:border-box;display:flex;flex-direction:column;padding-bottom:max(10px,env(safe-area-inset-bottom));overflow:hidden}
+#t-home:not([hidden]){flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+#t-home .top{padding:2px 2px 0;flex:none}
+#t-home .ttl h1{font-size:24px}
+#t-home .stage2{flex:1 1 0;min-height:120px;margin:0;display:flex;align-items:center;justify-content:center;container-type:size}
+#t-home .live{margin:0 auto;width:min(100cqh,100cqw,400px);height:auto;box-shadow:0 0 0 5px #000,0 0 0 6px var(--glassB),0 16px 40px rgba(0,0,0,.55)}
+#t-home .stage2::before{inset:0;margin:auto;width:min(100cqh,100cqw);height:auto}
+#liveHint{display:none}
+#t-home>section.blk{margin:0;flex:none}
+#t-home .bv-card{margin:0;padding:6px 12px 0}
+#t-home .bv-log{height:76px;padding:6px 0}
+#t-home .bv-live{min-height:0;font-size:13px}
+#t-home .bv-row{padding:4px 0 10px}
+#t-home .lbl2{display:none}
+#t-home .grid4{gap:6px}
+#t-home .grid4 button{min-height:0;padding:6px 2px;gap:2px;border-radius:16px;font-size:12px}
+#t-home .grid4 .ico{width:28px;height:28px}
+#t-home .friends{padding-top:5px;padding-bottom:2px}
+#t-home .fb{width:62px;gap:2px;font-size:12px;padding:0}
+#t-home .fb .av{width:46px;height:46px}
+#t-home .fb small{display:none}
+#t-home .big3{margin:0;flex:none;gap:8px}
+#t-home .big3 button{min-height:50px;border-radius:18px}
+#t-home .big3 .ico{width:26px;height:26px}
+#meRoot:not([hidden]){flex:1;min-height:0;display:flex;flex-direction:column}
+#meRoot .subhead{flex:none;margin-bottom:6px}
+#meRoot .hero{display:grid;grid-template-columns:96px 1fr;grid-template-areas:"pv nm" "pv cap" "pv vw";align-items:center;text-align:start;padding:8px 12px;column-gap:12px;flex:none}
+#meRoot #meSlot{grid-area:pv;width:96px;height:96px;overflow:hidden}
+#meRoot #meSlot>*{width:96px!important;height:96px!important;max-width:96px;margin:0}
+#meRoot .nm{grid-area:nm;margin:0;font-size:20px}#meRoot .cap{grid-area:cap;margin:0;font-size:13px}
+#meRoot #views{grid-area:vw;margin-top:6px!important;justify-content:flex-start!important}
+#meRoot #views button{min-height:34px;padding:0 10px;font-size:13px}
+#meRoot>h2{display:none}
+#meRoot>.card:last-child{flex:1;min-height:0;margin-top:10px;padding:0!important;background:none;border:0;box-shadow:none}
+#meRoot .glist{display:grid;grid-template-columns:1fr 1fr;gap:8px;height:100%;grid-auto-rows:minmax(0,1fr)}
+#meRoot .glist li{min-height:0}
+#meRoot .glist button{height:100%;min-height:52px;grid-template-columns:34px 1fr;gap:8px;padding:6px 10px;border:1px solid var(--glassB,var(--line));border-radius:16px;background:var(--glass,var(--card))}
+#meRoot .glist li:last-child button{border:1px solid var(--glassB,var(--line))}
+#meRoot .glist .gi{width:34px;height:34px;font-size:18px}
+#meRoot .glist b{font-size:14px;line-height:1.2}
+#meRoot .glist small,#meRoot .glist .chev{display:none}
 </style>
 </head>
 <body>
@@ -521,7 +565,7 @@ dialog{background:#17151C;border-top:1px solid var(--glassB)}
 <script src="noodle-data.js"></script>
 <script src="jelly.js"></script>
 <script src="noodle.js"></script>
-<script src="voice.js?v=f5411e644512"></script>
+<script src="voice.js?v=ac83faf88728"></script>
 <script>
 
 {
@@ -928,6 +972,39 @@ sums();renderHome();placeBuddy();lunchCheck();rxToasts();
 
 sync();requestAnimationFrame(frame);
 }
+</script>
+<div id="intro" aria-hidden="true" style="position:fixed;inset:0;z-index:100000;background:#000"><canvas id="introC" style="width:100%;height:100%;display:block"></canvas></div>
+<style>
+.introUp #t-home>*{animation:introRise .7s cubic-bezier(.2,.8,.2,1) both}
+.introUp #t-home>*:nth-child(1){animation-delay:.05s}.introUp #t-home>*:nth-child(3){animation-delay:.12s}.introUp #t-home>*:nth-child(4){animation-delay:.18s}.introUp #t-home>*:nth-child(5){animation-delay:.24s}.introUp #t-home>*:nth-child(6){animation-delay:.3s}
+.introUp #t-home>.stage2{animation:introFade .5s ease both}
+@keyframes introRise{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
+@keyframes introFade{from{opacity:0}to{opacity:1}}
+</style>
+<script>
+/* Gal 2026-12-09: opening = black screen, a blob comes from far away in a circular path, turns smoothly into the eyes, then the dashboard rises */
+(()=>{const O=document.getElementById('intro'),C=document.getElementById('introC');
+ const done=()=>{if(!O.isConnected)return;document.body.classList.add('introUp');O.style.transition='opacity .45s';O.style.opacity='0';setTimeout(()=>{O.remove();setTimeout(()=>document.body.classList.remove('introUp'),1200)},460)};
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches||sessionStorage.getItem('buddyIntro')){O.remove();return}
+ sessionStorage.setItem('buddyIntro','1');O.addEventListener('pointerdown',done);
+ const X=C.getContext('2d'),dpr=Math.min(2,devicePixelRatio||1);let W,H;const fit=()=>{W=innerWidth;H=innerHeight;C.width=W*dpr;C.height=H*dpr;X.setTransform(dpr,0,0,dpr,0,0)};fit();addEventListener('resize',fit);
+ const col=()=>(getComputedStyle(document.documentElement).getPropertyValue('--eyec')||'#9ff3e1').trim()||'#9ff3e1';
+ const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,cl=t=>Math.max(0,Math.min(1,t)),lerp=(a,b,t)=>a+(b-a)*t;
+ const target=()=>{const l=document.getElementById('live');const r=l&&l.getBoundingClientRect();if(!r||!r.width)return{x:W/2,y:H*.36,d:Math.min(W*.86,400)};return{x:r.left+r.width/2,y:r.top+r.height/2,d:r.width}};
+ const T1=2100,T2=650,T3=350;const trail=[];let t0=0,last={x:W/2,y:H/2};
+ function rr(x,y,w,h,r){X.beginPath();X.roundRect?X.roundRect(x-w/2,y-h/2,w,h,r):X.rect(x-w/2,y-h/2,w,h);X.fill()}
+ function frame(ts){if(!O.isConnected)return;if(!t0)t0=ts;const e=ts-t0,c=col(),tg=target();X.clearRect(0,0,W,H);X.fillStyle=c;X.shadowColor=c;
+  if(e<T1){/* spiral in from far: tiny, distant, circling, growing */const q=ease(cl(e/T1)),ang=-Math.PI/2+q*Math.PI*3.2,rad=lerp(Math.min(W,H)*.34,0,q),x=tg.x+Math.cos(ang)*rad,y=tg.y+Math.sin(ang)*rad*.8,R=lerp(3,tg.d*.17,Math.pow(q,1.6));
+   const vx=x-last.x,vy=y-last.y,sp=Math.hypot(vx,vy);last={x,y};trail.push({x,y,R,t:e});while(trail.length&&e-trail[0].t>260)trail.shift();
+   X.shadowBlur=R*.9;trail.forEach((p,i)=>{const k=(i+1)/trail.length;X.globalAlpha=.18*k;X.beginPath();X.arc(p.x,p.y,p.R*(.35+.5*k),0,7);X.fill()});X.globalAlpha=1;
+   const st=Math.min(.45,sp/(R+4)*.5),a=Math.atan2(vy,vx);X.save();X.translate(x,y);X.rotate(a);X.scale(1+st,1-st*.6);X.beginPath();X.arc(0,0,R,0,7);X.fill();X.restore()}
+  else if(e<T1+T2){/* jelly wobble, then split into two eyes */const q=cl((e-T1)/T2),R=tg.d*.17,sq=Math.sin(q*Math.PI*2.5)*(1-q)*.12,sp=ease(cl((q-.25)/.75)),ew=tg.d*.2,eh=tg.d*.25,dx=tg.d*.18*sp;X.shadowBlur=R*.8;
+   for(const s of[-1,1]){const w=lerp(R*2*(1+sq),ew,sp),h=lerp(R*2*(1-sq),eh,sp),rad=lerp(R,ew*.32,sp);rr(tg.x+s*dx,tg.y-tg.d*.02*sp,w,h,rad)}
+   if(sp>0&&sp<.6){X.globalAlpha=.9*(1-sp/.6);X.beginPath();X.ellipse(tg.x,tg.y,dx,R*.5*(1-sp),0,0,7);X.fill();X.globalAlpha=1}}
+  else if(e<T1+T2+T3){const ew=tg.d*.2,eh=tg.d*.25,dx=tg.d*.18;X.shadowBlur=20;for(const s of[-1,1])rr(tg.x+s*dx,tg.y-tg.d*.02,ew,eh,ew*.32)}
+  else{done();return}
+  requestAnimationFrame(frame)}
+ requestAnimationFrame(frame);setTimeout(done,6000)})();
 </script>
 </body>
 </html>

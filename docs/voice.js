@@ -426,7 +426,7 @@ const CSS=`
 .bv-mic.on{background:var(--hot,#E2336B);border-color:var(--hot,#E2336B);animation:bvP 1.1s ease-in-out infinite}
 @keyframes bvP{50%{box-shadow:0 0 0 12px rgba(226,51,107,.18)}}
 .bv-card{margin-top:4px}
-.bv-log{display:flex;flex-direction:column;gap:6px;padding:10px 0;max-height:220px;overflow:auto}
+.bv-log{display:flex;flex-direction:column;gap:6px;padding:8px 0;height:92px;overflow-y:auto;overscroll-behavior:contain}.bv-ic{width:46px;min-width:46px;padding:0!important;display:grid;place-items:center;border-radius:14px}
 .bv-b{max-width:85%;padding:8px 12px;border-radius:16px;font-size:16px;line-height:1.4;background:var(--card2,#221F29);align-self:flex-start}
 .bv-b.bv-me{align-self:flex-end;background:var(--priS,rgba(130,112,255,.17));color:var(--priT,#BDB2FF)}
 .bv-b.bv-sys{align-self:center;background:none;color:var(--dim,#A9A1B5);font-size:14px}
@@ -451,18 +451,17 @@ function bubble(cls,text,isAsk,vm){const log=$('bvLog');if(!log)return;const d=d
 function clearAsk(){document.querySelectorAll('#bvLog .bv-ans [data-bva]').forEach(b=>b.parentNode.remove())}
 const live=s=>{const l=$('bvLive');if(l)l.textContent=s?s+'…':''};
 const setMic=on=>{const b=$('bvMic');if(b){b.classList.toggle('on',on);b.setAttribute('aria-label',on?'מקשיב, לחיצה לעצירה':'לדבר עם הבאדי')}};
-const setRec=on=>{const b=$('bvRec');if(b){b.classList.toggle('on',on);b.textContent=on?'מקליט... נגיעה לעצירה':'הודעה קולית'}};
+const setRec=on=>{const b=$('bvRec');if(b){b.classList.toggle('on',on);b.setAttribute('aria-label',on?'מקליט. נגיעה לעצירה':'הודעה קולית לחבר');const l=$('bvLive');if(l&&on)l.textContent='מקליט הודעה קולית... נגיעה בסמל לעצירה';else if(l&&!on&&/^מקליט/.test(l.textContent))l.textContent=''}};
 function buildHome(){const L=$('live');if(!L||$('bvMic'))return;
  const mic=document.createElement('button');mic.type='button';mic.id='bvMic';mic.className='bv-mic';mic.innerHTML=MIC;mic.setAttribute('aria-label','לדבר עם הבאדי');let mdT=0;mic.addEventListener('pointerdown',e=>{e.preventDefault();mdT=Date.now();listen()});mic.addEventListener('pointerup',()=>{if(turn&&Date.now()-mdT>700)stopListen()});mic.oncontextmenu=e=>e.preventDefault();L.appendChild(mic);
  const stage=L.closest('section');const sec=document.createElement('section');sec.className='blk';sec.setAttribute('aria-label','לדבר איתו');
  sec.innerHTML=`<div class="card bv-card" id="bvCard"><div class="bv-log" id="bvLog" aria-live="polite"></div><div class="bv-live" id="bvLive"></div>
- <form class="bv-row" id="bvForm"><input id="bvIn" enterkeyhint="send" autocomplete="off" placeholder="לכתוב לו משהו..." aria-label="לכתוב לבאדי"><button type="submit">שליחה</button></form>
- <div class="bv-row" style="padding-top:0"><button type="button" class="bv-rec" id="bvRec" style="flex:1">הודעה קולית</button><button type="button" id="bvFlip" aria-label="להפוך אותו">הפוך</button><button type="button" id="bvLift" aria-label="להרים אותו">להרים</button></div><div id="bvTo" hidden></div></div>`;
+ <form class="bv-row" id="bvForm"><input id="bvIn" enterkeyhint="send" autocomplete="off" placeholder="לכתוב לו משהו..." aria-label="לכתוב לבאדי"><button type="submit" class="bv-ic" aria-label="שליחה" title="שליחה"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3 10 14"/><path d="M21 3 14.5 21l-4.5-7-7-4.5Z"/></svg></button><button type="button" class="bv-rec bv-ic" id="bvRec" aria-label="הודעה קולית לחבר" title="הודעה קולית"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/><circle cx="19.5" cy="4.5" r="2.2" fill="currentColor" stroke="none"/></svg></button></form><div id="bvTo" hidden></div></div>`;
  stage.after(sec);
  $('bvForm').onsubmit=e=>{e.preventDefault();ac();const v=$('bvIn').value;$('bvIn').value='';handle(v)};
  const r=$('bvRec');let rdT=0,starting=false;r.addEventListener('pointerdown',async e=>{e.preventDefault();if(mr){recStop();return}if(starting)return;starting=true;rdT=Date.now();await recStart();starting=false;if(mr&&rdT<0)recStop()});r.addEventListener('pointerup',()=>{if(starting){if(Date.now()-rdT>700)rdT=-1;return}if(mr&&Date.now()-rdT>700)recStop()});r.oncontextmenu=e=>e.preventDefault();
- $('bvFlip').onclick=()=>{if(flipped)return;setFlip(true,false);setTimeout(()=>setFlip(false,false),2600)};
- let lifted=false,liftT=0;$('bvLift').onclick=()=>{lifted=!lifted;sim(lifted?'lift':'drop');$('bvLift').textContent=lifted?'להניח':'להרים';clearTimeout(liftT);if(lifted)liftT=setTimeout(()=>{if(lifted){lifted=false;$('bvLift').textContent='להרים'}},8000)};
+ if($('bvFlip'))$('bvFlip').onclick=()=>{if(flipped)return;setFlip(true,false);setTimeout(()=>setFlip(false,false),2600)};
+ let lifted=false,liftT=0;if($('bvLift'))$('bvLift').onclick=()=>{lifted=!lifted;sim(lifted?'lift':'drop');$('bvLift').textContent=lifted?'להניח':'להרים';clearTimeout(liftT);if(lifted)liftT=setTimeout(()=>{if(lifted){lifted=false;$('bvLift').textContent='להרים'}},8000)};
  $('bvLog').addEventListener('click',e=>{const b=e.target.closest('[data-bva]');if(b)handle(b.dataset.bva)});
  bubble('s',`לוחצים על המיקרופון ומדברים, או כותבים. ${V.wake?`אפשר גם לקרוא לו בשם: "${bname()}".`:''}`)}
 function buildSettings(){const root=$('meRoot');if(!root||$('s-voice'))return;const ul=root.querySelector('ul.glist');const helpLi=ul&&ul.querySelector('[data-page="s-help"]');
