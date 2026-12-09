@@ -11,7 +11,7 @@ cp "$SRC/simulator/index.html" docs/sim.html
 for f in look.js figure.js noodle-data.js noodle.js jelly.js anim.js anim-data.js lottie_light_canvas.min.js voice.js; do cp "$SRC/shared/$f" docs/; done
 cp "$SRC"/shared/icons/*.png docs/icons/
 cp "$SRC/shared/google-bridge.gs" docs/google-bridge.txt
-cp server/notify/index.ts docs/notify.txt; cp server/reminders.sql docs/reminders.txt
+cp server/notify/index.ts docs/notify.txt; cp server/telegram/index.ts docs/telegram.txt; cp server/reminders.sql docs/reminders.txt
 cp pwa/home.html docs/home.html
 cp pwa/*.png pwa/manifest.webmanifest pwa/supabase.js pwa/server.js pwa/cloud.js pwa/config.js docs/
 VER=$(cat docs/*.html docs/*.js | sha256sum | cut -c1-12)
