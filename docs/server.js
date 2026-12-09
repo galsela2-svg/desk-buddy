@@ -148,14 +148,19 @@ function card(){
     ns.textContent='כשחבר שולח לך משהו, הטלפון יודיע לך';nb.hidden=false}
   nb.onclick=async()=>{nb.disabled=true;try{const ok=await enablePush();toast(ok?'ההתראות פועלות!':'לא אושרו התראות')}catch(e){toast('השרת עוד לא מוכן להתראות')}nb.disabled=false;drawPush()};
   drawPush();
-  const h2=root&&root.querySelector(':scope > h2');if(h2)root.insertBefore(box,h2);else (fr||root).insertBefore(box,(fr||root).firstChild);
+  /* Gal: settings main page shows one short row 'הקבוצה שלי' (name + code); tapping it opens the group page */
+  const sub=document.getElementById('meSub'),gl=root&&root.querySelector('.glist');let rowSm=null;
+  if(sub&&gl){const sec=el('section','page');sec.id='s-group';sec.dataset.title='הקבוצה שלי';sec.hidden=true;sec.append(box);box.style.marginBottom='0';sub.append(sec);
+    const li=el('li'),bt=el('button');bt.type='button';bt.dataset.page='s-group';const gi=el('span','gi','👥');const tx=el('span');const tb=el('b','','הקבוצה שלי');rowSm=el('small','','קוד, שם והצטרפות עם קוד');tx.append(tb,rowSm);bt.append(gi,tx,el('span','chev','‹'));li.append(bt);gl.insertBefore(li,gl.firstChild);
+    window.BuddyServer.rowTitle=tb}
+  else (fr||root).insertBefore(box,(fr||root).firstChild);
   const toast=t=>{const s=document.getElementById('saved');if(s)s.textContent=t};
   async function draw(){
     if(state==='off'){sm.textContent='אין חיבור לשרת בגרסה הזו';return}
     if(state==='error'){sm.textContent='השרת עוד לא מוכן ('+lastErr.slice(0,80)+')';return}
     if(state!=='on'){sm.textContent='מתחבר...';return}
     const gn=await window.BuddyServer.groupName();lb.firstChild.textContent=gn||'הקבוצה שלי';if(document.activeElement!==nmi)nmi.value=gn;drawGroups();
-    const ms=await window.BuddyServer.members();cdv.textContent=grp;sm.textContent=ms.length===1?'רק את/ה כרגע':ms.length+' חברים בקבוצה';
+    const ms=await window.BuddyServer.members();cdv.textContent=grp;if(rowSm)rowSm.textContent=(gn?gn+' · ':'')+'קוד '+grp;sm.textContent=ms.length===1?'רק את/ה כרגע':ms.length+' חברים בקבוצה';
     list.textContent='';for(const m of ms){const p=el('span','',(m.user_id===uid?'את/ה':(m.name||'חבר/ה')));p.style.cssText='background:var(--card2);border-radius:14px;padding:6px 12px;font-size:14px';list.append(p)}
     list.hidden=!ms.length}
   ib.onclick=async()=>{await ready;if(!grp)return;const url=window.BuddyServer.inviteLink();const text='בוא להצטרף לבאדים שלנו! קוד: '+grp;
