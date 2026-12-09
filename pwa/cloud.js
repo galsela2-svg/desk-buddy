@@ -1,0 +1,56 @@
+/* Buddy cloud profile (Gal 2026-12-09): one buddy (Pikoro) lives on several screens.
+   Each buddy has an id (buddyId1). Every screen of that buddy saves its settings + memory (no keys) to
+   docs coll 'prof', id `${bid}_${uid}` (RLS: a device may only change its own rows), and loads the newest one.
+   A new screen joins with a code "GROUP-123456" from an existing screen: joins the group, takes the buddy id
+   and the latest profile. API keys and logins are NOT synced: each screen enters its own in settings. */
+(function(){
+'use strict';
+const SYNC=['buddyCfg1','buddyMem1'];
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+const rnd=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>(b%36).toString(36)).join('');
+let bid=LS.get('buddyId1');if(!bid){bid=rnd(10);LS.set('buddyId1',bid)}
+const S=()=>window.BuddyServer;
+const on=()=>{const s=S();return s&&s.state==='on'&&s.client&&s.group};
+const snap=()=>{const o={};SYNC.forEach(k=>o[k]=LS.get(k));return o};
+let lastSent=JSON.stringify(snap()),busyPush=false,status='';
+const localAt=()=>+(LS.get('buddyProfAt1')||0);
+const devKind=()=>/home=1/.test(location.search)?'home':(navigator.standalone||matchMedia('(display-mode: standalone)').matches)?'app':'web';
+async function push(force){if(!on()||busyPush)return;const sn=snap(),j=JSON.stringify(sn);if(!force&&j===lastSent)return;busyPush=true;
+  try{const s=S(),at=Date.now();const r=await s.client.from('docs').upsert({grp:s.group,coll:'prof',id:bid+'_'+s.uid,data:{bid,snap:sn,at,dev:s.uid,kind:devKind()},at,created_by:s.uid,updated_at:new Date().toISOString()});
+    if(!r.error){lastSent=j;LS.set('buddyProfAt1',String(at));status='נשמר '+new Date(at).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})}}catch(e){}busyPush=false}
+async function pull(){if(!on())return false;const s=S();
+  try{const r=await s.client.from('docs').select('id,data,at').eq('grp',s.group).eq('coll','prof').like('id',bid+'_%').order('at',{ascending:false}).limit(1);
+    const row=r.data&&r.data[0];if(!row||!row.data||row.data.dev===s.uid||row.at<=localAt())return false;
+    const sn=row.data.snap||{};let changed=false;for(const k of SYNC){if(sn[k]!=null&&sn[k]!==LS.get(k)){LS.set(k,sn[k]);changed=true}}
+    LS.set('buddyProfAt1',String(row.at));lastSent=JSON.stringify(snap());if(changed){status='עודכן';return true}}catch(e){}return false}
+const idle=()=>{const a=document.activeElement;return !(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))&&!document.querySelector('dialog[open]')};
+async function sync(){if(document.hidden)return;const ch=await pull();if(ch&&idle()){location.reload();return}await push()}
+async function makeCode(){if(!on())throw new Error('off');const s=S(),code=String(Math.floor(100000+Math.random()*900000));await push(true);
+  const r=await s.client.from('docs').upsert({grp:s.group,coll:'link',id:code,data:{bid,exp:Date.now()+10*6e4},at:Date.now(),created_by:s.uid,updated_at:new Date().toISOString()});
+  if(r.error)throw r.error;setTimeout(()=>{s.client.from('docs').delete().eq('grp',s.group).eq('coll','link').eq('id',code).then(()=>{},()=>{})},10*6e4);return s.group+'-'+code}
+async function useCode(txt){const m=String(txt||'').toUpperCase().replace(/\s/g,'').match(/^([A-Z0-9]+)-(\d{6})$/);if(!m)return'bad';
+  const s=S();await s.ready;if(s.group!==m[1]){const ok=await s.join(m[1]);if(!ok)return'group'}
+  const r=await s.client.from('docs').select('data').eq('grp',m[1]).eq('coll','link').eq('id',m[2]).maybeSingle();const d=r.data&&r.data.data;if(!d||d.exp<Date.now())return'code';
+  bid=d.bid;LS.set('buddyId1',bid);LS.set('buddyProfAt1','0');await pull();return'ok'}
+async function screens(){if(!on())return[];const s=S();const r=await s.client.from('docs').select('id,data,at').eq('grp',s.group).eq('coll','prof').like('id',bid+'_%').order('at',{ascending:false});return(r.data||[]).map(x=>({me:x.data.dev===s.uid,kind:x.data.kind,at:x.at}))}
+function card(){const host=document.getElementById('s-friends');if(!host||document.getElementById('cloudCard'))return;
+  const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+  const nm=()=>{try{return JSON.parse(LS.get('buddyCfg1')||'{}').name||'פיקורו'}catch(e){return'פיקורו'}};
+  const box=el('div','card');box.id='cloudCard';box.style.marginBottom='16px';const DEF='אותו באדי, אותו זיכרון והגדרות, בטלפון, במשרד ובבית.';
+  const head=el('div','it');const lb=el('div','lb','המסכים של '+nm());const sm=el('small','',DEF);lb.append(sm);head.append(lb);
+  const add=el('div','it');const al=el('div','lb','לחבר מסך נוסף');const as=el('small','','מקבלים קוד ומקלידים אותו במסך החדש (10 דקות). מפתחות וחיבורים מזינים בכל מסך בנפרד.');al.append(as);const ab=el('button','','קוד חיבור');ab.type='button';add.append(al,ab);
+  const jn=el('div','it');jn.style.borderBottom='0';const jl=el('label','lb','המסך הזה שייך לבאדי קיים');jl.htmlFor='cloudCode';jl.append(el('small','','מקלידים את קוד החיבור מהמסך האחר'));
+  const row=el('div');row.style.cssText='display:flex;gap:8px;align-items:center';const inp=el('input');inp.id='cloudCode';inp.placeholder='ABC123-123456';inp.autocomplete='off';inp.autocapitalize='characters';
+  inp.style.cssText='width:170px;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--ink);direction:ltr;text-align:center';
+  const jb=el('button','','חיבור');jb.type='button';row.append(inp,jb);jn.append(jl,row);const hm=el('div','it');const hl=el('div','lb','מצב בית');hl.append(el('small','','מסך גדול עם שעון, מזג אוויר, כפתורי הבית, יומן ורשימת קניות. פותחים בטאבלט ומוסיפים למסך הבית.'));const ha=el('a','btnlink','לפתוח');ha.href='home.html?home=1';hm.append(hl,ha);box.append(head,add,hm,jn);
+  const g=document.getElementById('grpCard');host.insertBefore(box,g?g.nextSibling:host.firstChild);
+  const toast=t=>{const s=document.getElementById('saved');if(s)s.textContent=t};
+  async function draw(){const L=await screens();const K={app:'אפליקציה',web:'דפדפן',home:'מסך בית'};sm.textContent=L.length?('מסכים: '+L.map(x=>(K[x.kind]||x.kind)+(x.me?' (זה)':'')).join(' · ')+(status?' · '+status:'')):DEF}
+  ab.onclick=async()=>{ab.disabled=true;try{const c=await makeCode();as.textContent='הקוד: '+c+' . מקלידים אותו במסך החדש, באותו מקום. עובד 10 דקות.'}catch(e){as.textContent='צריך חיבור לשרת כדי ליצור קוד'}ab.disabled=false};
+  jb.onclick=async()=>{jb.disabled=true;const r=await useCode(inp.value);jb.disabled=false;
+    if(r==='ok'){toast('מחובר! טוען...');setTimeout(()=>location.reload(),700)}else toast(r==='bad'?'הקוד צריך להיראות כמו ABC123-123456':r==='group'?'לא מצאתי את הקבוצה':'הקוד לא נכון או שפג תוקפו')};
+  draw();setInterval(()=>{if(!host.hidden)draw()},20000)}
+window.BuddyCloud={get id(){return bid},push,pull,makeCode,useCode,screens,get status(){return status}};
+const go=()=>{card();const s=S();if(!s)return;s.ready.then(()=>{sync();setInterval(sync,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()})})};
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();
+})();

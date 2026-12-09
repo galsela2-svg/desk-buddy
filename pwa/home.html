@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>פיקורו בבית</title>
+<style>
+:root{--bg:#07070b;--card:rgba(255,255,255,.06);--line:rgba(255,255,255,.1);--ink:#f4f1f8;--dim:#a9a1b5;--acc:#9ff3e1}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:18px/1.4 Rubik,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:2.2vmin;padding:max(2.5vmin,env(safe-area-inset-top)) 2.5vmin 2.5vmin;transition:filter 2s}
+body.night{filter:brightness(.45)}
+#buddy{position:relative;display:flex;align-items:center;justify-content:center;min-height:0}
+#buddy iframe{width:min(100%,92vh);aspect-ratio:1;border:0;border-radius:50%;background:#000;box-shadow:0 0 60px -10px var(--acc)}
+#side{display:flex;flex-direction:column;gap:2vmin;min-height:0}
+#clock{font-size:min(17vmin,150px);font-weight:600;letter-spacing:-.02em;line-height:1;direction:ltr;text-align:right}
+#date{color:var(--dim);font-size:min(3.4vmin,26px)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:1.8vmin 2.2vmin}
+#wx{display:flex;align-items:center;gap:2vmin;font-size:min(3.6vmin,28px)}#wx b{font-size:min(6vmin,48px)}
+h3{margin:0 0 1vmin;font-size:min(2.6vmin,19px);color:var(--dim);font-weight:500}
+#tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(18vmin,150px),1fr));gap:1.4vmin}
+#tiles button{font:inherit;font-size:min(2.6vmin,19px);color:var(--ink);background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:18px;min-height:min(11vmin,86px);padding:1vmin;cursor:pointer}
+#tiles button.ok{background:color-mix(in srgb,var(--acc) 30%,transparent)}
+#cal div,#list div{padding:.6vmin 0;border-bottom:1px solid var(--line);font-size:min(2.6vmin,20px)}#cal div:last-child,#list div:last-child{border:0}
+#cal span{color:var(--acc);direction:ltr;display:inline-block;min-width:4.2em}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:2vmin;min-height:0;flex:1}.row2 .card{overflow:auto}
+.empty{color:var(--dim);font-size:min(2.3vmin,17px)}
+#foot{position:fixed;left:2vmin;bottom:1.5vmin;display:flex;gap:12px}#foot button{font:inherit;font-size:14px;color:var(--dim);background:none;border:0;opacity:.55}
+#linkBox{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:5}#linkBox[hidden]{display:none}#linkBox .card{width:min(92vw,440px);background:#16151c}#linkBox input{width:100%;font:inherit;font-size:20px;padding:12px;border-radius:14px;border:1px solid var(--line);background:#0d0c12;color:var(--ink);direction:ltr;text-align:center;margin:8px 0}#linkBox button{font:inherit;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:14px;padding:10px 18px;margin-inline-end:8px}
+@media (orientation:portrait){body{grid-template-columns:1fr;grid-template-rows:auto 1fr;overflow:auto}#buddy iframe{width:min(80vw,46vh)}}
+</style>
+</head>
+<body>
+<div id="buddy"><iframe id="simFrame" src="sim.html?embed=1" title="הבאדי" allow="autoplay"></iframe></div>
+<div id="side">
+ <div><div id="clock">--:--</div><div id="date"></div></div>
+ <div class="card" id="wx"><b id="wxT">--°</b><span id="wxD">טוען מזג אוויר...</span></div>
+ <div class="card"><h3>הבית</h3><div id="tiles"></div></div>
+ <div class="row2"><div class="card"><h3>היום ביומן</h3><div id="cal" class="empty">...</div></div><div class="card"><h3 id="listH">רשימה</h3><div id="list"></div></div></div>
+</div>
+<div id="foot"><button id="back" onclick="location.href='./'">לאפליקציה</button><button id="linkB">חיבור לבאדי</button></div>
+<div id="linkBox" hidden><div class="card"><h3>המסך הזה שייך לבאדי קיים</h3><p class="empty">באפליקציה בטלפון: הגדרות, חברים, "המסכים של...", קוד חיבור. מקלידים אותו כאן.</p><input id="linkIn" placeholder="ABC123-123456" autocomplete="off"><button id="linkGo">חיבור</button><button id="linkX">סגירה</button><div id="linkMsg" class="empty"></div></div></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const J=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||'')||d}catch(e){return d}};
+const cfg=()=>J('buddyCfg1',{}),XC=()=>J('buddyConn1',{}),MEM=()=>J('buddyMem1',{});
+const pad=n=>String(n).padStart(2,'0');
+function accent(){const c=cfg();document.documentElement.style.setProperty('--acc',c.eye||'#9ff3e1');document.title=(c.name||'פיקורו')+' בבית'}
+function tick(){const d=new Date();$('clock').textContent=pad(d.getHours())+':'+pad(d.getMinutes());
+ let heb='';try{heb=new Intl.DateTimeFormat('he-u-ca-hebrew',{day:'numeric',month:'long'}).format(d)}catch(e){}
+ $('date').textContent=d.toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'long'})+(heb?' · '+heb:'');
+ const h=d.getHours()+d.getMinutes()/60;document.body.classList.toggle('night',h>=23||h<6)}
+const WX={0:'בהיר',1:'כמעט בהיר',2:'מעונן חלקית',3:'מעונן',45:'ערפל',48:'ערפל',51:'טפטוף',53:'טפטוף',55:'טפטוף',61:'גשם קל',63:'גשם',65:'גשם חזק',80:'ממטרים',81:'ממטרים',82:'ממטרים חזקים',95:'סופת רעמים'};
+async function weather(){try{let lat=31.81,lon=34.72;const city=(cfg().city||'').trim();if(city&&!/יבנה/.test(city)){const g=await(await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=he&name='+encodeURIComponent(city))).json();if(g.results&&g.results[0]){lat=g.results[0].latitude;lon=g.results[0].longitude}}
+ const w=await(await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=1`)).json();
+ $('wxT').textContent=Math.round(w.current.temperature_2m)+'°';$('wxD').textContent=(WX[w.current.weather_code]||'')+' · '+Math.round(w.daily.temperature_2m_min[0])+'°–'+Math.round(w.daily.temperature_2m_max[0])+'° · גשם '+w.daily.precipitation_probability_max[0]+'%'}catch(e){$('wxD').textContent='אין מזג אוויר כרגע'}}
+function tiles(){const x=XC(),R=x.homeR||[];const t=$('tiles');t.textContent='';
+ if(!R.length||!x.vmToken){t.innerHTML='<div class="empty">עוד אין כפתורים. מוסיפים אותם באפליקציה: הגדרות, קול ומוח, הבית דרך אלקסה.</div>';return}
+ for(const r of R){const b=document.createElement('button');b.textContent=r.say;b.onclick=async()=>{b.disabled=true;try{await fetch('https://api-v3.voicemonkey.io/trigger?'+new URLSearchParams({token:x.vmToken,device:r.dev}),{mode:'no-cors'});b.classList.add('ok');buddy('talk',{text:'בוצע: '+r.say,ms:1800})}catch(e){buddy('talk',{text:'לא הצלחתי',ms:1800})}setTimeout(()=>{b.classList.remove('ok');b.disabled=false},1500)};t.append(b)}}
+async function cal(){const x=XC(),el=$('cal');if(!x.gUrl||!x.gKey){el.textContent='מחברים את היומן באפליקציה (חיבור לגוגל).';return}
+ try{const r=await fetch(x.gUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({op:'events',key:x.gKey,hours:24})});const j=await r.json();const now=Date.now(),end=new Date();end.setHours(23,59,59);
+  const L=(j.events||[]).filter(e=>e.e>now&&e.s<end.getTime()).sort((a,b)=>a.s-b.s);el.className=L.length?'':'empty';el.textContent=L.length?'':'אין עוד אירועים היום';
+  for(const e of L.slice(0,6)){const d=document.createElement('div'),s=document.createElement('span'),t=new Date(e.s);s.textContent=pad(t.getHours())+':'+pad(t.getMinutes());d.append(s,' '+e.t);el.append(d)}}catch(e){el.textContent='היומן לא זמין כרגע'}}
+function list(){const L=MEM().lists||{},names=Object.keys(L),el=$('list');el.textContent='';const n=names.find(k=>/קניות/.test(k))||names[0];
+ if(!n){$('listH').textContent='רשימת קניות';el.innerHTML='<div class="empty">אומרים לו "תוסיף חלב לרשימת הקניות".</div>';return}
+ $('listH').textContent=n;for(const it of L[n].slice(0,12)){const d=document.createElement('div');d.textContent=typeof it==='string'?it:(it.t||it.text||'');el.append(d)}}
+function buddy(k,o){try{$('simFrame').contentWindow.postMessage({buddy:'voice',k,...(o||{})},location.origin)}catch(e){}}
+let wl=null;async function wake(){try{if('wakeLock'in navigator&&!document.hidden)wl=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){wake();cal();list()}});
+addEventListener('storage',e=>{if(/buddyCfg1|buddyConn1|buddyMem1/.test(e.key||'')){accent();tiles();list()}});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+$('linkB').onclick=()=>{$('linkBox').hidden=false;$('linkIn').focus()};$('linkX').onclick=()=>{$('linkBox').hidden=true};
+$('linkGo').onclick=async()=>{const C=window.BuddyCloud;if(!C){$('linkMsg').textContent='אין חיבור לשרת';return}$('linkMsg').textContent='מתחבר...';const r=await C.useCode($('linkIn').value);$('linkMsg').textContent=r==='ok'?'מחובר!':r==='bad'?'הקוד צריך להיראות כמו ABC123-123456':r==='group'?'לא מצאתי את הקבוצה':'הקוד לא נכון או שפג תוקפו';if(r==='ok')setTimeout(()=>location.reload(),700)};
+if(!localStorage.getItem('buddyProfAt1'))setTimeout(()=>{$('linkBox').hidden=false},1500);
+accent();tick();setInterval(tick,10000);weather();setInterval(weather,30*6e4);tiles();cal();setInterval(cal,5*6e4);list();setInterval(list,60000);wake();
+</script>
+</body>
+</html>
