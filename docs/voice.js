@@ -224,15 +224,19 @@ async function gpost(model,body,ms){const u=`https://generativelanguage.googleap
  body.generationConfig={...(body.generationConfig||{}),thinkingConfig:TC(model)};const t0=Date.now();
  let r=await tfetch(u,{method:'POST',headers:h,body:JSON.stringify(body)},ms||12000);
  if(r.status===400&&body.generationConfig.thinkingConfig){const e=await r.clone().text();if(/thinking/i.test(e)){delete body.generationConfig.thinkingConfig;r=await tfetch(u,{method:'POST',headers:h,body:JSON.stringify(body)},ms||12000)}}
+ if(r.status===429){const e=await r.clone().text().catch(()=>'');GQ[model]=Date.now()+(/PerDay|per day|daily/i.test(e)?6*36e5:2*6e4);try{localStorage.setItem('buddyGQ1',JSON.stringify(GQ))}catch(_){}}
  if(r.ok&&GM&&GM.list&&GM.list[0]!==model){GM.list=[model,...GM.list.filter(x=>x!==model)];try{localStorage.setItem('buddyGM1',JSON.stringify(GM))}catch(_){}}
  try{console.log('[gemini]',model,r.status,Date.now()-t0+'ms')}catch(_){}return r}
-let GM=null;async function gmodels(){const F=['gemini-flash-latest','gemini-2.5-flash','gemini-2.0-flash'];if(!V.key)return F;
+let GQ={};try{GQ=JSON.parse(localStorage.getItem('buddyGQ1')||'{}')}catch(_){}
+const gcool=L=>{const n=Date.now(),a=L.filter(m=>!(GQ[m]>n));return a.length?a:L};
+let GM=null;async function gmodels(){return gcool(await gmodels0())}
+async function gmodels0(){const F=['gemini-flash-latest','gemini-2.5-flash','gemini-2.0-flash'];if(!V.key)return F;
  if(GM&&Date.now()-GM.at<864e5)return GM.list;try{const c=JSON.parse(localStorage.getItem('buddyGM1')||'null');if(c&&Date.now()-c.at<864e5&&c.list&&c.list.length){GM=c;return c.list}}catch(_){}
  try{const r=await tfetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key='+encodeURIComponent(V.key),{},8000);const j=await r.json();
   if(!r.ok){gemErr=r.status+' '+((j.error&&j.error.message)||'').slice(0,100);return F}
-  const ok=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace(/^models\//,'')).filter(n=>/flash/.test(n)&&!/tts|image|live|audio|embed|thinking|exp|lite/.test(n));
-  const ver=n=>{const m=n.match(/gemini-(\d+(?:\.\d+)?)/);return m?+m[1]:0};ok.sort((a,b)=>ver(b)-ver(a)||(/preview/.test(a)-/preview/.test(b))||a.length-b.length);
-  const list=[...new Set([...ok.slice(0,3),'gemini-flash-latest'])];GM={at:Date.now(),list};try{localStorage.setItem('buddyGM1',JSON.stringify(GM))}catch(_){}return list}catch(e){return F}}
+  const ok=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace(/^models\//,'')).filter(n=>/flash/.test(n)&&!/tts|image|live|audio|embed|thinking|exp|computer|native/.test(n));
+  const ver=n=>{const m=n.match(/gemini-(\d+(?:\.\d+)?)/);return m?+m[1]:0};const rk=n=>(/preview/.test(n)?2:0)+(/lite/.test(n)?1:0);ok.sort((a,b)=>rk(a)-rk(b)||ver(b)-ver(a)||a.length-b.length);
+  const list=[...new Set(['gemini-flash-latest',...ok.filter(n=>!/lite/.test(n)).slice(0,3),...ok.filter(n=>/lite/.test(n)).slice(0,2),'gemini-flash-lite-latest'])];GM={at:Date.now(),list};try{localStorage.setItem('buddyGM1',JSON.stringify(GM))}catch(_){}return list}catch(e){return F}}
 async function gemTest(){if(!V.key)return'אין מפתח';GM=null;try{localStorage.removeItem('buddyGM1')}catch(_){}const L=await gmodels();
  for(const model of L){$('bvKeyRes')&&($('bvKeyRes').textContent='בודק את '+model+'...');try{const r=await tfetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(V.key)}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:'ענה במילה אחת: מה הבירה של צרפת?'}]}],generationConfig:{maxOutputTokens:40,thinkingConfig:TC(model)}})},15000);const j=await r.json();
   if(r.ok){const t=(((j.candidates||[])[0]||{}).content||{}).parts;return'עובד ✓ ('+model+'): '+((t&&t[0]&&t[0].text)||'').trim().slice(0,30)}gemErr=r.status+' '+((j.error&&j.error.message)||'').slice(0,120)}catch(e){gemErr=(e&&e.name==='AbortError')?'אין תשובה תוך 15 שניות':String(e.message||e).slice(0,100)}}
@@ -241,7 +245,7 @@ async function ai(q){if(!V.key)return null;const ctl=new AbortController(),tm=se
  const hist=MEM.log.slice(-6).flatMap(l=>[{role:'user',parts:[{text:l.q}]},{role:'model',parts:[{text:JSON.stringify({say:l.a})}]}]);
  const GL=await gmodels();for(const[model,web]of[[GL[0],1],...GL.map(m=>[m,0])]){try{
   const r=await gpost(model,{systemInstruction:{parts:[{text:SYS(q)+(web?'\nאם השאלה צריכה מידע עדכני מהעולם (חדשות, תוצאות, מחירים, שעות פתיחה, עובדות), חפש בגוגל וענה בעברית בקצרה לפי מה שמצאת. החזר רק את אובייקט ה-JSON, בלי טקסט נוסף.':'')}]},contents:[...hist,{role:'user',parts:[{text:q}]}],tools:web?[{google_search:{}}]:undefined,generationConfig:{temperature:1,maxOutputTokens:web?600:300,responseMimeType:web?undefined:'application/json'}},web?15000:10000);
-  if(!r.ok){try{const ej=await r.clone().json();gemErr=r.status+' '+(ej.error&&ej.error.message||'').slice(0,100)}catch(_){gemErr=String(r.status)}}if(r.status===404||(!r.ok&&web))continue;if(!r.ok){clearTimeout(tm);return null}
+  if(!r.ok){try{const ej=await r.clone().json();gemErr=r.status+' '+(ej.error&&ej.error.message||'').slice(0,100)}catch(_){gemErr=String(r.status)}}if(r.status===404||r.status===429||r.status>=500||(!r.ok&&web))continue;if(!r.ok){clearTimeout(tm);return null}
   const j=await r.json(),txt=j.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('')||'';clearTimeout(tm);
   let o;try{const jm=txt.match(/\{[\s\S]*\}/);o=JSON.parse(jm?jm[0]:txt)}catch(e){if(web&&!txt.trim())continue;o={say:txt.replace(/```(?:json)?/g,'').trim()}}
   if(o.remember&&o.remember!=='null')addFact(noEmo(o.remember));if(o.task&&o.task!=='null')addTask(noEmo(o.task));const ACT=['dance','hearts','hug','tickle','sleep','wake','focus','blob','home','visit','invite'];if(ACT.includes(o.act))setTimeout(()=>doAct(o.act,o.act==='visit'||o.act==='invite'?{to:friendTo(q)}:{}),1500);return{say:noEmo(o.say||''),mood:o.mood}}catch(e){if(e.name==='AbortError')break}}
