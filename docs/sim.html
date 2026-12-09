@@ -237,14 +237,14 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=eb370b86981e"></script>
-<script src="figure.js?v=eb370b86981e"></script>
+<script src="look.js?v=990843e4ad3f"></script>
+<script src="figure.js?v=990843e4ad3f"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=eb370b86981e"></script>
-<script src="noodle-data.js?v=eb370b86981e"></script>
-<script src="jelly.js?v=eb370b86981e"></script>
-<script src="noodle.js?v=eb370b86981e"></script>
+<script src="anim.js?v=990843e4ad3f"></script>
+<script src="noodle-data.js?v=990843e4ad3f"></script>
+<script src="jelly.js?v=990843e4ad3f"></script>
+<script src="noodle.js?v=990843e4ad3f"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -1224,9 +1224,9 @@ let HEARD=null;
 function heardY(){const TL=store.topOff?[]:topItems(),nb=TL.filter(i=>topBig(i.key)).length;return nb?64+nb*32+8:(TL.length?58:34)}
 function drawHeard(){if(!HEARD)return;const age=now-HEARD.at;if(age>14000){HEARD=null;return}const a=Math.min(1,age/300,(14000-age)/800);
  X.save();X.globalAlpha=a;X.font='400 13px Rubik,system-ui';X.direction='rtl';let t=HEARD.t.replace(/\s+/g,' ');const mw=200;if(X.measureText(t).width>mw){while(t.length>3&&X.measureText(t+'…').width>mw)t=t.slice(0,-1);t+='…'}
- const w=X.measureText(t).width+34,y=heardY();X.fillStyle='rgba(255,255,255,.08)';X.beginPath();X.roundRect(M-w/2,y-11,w,22,11);X.fill();
- X.fillStyle='rgba(255,255,255,.62)';X.textAlign='center';X.textBaseline='middle';X.fillText('״'+t+'״',M+6,y+1);
- X.fillStyle='rgba(255,255,255,.45)';X.beginPath();X.arc(M+w/2-12,y,3,0,7);X.fill();X.restore()}
+ t='״'+t+'״';const tw=X.measureText(t).width,w=tw+44,y=heardY();X.fillStyle='rgba(255,255,255,.08)';X.beginPath();X.roundRect(M-w/2,y-11,w,22,11);X.fill();
+ X.fillStyle='rgba(255,255,255,.62)';X.textAlign='right';X.textBaseline='middle';X.fillText(t,M+w/2-24,y+1);
+ X.fillStyle='rgba(255,255,255,.45)';X.beginPath();X.arc(M+w/2-13,y,3,0,7);X.fill();X.restore()}
 function drawTops(){drawHeard();drawFoodTop();if(drawSentTop())return;if(store.topOff)return;const L=topItems();if(!L.length)return;const big=L.filter(i=>topBig(i.key));
  if(big.length){big.forEach((i,n)=>txt(i.full,64+n*32,25,i.col,300));topDecor(M,30+0,1.1);if(topAsk&&now-topAsk<5000)txt('הקש/י להסתרה',62+big.length*32,14,'#888',260);return}
  X.save();X.globalAlpha=.75;const w=L.length*24;L.forEach((i,n)=>{X.font='17px system-ui';X.textAlign='center';X.textBaseline='middle';X.fillText(i.icon,M-w/2+12+n*24,30)});
