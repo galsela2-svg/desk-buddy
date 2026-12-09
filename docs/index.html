@@ -569,7 +569,7 @@ body:has(#t-home:not([hidden])) .wrap,body:has(#meRoot:not([hidden])) .wrap{heig
 <script src="noodle-data.js"></script>
 <script src="jelly.js"></script>
 <script src="noodle.js"></script>
-<script src="voice.js?v=59e874457efd"></script>
+<script src="voice.js?v=de812a1838a1"></script>
 <script>
 
 {
@@ -933,7 +933,7 @@ $('quickList').addEventListener('input',e=>{const el=e.target,q=QK();if(el.datas
 $('quickList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.qrm!=null){QK().splice(+b.dataset.qrm,1);save();drawQuick();sums()}else if(b.id==='qadd'&&QK().length<6){QK().push(['💬','']);save();drawQuick();sums();$('quickList').querySelector(`[data-qt="${QK().length-1}"]`)?.focus()}});
 /* ---------- gestures on the device screen: st.gestures {gestureId: actionId} ---------- */
 const GESTS=[['tap','נגיעה אחת'],['dbl','2 הקשות'],['long','לחיצה ארוכה'],['swipeR','החלקה ימינה'],['swipeL','החלקה שמאלה'],['swipeU','החלקה למעלה'],['swipeD','החלקה למטה'],['two','2 אצבעות'],['three','3 אצבעות'],['circle','ציור עיגולים'],['shake','ניעור המעמד']];
-const GACTS=[['react','תגובה חמודה'],['clock','שעה ומזג אוויר'],['messages','הודעות אחרונות'],['send','שליחת הודעה'],['menu','התפריט הראשי'],['summary','סיכום היום'],['hearts','לבבות'],['kiss','נשיקה'],['hug','חיבוק'],['tickle','דגדוג'],['peekaboo','קוקו'],['dizzy','סחרחורת'],['sleep','שמיכה ושינה'],['quiet','מצב שקט (רק כותב)'],['focus','פוקוס'],['body','גוף מלא'],['dance','ריקוד'],['blob','עיניים נוזליות מסתובבות'],['snapshot','תמונת מצב!'],['none','כלום']];
+const GACTS=[['react','תגובה חמודה'],['power','התעצמות (רמות כוח)'],['clock','שעה ומזג אוויר'],['messages','הודעות אחרונות'],['send','שליחת הודעה'],['menu','התפריט הראשי'],['summary','סיכום היום'],['hearts','לבבות'],['kiss','נשיקה'],['hug','חיבוק'],['tickle','דגדוג'],['peekaboo','קוקו'],['dizzy','סחרחורת'],['sleep','שמיכה ושינה'],['quiet','מצב שקט (רק כותב)'],['focus','פוקוס'],['body','גוף מלא'],['dance','ריקוד'],['blob','עיניים נוזליות מסתובבות'],['snapshot','תמונת מצב!'],['none','כלום']];
 const GDEF={tap:'react',dbl:'kiss',long:'menu',swipeR:'clock',swipeL:'messages',swipeU:'summary',swipeD:'quiet',two:'hug',three:'peekaboo',circle:'dizzy',shake:'dizzy'};
 function G(){if(!st.gestures||typeof st.gestures!=='object')st.gestures={...GDEF};for(const[k]of GESTS)if(!GACTS.some(a=>a[0]===st.gestures[k]))st.gestures[k]=GDEF[k];return st.gestures}
 function drawGest(){const box=$('gestList');if(!box)return;box.textContent='';const g=G();for(const[k,l]of GESTS){const r=document.createElement('div');r.className='it';const lb=document.createElement('label');lb.htmlFor='g-'+k;lb.textContent=l;

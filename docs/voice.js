@@ -179,7 +179,7 @@ const CMDS=[
  [/תזמין|תקרא ל|שיבוא לבקר/,'invite',['קורא לו לבוא!','שולח הזמנה.']]];
 function command(Q){for(const[re,a,lines]of CMDS){if(!re.test(Q))continue;const o={};if(a==='visit'||a==='invite')o.to=friendTo(Q);setTimeout(()=>doAct(a,o),a==='sleep'?2200:1300);return{say:pick(lines).replace('צפה',g('צפה','צפי')).replace('תראה',g('תראה','תראי')).replace('בוא לפה',g('בוא לפה','בואי לפה')).replace('עליך',g('עליך','עלייך')),mood:a==='sleep'?'neutral':'excited',acted:1}}return null}
 function local(q){const Q=q.replace(/[״"']/g,'').trim(),n=oname();let m,w;
- {const hl=homeLocal(Q);if(hl)return hl}
+ {const hl=homeLocal(Q);if(hl)return hl}if(/תתעצם|התעצמות|תהפוך לסופר|תראה (?:לי )?(?:את ה)?כוח|פאוו?ר אפ|סופר סאי/.test(Q)){sim('power',{seq:/אל|כחול/.test(Q)?'god':'full'});return{say:pick(['אאאאאאאאא!','רגע... אני מרגיש את זה מגיע!','תתרחק, זה הולך להיות חזק!']),mood:'excited'}}
  if(/^(?:תשכח|תשכחי|שכח)\s+(?:את\s+)?(?:הפקודה|הקסם|המילה)\s+(.+)$/.test(Q)){const k=Q.replace(/^(?:תשכח|תשכחי|שכח)\s+(?:את\s+)?(?:הפקודה|הקסם|המילה)\s+/,'');const b=(MEM.skills||[]).length;MEM.skills=(MEM.skills||[]).filter(s=>s.k!==k);saveM();renderMem();return{say:b>MEM.skills.length?'שכחתי. כאילו לא היה.':'לא מכיר את זה בכלל.'}}
  {const sk=skillFor(Q);if(sk){if(sk.say)return{say:sk.say,mood:'glee'};const x=local(sk.run);if(x)return x;return{p:ai(sk.run).then(r=>r&&r.say||'עשיתי. כנראה.')}}}
  {const x=teach(q)||routine(q)||lists(Q)||presence(Q);if(x)return x}
