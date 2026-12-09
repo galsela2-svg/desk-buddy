@@ -761,7 +761,7 @@ $('msgCol').value=store.msgRing||'#ffd34d';$('msgCol').addEventListener('input',
 $('img').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;unlock();const u=URL.createObjectURL(f),im=new Image();im.onload=()=>incoming({img:im});im.src=u;e.target.value=''});
 
 /* ---------- gestures -> actions, set in the app (buddyCfg1.gestures) ---------- */
-const GDEF={tap:'react',dbl:'kiss',long:'menu',swipeR:'clock',swipeL:'messages',swipeU:'summary',swipeD:'sleep',two:'hug',three:'peekaboo',circle:'dizzy',shake:'dizzy'};
+const GDEF={tap:'react',dbl:'kiss',long:'menu',swipeR:'clock',swipeL:'messages',swipeU:'summary',swipeD:'quiet',two:'hug',three:'peekaboo',circle:'dizzy',shake:'dizzy'};
 function gmap(g){let c=null;try{c=JSON.parse(localStorage.getItem('buddyCfg1')||'{}').gestures}catch(e){}return(c&&c[g])||GDEF[g]}
 const GA={
  react:(x,y)=>{lookAt(x??M,y??M);tmp('surprised',260);hop(8)},
@@ -778,6 +778,7 @@ const GA={
  dizzy:()=>{special('dizzy',2400);shakeA=10;toastS('הסתחררתי...')},
  sleep:()=>{if(mode!=='sleep'){mode='sleep';ret='idle';tmp('happy',700);toastS('לילה טוב...');syncBtns()}},
  focus:()=>toggleFocus(),
+ quiet:()=>{if(window.parent!==window){try{window.parent.postMessage({buddy:'quiet'},'*')}catch(_){}}else{const on=!window.__qm;window.__qm=on;toastS(on?'מצב שקט. מעכשיו אני רק כותב.':'חזרתי לדבר!',2200)}},
  blob:()=>{BLB=null;blobSpin()},
  body:()=>{if(typeof stepBack==='function')stepBack()},
  dance:()=>fbGo('dance'),
@@ -1882,6 +1883,7 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
   uT=now;try{unlock&&unlock()}catch(_){}const k=d.k;
   if(k!=='idle'&&k!=='mood'){if(busyAny())snapHome();if(mode==='sleep')wake('קול <b>העיר</b> אותו.');else if(mode!=='idle'&&mode!=='focus'&&mode!=='msg'){try{back()}catch(_){mode='idle'}}present=true}
   if(k==='perk'){perk();return}
+  if(k==='quiet'){if(d.on){tmp('sleepy',600);setTimeout(()=>tmp('mischief',900),600);ringOn('quiet',{st:'once',c:'150,150,255',u:now+1200,prio:6});toastS('מצב שקט. מעכשיו אני רק כותב.',2400)}else{tmp('excited',900);hop(18);ringOn('quiet',{st:'once',c:'255,211,77',u:now+1200,prio:6});toastS('חזרתי לדבר!',2000)}return}
   if(k==='nod'){FX.pulse=1;oy=Math.max(oy,9);setTimeout(()=>{oy=Math.max(oy,7)},300);return}
   if(k==='hear'){FX.pulse=1;if(Math.random()<.25)oy=Math.max(oy,7);return}
   if(k==='tilt'){FX.tilt=pick([-.28,.28]);FX.tiltU=now+1700;tmp('confused',1700);return}

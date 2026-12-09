@@ -29,17 +29,30 @@ function sim(k,o={}){const f=$('simFrame');const w=f&&!f.hidden&&f.contentWindow
 let unlocked=false;function unlockIOS(){if(unlocked)return;unlocked=true;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
  try{const n=16000,b=new DataView(new ArrayBuffer(44+n*2)),w=(o,t)=>{for(let i=0;i<t.length;i++)b.setUint8(o+i,t.charCodeAt(i))};w(0,'RIFF');b.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,16000,true);b.setUint32(28,32000,true);b.setUint16(32,2,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,n*2,true);
   const el=new Audio(URL.createObjectURL(new Blob([b.buffer],{type:'audio/wav'})));el.loop=true;el.volume=0.01;el.setAttribute('playsinline','');el.play().catch(()=>{unlocked=false})}catch(e){}}
+window.addEventListener('message',e=>{const f=$('simFrame');if(!f||e.source!==f.contentWindow)return;const d=e.data;if(!d||d.buddy!=='quiet')return;toggleQuiet()});
+function toggleQuiet(){const on=V.style!=='text';if(on){V.prevStyle=V.style;V.style='text';hush()}else V.style=V.prevStyle&&V.prevStyle!=='text'?V.prevStyle:'creature';saveV();try{syncSet()}catch(_){}sim('quiet',{on});if(!on)setTimeout(()=>{ac();mumble('חזרתי!',700)},400)}
 ['pointerdown','touchend','keydown'].forEach(ev=>document.addEventListener(ev,()=>{unlockIOS();ac()},{passive:true}));
 let AC=null;const ac=()=>{if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC};
 function quiet(){try{if(inMeeting())return true}catch(e){}const c=cfg();if(!c.quiet)return false;const n=new Date(),m=n.getHours()*60+n.getMinutes(),p=s=>{const[a,b]=String(s||'').split(':').map(Number);return a*60+(b||0)};const a=p(c.quietFrom||'22:00'),b=p(c.quietTo||'07:00');return a<b?m>=a&&m<b:m>=a||m<b}
 /* creature mumble: short syllables, pitch follows the sentence, rises on questions */
 let MN=[];function hush(){MN.forEach(o=>{try{o.stop()}catch(e){}});MN=[];try{speechSynthesis.cancel()}catch(e){}talkU=0}
-function mumble(text,ms){const A=ac();if(!A||quiet())return;MN=MN.filter(o=>o._e>A.currentTime);const n=Math.max(3,Math.min(22,Math.round(text.length/2.6))),step=Math.min(.16,ms/1000/n),q=/\?$/.test(text),ex=/!$/.test(text);
- const base=260*V.pitch*({calm:.85,drama:1.08}[V.tone]||1);let t=A.currentTime+.03;
- for(let i=0;i<n;i++){const o=A.createOscillator(),gn=A.createGain(),last=i===n-1,f=base*(1+.28*Math.sin(i*1.7)+.18*Math.random())*(last&&q?1.45:last&&ex?1.2:1);
-  o.type=i%3?'triangle':'sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*(last&&q?1.35:.86),t+step*.85);
-  gn.gain.setValueAtTime(0,t);gn.gain.linearRampToValueAtTime(.09,t+.015);gn.gain.exponentialRampToValueAtTime(.001,t+step*.9);
-  o.connect(gn).connect(A.destination);o.start(t);o.stop(t+step);o._e=t+step;MN.push(o);t+=step*(1/V.rate)+(Math.random()<.15?.06:0)}}
+/* creature voice: little vowel syllables shaped by formant filters (sounds like a tiny voice, not beeps). Hebrew letters pick the vowel. */
+const VOW={a:[850,1350],e:[560,2000],i:[340,2500],o:[560,980],u:[400,900]};
+function vowelOf(ch){if(/[אהע]/.test(ch))return'a';if(/[י]/.test(ch))return Math.random()<.6?'i':'e';if(/[ו]/.test(ch))return Math.random()<.5?'o':'u';return'aeoae'[Math.floor(Math.random()*5)]}
+let NZ=null;function noiseBuf(A){if(NZ)return NZ;NZ=A.createBuffer(1,A.sampleRate*.08,A.sampleRate);const d=NZ.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return NZ}
+function mumble(text,ms){const A=ac();if(!A||quiet())return;MN=MN.filter(o=>o._e>A.currentTime);
+ const letters=String(text).replace(/[^֐-׿a-zA-Z]/g,'');const n=Math.max(2,Math.min(18,Math.round(letters.length/2.4))),step=Math.min(.17,Math.max(.1,ms/1000/n)),q=/\?\s*$/.test(text),ex=/!\s*$/.test(text);
+ const base=230*V.pitch*({calm:.9,drama:1.06}[V.tone]||1);let t=A.currentTime+.03;
+ const out=A.createGain();out.gain.value=.55;const lp=A.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3800;out.connect(lp).connect(A.destination);
+ for(let k=0;k<n;k++){const last=k===n-1,ch=letters[Math.floor(k/n*letters.length)]||'א',vw=VOW[vowelOf(ch)],dur=step*(.78+Math.random()*.3);
+  const prog=k/Math.max(1,n-1),f=base*(1.08-.16*prog+.07*Math.sin(k*2.1))*(last&&q?1.32:last&&ex?1.15:1)*(.96+.08*Math.random());
+  const src=A.createOscillator();src.type='sawtooth';src.frequency.setValueAtTime(f,t);src.frequency.linearRampToValueAtTime(f*(last&&q?1.22:.94),t+dur);
+  const vib=A.createOscillator(),vg=A.createGain();vib.frequency.value=5.5;vg.gain.value=f*.018;vib.connect(vg).connect(src.frequency);
+  const env=A.createGain();env.gain.setValueAtTime(0,t);env.gain.linearRampToValueAtTime(.16,t+.025);env.gain.setValueAtTime(.16,t+dur*.55);env.gain.exponentialRampToValueAtTime(.001,t+dur);
+  const sum=A.createGain();sum.gain.value=1;for(const[fq,qq,gg]of[[vw[0]*1.15,7,1],[vw[1]*1.15,11,.6]]){const bp=A.createBiquadFilter();bp.type='bandpass';bp.frequency.value=fq;bp.Q.value=qq;const g2=A.createGain();g2.gain.value=gg*2.2;src.connect(bp).connect(g2).connect(sum)}
+  sum.connect(env).connect(out);
+  if(Math.random()<.45){const nz=A.createBufferSource();nz.buffer=noiseBuf(A);const nb=A.createBiquadFilter();nb.type='bandpass';nb.frequency.value=3200+Math.random()*1500;nb.Q.value=1.2;const ng=A.createGain();ng.gain.setValueAtTime(.05,t);ng.gain.exponentialRampToValueAtTime(.001,t+.035);nz.connect(nb).connect(ng).connect(out);nz.start(t);nz.stop(t+.04)}
+  src.start(t);vib.start(t);src.stop(t+dur+.02);vib.stop(t+dur+.02);src._e=t+dur;MN.push(src);t+=step*(1/V.rate)+(Math.random()<.12?.07:0)}}
 function heVoices(){try{return speechSynthesis.getVoices().filter(v=>/^he|^iw/i.test(v.lang))}catch(e){return[]}}
 function tts(text){if(!('speechSynthesis'in window)||quiet())return false;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='he-IL';const vs=heVoices(),v=vs.find(x=>x.voiceURI===V.voice)||vs[0];if(v)u.voice=v;u.rate=V.rate;u.pitch=Math.min(2,V.pitch);
  u.onend=()=>{if(talkU>Date.now())sim('idle');talkU=0};speechSynthesis.speak(u);return true}catch(e){return false}}

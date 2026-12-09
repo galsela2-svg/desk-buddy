@@ -522,7 +522,7 @@ dialog{background:#17151C;border-top:1px solid var(--glassB)}
 <script src="noodle-data.js"></script>
 <script src="jelly.js"></script>
 <script src="noodle.js"></script>
-<script src="voice.js?v=0a1d7eab1bf6"></script>
+<script src="voice.js?v=2b870eb8bd3b"></script>
 <script>
 
 {
@@ -536,7 +536,7 @@ const DEF={name:'מיצי',ownerName:'',ownerG:'m',blobShape:'classic',mischief:
  fig:null,days:[0,1,2,3,4],workFrom:'09:00',workTo:'18:00',presence:true,holidays:true,holFreq:'mid',topMarkers:'small',unhideAt:0,holOff:[],sleepAfter:'30',shareArrive:true,hearts:true,mouthFreq:'some'};
 const KEY='buddyCfg1';let st;
 try{st={...structuredClone(DEF),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){st=structuredClone(DEF)}
-const hist=[];if(st.type==='hedgehog')st.type='cat';if(!st.fig)st.fig=window.BuddyFigure.preset(st.type);if(!st.fig.kind)st.fig={...window.BuddyFigure.preset(window.BuddyFigure.kindOf(st.fig)==='robot'?'robot1':window.BuddyFigure.kindOf(st.fig)),line:st.fig.line||'neon'};if(!window.BuddyLook.EYE_STYLES.some(e=>e[0]===st.eyeStyle))st.eyeStyle='soft';
+const hist=[];if(!st.gMigQ){st.gMigQ=1;if(st.gestures&&st.gestures.swipeD==='sleep')st.gestures.swipeD='quiet';try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}if(st.type==='hedgehog')st.type='cat';if(!st.fig)st.fig=window.BuddyFigure.preset(st.type);if(!st.fig.kind)st.fig={...window.BuddyFigure.preset(window.BuddyFigure.kindOf(st.fig)==='robot'?'robot1':window.BuddyFigure.kindOf(st.fig)),line:st.fig.line||'neon'};if(!window.BuddyLook.EYE_STYLES.some(e=>e[0]===st.eyeStyle))st.eyeStyle='soft';
 const TYPES=[['cat','חתול'],['dog','כלב'],['monkey','קוף'],['robot1','רובוט מרובע'],['robot2','רובוט עגול']];
 const EYECOLS=['#9ff3e1','#f4f4f4','#ffc46b','#ff9ecf','#79c8ff','#b6f27a','#c7a6ff','#ff7a6b'];
 const EYECOLS2=['#2b2140','#111111','#79c8ff','#4a8f3c','#8b5a2b','#c7a6ff','#ff6fae','#ffd34d'];
@@ -885,8 +885,8 @@ $('quickList').addEventListener('input',e=>{const el=e.target,q=QK();if(el.datas
 $('quickList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.qrm!=null){QK().splice(+b.dataset.qrm,1);save();drawQuick();sums()}else if(b.id==='qadd'&&QK().length<6){QK().push(['💬','']);save();drawQuick();sums();$('quickList').querySelector(`[data-qt="${QK().length-1}"]`)?.focus()}});
 /* ---------- gestures on the device screen: st.gestures {gestureId: actionId} ---------- */
 const GESTS=[['tap','נגיעה אחת'],['dbl','2 הקשות'],['long','לחיצה ארוכה'],['swipeR','החלקה ימינה'],['swipeL','החלקה שמאלה'],['swipeU','החלקה למעלה'],['swipeD','החלקה למטה'],['two','2 אצבעות'],['three','3 אצבעות'],['circle','ציור עיגולים'],['shake','ניעור המעמד']];
-const GACTS=[['react','תגובה חמודה'],['clock','שעה ומזג אוויר'],['messages','הודעות אחרונות'],['send','שליחת הודעה'],['menu','התפריט הראשי'],['summary','סיכום היום'],['hearts','לבבות'],['kiss','נשיקה'],['hug','חיבוק'],['tickle','דגדוג'],['peekaboo','קוקו'],['dizzy','סחרחורת'],['sleep','שמיכה ושינה'],['focus','פוקוס'],['body','גוף מלא'],['dance','ריקוד'],['blob','עיניים נוזליות מסתובבות'],['snapshot','תמונת מצב!'],['none','כלום']];
-const GDEF={tap:'react',dbl:'kiss',long:'menu',swipeR:'clock',swipeL:'messages',swipeU:'summary',swipeD:'sleep',two:'hug',three:'peekaboo',circle:'dizzy',shake:'dizzy'};
+const GACTS=[['react','תגובה חמודה'],['clock','שעה ומזג אוויר'],['messages','הודעות אחרונות'],['send','שליחת הודעה'],['menu','התפריט הראשי'],['summary','סיכום היום'],['hearts','לבבות'],['kiss','נשיקה'],['hug','חיבוק'],['tickle','דגדוג'],['peekaboo','קוקו'],['dizzy','סחרחורת'],['sleep','שמיכה ושינה'],['quiet','מצב שקט (רק כותב)'],['focus','פוקוס'],['body','גוף מלא'],['dance','ריקוד'],['blob','עיניים נוזליות מסתובבות'],['snapshot','תמונת מצב!'],['none','כלום']];
+const GDEF={tap:'react',dbl:'kiss',long:'menu',swipeR:'clock',swipeL:'messages',swipeU:'summary',swipeD:'quiet',two:'hug',three:'peekaboo',circle:'dizzy',shake:'dizzy'};
 function G(){if(!st.gestures||typeof st.gestures!=='object')st.gestures={...GDEF};for(const[k]of GESTS)if(!GACTS.some(a=>a[0]===st.gestures[k]))st.gestures[k]=GDEF[k];return st.gestures}
 function drawGest(){const box=$('gestList');if(!box)return;box.textContent='';const g=G();for(const[k,l]of GESTS){const r=document.createElement('div');r.className='it';const lb=document.createElement('label');lb.htmlFor='g-'+k;lb.textContent=l;
  if(k==='tap'){const sm=document.createElement('small');sm.textContent='כשהוא עסוק, נגיעה שנייה תוך 6 שניות תמיד קוראת לו הביתה.';lb.append(sm)}
