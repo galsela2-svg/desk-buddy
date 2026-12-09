@@ -1728,7 +1728,7 @@ Object.assign(HAB,{
  wipeFP(){addFP(M+R(-110,110),M+R(30,120));FP.t0=now-1200},
  slideEdge(){if(blobGo('slide',{force:1,a0:R(0,Math.PI*2),dir:pick([-1,1])})){setTimeout(()=>toastS('אוי, נתקעתי',1300),2300);setTimeout(()=>{toastS('פלופ!',900);hop(10)},3400);say('<b>מחליק לאורך הקצה</b> של הזכוכית ונתקע לרגע.')}},
  mirror2(){startMirror2()},
- fbBow(){fbGo('bow')},fbUmbrella(){fbGo('umbrella')},fbSip(){fbGo('sip')},fbPaper(){fbGo('noonPaper')},fbJacks(){fbGo('jacks')},fbBye(){fbGo('byeLong')},fbHug(){fbGo('selfHug')},fbGuitar(){fbGo('guitar')},
+ fbBow(){fbGo('bow')},fbUmbrella(){fbGo('umbrella')},fbSip(){fbGo('sip')},fbPaper(){fbGo('noonPaper')},fbJacks(){fbGo('jacks')},fbBye(){fbGo('byeLong')},fbHug(){},fbGuitar(){fbGo('guitar')},
  dropSend(){startScene('dropSend')},miss(){startScene('miss')},yawn2(){startScene('yawn2')},peek2(){startScene('peek2')}});
 Object.assign(NEWHAB,{whirl:'מערבולת משעמום',tower:'מגדל שקורס',wander:'טיפה יוצאת לטייל',fogDraw:'מצייר באדים',squish:'פרצוף מעוך על הזכוכית',slideEdge:'נתקע בקצה',mirror2:'השתקפות נעלבת',rainCatch:'תופס גשם'});
 // when do they happen on their own
@@ -1765,7 +1765,7 @@ MENU.push(['🤗','לחבר','friend']);ICONID.friend='hug';
  // the user walked away: a long goodbye wave
  if(nbPP&&!present&&mode==='idle'&&!busyAny()&&!scene&&Math.random()<.75)setTimeout(()=>{if(mode==='idle'&&!busyAny())fbGo('byeLong')},400);nbPP=present;
  // lonely for a while (away) -> hugs itself
- if(!present&&mode==='idle'&&!busyAny()&&now-awaySince>25000&&now-selfHugT>240000&&Math.random()<dt/8){selfHugT=now;fbGo('selfHug')}
+ /* Gal 2026-12-09: self-hug removed entirely */
  // music: after a few seconds of bobbing, an air guitar solo (once per song)
  if(now<musicU){if(!gtrDone&&musicU-now<9500&&mode==='idle'&&!busyAny()&&!BLB){gtrDone=1;fbGo('guitar')}}else gtrDone=0;
  if(CATCH){const c=CATCH;if(!BLB||BLB.p!=='catch'){CATCH=null}else{const q=(now-BLB.t0)/BLB.d;
@@ -1963,9 +1963,21 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
  {const _tb=tap;tap=function(x,y){const B=L2.bub;if(B&&!B.popped&&B.lx!=null&&now-B.t0<4000&&Math.hypot(x-B.lx,y-B.ly)<(B.lr||20)+18){B.byTap=1;B.t0=now-4000;return}return _tb.apply(this,arguments)};window.__bubPos=()=>L2.bub&&[L2.bub.lx,L2.bub.ly]}
  // shy: blush, sinks half below the bottom edge, peeks back up
  // music: bobs to the beat, note + song name shown for a few seconds after it changes
- function music(){const S=L2.mus;if(!S||mode!=='idle'||busyAny())return;oy=Math.min(oy,-Math.abs(Math.sin(now*Math.PI/545))*7);if(Math.random()<.002){gzx=pick([-.6,.6]);gzy=-.3;gzU=now+600}}
- function drawMus(){const S=L2.mus;if(!S||mode==='sleep')return;const e=now-S.t0,c=X,col=eyeCol;c.save();c.fillStyle=col;c.strokeStyle=col;c.lineWidth=3;const nx=M+128,ny=M-150+Math.sin(now/300)*4;c.beginPath();c.ellipse(nx,ny+14,7,5,-.4,0,7);c.fill();c.beginPath();c.moveTo(nx+6,ny+12);c.lineTo(nx+6,ny-12);c.lineTo(nx+16,ny-6);c.stroke();
-  if(e<6000){c.globalAlpha=Math.min(1,e/400,(6000-e)/600);wrapC(c,'\u2066'+S.title+(S.artist?' · '+S.artist:'')+'\u2069',M,M+178,19,250,'#ddd')}c.restore()}
+ // music (Gal): Spotify logo at the bottom pulsing to the beat; bobs in phases, sometimes a real music gesture; always interruptible
+ const MPER=()=>60000/((L2.mus&&L2.mus.bpm)||110);
+ function music(){const S=L2.mus;if(!S)return;if(!S.ph||now>S.ph.u){const on=!S.ph||!S.ph.on;S.ph={on,u:now+(on?R(14000,28000):R(15000,35000))}}
+  if(!S.nx)S.nx=now+R(20000,40000);
+  if(now>S.nx){S.nx=now+R(45000,90000);if(mode==='idle'&&!busyAny()&&!BLB&&typeof uT!=='undefined'&&now-uT>4000){const r=Math.random();
+   if(r<.22)fbGo('dance');else if(r<.34)fbGo('guitar');else if(r<.52){try{blobGo('excited')}catch(_){}}else if(r<.72){HAB.drum();setTimeout(()=>tmp('glee',3000),60);toastS(pick(['איזה קטע!','השיר הזה!','מתופף לך פה']),1500)}else{S.lost={t0:now};tmp('happy',3800)}}}
+  if(mode!=='idle'||busyAny())return;const per=MPER(),ph=((now-S.t0)%per)/per;
+  if(S.lost&&now-S.lost.t0<3800){emo.blush=Math.max(emo.blush||0,.25);oy=Math.min(oy,-Math.abs(Math.sin(ph*Math.PI))*9);gzx=Math.sin((now-S.t0)/per*Math.PI)*.7;gzy=-.35;gzU=now+120;return}
+  if(!S.ph.on)return;oy=Math.min(oy,-Math.abs(Math.sin(ph*Math.PI))*7);if(Math.random()<.003){gzx=pick([-.6,.6]);gzy=-.3;gzU=now+600}}
+ function spLogo(c,x,y,r){c.save();c.fillStyle='#1ED760';c.beginPath();c.arc(x,y,r,0,7);c.fill();c.strokeStyle='#000';c.lineCap='round';[[.62,-.28,.17],[.5,.02,.14],[.38,.28,.11]].forEach(([w,dy,lw])=>{c.lineWidth=r*lw;c.beginPath();const yy=y+dy*r;c.moveTo(x-w*r,yy-.04*r);c.quadraticCurveTo(x,yy-.32*r,x+w*r,yy+.1*r);c.stroke()});c.restore()}
+ // Gal: song name curved along the bottom rim like a ring, small Spotify logo at its start (bidi handled by drawing a flat strip, then bending it)
+ function musStrip(S){if(S.strip&&S.strip.k===S.title+S.artist)return S.strip.c;const t=S.title+(S.artist?' · '+S.artist:''),rtl=/[֐-׿؀-ۿ]/.test(t.replace(/[^\p{L}]/gu,'').slice(0,1)),H=30,F='600 19px Rubik,system-ui,sans-serif',maxW=520,c0=document.createElement('canvas').getContext('2d');c0.font=F;let txt=t;while(c0.measureText(txt).width>maxW-34&&txt.length>3)txt=txt.slice(0,-2);if(txt!==t)txt=txt.trimEnd()+'…';const tw=Math.ceil(c0.measureText(txt).width),W=tw+30,cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');c.font=F;c.textBaseline='middle';c.fillStyle='#e8e8e8';c.direction=rtl?'rtl':'ltr';
+  if(rtl){spLogo(c,W-10,H/2,9);c.textAlign='right';c.fillText(txt,W-26,H/2+1)}else{spLogo(c,10,H/2,9);c.textAlign='left';c.fillText(txt,26,H/2+1)}S.strip={k:S.title+S.artist,c:cv};return cv}
+ function drawMus(){const S=L2.mus;if(!S||mode==='sleep')return;const e=now-S.t0,a=Math.min(1,e/600),cv=musStrip(S),W=cv.width,H=cv.height,r=M-24,c=X;
+  c.save();c.globalAlpha=a*.9;for(let x=0;x<W;x+=2){const th=Math.PI/2+(W/2-x-1)/r;c.save();c.translate(M+Math.cos(th)*r,M+Math.sin(th)*r);c.rotate(th-Math.PI/2);c.drawImage(cv,x,0,2,H,-1,-H/2,2.4,H);c.restore()}c.restore()}
  function shyOy(){const S=L2.shy;if(!S)return;const e=now-S.t0;if(e>4300){L2.shy=null;return}emo.blush=Math.max(emo.blush,.9);const dn=sm(150,700,e)*(1-sm(2500,2900,e))*190+sm(2500,2900,e)*(1-sm(3500,4200,e))*120;oy=Math.max(oy,dn);gzx=e<2600?.45:-.2;gzy=e<2600?.9:.4;gzU=now+200}
  // victory: raised jelly arm with a fist, pumping, proud hops
  function drawVic(){const V=L2.vic;if(!V)return;const e=now-V.t0;if(e>2600){L2.vic=null;return}const a=sm(0,250,e)*(1-sm(2200,2600,e)),pump=Math.abs(Math.sin(e/180))*14,c=X,col=eyeCol,hx=M+118,hy=M-105-pump+(1-a)*160;
@@ -1983,7 +1995,7 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
   else if(k==='wx'){if(['sun','rain','cold','hot'].includes(d.w)&&d.w!==wx){try{weather(d.w)}catch(_){wx=d.w}}}
   else if(k==='timer'){const tot=+d.total||+d.ms,t0=now-(tot-(+d.ms));ringOn('timer',{st:'progress',p:()=>(now-t0)/tot,c:'159,243,225',a:.9,prio:3,u:now+(+d.ms)})}
   else if(k==='timerOff'){ringOff('timer')}
-  else if(k==='music'){if(d.on){const nw=!L2.mus||L2.mus.title!==d.title;L2.mus={title:String(d.title||'').slice(0,40),artist:String(d.artist||'').slice(0,40),t0:nw?now:(L2.mus?L2.mus.t0:now)};if(nw&&mode==='idle'){tmp('glee',1200);hop(14)}}else L2.mus=null}});
+  else if(k==='music'){if(d.on){const nw=!L2.mus||L2.mus.title!==d.title;const o=L2.mus;L2.mus={title:String(d.title||'').slice(0,40),artist:String(d.artist||'').slice(0,40),bpm:(+d.bpm>=50&&+d.bpm<=210)?+d.bpm:(nw?0:(o&&o.bpm)),t0:nw?now:(o?o.t0:now),ph:nw?null:o&&o.ph,nx:nw?0:o&&o.nx};if(nw&&mode==='idle'){tmp('glee',1200);hop(14)}}else L2.mus=null}});
  window.__l2=k=>{({drum:()=>HAB.drum(),bubble:()=>HAB.bubble(),shy:()=>{L2.shy={t0:now};tmp('glee',3000)},vic:()=>{L2.vic={t0:now};tmp('glee',2400)},dream:()=>{L2.day=['food','hug','visit'];mode='sleep';lastDream=0}})[k]()};
  // cold days: an occasional proper shiver
  setInterval(()=>{if(wx==='cold'&&mode==='idle'&&!busyAny()&&Math.random()<.35){emo.tremble=1;shakeA=Math.max(shakeA,7);toastS(pick(['ברררר...','קר פה!']),1500)}},40000);
