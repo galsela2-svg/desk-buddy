@@ -50,6 +50,12 @@ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,t
    mic (MediaRecorder + silence detection) and let Gemini transcribe the Hebrew. */
 let rl=null;
 const useRecSTT=()=>!!V.key&&(!SR||V.srBad||navigator.standalone===true);
+async function toWav(blob){const A=ac();const ab=await blob.arrayBuffer();const au=await new Promise((ok,no)=>{const p=A.decodeAudioData(ab,ok,no);if(p&&p.then)p.then(ok,no)});
+ const rate=16000,src=au.getChannelData(0),ratio=au.sampleRate/rate,n=Math.floor(src.length/ratio),pcm=new DataView(new ArrayBuffer(44+n*2));
+ const ws=(o,t)=>{for(let i=0;i<t.length;i++)pcm.setUint8(o+i,t.charCodeAt(i))};ws(0,'RIFF');pcm.setUint32(4,36+n*2,true);ws(8,'WAVE');ws(12,'fmt ');pcm.setUint32(16,16,true);pcm.setUint16(20,1,true);pcm.setUint16(22,1,true);pcm.setUint32(24,rate,true);pcm.setUint32(28,rate*2,true);pcm.setUint16(32,2,true);pcm.setUint16(34,16,true);ws(36,'data');pcm.setUint32(40,n*2,true);
+ let pk=0;for(let i=0;i<src.length;i++)pk=Math.max(pk,Math.abs(src[i]));const gain=pk>0&&pk<.5?.9/pk:1;
+ for(let i=0;i<n;i++){let a=0,c=0;const s0=Math.floor(i*ratio),s1=Math.min(src.length,Math.floor((i+1)*ratio));for(let j=s0;j<s1;j++){a+=src[j];c++}const v=Math.max(-1,Math.min(1,(c?a/c:0)*gain));pcm.setInt16(44+i*2,v<0?v*32768:v*32767,true)}
+ return blobB64(new Blob([pcm.buffer],{type:'audio/wav'}))}
 function blobB64(b){return new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.readAsDataURL(b)})}
 async function recListen(cont){if(rl){rl.stop();return}if(!cont)convo=false;ac();if(talkU>Date.now()){hush();sim('idle')}stopWake();
  let st;try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch(e){bubble('s','צריך לאשר גישה למיקרופון.');return}
@@ -64,9 +70,9 @@ async function recListen(cont){if(rl){rl.stop();return}if(!cont)convo=false;ac()
   if(spoke&&n-lastV>(words<3?1600:1200)||!spoke&&n-t0>6000||n-t0>15000)stop()},80);
  mr2.onstop=async()=>{st.getTracks().forEach(t=>t.stop());try{src&&src.disconnect()}catch(e){}turn=false;setMic(false);clearTimeout(bcT);
   if(!spoke||!ch.length){convo=false;sim('idle');restartWake();return}
-  chirp();sim('think');live('...');const type=(mr2.mimeType||mime||'audio/mp4').split(';')[0],blob=new Blob(ch,{type});const b64=await blobB64(blob);
+  chirp();sim('think');live('...');const type0=(mr2.mimeType||mime||'audio/mp4').split(';')[0],blob=new Blob(ch,{type:type0});let type='audio/wav',b64='';try{b64=await toWav(blob)}catch(e){type=type0;b64=await blobB64(blob)}
   const o=await gem('תמלל את ההקלטה בעברית, מילה במילה, בלי לענות עליה ובלי להוסיף כלום. אם אין דיבור ברור החזר טקסט ריק. החזר JSON בלבד: {"text":"..."}',[{inline_data:{mime_type:type,data:b64}}],300);live('');
-  const q=(o&&o.text||'').trim();if(q)handle(q,'voice');else{convo=false;bubble('s',o?'לא שמעתי טוב. ננסה שוב?':'לא הצלחתי לתמלל. בדקו את מפתח Gemini.');sim('tilt');setTimeout(()=>sim('idle'),1200)}};
+  const q=(o&&o.text||'').trim();if(q)handle(q,'voice');else{convo=false;bubble('s',o?'לא שמעתי טוב. ננסה שוב?':'לא הצלחתי לתמלל ('+(gemErr||'אין תשובה')+').');sim('tilt');setTimeout(()=>sim('idle'),1200)}};
  mr2.start(250)}
 
 function listen(prefill,cont){if(turn||rl)return stopListen();if(useRecSTT())return recListen(cont);if(!cont)convo=false;ac();if(talkU>Date.now()){hush();sim('idle')}askMotion();stopWake();
@@ -205,10 +211,10 @@ async function handle(q,via){q=String(q||'').trim();if(!q)return;if(talkU>Date.n
 const wset=t=>new Set(String(t||'').replace(/[^\p{L}\p{N}\s]/gu,' ').split(/\s+/).filter(w=>w.length>1).map(w=>w.replace(/^(?:ה|ו|ש|ב|ל|מ)(?=\S{3})/,'')));
 function simTxt(a,b){const A=wset(a),B=wset(b);if(!A.size||!B.size)return 0;let n=0;A.forEach(w=>{if(B.has(w))n++});return n/Math.min(A.size,B.size)}
 function relFacts(q){const F=MEM.facts.filter(f=>!f.ask);const top=F.map(f=>[simTxt(f.t,q),f]).filter(x=>x[0]>0).sort((a,b)=>b[0]-a[0]).slice(0,6).map(x=>x[1]);const S=new Set(top);F.slice(-8).forEach(f=>S.add(f));return[...S].map(f=>f.t)}
-async function gem(prompt,parts,max){if(!V.key)return null;for(const model of['gemini-2.5-flash','gemini-2.0-flash','gemini-flash-latest']){try{
+let gemErr='';async function gem(prompt,parts,max){if(!V.key)return null;gemErr='';for(const model of['gemini-2.5-flash','gemini-2.0-flash','gemini-flash-latest']){try{
  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':V.key},
   body:JSON.stringify({contents:[{role:'user',parts:[...(parts||[]),{text:prompt}]}],generationConfig:{temperature:.5,maxOutputTokens:max||1200,responseMimeType:'application/json',thinkingConfig:model.startsWith('gemini-2.5')?{thinkingBudget:0}:undefined}})});
- if(r.status===404)continue;if(!r.ok)return null;const j=await r.json(),t=j.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('')||'';const m=t.match(/\{[\s\S]*\}/);return JSON.parse(m?m[0]:t)}catch(e){}}return null}
+ if(r.status===404)continue;if(!r.ok){try{const ej=await r.json();gemErr=r.status+' '+(ej.error&&ej.error.message||'').slice(0,90)}catch(_){gemErr=String(r.status)}if(r.status===429||r.status>=500)continue;return null}const j=await r.json(),t=j.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('')||'';const m=t.match(/\{[\s\S]*\}/);return JSON.parse(m?m[0]:t)}catch(e){gemErr=gemErr||String(e&&e.message||e).slice(0,90)}}return null}
 /* Hermes: quiet habit learning. Never speaks on its own, only uses it when asked or in its answers. */
 const KINDS=[['weather',/מזג|גשם|מעלות/],['meeting',/פגישה|יומן/],['time',/השעה|נשאר/],['task',/תזכיר|משימ|סיימתי/],['list',/רשימ/],['music',/שיר|מוזיקה|ספוטיפיי/],['home',/תדליק|תכבה|מזגן|אור/]];
 const KN={weather:'מזג האוויר',meeting:'פגישות',time:'כמה זמן נשאר',task:'משימות',list:'רשימות',music:'מוזיקה',home:'הבית החכם'};
