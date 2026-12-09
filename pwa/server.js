@@ -96,7 +96,16 @@ window.claude.use=async what=>{const ok=await ready;if(!ok)return null;return wh
 window.BuddyServer={ready,get group(){return grp},get uid(){return uid},get client(){return sb},get state(){return state},on:f=>listeners.add(f),
   members:async()=>{if(!sb||!grp)return[];const r=await sb.from('group_members').select('user_id,name,joined_at').eq('grp',grp).order('joined_at');return r.data||[]},
   join:async code=>{await ready;code=String(code||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(!code||!sb)return false;const r=await sb.rpc('join_group',{g:code,my_name:myName()});if(r.error||!r.data)return false;LS.set(GKEY,code);return true},
-  inviteLink:()=>location.origin+location.pathname+'?join='+grp};
+  inviteLink:()=>location.origin+location.pathname+'?join='+grp,
+  /* group name: each member writes its own 'meta' doc gname_<uid> (RLS lets you change only your own rows); newest wins */
+  groupName:async g=>{await ready;if(!sb)return'';g=g||grp;const r=await sb.from('docs').select('data,at').eq('grp',g).eq('coll','meta').like('id','gname_%').order('at',{ascending:false}).limit(1);return(r.data&&r.data[0]&&r.data[0].data&&r.data[0].data.name)||''},
+  setGroupName:async name=>{await ready;name=String(name||'').trim().slice(0,40);if(!sb||!grp||!name)return false;await put('meta','gname_'+uid,{name,at:Date.now()});return true},
+  myGroups:async()=>{await ready;if(!sb)return[];const r=await sb.from('group_members').select('grp,joined_at').eq('user_id',uid).order('joined_at');const L=r.data||[];
+    return Promise.all(L.map(async m=>({code:m.grp,name:await window.BuddyServer.groupName(m.grp),active:m.grp===grp})))},
+  switchTo:g=>{LS.set(GKEY,g);location.reload()},
+  newGroup:async name=>{await ready;if(!sb)return null;const r=await sb.rpc('create_group',{my_name:myName()});if(r.error)return null;const g=r.data;
+    if(name){await sb.from('docs').upsert({grp:g,coll:'meta',id:'gname_'+uid,data:{name:String(name).slice(0,40),at:Date.now()},at:Date.now(),created_by:uid,updated_at:new Date().toISOString()})}return g},
+  leave:async g=>{await ready;if(!sb)return false;const r=await sb.from('group_members').delete().eq('grp',g).eq('user_id',uid);return!r.error}};
 
 /* ---- "my friends group" card ---- */
 function card(){
@@ -113,7 +122,20 @@ function card(){
   inp.style.cssText='width:120px;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--ink);direction:ltr;text-align:center;letter-spacing:.1em';
   const jb=el('button','','הצטרפות');jb.type='button';row.append(inp,jb);jn.append(jl,row);
   const nt=el('div','it');const nl=el('div','lb','התראות לטלפון');const ns=el('small');nl.append(ns);const nb=el('button','','להפעיל');nb.type='button';nt.append(nl,nb);
-  jn.style.borderBottom='0';box.append(head,list,inv,nt,jn);
+  const nmRow=el('div','it');const nml=el('label','lb','שם הקבוצה');nml.htmlFor='grpName';const nmr=el('div');nmr.style.cssText='display:flex;gap:8px;align-items:center';
+  const nmi=el('input');nmi.id='grpName';nmi.placeholder='למשל: המשרד';nmi.maxLength=40;nmi.autocomplete='off';nmi.style.cssText='width:150px;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--ink)';
+  const nmb=el('button','','שמירה');nmb.type='button';nmr.append(nmi,nmb);nmRow.append(nml,nmr);
+  const gr=el('div','it');gr.style.cssText='flex-direction:column;align-items:stretch;gap:8px';const grl=el('div','lb','הקבוצות שלי');grl.append(el('small','','נוגעים בקבוצה כדי לעבור אליה'));
+  const glist=el('div');glist.style.cssText='display:flex;flex-wrap:wrap;gap:8px';gr.append(grl,glist);
+  jn.style.borderBottom='0';box.append(head,list,nmRow,inv,nt,gr,jn);
+  nmb.onclick=async()=>{nmb.disabled=true;const ok=await window.BuddyServer.setGroupName(nmi.value);nmb.disabled=false;toast(ok?'השם נשמר':'צריך לכתוב שם');if(ok){lb.firstChild.textContent=nmi.value.trim();drawGroups()}};
+  async function drawGroups(){if(state!=='on')return;const G=await window.BuddyServer.myGroups();glist.textContent='';
+    G.forEach((g,i)=>{const b=el('button','',g.name||('קבוצה '+(i+1)));b.type='button';b.style.cssText='border-radius:14px;padding:8px 14px;font-size:14px;border:1px solid '+(g.active?'var(--hot,#a98bff)':'var(--line)')+';background:'+(g.active?'var(--card2)':'transparent')+';color:var(--ink)';
+      if(g.active)b.append(el('span','',' ✓'));else b.onclick=()=>window.BuddyServer.switchTo(g.code);glist.append(b)});
+    const nb2=el('button','','+ קבוצה חדשה');nb2.type='button';nb2.style.cssText='border-radius:14px;padding:8px 14px;font-size:14px;border:1px dashed var(--line);background:transparent;color:var(--ink)';
+    nb2.onclick=async()=>{const n=prompt('איך לקרוא לקבוצה החדשה?','');if(n===null)return;nb2.disabled=true;const g=await window.BuddyServer.newGroup(n.trim());if(g)window.BuddyServer.switchTo(g);else{nb2.disabled=false;toast('לא הצלחתי ליצור קבוצה')}};glist.append(nb2);
+    if(G.length>1){const lv=el('button','','יציאה מהקבוצה הזו');lv.type='button';lv.style.cssText='border-radius:14px;padding:8px 14px;font-size:14px;border:0;background:transparent;color:#ff6b6b';
+      lv.onclick=async()=>{if(!confirm('לצאת מהקבוצה הזו? אפשר לחזור רק עם קוד הזמנה.'))return;const other=G.find(g=>!g.active);if(await window.BuddyServer.leave(grp))window.BuddyServer.switchTo(other.code)};glist.append(lv)}}
   function drawPush(){nb.hidden=true;
     if(!pushOk()){ns.textContent=standalone()?'הטלפון הזה לא תומך בהתראות':'קודם שומרים את האפליקציה במסך הבית (שיתוף, הוסף למסך הבית) ופותחים משם';return}
     if(Notification.permission==='granted'){ns.textContent='פועלות ✓ כשחבר שולח לך משהו, תקבל/י התראה';return}
@@ -127,6 +149,7 @@ function card(){
     if(state==='off'){sm.textContent='אין חיבור לשרת בגרסה הזו';return}
     if(state==='error'){sm.textContent='השרת עוד לא מוכן ('+lastErr.slice(0,80)+')';return}
     if(state!=='on'){sm.textContent='מתחבר...';return}
+    const gn=await window.BuddyServer.groupName();lb.firstChild.textContent=gn||'הקבוצה שלי';if(document.activeElement!==nmi)nmi.value=gn;drawGroups();
     const ms=await window.BuddyServer.members();sm.textContent='קוד הקבוצה: '+grp+' · '+ms.length+(ms.length===1?' חבר':' חברים');
     list.textContent='';for(const m of ms){const p=el('span','',(m.user_id===uid?'את/ה':(m.name||'חבר/ה')));p.style.cssText='background:var(--card2);border-radius:14px;padding:6px 12px;font-size:14px';list.append(p)}
     list.hidden=!ms.length}
