@@ -216,6 +216,18 @@ ${MEM.habits&&MEM.habits.length?'הרגלים שלמדת בשקט (אל תזכי
 משימות פתוחות: ${MEM.tasks.filter(t=>!t.done).map(t=>t.t).join(' | ')||'אין'}.
 השעה ${hm(new Date())}. סוף יום העבודה ${c.homeAt||'15:45'}.
 החזר JSON בלבד: {"say":"מה שאתה אומר","remember":"עובדה חשובה וקבועה על ${n} לשמור, או null","task":"משימה ש${n} ${g('צריך','צריכה')} לעשות, או null","mood":"happy|excited|glee|sad|worried|surprised|awe|love|mischief|suspicious|annoyed|unimpressed|frustrated|scared|furious|focused|neutral","act":"תנועה שמתאימה לתשובה או לבקשה, מתוך: dance|hearts|hug|tickle|sleep|wake|focus|blob|home|visit|invite, או null. רק אם זה באמת מתאים."}`};
+/* Gemini model list from the API itself (old ids get retired), cached a day; newest Flash first */
+let GM=null;async function gmodels(){const F=['gemini-flash-latest','gemini-2.5-flash','gemini-2.0-flash'];if(!V.key)return F;
+ if(GM&&Date.now()-GM.at<864e5)return GM.list;try{const c=JSON.parse(localStorage.getItem('buddyGM1')||'null');if(c&&Date.now()-c.at<864e5&&c.list&&c.list.length){GM=c;return c.list}}catch(_){}
+ try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key='+encodeURIComponent(V.key));const j=await r.json();
+  if(!r.ok){gemErr=r.status+' '+((j.error&&j.error.message)||'').slice(0,100);return F}
+  const ok=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace(/^models\//,'')).filter(n=>/flash/.test(n)&&!/tts|image|live|audio|embed|thinking|exp|lite/.test(n));
+  const ver=n=>{const m=n.match(/gemini-(\d+(?:\.\d+)?)/);return m?+m[1]:0};ok.sort((a,b)=>ver(b)-ver(a)||(/preview/.test(a)-/preview/.test(b))||a.length-b.length);
+  const list=[...new Set([...ok.slice(0,3),'gemini-flash-latest'])];GM={at:Date.now(),list};try{localStorage.setItem('buddyGM1',JSON.stringify(GM))}catch(_){}return list}catch(e){return F}}
+async function gemTest(){if(!V.key)return'אין מפתח';GM=null;try{localStorage.removeItem('buddyGM1')}catch(_){}const L=await gmodels();
+ for(const model of L){try{const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(V.key)}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:'ענה במילה אחת: מה הבירה של צרפת?'}]}]})});const j=await r.json();
+  if(r.ok){const t=(((j.candidates||[])[0]||{}).content||{}).parts;return'עובד ✓ ('+model+'): '+((t&&t[0]&&t[0].text)||'').trim().slice(0,30)}gemErr=r.status+' '+((j.error&&j.error.message)||'').slice(0,120)}catch(e){gemErr=String(e.message||e).slice(0,100)}}
+ return'לא עובד: '+gemErr+(/API key|API_KEY|400|403/.test(gemErr)?' (המפתח לא תקין או לא הועתק במלואו)':/429|quota/i.test(gemErr)?' (נגמרה המכסה החינמית)':'')}
 async function ai(q){if(!V.key)return null;const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),14000);
  const hist=MEM.log.slice(-6).flatMap(l=>[{role:'user',parts:[{text:l.q}]},{role:'model',parts:[{text:JSON.stringify({say:l.a})}]}]);
  for(const[model,web]of[['gemini-2.5-flash',1],['gemini-2.5-flash',0],['gemini-2.0-flash',0],['gemini-flash-latest',0]]){try{
@@ -226,7 +238,7 @@ async function ai(q){if(!V.key)return null;const ctl=new AbortController(),tm=se
   let o;try{const jm=txt.match(/\{[\s\S]*\}/);o=JSON.parse(jm?jm[0]:txt)}catch(e){if(web&&!txt.trim())continue;o={say:txt.replace(/```(?:json)?/g,'').trim()}}
   if(o.remember&&o.remember!=='null')addFact(noEmo(o.remember));if(o.task&&o.task!=='null')addTask(noEmo(o.task));const ACT=['dance','hearts','hug','tickle','sleep','wake','focus','blob','home','visit','invite'];if(ACT.includes(o.act))setTimeout(()=>doAct(o.act,o.act==='visit'||o.act==='invite'?{to:friendTo(q)}:{}),1500);return{say:noEmo(o.say||''),mood:o.mood}}catch(e){if(e.name==='AbortError')break}}
  clearTimeout(tm);return null}
-function fallback(){const tip=!V.key&&MEM.aiHint++<2;saveM();if(V.key&&gemErr){const e=gemErr;gemErr='';setTimeout(()=>bubble('s','Gemini לא ענה: '+e+(/API key|400|403/.test(e)?' (כנראה בעיה במפתח)':/429|quota/i.test(e)?' (נגמרה המכסה החינמית להיום)':'')),300)}
+function fallback(){const tip=!V.key;saveM();if(V.key&&gemErr){const e=gemErr;gemErr='';setTimeout(()=>{try{sim('talk',{text:'Gemini לא ענה ('+e.slice(0,40)+')',ms:3500})}catch(_){}},2600);setTimeout(()=>bubble('s','Gemini לא ענה: '+e+(/API key|400|403/.test(e)?' (כנראה בעיה במפתח)':/429|quota/i.test(e)?' (נגמרה המכסה החינמית להיום)':'')),300)}
  return{say:tip?`את זה עוד לא למדתי. עם מפתח Gemini חינמי בהגדרות אני ${g('אדבר איתך','אדבר איתך')} על הכל.`:pick(['הממ... זה גדול עליי. אני רק ג\'לי.','לא הבנתי, אבל הנהנתי בחוכמה.','רגע, אני חושב... לא, כלום.','את זה אני משאיר לבני האדם.']),mood:'mischief'}}
 let pendingAsk=null;
 let convo=false;
@@ -247,7 +259,7 @@ async function handle(q,via){q=String(q||'').trim();if(!q)return;if(talkU>Date.n
 const wset=t=>new Set(String(t||'').replace(/[^\p{L}\p{N}\s]/gu,' ').split(/\s+/).filter(w=>w.length>1).map(w=>w.replace(/^(?:ה|ו|ש|ב|ל|מ)(?=\S{3})/,'')));
 function simTxt(a,b){const A=wset(a),B=wset(b);if(!A.size||!B.size)return 0;let n=0;A.forEach(w=>{if(B.has(w))n++});return n/Math.min(A.size,B.size)}
 function relFacts(q){const F=MEM.facts.filter(f=>!f.ask);const top=F.map(f=>[simTxt(f.t,q),f]).filter(x=>x[0]>0).sort((a,b)=>b[0]-a[0]).slice(0,6).map(x=>x[1]);const S=new Set(top);F.slice(-8).forEach(f=>S.add(f));return[...S].map(f=>f.t)}
-let gemErr='';async function gem(prompt,parts,max){if(!V.key)return null;gemErr='';for(const model of['gemini-2.5-flash','gemini-2.0-flash','gemini-flash-latest']){try{
+let gemErr='';async function gem(prompt,parts,max){if(!V.key)return null;gemErr='';for(const model of(await gmodels())){try{
  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':V.key},
   body:JSON.stringify({contents:[{role:'user',parts:[...(parts||[]),{text:prompt}]}],generationConfig:{temperature:.5,maxOutputTokens:max||1200,responseMimeType:'application/json',thinkingConfig:model.startsWith('gemini-2.5')?{thinkingBudget:0}:undefined}})});
  if(r.status===404)continue;if(!r.ok){try{const ej=await r.json();gemErr=r.status+' '+(ej.error&&ej.error.message||'').slice(0,90)}catch(_){gemErr=String(r.status)}if(r.status===429||r.status>=500)continue;return null}const j=await r.json(),t=j.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('')||'';const m=t.match(/\{[\s\S]*\}/);return JSON.parse(m?m[0]:t)}catch(e){gemErr=gemErr||String(e&&e.message||e).slice(0,90)}}return null}
@@ -518,7 +530,7 @@ function buildSettings(){const root=$('meRoot');if(!root||$('s-voice'))return;co
  </div>
  <h2>מוח (לא חובה)</h2><div class="card">
  <div class="it col"><div class="lb">מפתח Gemini חינמי<small>בלי מפתח הוא מבין תזכורות, משימות, זיכרון, מזג אוויר, יומן ושעה. עם מפתח הוא משוחח על הכל. יוצרים מפתח בחינם ב-<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--priT)">Google AI Studio</a>. המפתח נשמר רק בטלפון הזה.</small></div>
- <input id="bvKey" type="password" autocomplete="off" placeholder="AIza..." style="margin-top:8px;width:100%;min-height:46px;border-radius:14px;background:var(--bg);color:var(--ink);border:1px solid var(--line);font:inherit;padding:0 12px" aria-label="מפתח Gemini"></div>
+ <input id="bvKey" type="password" autocomplete="off" placeholder="AIza..." style="margin-top:8px;width:100%;min-height:46px;border-radius:14px;background:var(--bg);color:var(--ink);border:1px solid var(--line);font:inherit;padding:0 12px" aria-label="מפתח Gemini"><div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button type="button" id="bvKeyTest" style="flex:none">בדיקת המפתח</button><small id="bvKeyRes" style="color:var(--dim)"></small></div></div>
  </div>
  <h2>חיבורים</h2><div class="card">
  <div class="it col"><div class="lb">גוגל: משימות ופגישות<small>המשימות שאומרים לו מסתנכרנות עם Google Tasks, ו"תקבע לי פגישה..." נכנס ליומן. מגדירים פעם אחת, לפי ההוראות בצ'אט עם Claude. מדביקים כאן את כתובת ה-Web app.</small></div>
@@ -551,7 +563,7 @@ function buildSettings(){const root=$('meRoot');if(!root||$('s-voice'))return;co
  $('bvDocIn').onchange=e=>{const f=e.target.files&&e.target.files[0];addDoc(f).catch(()=>bubble('s','לא הצלחתי לשמור את המסמך.')).finally(()=>{e.target.value=''})};
  $('bvDocs').onclick=async e=>{const b=e.target.closest('[data-bvdoc]');if(!b)return;const d=DOCS[+b.dataset.bvdoc];if(!d)return;DOCS.splice(+b.dataset.bvdoc,1);saveD();renderDocs();ddel(d.id).catch(()=>{})};renderDocs();
  $('bvFlipT').onchange=e=>{V.flip=e.target.checked;saveV();if(V.flip)askMotion()};
- $('bvKey').onchange=e=>{V.key=e.target.value.trim();saveV()};
+ $('bvKey').onchange=e=>{V.key=e.target.value.trim().replace(/\s+/g,'');saveV();GM=null};$('bvKeyTest').onclick=async()=>{const k=$('bvKey').value.trim().replace(/\s+/g,'');if(k!==V.key){V.key=k;saveV()}$('bvKeyRes').textContent='בודק...';$('bvKeyRes').textContent=await gemTest()};
  sec.querySelectorAll('[data-xc]').forEach(i=>{i.value=XC[i.dataset.xc]||'';i.oninput=()=>{XC[i.dataset.xc]=i.value.trim();saveX()};i.onchange=()=>{XC[i.dataset.xc]=i.value.trim();if(i.dataset.xc==='gUrl'){const f=fixG(XC.gUrl);if(!f.bad){XC.gUrl=f.u;i.value=f.u}}saveX();if(i.dataset.xc.startsWith('g'))syncTasks();spBtn()}});
  $('bvGTest').onclick=async()=>{const o=$('bvGRes');o.textContent='בודק...';{const iv=$('bvGUrl').value.trim();if(iv&&iv!==XC.gUrl){XC.gUrl=iv;saveX()}}const f=fixG(XC.gUrl);if(!XC.gUrl){o.textContent='אין כתובת.';return}if(f.bad){o.textContent='זו לא כתובת של סקריפט: '+String(XC.gUrl).slice(0,60);return}XC.gUrl=f.u;saveX();$('bvGUrl').value=f.u;const u=f.u;
   try{const g=await fetch(u);o.textContent='GET '+g.status+': '+(await g.text()).slice(0,120)}catch(e){o.textContent='GET נכשל: '+e.message;return}
@@ -614,7 +626,7 @@ async function runTool(n,a){a=a||{};try{switch(n){
 const peopleCtx=q=>{const P=MEM.people||{};const ks=Object.keys(P).filter(k=>q.includes(k));return ks.length?'\nמה שאתה יודע על אנשים שהוזכרו: '+ks.map(k=>`${k}: ${P[k].facts.slice(-6).join('; ')}${P[k].bd?' (יום הולדת '+P[k].bd+')':''}`).join(' | '):''};
 async function aiTools(q,img){if(!V.key)return null;const sys=SYS(q)+`\nעכשיו: ${nowTxt()}. יש לך כלים. כשמבקשים ממך לעשות משהו, השתמש בכלים (אפשר כמה ברצף) ואל תמציא שעשית. אחרי הכלים ענה בקצרה בעברית מה עשית.`+peopleCtx(q)+'\nבסוף החזר JSON בלבד: {"say":"...","mood":"happy|love|mischief|surprised|sad|focus|sleepy|neutral"}';
  const C=[...MEM.log.slice(-4).flatMap(l=>[{role:'user',parts:[{text:l.q}]},{role:'model',parts:[{text:JSON.stringify({say:l.a})}]}]),{role:'user',parts:[...(img?[{inlineData:img}]:[]),{text:q}]}];
- for(let turn=0;turn<5;turn++){let j=null;for(const model of['gemini-2.5-flash','gemini-2.0-flash','gemini-flash-latest']){const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':V.key},body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:C,tools:[{functionDeclarations:TOOLS}],generationConfig:{temperature:.7,maxOutputTokens:500,thinkingConfig:model.startsWith('gemini-2.5')?{thinkingBudget:0}:undefined}})}).catch(()=>null);
+ for(let turn=0;turn<5;turn++){let j=null;for(const model of(await gmodels())){const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':V.key},body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:C,tools:[{functionDeclarations:TOOLS}],generationConfig:{temperature:.7,maxOutputTokens:500,thinkingConfig:model.startsWith('gemini-2.5')?{thinkingBudget:0}:undefined}})}).catch(()=>null);
    if(!r)continue;if(!r.ok){try{const ej=await r.json();gemErr=r.status+' '+(ej.error&&ej.error.message||'').slice(0,100)}catch(_){gemErr=String(r.status)}if(r.status===404||r.status===429||r.status>=500)continue;return null}j=await r.json();break}
   if(!j)return null;const parts=j.candidates?.[0]?.content?.parts||[],calls=parts.filter(p=>p.functionCall);
   if(!calls.length){const txt=parts.map(p=>p.text||'').join('');let o;try{const m=txt.match(/\{[\s\S]*\}/);o=JSON.parse(m?m[0]:txt)}catch(e){o={say:txt.replace(/```(?:json)?/g,'').trim()}}return o.say?{say:noEmo(o.say),mood:o.mood}:null}
