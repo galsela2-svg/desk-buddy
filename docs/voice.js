@@ -234,7 +234,7 @@ async function handle(q,via){q=String(q||'').trim();if(!q)return;if(talkU>Date.n
  if(!r)r=local(q);if(r&&r.p){r={say:await r.p,mood:r.mood}}
  if(!r)r=await ai(q);if(!r||!r.say){r=fallback();sim('tilt')}
  const bt=beats(r.say);r.say=bt.clean;MEM.log.push({q,a:r.say,at:Date.now()});saveM();speak(r.say);if(bt.B.length)playBeats(bt.B,r.say);else if(r.mood&&!r.quiet)sim('mood',{mood:r.mood})
- convo=via==='voice'&&V.convo!==false&&!/^(?:תודה|זהו|ביי|יאללה ביי|סיימנו|לילה טוב|די|שקט)/.test(q);if(convo){const t0=Date.now();const w=()=>{if(!convo||turn)return;const busy=talkU>Date.now()||(window.speechSynthesis&&speechSynthesis.speaking);if(busy&&Date.now()-t0<15000)return setTimeout(w,250);setTimeout(()=>{if(convo&&!turn){convo=false;listen(null,1)}},350)};setTimeout(w,600)}}
+ convo=via==='voice'&&V.convo!==false&&!/^(?:תודה|זהו|ביי|יאללה ביי|סיימנו|לילה טוב|די|שקט)/.test(q);if(convo){const t0=Date.now();const w=()=>{if(!convo||turn)return;const busy=talkU>Date.now()||(window.speechSynthesis&&speechSynthesis.speaking);if(busy&&Date.now()-t0<15000)return setTimeout(w,250);setTimeout(()=>{if(convo&&!turn){convo=false;listen(null,1)}},350)};setTimeout(w,600)}return r.say}
 
 /* ---------- L3: ideas from open-source assistants ----------
    mem0 (auto memory + dedupe + relevant recall), Letta (nightly memory tidy), OpenClaw (taught skills + routines),
@@ -510,6 +510,8 @@ function buildSettings(){const root=$('meRoot');if(!root||$('s-voice'))return;co
   <input id="bvGUrl" data-xc="gUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="bv-inp" aria-label="כתובת הגשר לגוגל"><button type="button" id="bvGTest" style="margin-top:8px;width:100%">בדיקת חיבור לגוגל</button><div id="bvGRes" class="bv-lbl" style="margin-top:6px;direction:ltr;text-align:start;word-break:break-all"></div></div>
  <div class="it col"><div class="lb">ספוטיפיי<small>הוא מתנועע לקצב ומראה מה מתנגן. "השיר הבא" ו"תעצור" עובדים רק עם פרימיום.</small></div>
   <input data-xc="spId" type="text" placeholder="Client ID" class="bv-inp" aria-label="Client ID של ספוטיפיי"><button type="button" id="bvSp" style="margin-top:8px;width:100%"></button><div id="bvSpRes" style="margin-top:6px;font-size:14px;font-weight:600"></div><div id="bvSpCodeW" style="margin-top:8px"><input id="bvSpCode" type="text" placeholder="קוד חיבור (אם התקבל בדפדפן)" class="bv-inp" aria-label="קוד חיבור לספוטיפיי"></div></div>
+ <div class="it col"><div class="lb">וואטסאפ<small>כותבים לג׳וניור בוואטסאפ: "תזכיר לי...", "קבע פגישה...", "תשלח לב לכולם". הוא עונה שם.</small></div>
+  <input data-xc="waNum" type="tel" placeholder="המספר של הבאדי בוואטסאפ (מ-Meta)" class="bv-inp" aria-label="מספר הוואטסאפ של הבאדי"><button type="button" id="bvWa" style="margin-top:8px;width:100%">חיבור לוואטסאפ</button><div id="bvWaSt" style="margin-top:6px;font-size:14px;font-weight:600"></div><div id="bvWaRes" style="margin-top:4px;font-size:14px"></div></div>
  <div class="it col"><div class="lb">בית חכם (Home Assistant)<small>"תדליק את המזגן" עובר ל-Home Assistant שלך.</small></div>
   <input data-xc="haUrl" type="url" placeholder="https://xxxx.ui.nabu.casa" class="bv-inp" aria-label="כתובת Home Assistant"><input data-xc="haTok" type="password" placeholder="Long-lived access token" class="bv-inp" aria-label="טוקן Home Assistant">
   <input data-xc="haArr" type="text" placeholder='כשאני אומר "הגעתי": למשל תדליק את האור בסלון' class="bv-inp" aria-label="פקודה כשמגיעים"><input data-xc="haLeave" type="text" placeholder='כשאני אומר "אני הולך": למשל תכבה את המזגן' class="bv-inp" aria-label="פקודה כשהולכים"></div>
@@ -533,7 +535,7 @@ function buildSettings(){const root=$('meRoot');if(!root||$('s-voice'))return;co
  $('bvGTest').onclick=async()=>{const o=$('bvGRes');o.textContent='בודק...';{const iv=$('bvGUrl').value.trim();if(iv&&iv!==XC.gUrl){XC.gUrl=iv;saveX()}}const f=fixG(XC.gUrl);if(!XC.gUrl){o.textContent='אין כתובת.';return}if(f.bad){o.textContent='זו לא כתובת של סקריפט: '+String(XC.gUrl).slice(0,60);return}XC.gUrl=f.u;saveX();$('bvGUrl').value=f.u;const u=f.u;
   try{const g=await fetch(u);o.textContent='GET '+g.status+': '+(await g.text()).slice(0,120)}catch(e){o.textContent='GET נכשל: '+e.message;return}
   try{const j=await gcall('tasks');o.textContent+=' | משימות: '+(j.tasks||[]).length+' ✓'}catch(e){o.textContent+=' | POST: '+e.message}};
- $('bvSp').onclick=()=>{if(SP.ref){SP={tok:'',ref:'',exp:0,ver:''};saveSP();sim('music',{on:0});spBtn()}else spLogin()};spBtn();$('bvSpCode').onchange=e=>{spPaste(e.target.value);e.target.value=''};
+ $('bvSp').onclick=()=>{if(SP.ref){SP={tok:'',ref:'',exp:0,ver:''};saveSP();sim('music',{on:0});spBtn()}else spLogin()};spBtn();$('bvWa').onclick=waPair;waStatus();$('bvSpCode').onchange=e=>{spPaste(e.target.value);e.target.value=''};
  if('speechSynthesis'in window)speechSynthesis.onvoiceschanged=fillVoices;fillVoices();syncSet();renderMem()}
 let spNow='';function spBtn(){const b=$('bvSp');if(b)b.textContent=SP.ref?'ניתוק מספוטיפיי':'חיבור לספוטיפיי';const r=$('bvSpRes');if(r){r.style.color=SP.ref?'#1ed760':'';r.textContent=SP.ref?('● מחובר'+(spNow?' · מתנגן: '+spNow:' · כרגע לא מתנגן כלום')):'○ לא מחובר'}const pc=$('bvSpCodeW');if(pc)pc.style.display=SP.ref?'none':''}
 let armed=0;function confirmAll(){if(Date.now()-armed<4000)return true;armed=Date.now();const b=document.querySelector('[data-bvdel="all:0"]');if(b)b.textContent='ללחוץ שוב כדי למחוק';return false}
@@ -549,6 +551,18 @@ function memExtra(li){const DN=Object.keys(DAYW);const S=(MEM.skills||[]).map((x
 const CSSOK=(()=>{const s=document.createElement('style');s.textContent=CSS;document.head.appendChild(s);return 1})();
 async function selfUpdate(){if(BV_VER==='dev')return;try{const t=await (await fetch('./?u='+Date.now(),{cache:'no-store'})).text();const v=(t.match(/voice\.js\?v=(\w+)/)||[])[1];if(v&&v!==BV_VER){const k='bvUpd_'+v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');try{const ks=await caches.keys();await Promise.all(ks.map(x=>caches.delete(x)))}catch(e){}try{const rg=await navigator.serviceWorker?.getRegistration();await rg?.update()}catch(e){}location.reload()}}catch(e){}}
 let lastUpd=0;document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastUpd>60000){lastUpd=Date.now();selfUpdate()}});
+
+/* ---------- WhatsApp (Gal 2026-12-09): commands texted to the buddy's WhatsApp arrive as docs coll 'cmd' (server/whatsapp edge function) ---------- */
+const WAseen=new Set();let waBusy=false;
+const BS=()=>{const S=window.BuddyServer;return S&&S.client&&S.group&&S.uid?S:null};
+async function waPoll(){const S=BS();if(!S||waBusy||document.hidden)return;waBusy=true;try{const r=await S.client.from('docs').select('id,data').eq('grp',S.group).eq('coll','cmd').order('at',{ascending:false}).limit(8);
+ for(const row of(r.data||[]).reverse()){const d=row.data||{};if(d.to!==S.uid||d.done||WAseen.has(row.id)||Date.now()-d.at>36e5*12)continue;WAseen.add(row.id);let ans='';try{ans=await handle(d.text,'wa')||''}catch(e){ans='משהו השתבש, נסה שוב.'}
+  await S.client.functions.invoke('whatsapp',{body:{op:'reply',id:row.id,text:ans||'בוצע.'}}).catch(()=>{})}}catch(e){}waBusy=false}
+setInterval(waPoll,4000);
+async function waPair(){const o=$('bvWaRes'),S=BS();if(!S){if(o)o.textContent='קודם מצטרפים לקבוצה (הגדרות > חברים > הקבוצה שלי).';return}if(o)o.textContent='יוצר קוד...';
+ const r=await S.client.functions.invoke('whatsapp',{body:{op:'pair'}}).catch(e=>({error:e}));if(r.error||!r.data||!r.data.code){if(o)o.textContent='השרת עוד לא מוכן (צריך להעלות את הפונקציה whatsapp ל-Supabase).';return}
+ const code=r.data.code,num=String(XC.waNum||'').replace(/\D/g,'');if(o)o.innerHTML=`הקוד: <b>${code}</b> (תקף 15 דקות). שולחים לבאדי בוואטסאפ: <b>חיבור ${code}</b>`;if(num)location.href='https://wa.me/'+num+'?text='+encodeURIComponent('חיבור '+code)}
+async function waStatus(){const o=$('bvWaSt'),S=BS();if(!o)return;if(!S){o.textContent='○ לא מחובר';return}try{const r=await S.client.functions.invoke('whatsapp',{body:{op:'status'}});const l=r.data&&r.data.linked;o.style.color=l?'#25D366':'';o.textContent=l?'● מחובר ('+(l.num||'')+')':'○ לא מחובר'}catch(e){o.textContent='○ לא מחובר'}}
 /* Gal: swipe down on the buddy toggles quiet mode (only writes, never talks); the sim shows a plaster while it is on */
 function toggleQuiet(){const on=V.style!=='text';if(on){V.prevStyle=V.style;V.style='text'}else V.style=V.prevStyle&&V.prevStyle!=='text'?V.prevStyle:'creature';saveV();try{speechSynthesis.cancel()}catch(_){}try{syncSet()}catch(_){}sim('quiet',{on:on?1:0})}
 addEventListener('message',e=>{const f=$('simFrame');if(!f||e.source!==f.contentWindow)return;const d=e.data;if(d&&d.buddy==='quiet')toggleQuiet()});
