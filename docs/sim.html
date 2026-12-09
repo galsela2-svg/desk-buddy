@@ -237,14 +237,14 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=b08143cf5919"></script>
-<script src="figure.js?v=b08143cf5919"></script>
+<script src="look.js?v=a0ab42156f82"></script>
+<script src="figure.js?v=a0ab42156f82"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=b08143cf5919"></script>
-<script src="noodle-data.js?v=b08143cf5919"></script>
-<script src="jelly.js?v=b08143cf5919"></script>
-<script src="noodle.js?v=b08143cf5919"></script>
+<script src="anim.js?v=a0ab42156f82"></script>
+<script src="noodle-data.js?v=a0ab42156f82"></script>
+<script src="jelly.js?v=a0ab42156f82"></script>
+<script src="noodle.js?v=a0ab42156f82"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -293,7 +293,7 @@ const BPRE={
   return{x,y,s}}},
  ring:{jel:{k:60,d:3,soft:.95},tr:{k:26,neck:5},d:2700,rk:42,rd:6,det:115,path:(q,B,o)=>{const r=165*sstep(0,.16,q)*(1-sstep(.84,1,q)),a=o.a0+io2(cl01((q-.08)/.84))*Math.PI*3*o.dir;return{x:Math.cos(a)*r,y:Math.sin(a)*r,s:.5+(B.s-.5)*sstep(.84,1,q),ra:a}}}};
 const BLG={last:-1e9,bored:-1e9,hist:[]};
-function blobGo(p,o={}){const P=BPRE[p];if(!P||BLB)return false;const two=BL.eyeLayout(eyeStyle).length===2;
+function blobGo(p,o={}){const P=BPRE[p];if(!P||BLB)return false;if(now<chatU&&p!=='swipe')return false;const two=BL.eyeLayout(eyeStyle).length===2;
  const md=p==='msg'?mode==='msg':(p==='tour'||p==='hugclock')?mode==='info':mode==='idle';if(!two||!md||busyAny()||poop||spec||covered)return false;
  if(!o.force&&p!=='swipe'){BLG.hist=BLG.hist.filter(t=>now-t<3600000);if(now-BLG.last<45000||BLG.hist.length>=6)return false;
   if(p==='bored'&&(now-uT<90000||now-BLG.bored<600000))return false}
@@ -683,7 +683,9 @@ function wake(why){mode='idle';ret='idle';if(!present){present=true;try{$('bPres
 function lookAt(x,y){gzx=(x-M)/150;gzy=(y-M)/140;gzU=now+1300}
 function showCard(c){if(c){if(c.t)c.t=noEmo(c.t);if(c.s)c.s=noEmo(c.s)}enter('card');card=c;if(!c.y)setTimeout(()=>{if(card===c&&mode==='card')back()},c.ms||4500)}
 function eyeHit(x,y){for(const side of[-1,1]){const cx=M+(side*86+gx*44),cy=M+gy*40;if(Math.abs(x-cx)<E.w/2+6&&Math.abs(y-cy)<E.h/2+6)return side<0?0:1}return -1}
-let lastBT=0;function busyAny(){return isBusy()||!!fb||!!runHome||!!robDemo}
+let lastBT=0,chatU=0;function busyAny(){return isBusy()||!!fb||!!runHome||!!robDemo||now<chatU}
+/* while the owner talks/types or the buddy thinks/answers: no random habits, blob tricks or ambient antics */
+function chatHold(ms){chatU=Math.max(chatU,now+ms);busyU=Math.max(busyU,now+ms);nextHabit=Math.max(nextHabit,now+ms+4000)}
 // Gal: an active gesture (fast taps, tickle, petting, hug) during any activity = drop everything, back to eyes, react to it
 function snapHome(){stopAll();runHome=null;robDemo=null;busyT=0;lay.s=Math.max(lay.s,.7);lay.y*=.3;lay.x*=.3}
 function tap(x,y){if(BLB){if(BLB.p==='hide'){toastS('מצאת אותי!',1400);setTimeout(()=>{tmp('excited',900);hop(22)},60)}BLB=null}if(poopKick)return;{const b=busyAny()&&!runHome;if(b&&now-lastBT<450){/* Gal: a double tap calls it home: it always runs toward you from far, then turns into eyes (never just pops back) */stopAll();callHome();toast=null;busyT=0;tapN=1;tapT=lastBT;lastBT=0;setTimeout(()=>toastS('טוב טוב, הגעתי!',1600),2500);return}if(b)lastBT=now}if(robDemo){robDemo=null;tmp('happy',600);return}if(Math.hypot(x-M,y-M)>70)ringOn('touch',{st:'dir',ang:Math.atan2(y-M,x-M),w:.32,u:now+600,a:.7});
@@ -1988,11 +1990,11 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
   if(k==='tilt'){FX.tilt=pick([-.28,.28]);FX.tiltU=now+1700;tmp('confused',1700);return}
   if(k==='lift'){FX.lift=true;clearTimeout(FX.liftT);FX.liftT=setTimeout(()=>{if(FX.lift){FX.lift=false;emo.tremble=0;tmp('happy',1200)}},8000);ringOn('lift',{st:'flicker',c:'255,255,255',a:.8,prio:8,u:now+1500});hop(20);toastS(pick(['אוי! לאן?!','רגע רגע, גבוה פה!','תוריד אותי!']),2200);lastState='';return}
   if(k==='drop'){FX.lift=false;emo.tremble=0;gzU=0;tmp('happy',1400);oy=10;setTimeout(()=>{FX.pulse=1;toastS(pick(['פיו. קרקע.','אף פעם יותר.','טוב, היה כיף בסוף.']),2000)},350);return}
-  if(k==='listen'){ringOn('voice',{st:'breathe',c:'120,200,255',per:1300,prio:8,u:now+12000});tmp('surprised',260);hop(8);vu=now+12000;if(!LS||LS.out)LS={t0:now,out:0};setTimeout(()=>{if(LS&&!LS.out){gzx=-.95;gzy=-.5;gzU=now+11000}},380)}
-  else if(k==='read'){FX.think=null;if(!(+d.len)){FX.read=0;gzU=0;return}FX.read=now;if(LS&&!LS.out)LS.out=now;const n=+d.len,c=(n%18)/18;gzx=.8-c*1.6;gzy=.78;gzU=now+2600;if(n%18===0)oy=Math.max(oy,6);if(!d.quiet)ringOn('voice',{st:'breathe',c:'159,243,225',per:1600,a:.35,prio:6,u:now+2600})}
-  else if(k==='think'){if(LS)LS.out=now;FX.think=now;ringOn('voice',{st:'spin',c:'190,150,255',spd:.9,prio:8,u:now+15000});gzU=0;tmp('neutral',300)}
-  else if(k==='heard'){HEARD=d.text?{t:String(d.text),at:now}:null}
-  else if(k==='talk'){FX.think=null;if(LS&&!LS.out)LS.out=now;const ms=Math.max(800,+d.ms||2500);ringOn('voice',{st:'pulse',c:'255,211,77',prio:7,u:now+ms});gzU=0;if(d.text)toastS(d.text,ms+600);mouthTalk(ms);if(!d.ask)tmp('happy',Math.min(ms,2500))}
+  if(k==='listen'){chatHold(15000);ringOn('voice',{st:'breathe',c:'120,200,255',per:1300,prio:8,u:now+12000});tmp('surprised',260);hop(8);vu=now+12000;if(!LS||LS.out)LS={t0:now,out:0};setTimeout(()=>{if(LS&&!LS.out){gzx=-.95;gzy=-.5;gzU=now+11000}},380)}
+  else if(k==='read'){chatHold(8000);FX.think=null;if(!(+d.len)){FX.read=0;gzU=0;return}FX.read=now;if(LS&&!LS.out)LS.out=now;const n=+d.len,c=(n%18)/18;gzx=.8-c*1.6;gzy=.78;gzU=now+2600;if(n%18===0)oy=Math.max(oy,6);if(!d.quiet)ringOn('voice',{st:'breathe',c:'159,243,225',per:1600,a:.35,prio:6,u:now+2600})}
+  else if(k==='think'){chatHold(20000);if(LS)LS.out=now;FX.think=now;ringOn('voice',{st:'spin',c:'190,150,255',spd:.9,prio:8,u:now+15000});gzU=0;tmp('neutral',300)}
+  else if(k==='heard'){chatHold(20000);HEARD=d.text?{t:String(d.text),at:now}:null}
+  else if(k==='talk'){chatU=0;chatHold(Math.max(800,+d.ms||2500)+5000);FX.think=null;if(LS&&!LS.out)LS.out=now;const ms=Math.max(800,+d.ms||2500);ringOn('voice',{st:'pulse',c:'255,211,77',prio:7,u:now+ms});gzU=0;if(d.text)toastS(d.text,ms+600);mouthTalk(ms);if(!d.ask)tmp('happy',Math.min(ms,2500))}
   else if(k==='mood'){const mm=d.mood==='focused'?'focus':d.mood;if(MO[mm])tmp(mm==='furious'?'angry':mm,1900);if(mm==='furious')setTimeout(()=>tmp('furious',1400),300);if(d.mood==='excited'||d.mood==='love')hop(22)}
   else if(k==='idle'){FX.think=null;if(LS&&!LS.out)LS.out=now;ringOff('voice');gzU=0;clearInterval(tk);tk=null}
   else if(k==='remind'){ringOn('remind',{st:'pulse',c:'255,211,77',a:1,prio:8,u:now+(+d.ms||6000)});glowSet('255,211,77',.8);tmp('excited',900);hop(30);try{tone(880,1320,.18,'sine',.08);tone(1320,1760,.22,'sine',.07,.2)}catch(_){}}

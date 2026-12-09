@@ -258,9 +258,10 @@ let convo=false;
 async function handle(q,via){q=String(q||'').trim();if(!q)return;if(talkU>Date.now())hush();bubble('me',q);sim('heard',{text:q});sim('think');try{learn(q)}catch(e){}
  let r=null;if(pendingAsk){r=answerAsk(q);}
  if(!r){const pr=promiseCheck(q);if(pr)r={say:pick([`רשמתי. מחר ב-10 אשאל אם ${pr.split(' ')[0].replace(/^א/,'')} יצא לפועל.`,`סגור. מחר בבוקר אני בודק איתך: ${pr}.`]).replace(/אם \S+ יצא לפועל/,'איך הלך'),mood:'focus'}}
- if(!r&&V.key&&q.split(/\s+/).length>=9)r=await aiTools(q);
+ const DL=Date.now()+9000,TO='__t';let late=false;const wt=async p=>{if(late)return null;const ms=DL-Date.now();if(ms<=0){late=true;return null}const x=await Promise.race([p,new Promise(z=>setTimeout(()=>z(TO),ms))]);if(x===TO){late=true;return null}return x};
+ if(!r&&V.key&&q.split(/\s+/).length>=9)r=await wt(aiTools(q));
  if(!r)r=local(q);if(r&&r.p){r={say:await r.p,mood:r.mood}}
- if(!r)r=await aiTools(q);if(!r)r=await ai(q);if(!r)r=await aiBackup(q);if(!r||!r.say){r=fallback();sim('tilt')}
+ if(!r)r=await wt(aiTools(q));if(!r)r=await wt(ai(q));if(!r)r=await wt(aiBackup(q));if(!r&&late){r={say:pick(['לקח לי יותר מדי זמן לחשוב. ננסה שוב?','המוח שלי איטי כרגע. תשאל שוב עוד רגע?']),mood:'sad'};sim('tilt')}if(!r||!r.say){r=fallback();sim('tilt')}
  const bt=beats(r.say);r.say=bt.clean;MEM.log.push({q,a:r.say,at:Date.now()});saveM();speak(r.say);if(bt.B.length)playBeats(bt.B,r.say);else if(r.mood&&!r.quiet)sim('mood',{mood:r.mood})
  convo=via==='voice'&&V.convo!==false&&!/^(?:תודה|זהו|ביי|יאללה ביי|סיימנו|לילה טוב|די|שקט)/.test(q);if(convo){const t0=Date.now();const w=()=>{if(!convo||turn)return;const busy=talkU>Date.now()||(window.speechSynthesis&&speechSynthesis.speaking);if(busy&&Date.now()-t0<15000)return setTimeout(w,250);setTimeout(()=>{if(convo&&!turn){convo=false;listen(null,1)}},350)};setTimeout(w,600)}return r.say}
 
