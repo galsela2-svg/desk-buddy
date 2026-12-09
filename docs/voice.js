@@ -25,6 +25,11 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 function sim(k,o={}){const f=$('simFrame');const w=f&&!f.hidden&&f.contentWindow;if(!w)return;try{w.postMessage({buddy:'voice',k,...o},/^https?:$/.test(location.protocol)?location.origin:'*')}catch(e){}}
 
 /* ---------- voice out ---------- */
+/* iPhone: Web Audio is muted by the silent switch. 'playback' audio session (Safari 16.4+) and a silent <audio> loop make it play anyway. */
+let unlocked=false;function unlockIOS(){if(unlocked)return;unlocked=true;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+ try{const n=16000,b=new DataView(new ArrayBuffer(44+n*2)),w=(o,t)=>{for(let i=0;i<t.length;i++)b.setUint8(o+i,t.charCodeAt(i))};w(0,'RIFF');b.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,16000,true);b.setUint32(28,32000,true);b.setUint16(32,2,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,n*2,true);
+  const el=new Audio(URL.createObjectURL(new Blob([b.buffer],{type:'audio/wav'})));el.loop=true;el.volume=0.01;el.setAttribute('playsinline','');el.play().catch(()=>{unlocked=false})}catch(e){}}
+['pointerdown','touchend','keydown'].forEach(ev=>document.addEventListener(ev,()=>{unlockIOS();ac()},{passive:true}));
 let AC=null;const ac=()=>{if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC};
 function quiet(){try{if(inMeeting())return true}catch(e){}const c=cfg();if(!c.quiet)return false;const n=new Date(),m=n.getHours()*60+n.getMinutes(),p=s=>{const[a,b]=String(s||'').split(':').map(Number);return a*60+(b||0)};const a=p(c.quietFrom||'22:00'),b=p(c.quietTo||'07:00');return a<b?m>=a&&m<b:m>=a||m<b}
 /* creature mumble: short syllables, pitch follows the sentence, rises on questions */
