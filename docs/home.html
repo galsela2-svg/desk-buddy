@@ -26,9 +26,9 @@
 <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash-1242x2208.png">
 <script src="config.js"></script>
 <script src="supabase.js"></script>
-<script src="server.js?v=584d4c039e0b"></script>
-<script src="cloud.js?v=584d4c039e0b"></script>
-<script src="live.js?v=584d4c039e0b"></script>
+<script src="server.js?v=b18d8455ba87"></script>
+<script src="cloud.js?v=b18d8455ba87"></script>
+<script src="live.js?v=b18d8455ba87"></script>
 
 <style>
 :root{--bg:#07070b;--card:rgba(255,255,255,.06);--line:rgba(255,255,255,.1);--ink:#f4f1f8;--dim:#a9a1b5;--acc:#9ff3e1;--sp:#1ed760}
@@ -108,7 +108,7 @@ h3{margin:0 0 1vmin;font-size:min(2.6vmin,19px);color:var(--dim);font-weight:500
 <canvas id="cv"></canvas><div id="say"></div>
 <div id="foot"><button id="back" onclick="location.href='./'">לאפליקציה</button><button id="linkB">חיבור לבאדי</button></div>
 <div id="linkBox" hidden><div class="card"><h3>המסך הזה שייך לבאדי קיים</h3><p class="empty">באפליקציה בטלפון: הגדרות, חברים, "המסכים של...", קוד חיבור. מקלידים אותו כאן.</p><input id="linkIn" placeholder="ABC123-123456" autocomplete="off"><button id="linkGo">חיבור</button><button id="linkX">סגירה</button><div id="linkMsg" class="empty"></div></div></div>
-<script src="look.js?v=584d4c039e0b"></script>
+<script src="look.js?v=b18d8455ba87"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -131,8 +131,9 @@ async function weather(){try{let lat=31.81,lon=34.72;const city=(cfg().city||'')
  const w=await(await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=1`)).json();
  wxCode=w.current.weather_code;$('wxT').textContent=Math.round(w.current.temperature_2m)+'°';$('wxD').textContent=(WX[wxCode]||'')+' · '+Math.round(w.daily.temperature_2m_min[0])+'°–'+Math.round(w.daily.temperature_2m_max[0])+'° · גשם '+w.daily.precipitation_probability_max[0]+'%'}catch(e){$('wxD').textContent='אין מזג אוויר כרגע'}}
 function tiles(){const x=XC(),R=x.homeR||[];const t=$('tiles');t.textContent='';
- if(!R.length||!x.vmToken){t.innerHTML='<div class="empty">עוד אין כפתורים. מוסיפים אותם באפליקציה: הגדרות, קול ומוח, הבית דרך אלקסה.</div>';return}
- for(const r of R){const b=document.createElement('button');b.textContent=r.say;b.onclick=async()=>{B.event('tile',b);b.disabled=true;try{await fetch('https://api-v3.voicemonkey.io/trigger?'+new URLSearchParams({token:x.vmToken,device:r.dev}),{mode:'no-cors'});b.classList.add('ok');B.say('בוצע!');{const r=b.getBoundingClientRect();ringFx('ok',1400,{u:((r.left+r.width/2)/W)*.25})}}catch(e){B.say('לא הצלחתי')}setTimeout(()=>{b.classList.remove('ok');b.disabled=false},1500)};t.append(b)}}
+ const url=r=>/^https?:/i.test(r.dev||'')?r.dev:(x.vmToken&&r.dev?'https://api-v3.voicemonkey.io/trigger?'+new URLSearchParams({token:x.vmToken,device:r.dev}):'');
+ if(!R.some(url)){t.innerHTML='<div class="empty">עוד אין כפתורים. מוסיפים אותם באפליקציה: הגדרות, קול ומוח, הבית דרך אלקסה.</div>';return}
+ for(const r of R.filter(url)){const b=document.createElement('button');b.textContent=r.say;b.onclick=async()=>{B.event('tile',b);b.disabled=true;try{await fetch(url(r),{mode:'no-cors'});b.classList.add('ok');B.say('בוצע!');{const r=b.getBoundingClientRect();ringFx('ok',1400,{u:((r.left+r.width/2)/W)*.25})}}catch(e){B.say('לא הצלחתי')}setTimeout(()=>{b.classList.remove('ok');b.disabled=false},1500)};t.append(b)}}
 async function cal(){const x=XC(),el=$('cal');if(!x.gUrl||!x.gKey){el.textContent='מחברים את היומן באפליקציה (חיבור לגוגל).';return}
  try{const r=await fetch(x.gUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({op:'events',key:x.gKey,hours:24})});const j=await r.json();const now=Date.now(),end=new Date();end.setHours(23,59,59);
   const L=(j.events||[]).filter(e=>e.e>now&&e.s<end.getTime()).sort((a,b)=>a.s-b.s);el.className=L.length?'':'empty';el.textContent=L.length?'':'אין עוד אירועים היום';
