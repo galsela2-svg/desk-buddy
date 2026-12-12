@@ -1,6 +1,6 @@
 // Desk buddy <-> Google bridge (Google Apps Script, free, runs in YOUR Google account).
 // Lets the buddy add meetings to your Google Calendar, sync tasks with Google Tasks,
-// search your calendar and read a short summary of unread mail (read-only).
+// search, delete and move calendar events, read a short summary of unread mail (read-only).
 // Setup: see the steps Claude sent. Nothing to edit: the first app that connects sets the secret key.
 
 function doPost(e) {
@@ -27,7 +27,24 @@ function doPost(e) {
         const from = new Date(Number(b.from) || Date.now() - 30 * 864e5), to = new Date(Number(b.to) || Date.now() + 30 * 864e5);
         let evs = CalendarApp.getDefaultCalendar().getEvents(from, to);
         if (b.q) { const q = String(b.q).toLowerCase(); evs = evs.filter(ev => ev.getTitle().toLowerCase().includes(q)); }
-        return out({ ok: 1, total: evs.length, events: evs.slice(-60).map(ev => ({ t: ev.getTitle(), s: +ev.getStartTime(), e: +ev.getEndTime(), all: ev.isAllDayEvent() ? 1 : 0 })) });
+        return out({ ok: 1, total: evs.length, events: evs.slice(-60).map(ev => ({ id: ev.getId(), t: ev.getTitle(), s: +ev.getStartTime(), e: +ev.getEndTime(), all: ev.isAllDayEvent() ? 1 : 0 })) });
+      }
+      case 'delEvent': {
+        // delete one event, found by its start time + title (or id)
+        const ev = findEv(b);
+        if (!ev) return out({ error: 'not found' });
+        const t = ev.getTitle();
+        ev.deleteEvent();
+        return out({ ok: 1, t: t });
+      }
+      case 'moveEvent': {
+        // move one event to a new start (keeps its length unless a new end is given)
+        const ev = findEv(b);
+        if (!ev) return out({ error: 'not found' });
+        const len = +ev.getEndTime() - +ev.getStartTime();
+        const ns = new Date(Number(b.newStart)), ne = new Date(Number(b.newEnd) || (Number(b.newStart) + len));
+        ev.setTime(ns, ne);
+        return out({ ok: 1, t: ev.getTitle(), s: +ns, e: +ne });
       }
       case 'mail': {
         // unread / important mail summary (read-only)
@@ -52,5 +69,12 @@ function doPost(e) {
   } catch (err) { return out({ error: String(err) }); }
 }
 function doGet() { return out({ ok: 1, hello: 'buddy bridge' }); }
+function findEv(b) {
+  const s = Number(b.s);
+  if (!s) return null;
+  const evs = CalendarApp.getDefaultCalendar().getEvents(new Date(s - 60e3), new Date(s + 60e3));
+  const same = evs.filter(ev => Math.abs(+ev.getStartTime() - s) < 60e3);
+  return same.find(ev => b.id && ev.getId() === b.id) || same.find(ev => b.t && ev.getTitle() === b.t) || (same.length === 1 ? same[0] : null);
+}
 function listId() { return Tasks.Tasklists.list().items[0].id; }
 function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }

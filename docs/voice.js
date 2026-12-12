@@ -405,12 +405,48 @@ setInterval(spPoll,9000);
 /* Gal: keep the Spotify login alive by itself. Each refresh gets a fresh refresh token, so refresh at least once a day when the app opens. */
 function spKeep(){if(SP.ref&&Date.now()-(SP.at||0)>20*36e5)spToken({grant_type:'refresh_token',refresh_token:SP.ref}).catch(()=>{})}setTimeout(spKeep,6000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)spKeep()});
 async function ha(q){const r=await fetch(XC.haUrl.replace(/\/$/,'')+'/api/conversation/process',{method:'POST',headers:{Authorization:'Bearer '+XC.haTok,'Content-Type':'application/json'},body:JSON.stringify({text:q,language:'he'})});const j=await r.json();return j?.response?.speech?.plain?.speech||'בוצע.'}
+/* calendar delete + move (Gal 2026-12-12: "תמחק את הפגישה" / "תזיז אותה ל-12") */
+const LEK='buddyLastEv1';
+function calDay(q){const now=new Date();let d=null,m;
+ if(/מחרתיים/.test(q)){d=new Date(now);d.setDate(d.getDate()+2)}else if(/מחר/.test(q)){d=new Date(now);d.setDate(d.getDate()+1)}else if(/היום/.test(q))d=new Date(now);
+ else if((m=q.match(/יום\s+(ראשון|שני|שלישי|רביעי|חמישי|שישי|שבת)/))){const w=DOW.indexOf(m[1]);d=new Date(now);d.setDate(d.getDate()+((w-now.getDay()+7)%7||7))}
+ else if((m=q.match(/(\d{1,2})[./](\d{1,2})(?![./]\d{1,2}\b)/))){d=new Date(now.getFullYear(),+m[2]-1,+m[1]);if(+d<+now-864e5)d.setFullYear(d.getFullYear()+1)}
+ if(d)d.setHours(0,0,0,0);return d}
+function calHour(q){const t=q.match(/(?:ב-?|בשעה\s*|ל-?|לשעה\s*|^)(\d{1,2})(?:[:.](\d{2}))?(?![./]\d)/);if(!t)return null;let h=+t[1];if(h>23)return null;if(h<7&&!/בבוקר/.test(q))h+=12;return{h,m:+(t[2]||0)}}
+function calWho(q){const m=q.match(/(?:עם|של|על)\s+([^\s,.\d]+(?:\s+[^\s,.\dבלמ][^\s,.]*)?)/);if(!m)return'';const w=m[1].replace(/\s+(?:מחר|מחרתיים|היום|ביום|בשעה|ל\S*).*$/,'').replace(/^ה(?=\S{3})/,'');return /^(?:מחר|מחרתיים|היום|יום|אתמול)$/.test(w)?'':w}
+async function calFind(q){
+ const d=calDay(q),h=calHour(q),who=calWho(q),now=Date.now();
+ const from=d?+d:now-3*36e5,to=d?+d+864e5:now+21*864e5;
+ const j=await gcall('range',{from,to,q:''});let ev=(j.events||[]).filter(e=>!e.all);
+ if(who)ev=ev.filter(e=>e.t.includes(who));
+ else{const ws=q.replace(/[^\p{L}\s]/gu,' ').split(/\s+/).map(w=>w.replace(/^(?:של|ש|ה|ל|ב|ו|מ)(?=\S{2})/,'').replace(/^ה(?=\S{2})/,'')).filter(w=>w.length>1&&!/^(?:ת?מחק\S*|ת?בטל\S*|ת?וריד\S*|הורד\S*|ת?זיז\S*|הזז\S*|ת?עביר\S*|העבר\S*|ת?דח\S*|דחה|ת?קדים\S*|הקדם\S*|ת?שנה|תשני|את|פגישה|אירוע|תור|יומן|מחר|מחרתיים|היום|יום|שעה|לי|אותה|כל|בבוקר|בערב|ראשון|שני|שלישי|רביעי|חמישי|שישי|שבת)$/.test(w));
+  if(ws.length){const sc=ev.map(e=>ws.filter(w=>e.t.includes(w)).length),mx=Math.max(0,...sc);if(mx)ev=ev.filter((e,i)=>sc[i]===mx)}}
+ if(h)ev=ev.filter(e=>{const x=new Date(e.s);return x.getHours()===h.h&&x.getMinutes()===h.m});
+ let L=null;try{L=JSON.parse(localStorage.getItem(LEK)||'null')}catch(_){}
+ if(ev.length>1&&L){const x=ev.find(e=>e.s===L.s&&e.t===L.t);if(x)return[x]}
+ if(!d&&!h&&!who)ev=ev.filter(e=>e.s>now);
+ return ev}
+const calSay=s=>{const d=new Date(s),td=new Date().toDateString()===d.toDateString(),tm=new Date(Date.now()+864e5).toDateString()===d.toDateString();return`${td?'היום':tm?'מחר':'ביום '+DOW[d.getDay()]+' '+d.getDate()+'/'+(d.getMonth()+1)} ב-${hm(d)}`};
+const calErr=e=>{const m=String(e&&e.message||e);return /unknown op/.test(m)?'כדי שאוכל למחוק ולהזיז פגישות צריך לעדכן פעם אחת את הסקריפט של גוגל. ההוראות אצל Claude.':/not found/.test(m)?'לא מצאתי את הפגישה הזאת ביומן.':/Failed to fetch|Load failed|NetworkError/i.test(m)?'לא הצלחתי להגיע לגוגל.':'היומן לא הסכים: '+m.slice(0,80)};
+const calPick=ev=>ev.length?null:'לא מצאתי פגישה כזאת ביומן. '+g('תגיד','תגידי')+' לי עם מי או באיזו שעה?';
+const calMany=ev=>`יש ${ev.length} פגישות שמתאימות: ${ev.slice(0,4).map(e=>e.t+' '+calSay(e.s)).join(', ')}. איזו?`;
+async function calDelete(q){const ev=await calFind(q);const no=calPick(ev);if(no)return no;if(ev.length>1)return calMany(ev);const e=ev[0];await gcall('delEvent',{s:e.s,t:e.t,id:e.id||''});CAL.at=0;return pick(['מחקתי','ביטלתי','הורדתי מהיומן'])+`: ${e.t}, ${calSay(e.s)}.`}
+async function calMove(q){
+ let rest=q,shift=0,m;
+ if((m=q.match(/(?:ב|בעוד)\s*(חצי שעה|רבע שעה|שעתיים|שעה|(\d+)\s*דק\S*|(\d+)\s*שעות)/))&&/דח|קדי?ם|אחורה|קדימה/.test(q)&&!/\sל-?\d/.test(q)){const x=m[1];shift=(x==='חצי שעה'?30:x==='רבע שעה'?15:x==='שעתיים'?120:x==='שעה'?60:m[2]?+m[2]:(+m[3])*60)*6e4;if(/קדי?ם|קדימה/.test(q))shift=-shift;rest=q.replace(m[0],' ')}
+ let old=rest,nw='';if(!shift){const i=rest.search(/\s(?:ל-?(?=\d)|לשעה|למחר|למחרתיים|ליום|להיום|לתאריך)/);if(i<0)return'לאיזו שעה להזיז? למשל "תזיז את הפגישה עם דנה ל-14".';old=rest.slice(0,i);nw=rest.slice(i).replace(/^\s*ל(?=מחר|היום|יום|תאריך)/,'')}
+ const ev=await calFind(old);const no=calPick(ev);if(no)return no;if(ev.length>1)return calMany(ev);const e=ev[0];
+ let ns;if(shift)ns=e.s+shift;else{const d=calDay(nw),h=calHour(nw),o=new Date(e.s),t=new Date(d||o);t.setHours(h?h.h:o.getHours(),h?h.m:o.getMinutes(),0,0);if(!d&&!h)return'לאיזו שעה להזיז?';ns=+t}
+ await gcall('moveEvent',{s:e.s,t:e.t,id:e.id||'',newStart:ns});CAL.at=0;try{localStorage.setItem(LEK,JSON.stringify({s:ns,t:e.t}))}catch(_){}return`הזזתי: ${e.t}, עכשיו ${calSay(ns)}.`}
+const CAL_DEL=/(?:^|\s)(?:ת?מחק\S*|ת?בטל\S*|ת?וריד\S*|הורד\S*)\s+(?:את\s+)?(?:כל\s+)?(?:ה)?(?:פגישה|אירוע|תור)|^(?:ת?מחק\S*|ת?בטל\S*)\s+אותה(?:\s|$)/;
+const CAL_MOVE=/(?:^|\s)(?:ת?זיז\S*|הזז\S*|ת?עביר\S*|העבר\S*|ת?דח\S*|דחה|ת?קדים\S*|הקדם\S*|ת?שנה|תשני|שנה)\s+(?:את\s+)?(?:ה)?(?:פגישה|אירוע|תור|שעה של ה(?:פגישה|תור))|^(?:ת?זיז\S*|הזז\S*|ת?עביר\S*|ת?דח\S*|ת?קדים\S*)\s+אותה(?:\s|$)/;
 function extras(Q){let m;
+ if(CAL_DEL.test(Q)||CAL_MOVE.test(Q)){if(!XC.gUrl)return{say:NOG()};const mv=CAL_MOVE.test(Q);return{p:(mv?calMove(Q):calDelete(Q)).catch(calErr),mood:'focus'}}
  if(/(?:מתי|באיזה שעה)\s+(?:נכנסת|נכנס|יוצאת|יוצא)\s+(?:ה)?(?:שבת|חג)|זמני שבת|כניסת שבת|הדלקת נרות/.test(Q))return{p:shabbatTxt()};
  if((m=Q.match(/^(?:תרשום|תרשמי|רשום|תכתוב|תכתבי)\s+(?:לי\s+)?פתק:?\s*(.+)|^פתק:?\s*(.+)/))){const t=(m[1]||m[2]).trim();(MEM[NK]=MEM[NK]||[]).push({t,at:Date.now()});saveM();renderMem();return{say:pick(['רשמתי פתק.','בפתקים. לא הולך לאיבוד.','רשום! תמצא'+g('','י')+' בהגדרות.']),mood:'focus'}}
  if(/(?:מה|תקריא|תגיד)\s+(?:ה)?פתקים|הפתקים שלי/.test(Q)){const n=(MEM[NK]||[]).slice(-3).map(x=>x.t);return{say:n.length?`הפתקים האחרונים: ${n.join('. ')}.`:'אין פתקים עדיין.'}}
  if(/(?:^|\s)(?:ת?קבע\S*|תכניס\S*|הכנס\S*|ת?וסיפ?\S*|הוסיפ?\S*|ת?רשו?ם\S*|שים|תשים\S*)\s.*(?:פגישה|ליומן|ביומן|תור)/.test(Q)||(/פגישה/.test(Q)&&/\sעם\s/.test(Q)&&/\d{1,2}(?::\d\d)?/.test(Q)&&!/(?:מתי|מה|איזה|הבאה)/.test(Q))){if(!XC.gUrl)return{say:NOG()};const M2=parseMeeting(Q);if(!M2)return{say:'באיזו שעה? למשל "תקבע לי מחר ב-10 פגישה עם דנה".'};
-  return{p:gcall('addEvent',M2).then(()=>{const d=new Date(M2.start),td=new Date().toDateString()===d.toDateString(),tm=new Date(Date.now()+864e5).toDateString()===d.toDateString();return`קבעתי: ${M2.title}, ${td?'היום':tm?'מחר':'ביום '+DOW[d.getDay()]} ב-${hm(d)}.`}).catch(e=>{const m=String(e&&e.message||e);return /Failed to fetch|Load failed|NetworkError/i.test(m)?'לא הצלחתי להגיע לגוגל (חסימת גישה). בדקו שהגישה היא "כל אחד".':/bad key/.test(m)?'גוגל דחה את המפתח שלי.':/Tasks|Calendar|permission|authoriz|הרשא/i.test(m)?'חסרה הרשאה בסקריפט: '+m.slice(0,80):'היומן לא ענה: '+m.slice(0,80)}),mood:'happy'}}
+  return{p:gcall('addEvent',M2).then(()=>{try{localStorage.setItem(LEK,JSON.stringify({s:M2.start,t:M2.title}))}catch(_){}const d=new Date(M2.start),td=new Date().toDateString()===d.toDateString(),tm=new Date(Date.now()+864e5).toDateString()===d.toDateString();return`קבעתי: ${M2.title}, ${td?'היום':tm?'מחר':'ביום '+DOW[d.getDay()]} ב-${hm(d)}.`}).catch(e=>{const m=String(e&&e.message||e);return /Failed to fetch|Load failed|NetworkError/i.test(m)?'לא הצלחתי להגיע לגוגל (חסימת גישה). בדקו שהגישה היא "כל אחד".':/bad key/.test(m)?'גוגל דחה את המפתח שלי.':/Tasks|Calendar|permission|authoriz|הרשא/i.test(m)?'חסרה הרשאה בסקריפט: '+m.slice(0,80):'היומן לא ענה: '+m.slice(0,80)}),mood:'happy'}}
  if(/(?:תעצור|עצור|תשתיק)\s+(?:את\s+)?(?:ה)?(?:שיר|מוזיקה)|^(?:פאוז|תעצור את זה)/.test(Q))return{p:sp('/pause','PUT').then(()=>{sim('music',{on:0});return'עצרתי.'}).catch(e=>e.message==='premium'?'לשליטה צריך ספוטיפיי פרימיום.':'ספוטיפיי לא מחובר.')};
  if(/(?:תמשיך|תפעיל|תנגן)\s+(?:את\s+)?(?:ה)?(?:שיר|מוזיקה)/.test(Q))return{p:sp('/play','PUT').then(()=>'ממשיכים!').catch(e=>e.message==='premium'?'לשליטה צריך ספוטיפיי פרימיום.':'ספוטיפיי לא מחובר.')};
  if(/(?:ה)?שיר הבא|תדלג|דלג/.test(Q))return{p:sp('/next','POST').then(()=>{setTimeout(spPoll,1500);return'הבא!'}).catch(e=>e.message==='premium'?'לשליטה צריך ספוטיפיי פרימיום.':'ספוטיפיי לא מחובר.')};
@@ -608,6 +644,8 @@ const TOOLS=[
  {name:'add_task',description:'Add a to-do task (synced to Google Tasks).',parameters:{type:'object',properties:{text:{type:'string'}},required:['text']}},
  {name:'add_calendar_event',description:'Add an event to Google Calendar. start_iso in local time, e.g. 2026-12-10T12:00.',parameters:{type:'object',properties:{title:{type:'string'},start_iso:{type:'string'},minutes:{type:'number'}},required:['title','start_iso']}},
  {name:'get_calendar',description:'Read calendar events between two local ISO times, optionally only titles containing query. Use for questions about meetings, free time, past vacations, counts.',parameters:{type:'object',properties:{from_iso:{type:'string'},to_iso:{type:'string'},query:{type:'string'}},required:['from_iso','to_iso']}},
+ {name:'delete_calendar_event',description:'Delete one event from Google Calendar. Call get_calendar first to get its start_iso and exact title.',parameters:{type:'object',properties:{title:{type:'string'},start_iso:{type:'string'}},required:['title','start_iso']}},
+ {name:'move_calendar_event',description:'Move (reschedule) one Google Calendar event to a new start time. Call get_calendar first to get its current start_iso and exact title. Keeps its length unless minutes is given.',parameters:{type:'object',properties:{title:{type:'string'},start_iso:{type:'string'},new_start_iso:{type:'string'},minutes:{type:'number'}},required:['title','start_iso','new_start_iso']}},
  {name:'get_emails',description:'Short summary of unread or matching emails (Gmail search syntax optional).',parameters:{type:'object',properties:{gmail_query:{type:'string'}}}},
  {name:'get_weather',description:'Current weather and today\'s forecast for the owner\'s city.',parameters:{type:'object',properties:{}}},
  {name:'spotify',description:'Control or read Spotify.',parameters:{type:'object',properties:{action:{type:'string',enum:['now','play','pause','next','previous']}},required:['action']}},
@@ -619,12 +657,15 @@ const TOOLS=[
  {name:'smart_home',description:'Control the home in plain Hebrew: lights, air conditioner, TV, scenes ("תדליק מזגן בסלון על 23").',parameters:{type:'object',properties:{command:{type:'string'}},required:['command']}},
  {name:'buddy_action',description:'Make the buddy itself do something on its screen.',parameters:{type:'object',properties:{act:{type:'string',enum:['dance','hearts','hug','tickle','sleep','wake','focus','blob']}},required:['act']}},
  {name:'web_search',description:'Look up fresh information on the web (news, scores, prices, opening hours).',parameters:{type:'object',properties:{query:{type:'string'}},required:['query']}}];
+const isoL=t=>{const d=new Date(t),p=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`};
 const toMs=s=>{const t=+new Date(s);return isNaN(t)?0:t};
 async function runTool(n,a){a=a||{};try{switch(n){
  case'set_reminder':{const r=local(`תזכיר לי ${a.when_hebrew} ${a.text}`);return r&&r.say?{ok:1,said:r.say}:{ok:0,error:'could not parse time'}}
  case'add_task':addTask(noEmo(a.text));return{ok:1}
- case'add_calendar_event':{if(!XC.gUrl)return{ok:0,error:'google not connected'};const s=toMs(a.start_iso);if(!s)return{ok:0,error:'bad time'};await gcall('addEvent',{title:a.title,start:s,end:s+(+a.minutes||60)*6e4});CAL.at=0;return{ok:1}}
- case'get_calendar':{if(!XC.gUrl)return{ok:0,error:'google not connected'};const j=await gcall('range',{from:toMs(a.from_iso),to:toMs(a.to_iso),q:a.query||''});return{total:j.total,events:(j.events||[]).slice(-25).map(e=>({title:e.t,start:new Date(e.s).toLocaleString('he-IL'),allDay:!!e.all}))}}
+ case'add_calendar_event':{if(!XC.gUrl)return{ok:0,error:'google not connected'};const s=toMs(a.start_iso);if(!s)return{ok:0,error:'bad time'};await gcall('addEvent',{title:a.title,start:s,end:s+(+a.minutes||60)*6e4});try{localStorage.setItem(LEK,JSON.stringify({s,t:a.title}))}catch(_){}CAL.at=0;return{ok:1}}
+ case'get_calendar':{if(!XC.gUrl)return{ok:0,error:'google not connected'};const j=await gcall('range',{from:toMs(a.from_iso),to:toMs(a.to_iso),q:a.query||''});return{total:j.total,events:(j.events||[]).slice(-25).map(e=>({title:e.t,start:new Date(e.s).toLocaleString('he-IL'),start_iso:isoL(e.s),allDay:!!e.all}))}}
+ case'delete_calendar_event':{if(!XC.gUrl)return{ok:0,error:'google not connected'};const st=toMs(a.start_iso);if(!st)return{ok:0,error:'bad time'};try{await gcall('delEvent',{s:st,t:a.title||''})}catch(e){return{ok:0,error:calErr(e)}}CAL.at=0;return{ok:1}}
+ case'move_calendar_event':{if(!XC.gUrl)return{ok:0,error:'google not connected'};const st=toMs(a.start_iso),ns=toMs(a.new_start_iso);if(!st||!ns)return{ok:0,error:'bad time'};try{await gcall('moveEvent',{s:st,t:a.title||'',newStart:ns,newEnd:a.minutes?ns+a.minutes*6e4:0})}catch(e){return{ok:0,error:calErr(e)}}CAL.at=0;return{ok:1}}
  case'get_emails':{if(!XC.gUrl)return{ok:0,error:'google not connected'};const j=await gcall('mail',{q:a.gmail_query||''});return{mail:(j.mail||[]).map(m=>({from:m.from,subject:m.sub,snippet:m.snip,important:!!m.imp}))}}
  case'get_weather':return{text:await weather()}
  case'spotify':{const j=a.action==='now'?await sp('/currently-playing'):await sp({play:'/play',pause:'/pause',next:'/next',previous:'/previous'}[a.action],a.action==='play'||a.action==='pause'?'PUT':'POST');if(a.action==='now')return j&&j.item?{playing:!!j.is_playing,song:j.item.name,artist:(j.item.artists||[]).map(x=>x.name).join(', ')}:{playing:false};setTimeout(spPoll,1500);return{ok:1}}
