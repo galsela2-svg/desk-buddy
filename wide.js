@@ -1,0 +1,58 @@
+/* Big screens (Gal 2026-12-12): on an iPad or any wide screen the home page gets its own layout instead of a stretched phone.
+   Landscape: the live buddy fills the left side; the right side has a big clock, the chat, actions and friends,
+   like the living-room screen (home.html). Portrait: bigger buddy, bigger buttons, clock on top.
+   Phones are untouched: every rule sits inside a min-width media query. (web-app thread, pwa/wide.js) */
+(function(){
+'use strict';
+const css=`
+#wideClock,#wideHome{display:none}
+@media (min-width:700px){
+ body:has(#t-home:not([hidden])) .wrap{max-width:none;width:100%;padding-left:max(28px,env(safe-area-inset-left));padding-right:max(28px,env(safe-area-inset-right))}
+ #wideClock{display:block;text-align:center;flex:none}
+ #wideClock .t{font:600 clamp(44px,7vmin,96px)/1 Rubik,system-ui,sans-serif;letter-spacing:.02em;direction:ltr;font-variant-numeric:tabular-nums}
+ #wideClock .d{font-size:clamp(15px,2vmin,20px);color:var(--dim,#a9a1b5);margin-top:6px}
+ #t-home .live{width:min(100cqh,100cqw,760px)}
+ #t-home .ttl h1{font-size:30px}
+ #t-home .grid4{gap:10px}
+ #t-home .grid4 button{padding:12px 4px;gap:6px;border-radius:20px;font-size:14px}
+ #t-home .grid4 button span{font-size:14px}
+ #t-home .grid4 .ico{width:40px;height:40px}
+ #t-home .fb{width:84px;font-size:14px}
+ #t-home .fb .av{width:64px;height:64px}
+ #t-home .bv-log{height:110px}
+ #t-home .bv-live{font-size:15px}
+ #wideHome{display:inline-flex}
+}
+@media (min-width:700px) and (orientation:portrait){
+ body:has(#t-home:not([hidden])) .wrap{max-width:860px}
+ #t-home:not([hidden]){gap:14px}
+}
+@media (min-width:900px) and (orientation:landscape){
+ #t-home:not([hidden]){display:grid;grid-template-columns:minmax(0,1.3fr) minmax(360px,1fr);grid-template-rows:1fr auto auto auto auto auto 1fr;column-gap:4vw;row-gap:16px;align-items:stretch}
+ #t-home>.stage2{grid-column:1;grid-row:1/-1;min-height:0}
+ #t-home>.top{grid-column:2;grid-row:2;padding-top:0}
+ #wideClock{grid-column:2;grid-row:3;text-align:start}
+ #t-home>section.blk:has(.bv-card){grid-column:2;grid-row:4}
+ #t-home>section.blk:has(#doRow){grid-column:2;grid-row:5}
+ #t-home>section.blk:has(#homeFriends){grid-column:2;grid-row:6}
+ #t-home>.big3{grid-column:2;grid-row:6}
+ #t-home #doRow{grid-template-columns:repeat(3,1fr)!important}
+ #t-home .friends{justify-content:flex-start;flex-wrap:wrap}
+ #wideClock .t{font-size:clamp(64px,10vmin,120px)}
+}
+#wideHome{align-items:center;gap:6px;margin-top:10px;border:1px solid var(--line,rgba(255,255,255,.12));background:transparent;color:var(--ink,#f4f1f8);border-radius:16px;padding:8px 14px;font:inherit;font-size:14px;text-decoration:none}
+`;
+function start(){
+  const home=document.getElementById('t-home');if(!home||document.getElementById('wideClock'))return;
+  const st=document.createElement('style');st.id='wideCss';st.textContent=css;document.head.append(st);
+  const box=document.createElement('div');box.id='wideClock';box.setAttribute('aria-live','off');
+  const t=document.createElement('div');t.className='t';const d=document.createElement('div');d.className='d';
+  const a=document.createElement('a');a.id='wideHome';a.href='home.html';a.textContent='מסך סלון (שעון ובית)';
+  box.append(t,d,a);
+  const top=home.querySelector(':scope>.top');if(top)top.after(box);else home.prepend(box);
+  const tick=()=>{const n=new Date();let heb='';try{heb=new Intl.DateTimeFormat('he-u-ca-hebrew',{day:'numeric',month:'long'}).format(n)}catch(e){}t.textContent=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
+    d.textContent=new Intl.DateTimeFormat('he-IL',{weekday:'long',day:'numeric',month:'long'}).format(n)+(heb?' · '+heb:'')};
+  tick();setInterval(tick,10e3);
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+})();
