@@ -259,6 +259,7 @@ let convo=false;
 async function handle(q,via){q=String(q||'').trim();if(!q)return;if(talkU>Date.now())hush();bubble('me',q);sim('heard',{text:q});sim('think');try{learn(q)}catch(e){}
  let r=null;if(pendingAsk){r=answerAsk(q);}
  if(!r){const pr=promiseCheck(q);if(pr)r={say:pick([`רשמתי. מחר ב-10 אשאל אם ${pr.split(' ')[0].replace(/^א/,'')} יצא לפועל.`,`סגור. מחר בבוקר אני בודק איתך: ${pr}.`]).replace(/אם \S+ יצא לפועל/,'איך הלך'),mood:'focus'}}
+ if(!r&&homeMatch(q)&&q.split(/\s+/).length<=8){const hm=homeMatch(q),hr=await homeCmd(hm.say);r=hr&&hr.ok?{say:pick(['בוצע! ','סגור, ','עשיתי. '])+hm.say.replace(/^ת(דליק|כבה)/,(m,v)=>v==='דליק'?'הדלקתי':'כיביתי')+'.',mood:'happy'}:{say:'ניסיתי, אבל הבית לא ענה לי. אולי הקישור בהגדרות לא נכון?',mood:'sad'}}
  const DL=Date.now()+9000,TO='__t';let late=false;const wt=async p=>{if(late)return null;const ms=DL-Date.now();if(ms<=0){late=true;return null}const x=await Promise.race([p,new Promise(z=>setTimeout(()=>z(TO),ms))]);if(x===TO){late=true;return null}return x};
  if(!r&&V.key&&q.split(/\s+/).length>=9)r=await wt(aiTools(q));
  if(!r)r=local(q);if(r&&r.p){r={say:await r.p,mood:r.mood}}
@@ -669,7 +670,14 @@ async function photoAsk(file){if(!file)return;if(!V.key){bubble('s','להבנת 
 /* 17. smart do-not-disturb: during meetings and focus, friends' messages wait quietly */
 let dndOn=null;function dndTick(){const on=!!(inMeeting()||(window.BuddyApp&&window.__focusUntil>Date.now()));if(on!==dndOn){dndOn=on;sim('dnd',{on:on?1:0})}}
 /* home commands: Alexa routines through Voice Monkey, or Home Assistant */
-async function homeCmd(t){t=String(t||'');const R=XC.homeR||[];const hit=R.find(r=>r.say&&t.includes(r.say))||R.find(r=>r.say&&r.say.split(/\s+/).every(w=>t.includes(w)));
+/* home phrase parser (Gal 2026-12-12): "כבה את המזגן בסלון" matches row "תכבה את המזגן בסלון" */
+function homeParse(t){t=String(t||'');const act=/(?:^|\s)(?:ת?כבה|ת?כבי|כיבוי|ת?סגור|ת?סגרי|off)(?=\s|$)/i.test(t)?'off':/(?:^|\s)(?:ת?דליק|ת?דליקי|הדלק|הדלקה|ת?פעיל|ת?פעילי|הפעל|on)(?=\s|$)/i.test(t)?'on':'';
+ const dev=/טלוויז|טלויז|טיוי|\btv\b/i.test(t)?'tv':/מזגן|מיזוג|\bac\b/i.test(t)?'ac':/אור|מנור/.test(t)?'light':'';
+ const room=/סלון/.test(t)?'salon':/פסנתר/.test(t)?'piano':/ילד/.test(t)?'kids':/שינה/.test(t)?'bed':/מטבח/.test(t)?'kitchen':'';return{act,dev,room}}
+function homeMatch(t){t=String(t||'');const R=(XC.homeR||[]).filter(r=>r.say&&r.dev);let hit=R.find(r=>t.includes(r.say));if(hit)return hit;
+ const q=homeParse(t);if(!q.act||!q.dev)return null;const C=R.map(r=>({r,p:homeParse(r.say)})).filter(x=>x.p.act===q.act&&x.p.dev===q.dev);
+ return(C.find(x=>x.p.room===q.room)||(!q.room&&(C.find(x=>x.p.room==='salon')||C.find(x=>!x.p.room)||(C.length===1&&C[0])))||{}).r||null}
+async function homeCmd(t){t=String(t||'');const R=XC.homeR||[];const hit=homeMatch(t)||R.find(r=>r.say&&r.say.split(/\s+/).every(w=>t.includes(w)));
  if(hit&&hit.dev&&(XC.vmToken||/^https?:/i.test(hit.dev))){try{await fetch(/^https?:/i.test(hit.dev)?hit.dev:'https://api-v3.voicemonkey.io/trigger?'+new URLSearchParams({token:XC.vmToken,device:hit.dev}),{mode:'no-cors'});return{ok:1,did:hit.say}}catch(e){return{ok:0,error:'home trigger failed'}}}
  if(XC.haUrl&&XC.haTok){const r=local(t);if(r&&r.p)return{ok:1,said:await r.p};if(r&&r.say)return{ok:1,said:r.say}}
  return{ok:0,error:'no matching home command',known:R.map(r=>r.say)}}
