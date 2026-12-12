@@ -238,14 +238,14 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=56f78c1b582d"></script>
-<script src="figure.js?v=56f78c1b582d"></script>
+<script src="look.js?v=6dacdf21d074"></script>
+<script src="figure.js?v=6dacdf21d074"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=56f78c1b582d"></script>
-<script src="noodle-data.js?v=56f78c1b582d"></script>
-<script src="jelly.js?v=56f78c1b582d"></script>
-<script src="noodle.js?v=56f78c1b582d"></script>
+<script src="anim.js?v=6dacdf21d074"></script>
+<script src="noodle-data.js?v=6dacdf21d074"></script>
+<script src="jelly.js?v=6dacdf21d074"></script>
+<script src="noodle.js?v=6dacdf21d074"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -789,7 +789,7 @@ const ACT={
  pmood(){const[e,l]=pick(MOODS);pMood=e;tmp(MOODFACE[e],2000);hop(10);say(`הצד השני שיתף שהוא/היא <b>${l} ${e}</b>. הבאדי עושה פרצוף מתאים, והאימוג'י נשאר קטן בתחתית המסך.`)},
  meeting(){const n=nowMin(),nx=MEET.find(m=>m[1]>n);ringOn('meet',{st:'count',c:'255,170,60',dur:8,u:now+8000,prio:6});if(nx)ringOn('meetDir',{st:'dir',ang:ang(nx[0]),w:.3,c:'255,170,60',u:now+8000});flash={c:'255,170,60',u:now+5000};if(nx){const a=ang(nx[0]);gzx=Math.cos(a);gzy=Math.sin(a);gzU=now+2000}tmp('surprised',400);chime();toastS("פגישה בעוד 5 דק'",3500);say('<b>תזכורת פגישה</b>: טבעת כתומה מהבהבת והוא מציץ לכיוון הפגישה ביומן.')},
  morning(){if(mode==='sleep'){mode='idle';ret='idle'}present=true;tmp('tall',900);seq([[900,()=>{tmp('happy',2000);hop()}]]);voice();
-  const n=nowMin(),left=MEET.filter(m=>m[0]>=n);showCard({t:ownerName&&Math.random()<.7?'בוקר טוב '+ownerName+'!':'בוקר טוב! ☀️',s:(left.length?`${left.length} פגישות היום · הראשונה ב-${hm(left[0][0])}`:'אין פגישות היום')+' · '+cityName+' '+({sun:'27°',rain:'15°',cold:'9°',hot:'34°'}[wx]||'22°'),ms:5000});
+  const n=nowMin(),left=MEET.filter(m=>m[0]>=n);showCard({t:ownerName&&Math.random()<.7?'בוקר טוב '+ownerName+'!':'בוקר טוב! ☀️',s:(left.length?`${left.length} פגישות היום · הראשונה ב-${hm(left[0][0])}`:'אין פגישות היום')+' · '+cityName+' '+(RWX.d?RWX.d.T+'°':''),ms:5000});
   say('<b>הגעה ראשונה בבוקר</b>: מתמתח, שמח לראות אותך ומספר מה מחכה היום.');syncBtns()},
  stretch(){blobGo('stretch',{force:1})||fbGo('stretch')},
  home(){tmp('sleepy',1200);showCard({t:'15:45, סוף היום 🏠',s:'הולכים הביתה?',y:'הולך/ת',n:'עוד קצת',yes(){gzx=1;gzy=.1;gzU=now+2500;winkEye(1,500);toastS('ביי! נתראה מחר');setTimeout(()=>{mode='sleep';ret='idle';syncBtns()},2600)},no(){tmp('worried',1200);toastS('טוב, אבל לא מאוחר מדי')}});say('<b>סוף יום</b>: נהיה ישנוני ומציע ללכת הביתה. "הולך/ת" = מנופף ונרדם.')},
@@ -1312,12 +1312,25 @@ function infoSpot(){if(ISC.m!==infoU){ISC={i:8,t:now+700,g:[0,.9],m:infoU}}
  if(now>ISC.t){const r=Math.random();ISC.i=r<.6?(ISC.i+1)%ISPOT.length:Math.floor(Math.random()*ISPOT.length);ISC.t=now+R(1300,2600);const q=ISPOT[ISC.i];if(q.e&&now>tmpU&&Math.random()<.55)setTimeout(()=>{if(mode==='info')tmp(q.e,R(600,1000))},500)}
  const q=ISPOT[ISC.i],dx=q.at[0]-q.p[0],dy=q.at[1]-q.p[1],dl=Math.hypot(dx,dy)||1,rd=Math.sin(now/260)*.25;ISC.g=[dx/dl*.95+(Math.abs(dy)>Math.abs(dx)?rd:0),dy/dl*.9+(Math.abs(dx)>=Math.abs(dy)?rd*.5:0)];return{x:q.p[0],y:q.p[1],s:.2}}
 function infoGiggle(){tmp('happy',1600);toastS('חי חי חי',1500);seq([[0,()=>hop(9)],[200,()=>hop(7)],[200,()=>hop(9)],[220,()=>hop(5)]]);tone(900,1100,.08,'sine',.04);tone(1000,1250,.08,'sine',.04,.2);tone(950,1200,.08,'sine',.04,.42)}
-function drawInfo(){const d=new Date(),n=nowMin(),hh=String(Math.floor(n/60)%24).padStart(2,'0'),mm=String(n%60).padStart(2,'0');
- let heb='';try{const ps=new Intl.DateTimeFormat('he-IL-u-ca-hebrew',{day:'numeric',month:'long',year:'numeric'}).formatToParts(d),g=t=>(ps.find(p=>p.type===t)||{}).value||'';heb=`${gem(+g('day'))} ${g('month')} ${gem(+g('year')%1000)}`}catch(e){}
- const greg=d.toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'long'});
- const W={'':['⛅','22°','מעונן חלקית','סיכוי לגשם 10%'],sun:['☀️','27°','שמשי','בלי גשם היום'],rain:['🌧️','15°','גשום','גשם צפוי ב-14:00 (80%)'],cold:['🥶','9°','קר','סיכוי לגשם 30%'],hot:['🔥','34°','חם מאוד','בלי גשם היום']}[wx]||['⛅','22°','',''];
- txt(`${hh}:${mm}`,M-110,78,'#fff');txt(greg,M-48,22,'#ddd',320);txt(heb,M-14,20,'#ffd88a',320);
- {const WA={sun:'sun',rain:'rain',cold:'snow',hot:'fire'}[wx]||'sun';if(!AF(WA,M-70,M+66,96,now/1000)){X.font='64px system-ui';X.textAlign='center';X.fillText(W[0],M-70,M+70)}}txt(W[1],M+52,44,'#fff',120,M+30);txt(cityName,M+176,15,'#8aa',220);txt(W[2],M+92,18,'#bbb',160,M+30);txt(W[3],M+140,19,W[3].includes('גשם צפוי')||W[3].includes('30')?'#79c8ff':'#9ab',300);
+/* Gal 2026-12-12: real local time (Israel) + real weather for the configured city (open-meteo, cached 15 min) */
+const RWX={d:null,at:0,city:'',busy:0};
+function rwxCode(c,pr){return c>=95?['⛈️','סערה','rain']:c>=71&&c<=77?['🌨️','שלג','cold']:c>=51||pr>0?['🌧️','גשום','rain']:c>=45?['🌫️','ערפל','sun']:c===3?['☁️','מעונן','sun']:c===2?['⛅','מעונן חלקית','sun']:['☀️','בהיר','sun']}
+async function realWx(force){const city=(cityName||'קבוצת יבנה').trim();if(RWX.busy||(!force&&RWX.d&&RWX.city===city&&Date.now()-RWX.at<9e5))return;RWX.busy=1;
+ try{let lat=31.817,lon=34.722;if(!/יבנה/.test(city)){const g=await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=he&name='+encodeURIComponent(city))).json();if(g.results&&g.results[0]){lat=g.results[0].latitude;lon=g.results[0].longitude}}
+  const w=await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,precipitation,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&hourly=precipitation_probability&timezone=Asia%2FJerusalem&forecast_days=1`)).json();
+  const T=Math.round(w.current.temperature_2m),code=w.current.weather_code,pr=w.current.precipitation||0,mx=Math.round(w.daily.temperature_2m_max[0]),mn=Math.round(w.daily.temperature_2m_min[0]),pp=w.daily.precipitation_probability_max[0]||0;
+  let rainAt='';try{const h=w.hourly,cur=w.current.time.slice(0,13);for(let i=0;i<h.time.length;i++)if(h.time[i].slice(0,13)>=cur&&h.precipitation_probability[i]>=50){rainAt=h.time[i].slice(11,16);break}}catch(e){}
+  const k=rwxCode(code,pr);RWX.d={T,mx,mn,pp,code,ic:(!w.current.is_day&&k[0]==='☀️')?'🌙':k[0],sky:k[1],rainAt};RWX.at=Date.now();RWX.city=city;
+  const st=mx>=31?'hot':mx<=13?'cold':k[2];if(simT<0&&st!==wx){try{weather(st)}catch(e){wx=st}}}catch(e){}RWX.busy=0}
+setTimeout(()=>realWx(),1500);setInterval(()=>realWx(),9e5);
+const ILT=()=>{const d=new Date();try{const p=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jerusalem',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d),g=t=>(p.find(x=>x.type===t)||{}).value;return g('hour')+':'+g('minute')}catch(e){return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}};
+function drawInfo(){const d=new Date(),n=nowMin(),hm2=simT>=0?String(Math.floor(n/60)%24).padStart(2,'0')+':'+String(n%60).padStart(2,'0'):ILT();
+ let heb='';try{const ps=new Intl.DateTimeFormat('he-IL-u-ca-hebrew',{timeZone:'Asia/Jerusalem',day:'numeric',month:'long',year:'numeric'}).formatToParts(d),g=t=>(ps.find(p=>p.type===t)||{}).value||'';heb=`${gem(+g('day'))} ${g('month')} ${gem(+g('year')%1000)}`}catch(e){}
+ let greg='';try{greg=d.toLocaleDateString('he-IL',{timeZone:'Asia/Jerusalem',weekday:'long',day:'numeric',month:'long'})}catch(e){greg=d.toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'long'})}
+ if(!RWX.d||RWX.city!==(cityName||'').trim())realWx();const D=RWX.d;
+ const W=D?[D.ic,D.T+'°',D.sky+' · '+D.mn+'°–'+D.mx+'°',D.rainAt?`גשם צפוי ב-${D.rainAt} (${D.pp}%)`:D.pp>=10?`סיכוי לגשם ${D.pp}%`:'בלי גשם היום']:['⛅','--°','בודק מזג אוויר...',''];
+ txt(hm2,M-110,78,'#fff');txt(greg,M-48,22,'#ddd',320);txt(heb,M-14,20,'#ffd88a',320);
+ {const WA=D?(D.ic==='☀️'?'sun':D.ic==='🌧️'||D.ic==='⛈️'?'rain':D.ic==='🌨️'?'snow':null):null;if(!WA||!AF(WA,M-70,M+66,96,now/1000)){X.font='64px system-ui';X.textAlign='center';X.fillText(W[0],M-70,M+70)}}txt(W[1],M+52,44,'#fff',120,M+30);txt(cityName,M+176,15,'#8aa',220);txt(W[2],M+92,18,'#bbb',160,M+30);txt(W[3],M+140,19,W[3].includes('גשם צפוי')?'#79c8ff':'#9ab',300);
  if(now>infoU)back()}
 
 /* ---------- sent indicator, emoji replies, food agreement ---------- */
