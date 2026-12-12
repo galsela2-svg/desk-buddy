@@ -22,6 +22,13 @@ function slotOf(uid){const i=people().findIndex(p=>p.id===uid);return i===1?'f':
 function uidOf(slot){const P=people();return(slot==='f'?P[1]:P[0])||null}
 function nameOf(uid){const p=people().find(x=>x.id===uid);return(p&&p.n)||'חבר/ה'}
 let DB=null,ME=null,REAL=false;
+/* looks (Gal): each buddy's real colours, so friends see my ring colour, my body colour and my eyes */
+const LOOK={};window.__looks=LOOK;
+function myLook(){let c={};try{c=JSON.parse(localStorage.getItem('buddyCfg1')||'{}')||{}}catch(e){}
+  const hx=v=>/^#[0-9a-f]{6}$/i.test(v||'')?v:'';return{eye:hx(c.eye)||'#7fe3ff',ring:hx(c.msgRing)||hx(c.eye)||'#ffd34d',st:String(c.eyeStyle||'soft').slice(0,20),shape:String(c.blobShape||'classic').slice(0,20)}}
+let lastLook='';
+function pubLook(){if(!DB||!ME)return;const L=myLook(),k=JSON.stringify(L);if(k===lastLook)return;lastLook=k;DB.doc('look/'+ME).set({...L,at:Date.now()}).catch(()=>{lastLook=''})}
+function lookOf(uid){const L=LOOK[uid]||{};return{c:L.ring||'',body:L.eye||'',shape:L.shape||''}}
 
 const toast=t=>{const s=document.getElementById('saved');if(s)s.textContent=t};
 function names(){const P=people();post({k:'names',p:P[0]&&P[0].n,f:P[1]&&P[1].n,real:REAL})}
@@ -39,7 +46,7 @@ function onLive(docs){const now=Date.now();
   for(const x of docs){const id='L'+x.id,v=x.data();if(seen.has(id))continue;seen.add(id);
     if(!v||v.from===ME||!Array.isArray(v.to)||!(v.to.includes(ME)||v.to.includes('all')))continue;
     if(v.k!=='graffiti'&&v.k!=='grafClean'&&(now-v.at>90e3||v.at<t0-90e3))continue;
-    const base={from:slotOf(v.from),name:nameOf(v.from)};
+    const base={from:slotOf(v.from),name:nameOf(v.from),...lookOf(v.from)};
     if(v.k==='graffiti'){if(now-v.at<24*3600e3&&typeof v.img==='string')post({...base,k:'graffiti',img:v.img});continue}
     if(v.k==='grafClean'){if(now-v.at<3600e3)toast(base.name+' ניקה/תה את הגרפיטי שלך 🧽');continue}
     if(v.k==='visit')post({...base,k:'visit'});          // their buddy comes to my screen
@@ -52,7 +59,7 @@ function onMsgs(docs){const now=Date.now();
   for(const x of docs){const id='M'+x.id,m=x.data();if(seen.has(id))continue;seen.add(id);
     if(!m||m.from===ME||!Array.isArray(m.to)||!(m.to.includes(ME)||m.to.includes('all')))continue;
     const age=now-m.at;if(age>(first?2*60e3:30*60e3))continue;
-    const base={from:slotOf(m.from),name:nameOf(m.from)};
+    const base={from:slotOf(m.from),name:nameOf(m.from),...lookOf(m.from)};
     switch(m.kind){
       case 'poop':post({...base,k:'poop'});break;
       case 'heart':post({...base,k:'heart'});break;
@@ -78,6 +85,8 @@ async function start(){
   DB.collection('acts').orderBy('at','desc').limit(300).onSnapshot(s=>{ACTS=s.docs.map(d=>d.data()).filter(Boolean);foodCheck()},()=>{});
   setInterval(foodCheck,30e3);
   setInterval(names,30e3);
+  DB.collection('look').onSnapshot(s=>{for(const d of s.docs){const v=d.data();if(v)LOOK[d.id]=v}try{App().renderFriends()}catch(e){}},()=>{});
+  pubLook();setInterval(pubLook,5e3);addEventListener('storage',e=>{if(e.key==='buddyCfg1')pubLook()});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 

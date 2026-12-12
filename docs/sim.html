@@ -237,14 +237,14 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=fcc1223aced2"></script>
-<script src="figure.js?v=fcc1223aced2"></script>
+<script src="look.js?v=584d4c039e0b"></script>
+<script src="figure.js?v=584d4c039e0b"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=fcc1223aced2"></script>
-<script src="noodle-data.js?v=fcc1223aced2"></script>
-<script src="jelly.js?v=fcc1223aced2"></script>
-<script src="noodle.js?v=fcc1223aced2"></script>
+<script src="anim.js?v=584d4c039e0b"></script>
+<script src="noodle-data.js?v=584d4c039e0b"></script>
+<script src="jelly.js?v=584d4c039e0b"></script>
+<script src="noodle.js?v=584d4c039e0b"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -516,7 +516,7 @@ function draw(){
  if(bday&&topBig('bday')){X.save();X.translate(M+gx*12+150,130+lay.y*.15);X.rotate(.4);X.scale(.6,.6);X.fillStyle='#ff6fae';X.beginPath();X.moveTo(0,-30);X.lineTo(-42,62);X.lineTo(42,62);X.fill();
   X.fillStyle='#ffd34d';for(let i=0;i<3;i++){X.beginPath();X.arc(-14+i*14,10+i*16,6,0,7);X.fill()}X.beginPath();X.arc(0,-32,11,0,7);X.fill();X.restore()}
  if(mode==='snap'&&snap&&snap.view!=null){}else if(poopKick)drawKick();else if(robDemo&&RB&&RB.ok)drawRobDemo();else if(fb&&!scene)drawFB();else if(scene&&scene!=='group')drawWorld(X,0);else if(runHome&&now-runHome.t0<2100)drawRunHome(now-runHome.t0);else if(bodyV&&bodyState(now-bodyV.t0)){const st=bodyState(now-bodyV.t0);drawBody(X,animal,M+st.x,M+120,st.s,eyeCol,st)}else{X=OX;X.clearRect(0,0,S,S);if(!(mode==='msg'&&msg&&msg.img)){if(!drawJellyEyes()){for(const[dx,dy,k]of BL.eyeLayout(eyeStyle))eye(dx,dy,k);drawBridge()}}X=Y;X.save();X.setTransform(1,0,0,1,0,0);if(night&&mode==='sleep')X.globalAlpha=.55;X.shadowColor=ecol||eyeCol;X.shadowBlur=26*(C.width/S);X.drawImage(O,0,0);X.shadowBlur=0;X.restore();drawBlush();drawMouth();drawSweat();drawHol();drawPoop();if(typeof nbDraw==='function')nbDraw()}
- drawScrFx();drawBolts();
+ drawScrFx();drawBolts();if(window.__dlv)window.__dlv(X);
  if(fly){const p=flyPos();X.fillStyle='#fff';X.beginPath();X.arc(p[0],p[1],5,0,7);X.fill();X.fillStyle='rgba(255,255,255,.35)';const f=Math.sin(now/15)*4;X.beginPath();X.ellipse(p[0]-5,p[1]-4-f,6,3,.5,0,7);X.ellipse(p[0]+5,p[1]-4-f,6,3,-.5,0,7);X.fill()}
  if(mode==='notify'){drawEnvelope(M,M+120+Math.sin(now/260)*6,.9,`rgb(${msgRGB()})`,0);txt(msg&&msg.from?`מ${msg.from}`:'הודעה חדשה · הקש/י לפתיחה',M+190,18,`rgba(${msgRGB()},.95)`,260)}
  if(mode==='info')drawInfo();
@@ -1290,7 +1290,7 @@ Object.assign(HAB,{
 /* ---------- messages: ring in the owner's colour + envelope; tap opens, tap closes; reopen later; gone 10 min after last open ---------- */
 let envs=[],envOpen=null;
 const hex2rgb=h=>{h=(h||'#ffd34d').replace('#','');const n=parseInt(h.length===3?h.split('').map(c=>c+c).join(''):h,16);return`${n>>16&255},${n>>8&255},${n&255}`};
-const msgRGB=()=>hex2rgb(store.msgRing||'#ffd34d');
+const msgRGB=()=>(msg&&msg.c)||hex2rgb(store.msgRing||'#ffd34d');
 function envTick(){envs=envs.filter(v=>!(v.lastOpen&&now-v.lastOpen>600000&&envOpen!==v))}
 function drawEnvelope(x,y,s,col,flap){X.save();X.translate(x,y);X.scale(s,s);X.lineJoin='round';X.lineWidth=5;X.strokeStyle=col;X.shadowColor=col;X.shadowBlur=14;X.fillStyle='#000';
  X.beginPath();X.roundRect?X.roundRect(-60,-40,120,80,10):X.rect(-60,-40,120,80);X.fill();X.stroke();X.shadowBlur=0;
@@ -1948,15 +1948,38 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
  const k=d.k;
  if(k==='visit'){ready();if(stay&&stay.guest===fr)return;if(scene)endScene();LIVE.quiet=1;forceHost=fr;startScene('stayIn');forceHost=null;LIVE.quiet=0;lastState='';return}
  if(k==='goVisit'){ready();if(scene)endScene();LIVE.quiet=1;forceHost=fr;startScene('stayOut');forceHost=null;LIVE.quiet=0;lastState='';return}
- if(k==='poop'){poopIn(nm);return}
- if(k==='heart'){ACT.hearts();toastS(nm+' שלח/ה לבבות',2200);return}
- if(k==='five'){ACT.five();return}
- if(k==='hug'){ready();hug();toastS(nm+' שלח/ה חיבוק 🤗',2200);return}
- if(k==='pat'){ready();tmp('happy',2600);emo.blush=1;hop(10);toastS(nm+' מלטף/ת אותו',2200);return}
- if(k==='face'){ready();const F=FACES.find(f=>f[2]===d.face)||FACES[0];tmp(F[2],2600);hop(12);toastS(nm+' שלח/ה פרצוף '+F[1],2200);return}
- if(k==='msg'){if(d.img){const im=new Image();im.onload=()=>incoming({img:im,g:'מ'+nm});im.src=d.img;return}incoming({t:String(d.t||'').slice(0,300)||'💌',g:'מ'+nm});return}
- if(k==='graffiti'&&typeof d.img==='string'){GRAF.slot=fr;GRAF.set(d.img,nm,true);return}
+ const rgb=/^#[0-9a-f]{6}$/i.test(d.c||'')?hex2rgb(d.c):null,dl=f=>deliver({...d,from:fr,name:nm},f);
+ if(k==='poop'){dl(()=>poopIn(nm));return}
+ if(k==='heart'){dl(()=>{ACT.hearts();toastS(nm+' שלח/ה לבבות',2200)});return}
+ if(k==='five'){dl(()=>ACT.five());return}
+ if(k==='hug'){dl(()=>{ready();hug();toastS(nm+' שלח/ה חיבוק',2200)});return}
+ if(k==='pat'){dl(()=>{ready();tmp('happy',2600);emo.blush=1;hop(10);toastS(nm+' מלטף/ת אותו',2200)});return}
+ if(k==='face'){dl(()=>{ready();const F=FACES.find(f=>f[2]===d.face)||FACES[0];tmp(F[2],2600);hop(12);toastS(nm+' שלח/ה פרצוף '+F[1],2200)});return}
+ if(k==='msg'){if(d.img){const im=new Image();im.onload=()=>dl(()=>incoming({img:im,g:'מ'+nm,c:rgb}));im.src=d.img;return}dl(()=>incoming({t:String(d.t||'').slice(0,300)||'💌',g:'מ'+nm,c:rgb}));return}
+ if(k==='graffiti'&&typeof d.img==='string'){dl(()=>{GRAF.slot=fr;GRAF.set(d.img,nm,true)});return}
 });
+// deliveries (Gal): whatever a friend puts at my buddy's, their buddy walks in, leaves it, walks back out; the ring glows in the sender's colour
+const DLV={q:[],cur:null},DL={inT:1500,put:2100,out:2700,end:4200},DGL={heart:'hearts',five:'highfive',hug:'hug',pat:'hearts',face:'mood',graffiti:'send'};
+const dHex=v=>/^#[0-9a-f]{6}$/i.test(v||'');
+function deliver(d,fn){if(!(RB&&RB.ok)||DLV.q.length>3||document.hidden){if(dHex(d.c))ringOn('from',{st:'breathe',c:hex2rgb(d.c),a:.9,per:1300,prio:7,u:now+4000});fn();return}DLV.q.push({d,fn});if(!DLV.cur)dlvNext()}
+function dlvNext(){const n=DLV.q.shift();if(!n){DLV.cur=null;return}const d=n.d,fr=d.from==='f'?'f':'p',side=d.k==='poop'?-1:(fr==='f'?-1:1);
+ const body=dHex(d.body)?d.body:((A[fr]&&A[fr].col)||'#ffb36b');if(d.shape)FSHAPE[body]=d.shape;
+ const c=dHex(d.c)?hex2rgb(d.c):hex2rgb(body);ringOn('from',{st:'breathe',c,a:.9,per:1300,prio:7,u:now+DL.end+1500});
+ uT=now;if(busyAny())snapHome();if(mode==='sleep')wake('<b>'+(d.name||'')+'</b> בא/ה לבקר.');if(mode!=='idle'&&mode!=='focus'&&mode!=='msg'){try{back()}catch(_){mode='idle'}}present=true;
+ const tx=d.k==='poop'?PKX+75:M+side*120,ix=d.k==='poop'?PKX:M+side*60,iy=d.k==='poop'?PKY:M+178;
+ DLV.cur={t0:now,d,fn:n.fn,side,body,tx,ix,iy,late:d.k==='msg',done:0,rgb:c}}
+function dlvGlyph(k,x,y,sz,c){if(k==='poop'){if(!AF('poop',x,y-4,sz*1.3,now/1000)){X.save();X.font=Math.round(sz*.85)+'px system-ui';X.textAlign='center';X.textBaseline='middle';X.fillText('💩',x,y);X.restore()}return}
+ if(k==='msg'){drawEnvelope(x,y,sz/120,`rgb(${c})`,0);return}
+ if(!icon(DGL[k]||'send',x,y,sz)){X.save();X.font=Math.round(sz*.8)+'px system-ui';X.textAlign='center';X.textBaseline='middle';X.fillText('🎁',x,y);X.restore()}}
+window.__dlv=()=>{const c=DLV.cur;if(!c)return;const e=now-c.t0,BN=RB,H=140,s=H*BN.headFrac/(112*FIGK),G=M+176,sx=M+c.side*310,face=c.tx>c.ix;
+ const fire=()=>{if(!c.done){c.done=1;try{c.fn()}catch(err){console.warn(err)}}};
+ if(e>=DL.end){if(c.late)fire();DLV.cur=null;dlvNext();return}
+ let x,hx,hy,item=1;
+ if(e<DL.inT){const q=e/DL.inT;x=sx+(c.tx-sx)*(1-(1-q)*(1-q));drawBody(X,animal,x,G-Math.abs(Math.sin(e/110))*5,s,c.body,{walk:1,flip:c.side>0,look:c.side>0?-.6:.6});hx=x+(c.side>0?-1:1)*H*.3;hy=G-H*.5}
+ else if(e<DL.out){x=c.tx;BN.act(X,'stand',(e-DL.inT)/1000,x,G,H,c.body,{kind:'',flip:face,happy:1,shape:FSHAPE[c.body]||'classic'});const q=Math.min(1,(e-DL.inT)/(DL.put-DL.inT)),h0=[x+(face?-1:1)*H*.3,G-H*.5];hx=h0[0]+(c.ix-h0[0])*eio(q);hy=h0[1]+(c.iy-h0[1])*eio(q);if(q>=1&&!c.late)fire()}
+ else{const q=(e-DL.out)/(DL.end-DL.out);x=c.tx+(sx-c.tx)*q*q;drawBody(X,animal,x,G-Math.abs(Math.sin(e/110))*5,s,c.body,{walk:1,flip:c.side<0,look:c.side<0?-.6:.6});hx=c.ix;hy=c.iy;item=c.late}
+ if(item&&!(c.done&&c.d.k!=='msg'))dlvGlyph(c.d.k,hx,hy,c.d.k==='msg'?46:44,c.rgb);
+ if(mode==='idle'){gzx=Math.max(-1,Math.min(1,(x-M)/200));gzy=.55;gzU=now+300}};
 // live room: with real friends (window.__real), visits the buddy starts by itself and hearts sent by gesture go out for real
 const LIVE={quiet:0,out(o){if(!window.__real||LIVE.quiet||window.parent===window)return;try{window.parent.postMessage({buddy:'out',...o},/^https?:$/.test(location.protocol)?location.origin:'*')}catch(_){}}};
 {const _ss=startScene;startScene=function(k){_ss(k);if(stay&&scene&&(k==='stayOut'||k==='stayIn'))LIVE.out(stay.guest==='me'?{k:'visit',to:stay.host}:{k:'invite',to:stay.guest})};

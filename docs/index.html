@@ -26,9 +26,10 @@
 <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash-1242x2208.png">
 <script src="config.js"></script>
 <script src="supabase.js"></script>
-<script src="server.js?v=fcc1223aced2"></script>
-<script src="cloud.js?v=fcc1223aced2"></script>
-<script src="live.js?v=fcc1223aced2"></script>
+<script src="server.js?v=584d4c039e0b"></script>
+<script src="cloud.js?v=584d4c039e0b"></script>
+<script src="live.js?v=584d4c039e0b"></script>
+<script src="wide.js?v=584d4c039e0b"></script>
 
 <meta name="claude:search" content="אפליקציה כהה ויחידה לבאדי שולחני עם מסך עגול ועיניים מונפשות. במסך הבית רואים את הבאדי חי ומה הוא עושה עכשיו, מפעילים אותו בלחיצה (לבבות, דגדוג, חיבוק, ריקוד, פוקוס, שינה, ביקור), ושולחים לחברים הודעות שמורות, לבבות, כיף, הזמנה לאוכל ותמונת מצב, או שולחים את הבאדי לחבק, ללטף, לעשות פרצוף או לקרוא לבאדי של חבר. בהגדרות כותבים את השם שלך ובוחרים פנייה בזכר או בנקבה, ובוחרים לבאדי שם, אופי, עיניים, צורת גוף (10 צורות עם תצוגה חיה), צבע טבעת להודעות, הודעות שמורות, מזג אוויר לפי עיר ומה כל מחווה על המסך עושה.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -565,12 +566,12 @@ body:has(#t-home:not([hidden])) .wrap,body:has(#meRoot:not([hidden])) .wrap{heig
 
 <div id="pool" hidden><div class="buddy" id="buddy"><svg id="stand" viewBox="-15 -15 130 130" aria-hidden="true"></svg><canvas id="scr" aria-label="תצוגה חיה של הבאדי. נגיעה משמחת אותו"></canvas></div></div>
 
-<script src="look.js?v=fcc1223aced2"></script>
-<script src="figure.js?v=fcc1223aced2"></script>
-<script src="noodle-data.js?v=fcc1223aced2"></script>
-<script src="jelly.js?v=fcc1223aced2"></script>
-<script src="noodle.js?v=fcc1223aced2"></script>
-<script src="voice.js?v=fcc1223aced2"></script>
+<script src="look.js?v=584d4c039e0b"></script>
+<script src="figure.js?v=584d4c039e0b"></script>
+<script src="noodle-data.js?v=584d4c039e0b"></script>
+<script src="jelly.js?v=584d4c039e0b"></script>
+<script src="noodle.js?v=584d4c039e0b"></script>
+<script src="voice.js?v=584d4c039e0b"></script>
 <script>
 
 {
@@ -780,12 +781,12 @@ const hmN=d=>d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
 const DEMOST=[['in','במשרד'],['busy','בפגישה'],['off','עוד לא הגיע'],['focus','בפוקוס']];
 let MSDB=null,REAL=false;
 const myId=()=>REAL?ME:'me';
-function people(){if(REAL)return members.filter(m=>m.id!==ME).map((m,i)=>({id:m.id,n:names[m.id]||m.buddy||'חבר/ה',buddy:m.buddy||'',c:EYECOLS[(i+2)%EYECOLS.length],st:null}));
+function people(){if(REAL)return members.filter(m=>m.id!==ME).map((m,i)=>{const L=(window.__looks||{})[m.id]||{};return{id:m.id,n:names[m.id]||m.buddy||'חבר/ה',buddy:m.buddy||'',c:L.eye||EYECOLS[(i+2)%EYECOLS.length],es:L.st||'',st:null}});
  return st.friends.map((f,i)=>({id:'f'+i,n:f.n,buddy:'',c:f.c,st:DEMOST[i%DEMOST.length]}))}
 const person=id=>id==='all'?{id:'all',n:'כולם'}:people().find(p=>p.id===id)||{id,n:id===myId()?'את/ה':'חבר/ה',c:'#ccc'};
-function avatar(col,size=104){const c=document.createElement('canvas');c.width=c.height=size;c.className='av';c.style.setProperty('--ring',col);c.setAttribute('aria-hidden','true');
+function avatar(col,size=104,es){const c=document.createElement('canvas');c.width=c.height=size;c.className='av';c.style.setProperty('--ring',col);c.setAttribute('aria-hidden','true');
  const x=c.getContext('2d'),k=size/466;x.setTransform(k,0,0,k,0,0);x.fillStyle='#000';x.fillRect(0,0,466,466);
- eyes(x,233,233,1.3,{style:'soft',col,col2:'#222',sparkle:true,lashes:false,brows:false,E:P.neutral,bl:0,gx:0,gy:0,x:'neutral',t:0,dil:0});return c}
+ eyes(x,233,233,1.3,{style:es||'soft',col,col2:'#222',sparkle:true,lashes:false,brows:false,E:P.neutral,bl:0,gx:0,gy:0,x:'neutral',t:0,dil:0});return c}
 function gav(){const s=document.createElement('span');s.className='gav';s.textContent='👥';s.setAttribute('aria-hidden','true');return s}
 
 /* ---------- navigation: home (live buddy) / settings / snapshot. No tab bar. ---------- */
@@ -829,7 +830,7 @@ function renderNow(){const T=Date.now(),now=new Date(),mm=now.getHours()*60+now.
 function renderFriends(){const fr=$('homeFriends');fr.textContent='';
  const mk=(id,label,av,stt)=>{const b=document.createElement('button');b.className='fb';b.dataset.to=id;b.setAttribute('aria-label',`לשלוח ל${label}${stt?', '+stt[1]:''}`);const w=document.createElement('span');w.className='avw';w.append(av);if(stt){const d=document.createElement('span');d.className='dot '+stt[0];w.append(d)}const nm=document.createElement('span');nm.className='fn';nm.textContent=label;b.append(w,nm);if(stt){const s=document.createElement('small');s.textContent=stt[1];b.append(s)}fr.append(b)};
  const ga=gav();ga.classList.add('av');mk('all','כולם',ga,null);
- for(const p of people())mk(p.id,p.n,avatar(p.c),p.st)}
+ for(const p of people())mk(p.id,p.n,avatar(p.c,104,p.es),p.st)}
 function renderHome(){$('homeName').textContent=st.name||'הבאדי שלך';renderNow();renderFriends();lunchCheck()}
 $('homeFriends').addEventListener('click',e=>{const b=e.target.closest('[data-to]');if(b)openSend([b.dataset.to])});
 document.querySelector('.big3').addEventListener('click',e=>{const b=e.target.closest('[data-big]');if(!b)return;if(b.dataset.big==='snap')show('snap');else openSend(['all'],'food')});
@@ -865,7 +866,7 @@ $('shForm').addEventListener('submit',e=>{const sub=e.submitter;if(!sub||sub.val
  else if(shMode==='visit'){if(!shTo.length){say('בוחרים אצל מי');return}visitFr=person(shTo[0]);visitUntil=Date.now()+3*60e3;{const i=people().findIndex(p=>p.id===shTo[0]);doBuddy('visit',{to:i===0?'p':'f'})}say(`${st.name||'הבאדי'} הלך לבקר את ${visitFr.n}`);sheet.close('sent');renderNow();setTimeout(renderNow,3*60e3+500)}});
 
 /* ---------- messages store ---------- */
-window.BuddyApp={msgs:()=>MS,me:()=>myId(),person:id=>person(id),people:()=>people(),send:(to,k,x)=>send(to,k,x)};/* used by voice.js */
+window.BuddyApp={msgs:()=>MS,me:()=>myId(),person:id=>person(id),people:()=>people(),renderFriends:()=>{try{renderFriends()}catch(e){}},send:(to,k,x)=>send(to,k,x)};/* used by voice.js */
 let MS=[],ACTS=[];const LKEY='buddyMsgs1',RKEY='buddyRead1';let READ={};try{READ=JSON.parse(localStorage.getItem(RKEY)||'{}')}catch(e){}
 function seedDemo(){const t=Date.now(),m=60e3;return{ms:[
  {id:'d1',from:'f1',to:['me'],at:t-95*m,kind:'text',text:'הבאדי שלך עשה לשלי פרצוף מהמסך 😂'},
