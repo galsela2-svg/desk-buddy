@@ -1,0 +1,166 @@
+/* Buddy screen (Gal 2026-12-12): "the buddy itself" on any screen (iPad, old phone, computer, TV browser).
+   buddy.html shows only the live buddy (sim.html?embed=1&ns=scr), full screen, kept awake.
+   Pairing: the phone app shows a QR / code "GROUP-123456" (cloud.js 'link' doc). This screen joins the group as a
+   quiet member (no 'members' doc, so friends never see it as a new friend), takes the buddy id and the owner's uid,
+   and from then on it IS the owner's buddy: it loads the owner's settings (docs coll 'prof'), receives everything
+   friends send to the owner (msgs + live), and what the buddy does here goes out as the owner (from: owner uid).
+   It never writes settings back, so it can't spoil the phone's settings. Storage is namespaced 'scr:' (see buddy.html). */
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const CFG=window.BUDDY_SERVER||{};
+const PK='buddyScreen1';
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+let P=null;try{P=JSON.parse(LS.get(PK)||'null')}catch(e){}
+let sb=null,uid=null,OWN=new Set(),OWNER=null,friends=[],LOOK={},REAL=false,st='';
+const frame=()=>$('simFrame');
+
+/* ---------- the buddy itself ---------- */
+let loaded=false,q=[];
+function post(o){q.push(o);flush()}
+function flush(){const f=frame();if(!loaded||!f.contentWindow)return;for(const o of q.splice(0)){try{f.contentWindow.postMessage({buddy:'in',...o},location.origin)}catch(e){}}}
+frame().addEventListener('load',()=>{if(frame().src==='about:blank')return;loaded=true;setTimeout(()=>{names();flush()},800)});
+function showBuddy(){const f=frame();if(f.src.indexOf('sim.html')<0)f.src='sim.html?embed=1&ns=scr'+(window.__simV?'&v='+window.__simV:'')}
+
+/* ---------- server ---------- */
+async function connect(){
+  if(sb)return true;if(!window.supabase||!CFG.url||!CFG.key){st='אין חיבור לשרת';return false}
+  sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'buddy-screen-auth'}});
+  let {data:{session}}=await sb.auth.getSession();
+  if(!session){const r=await sb.auth.signInAnonymously();if(r.error){st='השרת לא זמין';sb=null;return false}session=r.data.session}
+  uid=session.user.id;return true}
+const nm=()=>{try{return JSON.parse(LS.get('buddyCfg1')||'{}').name||'פיקורו'}catch(e){return'פיקורו'}};
+
+async function pair(code){
+  const m=String(code||'').toUpperCase().replace(/[\s‎‏]/g,'').match(/([A-Z0-9]{4,12})-(\d{6})/);if(!m)return'bad';
+  if(!await connect())return'net';
+  const j=await sb.rpc('join_group',{g:m[1],my_name:'מסך באדי'});if(j.error)return'net';if(!j.data)return'group';
+  const r=await sb.from('docs').select('data,created_by').eq('grp',m[1]).eq('coll','link').eq('id',m[2]).maybeSingle();
+  const d=r.data&&r.data.data;if(!d||!d.bid||d.exp<Date.now())return'code';
+  P={grp:m[1],bid:d.bid,owner:r.data.created_by,at:Date.now()};LS.set(PK,JSON.stringify(P));LS.set('buddyProfAt1','0');LS.set('buddyLiveSeen1',null);
+  return'ok'}
+
+/* the owner = the phone that made the code, plus any other screen of the same buddy that is a real member */
+async function owners(){
+  const [pr,mm]=await Promise.all([
+    sb.from('docs').select('data,at').eq('grp',P.grp).eq('coll','prof').like('id',P.bid+'_%').order('at',{ascending:false}),
+    sb.from('docs').select('id').eq('grp',P.grp).eq('coll','members')]);
+  const mem=new Set((mm.data||[]).map(x=>x.id));const o=new Set([P.owner]);
+  for(const x of(pr.data||[]))if(x.data&&x.data.dev&&mem.has(x.data.dev))o.add(x.data.dev);
+  OWN=o;OWNER=P.owner;return pr.data||[]}
+
+/* settings: newest profile of this buddy (written by the phone's cloud.js) */
+async function pullProf(rows){
+  const row=rows.find(x=>x.data&&x.data.dev!==uid);if(!row||row.at<=+(LS.get('buddyProfAt1')||0))return;
+  const sn=row.data.snap||{};for(const k of['buddyCfg1','buddyMem1'])if(sn[k]!=null)LS.set(k,sn[k]);
+  LS.set('buddyProfAt1',String(row.at));
+  try{const c=JSON.parse(sn.buddyCfg1||'{}');document.title=c.name||'פיקורו'}catch(e){}
+  if(loaded){/* sim listens for this */try{frame().contentWindow.dispatchEvent(new StorageEvent('storage',{key:'buddyCfg1'}))}catch(e){}}}
+
+async function loadFriends(){
+  const [mm,gm,lk]=await Promise.all([
+    sb.from('docs').select('id,data,at').eq('grp',P.grp).eq('coll','members').order('at',{ascending:true}),
+    sb.from('group_members').select('user_id,name').eq('grp',P.grp),
+    sb.from('docs').select('id,data').eq('grp',P.grp).eq('coll','look')]);
+  const nmOf={};for(const g of(gm.data||[]))nmOf[g.user_id]=g.name||'';
+  for(const l of(lk.data||[]))if(l.data)LOOK[l.id]=l.data;
+  const all=(mm.data||[]);REAL=all.length>1;
+  friends=all.filter(x=>!OWN.has(x.id)).map(x=>({id:x.id,n:nmOf[x.id]||(x.data&&x.data.buddy)||'חבר/ה'}));
+  names()}
+function names(){post({k:'names',p:friends[0]&&friends[0].n,f:friends[1]&&friends[1].n,real:REAL})}
+const slotOf=id=>friends.findIndex(p=>p.id===id)===1?'f':'p';
+const uidOf=slot=>(slot==='f'?friends[1]:friends[0])||null;
+const nameOf=id=>{const p=friends.find(x=>x.id===id);return(p&&p.n)||'חבר/ה'};
+const lookOf=id=>{const L=LOOK[id]||{};return{c:L.ring||'',body:L.eye||'',shape:L.shape||''}};
+
+/* ---------- in: what friends send to the owner ---------- */
+const SEEN='buddyLiveSeen1';const first=!LS.get(SEEN);let seen;try{seen=new Set(JSON.parse(LS.get(SEEN)||'[]'))}catch(e){seen=new Set()}
+const saveSeen=()=>LS.set(SEEN,JSON.stringify([...seen].slice(-500)));const t0=Date.now();
+const forMe=v=>v&&Array.isArray(v.to)&&!OWN.has(v.from)&&v.from!==uid&&(v.to.includes('all')||v.to.some(t=>OWN.has(t)));
+function onLive(rows){const now=Date.now();
+  for(const x of rows){const id='L'+x.id,v=x.data;if(seen.has(id))continue;seen.add(id);if(!forMe(v))continue;
+    if(v.k!=='graffiti'&&v.k!=='grafClean'&&(now-v.at>90e3||v.at<t0-90e3))continue;
+    const base={from:slotOf(v.from),name:nameOf(v.from),...lookOf(v.from)};
+    if(v.k==='graffiti'){if(now-v.at<24*3600e3&&typeof v.img==='string')post({...base,k:'graffiti',img:v.img});continue}
+    if(v.k==='visit')post({...base,k:'visit'});
+    else if(v.k==='invite')post({...base,k:'goVisit'});
+    else if(['hug','pat','face'].includes(v.k))post({...base,k:v.k,face:v.face});
+  }saveSeen()}
+function onMsgs(rows){const now=Date.now();
+  for(const x of rows){const id='M'+x.id,m=x.data;if(seen.has(id))continue;seen.add(id);if(!forMe(m))continue;
+    if(now-m.at>(first?2*60e3:30*60e3))continue;
+    const base={from:slotOf(m.from),name:nameOf(m.from),...lookOf(m.from)};
+    switch(m.kind){
+      case 'poop':case 'heart':case 'hug':case 'five':post({...base,k:m.kind});break;
+      case 'img':if(typeof m.img==='string'&&/^data:image\//.test(m.img))post({...base,k:'msg',img:m.img});break;
+      case 'food':post({...base,k:'msg',t:'אוכל ב-'+(m.time||'')+'?'+(m.text?' '+m.text:'')});break;
+      case 'voice':break;
+      default:if(m.text)post({...base,k:'msg',t:m.text});
+    }
+  }saveSeen()}
+async function fetchColl(c){const r=await sb.from('docs').select('id,data,at').eq('grp',P.grp).eq('coll',c).order('at',{ascending:false}).limit(30);return r.error?null:r.data}
+async function refresh(c){try{
+  if(!c||c==='live'){const r=await fetchColl('live');if(r)onLive(r)}
+  if(!c||c==='msgs'){const r=await fetchColl('msgs');if(r)onMsgs(r)}
+  if(!c||c==='members'||c==='look')await loadFriends();
+  if(!c||c==='prof')pullProf(await owners());
+}catch(e){console.warn('screen',e)}}
+
+/* ---------- out: what the buddy does here goes out as the owner ---------- */
+addEventListener('message',async e=>{const f=frame();if(e.source!==f.contentWindow)return;const d=e.data;if(!d||d.buddy!=='out'||!sb||!P||!REAL)return;
+  try{const at=Date.now(),id=at.toString(36)+Math.random().toString(36).slice(2,8);
+    if(d.k==='heart'){await put('msgs',id,{from:OWNER,to:['all'],at,kind:'heart'});sb.functions.invoke('notify',{body:{op:'send',grp:P.grp,to:['all'],kind:'heart'}}).then(()=>{},()=>{});return}
+    const p=uidOf(d.to);if(!p)return;await put('live',id,{from:OWNER,to:[p.id],k:d.k,face:d.face||null,at});
+  }catch(err){console.warn('screen out',err)}});
+async function put(c,id,obj){const r=await sb.from('docs').upsert({grp:P.grp,coll:c,id,data:obj,at:obj.at,created_by:uid,updated_at:new Date().toISOString()});if(r.error)throw r.error}
+
+/* ---------- live updates: realtime + a small check every 4 s (realtime can sleep on tablets) ---------- */
+function listen(){
+  const tm={};const bump=c=>{clearTimeout(tm[c||'*']);tm[c||'*']=setTimeout(()=>refresh(c),150)};
+  sb.channel('scr-'+P.grp).on('postgres_changes',{event:'*',schema:'public',table:'docs',filter:'grp=eq.'+P.grp},p=>bump((p.new&&p.new.coll)||(p.old&&p.old.coll))).subscribe();
+  let last='';setInterval(async()=>{if(document.hidden)return;try{
+    const r=await sb.from('docs').select('coll,updated_at').eq('grp',P.grp).order('updated_at',{ascending:false}).limit(8);
+    if(!r.error&&r.data&&r.data.length){const top=r.data[0].updated_at;if(last&&top!==last)new Set(r.data.filter(x=>x.updated_at>last).map(x=>x.coll)).forEach(bump);last=top}}catch(e){}},4000);
+  setInterval(()=>bump('prof'),60e3);setInterval(names,30e3);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)bump()});addEventListener('online',()=>bump())}
+
+async function start(){
+  if(!P){showPair();showBuddy();return}
+  showBuddy();
+  if(!await connect()){setTimeout(start,15e3);return}
+  const ok=await sb.from('group_members').select('user_id').eq('grp',P.grp).eq('user_id',uid).maybeSingle();
+  if(ok.error){setTimeout(start,15e3);return}
+  if(!ok.data){P=null;LS.set(PK,null);showPair('המסך נותק מהבאדי. צריך קוד חדש מהטלפון.');return}
+  const rows=await owners();await pullProf(rows);await loadFriends();await refresh('live');await refresh('msgs');listen();
+  st='הבאדי של '+(nameOf(OWNER)!=='חבר/ה'?nameOf(OWNER):'הבעלים')}
+
+/* ---------- pairing screen ---------- */
+function showPair(msg){$('pairSheet').hidden=false;$('pairMsg').textContent=msg||'';setTimeout(()=>{if(!matchMedia('(pointer:coarse)').matches)$('pairIn').focus()},300)}
+async function tryPair(code){$('pairMsg').textContent='מתחבר...';const r=await pair(code);
+  const T={ok:'מחובר! עוד רגע הוא יתעורר.',bad:'הקוד צריך להיראות כמו ABC123-123456',group:'לא מצאתי את הקבוצה',code:'הקוד לא נכון או שפג תוקפו (10 דקות). אפשר לבקש קוד חדש בטלפון.',net:'אין חיבור לשרת כרגע. בודקים את האינטרנט ומנסים שוב.'};
+  $('pairMsg').textContent=T[r]||'';if(r==='ok')setTimeout(()=>location.replace(location.pathname),900)}
+$('pairForm').addEventListener('submit',e=>{e.preventDefault();tryPair($('pairIn').value)});
+{const h=location.hash.match(/pair=([^&]+)/);if(h){history.replaceState(null,'',location.pathname);const c=decodeURIComponent(h[1]);if(!P||c)tryPair(c).then(()=>{})}}
+
+/* ---------- keep the screen on ---------- */
+let wl=null;async function wake(){try{if('wakeLock'in navigator&&!document.hidden&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});wake();setInterval(wake,60e3);
+['pointerdown','keydown'].forEach(ev=>addEventListener(ev,wake,{passive:true}));
+
+/* ---------- corner buttons appear for a few seconds when the screen is touched ---------- */
+let awT=0;function awake(){document.body.classList.add('awake');clearTimeout(awT);awT=setTimeout(()=>document.body.classList.remove('awake'),5000)}
+addEventListener('message',e=>{if(e.source===frame().contentWindow)awake()});
+frame().addEventListener('load',()=>{try{const w=frame().contentWindow;w.addEventListener('pointerdown',()=>{awake();wake()},{passive:true})}catch(e){}});
+$('menuBtn').onclick=()=>{$('menuSt').textContent=P?(st||'מתחבר...')+(friends.length?' · '+friends.length+' חברים בקבוצה':''):'עוד לא מחובר';$('mTip').hidden=true;$('mUnpair').hidden=!P;$('menuSheet').hidden=false};
+$('mClose').onclick=()=>{$('menuSheet').hidden=true};
+$('mFull').onclick=()=>{const d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;if(f){try{f.call(d)}catch(e){}$('menuSheet').hidden=true}else{$('mTip').hidden=false;$('mTip').textContent='באייפד: שיתוף ← הוסף למסך הבית. פותחים מהאייקון והוא במסך מלא.'}};
+$('mInstall').onclick=()=>{$('mTip').hidden=false;$('mTip').textContent='אייפד/אייפון: ב-Safari, כפתור השיתוף ← "הוסף למסך הבית". אנדרואיד/מחשב: תפריט הדפדפן ← "התקנה". כדי שהמסך לא ייכבה: הגדרות ← תצוגה ובהירות ← נעילה אוטומטית ← אף פעם.'};
+$('mUnpair').onclick=async()=>{if(!confirm('לנתק את המסך הזה מהבאדי?'))return;try{if(sb&&P)await sb.from('group_members').delete().eq('grp',P.grp).eq('user_id',uid)}catch(e){}LS.set(PK,null);LS.set('buddyCfg1',null);LS.set('buddyMem1',null);location.reload()};
+
+/* ---------- voice (where the browser can listen): the mic button talks to the buddy ---------- */
+const canHear=!!(window.SpeechRecognition||window.webkitSpeechRecognition);
+if(canHear){const b=$('micBtn');b.hidden=false;b.onclick=()=>{awake();try{window.BuddyVoice&&window.BuddyVoice.listen()}catch(e){}}}
+
+window.BuddyScreen={get paired(){return P},get owner(){return OWNER},get friends(){return friends},pair:tryPair};
+start();
+})();

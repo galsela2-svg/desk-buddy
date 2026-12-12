@@ -13,6 +13,7 @@ cp "$SRC"/shared/icons/*.png docs/icons/
 cp "$SRC/shared/google-bridge.gs" docs/google-bridge.txt
 cp server/notify/index.ts docs/notify.txt; cp server/telegram/index.ts docs/telegram.txt; cp server/reminders.sql docs/reminders.txt
 cp pwa/home.html docs/home.html
+cp pwa/buddy.html pwa/buddy.webmanifest pwa/screen.js pwa/screenlink.js pwa/qr.js docs/
 cp pwa/*.png pwa/manifest.webmanifest pwa/supabase.js pwa/server.js pwa/cloud.js pwa/live.js pwa/wide.js pwa/config.js docs/
 VER=$(cat docs/*.html docs/*.js | sha256sum | cut -c1-12)
 sed "s/__VERSION__/$VER/" pwa/sw.js > docs/sw.js
@@ -21,15 +22,22 @@ python3 - "$VER" <<'PY'
 import sys,re
 head=open('pwa/head.html').read()+open('pwa/splash-links.html').read()
 srv='<script src="config.js"></script>\n<script src="supabase.js"></script>\n<script src="server.js"></script>\n<script src="cloud.js"></script>\n<script src="live.js"></script>\n'
-for p in ('docs/index.html','docs/sim.html','docs/home.html'):
+for p in ('docs/index.html','docs/sim.html','docs/home.html','docs/buddy.html'):
+    if p.endswith('buddy.html'):
+        s=open(p,encoding='utf-8').read()
+        for js in ('screen.js','voice.js'):s=s.replace('src="'+js+'"','src="'+js+'?v='+sys.argv[1]+'"')
+        open(p,'w',encoding='utf-8').write(s);continue
     s=open(p,encoding='utf-8').read()
-    extra=head+(srv if not p.endswith('sim.html') else '')+('<script src="wide.js"></script>\n' if p.endswith('index.html') else '')
+    extra=head+(srv if not p.endswith('sim.html') else '')+('<script src="wide.js"></script>\n<script src="qr.js"></script>\n<script src="screenlink.js"></script>\n' if p.endswith('index.html') else '')
     s=re.sub(r'(</title>)',lambda m:m.group(1)+'\n'+extra,s,count=1)
     s=s.replace('src="voice.js"','src="voice.js?v='+sys.argv[1]+'"')  # bust HTTP/SW cache for the voice module
-    for js in ('look.js','figure.js','noodle.js','noodle-data.js','jelly.js','anim.js','cloud.js','server.js','live.js','wide.js'):
+    for js in ('look.js','figure.js','noodle.js','noodle-data.js','jelly.js','anim.js','cloud.js','server.js','live.js','wide.js','screenlink.js'):
         s=s.replace('src="'+js+'"','src="'+js+'?v='+sys.argv[1]+'"')
     s=s.replace('content="width=device-width, initial-scale=1"','content="width=device-width, initial-scale=1, viewport-fit=cover"',1)
     if 'theme-color' not in s: s=s.replace('</title>','</title>\n<meta name="theme-color" content="#0E0D12">',1)
+    if p.endswith('sim.html'):
+        # buddy screen (screen.js): ?ns=scr gives the embedded buddy its own storage, so an app on the same device is never touched
+        s=s.replace('<head>','<head>\n<script>(function(){var m=/[?&]ns=(\\w+)/.exec(location.search);if(!m)return;var p=m[1]+":",S=Storage.prototype,g=S.getItem,t=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,p+k)};S.setItem=function(k,v){return t.call(this,p+k,v)};S.removeItem=function(k){return r.call(this,p+k)}})()</script>',1)
     open(p,'w',encoding='utf-8').write(s)
 PY
 touch docs/.nojekyll
