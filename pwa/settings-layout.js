@@ -29,7 +29,7 @@ const ROOT=[
   ['s-friends','👋','חברים וקבוצה','קבוצה, משחקים וביקורים'],
   ['s-conn','🔌','חיבורים','גוגל ויומנים, AI, ספוטיפיי, אלקסה, טלגרם'],
   ['s-mem','🧠','מה הוא זוכר','זיכרון, משימות, תזכורות ומסמכים'],
-  ['s-screens','📺','מסכים','להפוך אייפד או מחשב לבאדי, מצב בית'],
+  ['s-screens','📺','מסכים','להפוך אייפד, מחשב או מסך עגול לבאדי, מצב בית'],
   ['s-adv','⚙️','עוד','איפוס ומצב בדיקה']];
 
 function layout(){
@@ -39,6 +39,10 @@ function layout(){
   const scr=page('s-screens','מסכים');const sc=card(scr,'lyScrCard');
   if(!$('lyScrOpen')){const it=el('div','it'),lb=el('div','lb','להפוך מסך לבאדי');lb.append(el('small',null,'אייפד, מחשב או כל מסך: סורקים ריבוע (או מקלידים קוד) וזהו.'));
     const b=el('button',null,'פתיחה');b.type='button';b.id='lyScrOpen';b.onclick=()=>{try{window.BuddyScreenLink.open()}catch(_){}};it.append(lb,b);sc.prepend(it)}
+  if(!$('lyRound')){const it=el('div','it'),lb=el('div','lb','המסך העגול (פיקורו)');lb.append(el('small',null,'מתקינים פעם אחת מהמחשב ב-Chrome, דרך הכבל. אחרי זה מחברים אותו כאן עם הקוד, כמו כל מסך.'));
+    const b=el('button',null,'קישור להתקנה');b.type='button';b.id='lyRound';const url=location.origin+location.pathname.replace(/[^/]*$/,'')+'flash.html';
+    b.onclick=async()=>{try{if(navigator.share){await navigator.share({title:'התקנת פיקורו',text:'פותחים את הקישור ב-Chrome במחשב:',url});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(url);b.textContent='הקישור הועתק'}catch(_){location.href=url}};
+    it.append(lb,b);sc.append(it)}
   const cc=$('cloudCard');if(cc){if(cc.parentNode!==scr)scr.append(cc);hide(item(cc,'לחבר מסך נוסף'))}
 
   /* look: + the full figure; stand colour was preview-only; night dim belongs with quiet */

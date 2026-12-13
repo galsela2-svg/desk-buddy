@@ -459,8 +459,8 @@ void draw() {
   // visitor peeking from the right edge
   if (visitU > ms) {
     float q = 1 - (visitU - ms) / 6000.f, in = fminf(1, q * 4) * fminf(1, (1 - q) * 4);
-    float vx = SCR + 30 - 120 * in;
-    for (int i = 0; i < 2; i++) eyeShape(vx + (i ? 34 : -34), MID - 20, 40, 52, 16, PRE[X_HAPPY], i ? 1 : -1, visitCol, 255);
+    float vx = MID + 240 - 72 * in;  // peeks in from the upper right edge, above the host's eyes
+    for (int i = 0; i < 2; i++) eyeShape(vx + (i ? 22 : -22), MID - 122, 32, 42, 13, PRE[X_HAPPY], i ? 1 : -1, visitCol, 255);
   }
   for (int i = 0; i < pn; i++) {
     P &p = ps[i];

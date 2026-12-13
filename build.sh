@@ -15,6 +15,16 @@ cp server/notify/index.ts docs/notify.txt; cp server/telegram/index.ts docs/tele
 cp pwa/home.html docs/home.html
 cp pwa/buddy.html pwa/buddy.webmanifest pwa/screen.js pwa/screenlink.js pwa/watchlink.js pwa/watch.html pwa/pikoro.wp2app pwa/qr.js docs/
 cp pwa/*.png pwa/manifest.webmanifest pwa/supabase.js pwa/server.js pwa/cloud.js pwa/live.js pwa/wide.js pwa/settings-layout.js pwa/config.js docs/
+cp pwa/flash.html docs/flash.html; cp -r pwa/ewt docs/ewt
+# Round-screen firmware (built by .github/workflows/firmware.yml into firmware/dist/): flash page manifest + update file
+if [ -f firmware/dist/pikoro.bin ]; then
+  mkdir -p docs/firmware && cp firmware/dist/bootloader.bin firmware/dist/partitions.bin firmware/dist/boot_app0.bin firmware/dist/pikoro.bin docs/firmware/
+  FWV=$(python3 -c "import json;print(json.load(open('firmware/dist/version.json'))['version'])")
+  cat > docs/firmware/manifest.json <<JSON
+{"name":"Pikoro","version":"$FWV","new_install_prompt_erase":true,"new_install_improv_wait_time":20,
+ "builds":[{"chipFamily":"ESP32-S3","parts":[{"path":"bootloader.bin","offset":0},{"path":"partitions.bin","offset":32768},{"path":"boot_app0.bin","offset":57344},{"path":"pikoro.bin","offset":65536}]}]}
+JSON
+fi
 VER=$(cat docs/*.html docs/*.js | sha256sum | cut -c1-12)
 sed "s/__VERSION__/$VER/" pwa/sw.js > docs/sw.js
 # Inject the install tags right after <title> in both pages.

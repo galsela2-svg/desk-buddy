@@ -19,6 +19,7 @@ async function page(r){
 self.addEventListener('fetch',e=>{
   const r=e.request;if(r.method!=='GET')return;
   const u=new URL(r.url);
+  if(u.pathname.includes('/firmware/'))return; // the round device's firmware: always fresh from the network
   // Pages: network first so updates show up, cache when offline.
   if(r.mode==='navigate'){e.respondWith(page(r));return}
   // Same-origin files and Google fonts: cache first.
