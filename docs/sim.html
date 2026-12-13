@@ -238,16 +238,16 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=1d498139539e"></script>
-<script src="figure.js?v=1d498139539e"></script>
+<script src="look.js?v=0c4cdf3bd8b9"></script>
+<script src="figure.js?v=0c4cdf3bd8b9"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=1d498139539e"></script>
-<script src="noodle-data.js?v=1d498139539e"></script>
-<script src="jelly.js?v=1d498139539e"></script>
-<script src="noodle.js?v=1d498139539e"></script>
-<script src="news.js?v=1d498139539e"></script>
-<script src="side.js?v=1d498139539e"></script>
+<script src="anim.js?v=0c4cdf3bd8b9"></script>
+<script src="noodle-data.js?v=0c4cdf3bd8b9"></script>
+<script src="jelly.js?v=0c4cdf3bd8b9"></script>
+<script src="noodle.js?v=0c4cdf3bd8b9"></script>
+<script src="news.js?v=0c4cdf3bd8b9"></script>
+<script src="side.js?v=0c4cdf3bd8b9"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -2312,6 +2312,7 @@ function edgeItem(a){
  if(R('night'))return{a,c:'90,110,200',k:'מצב לילה',t:'הולך לישון בקרוב',s:'שקט ועמעום עד הבוקר'};
  if(poop)return{a,c:'140,200,90',k:'מתנה מסריחה',t:'קקי מ'+(poop.from||'חבר'),s:'בועטים בו כדי לנקות'};
  if(window.__qm)return{a,c:'150,150,255',k:'מצב שקט',t:'אני רק כותב, בלי קול',s:'אפשר לבטל באפליקציה'};
+ {const rn=EPT();if(rn>=480&&rn<945){const g=(rn-480)/465;return{a:-Math.PI/2+g*Math.PI*2,c:accRGB()||eyeRGB(),k:'יום העבודה',t:'עבר '+Math.round(g*100)+'% מהיום',s:'נשארו '+inDur(945-rn)+' עד \u206615:45\u2069',s2:'הטבעת מתמלאת מ-\u206608:00\u2069 עד הסוף'}}}
  return null}
 function edgePull(p){if(!p||p.long||!['idle','sleep','focus'].includes(mode)||now-p.t>1100)return false;
  const r0=Math.hypot(p.x-M,p.y-M),r1=Math.hypot(p.lx-M,p.ly-M),dx=p.lx-p.x,dy=p.ly-p.y,dl=Math.hypot(dx,dy);
