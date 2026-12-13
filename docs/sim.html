@@ -238,16 +238,16 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=fa739b2bb268"></script>
-<script src="figure.js?v=fa739b2bb268"></script>
+<script src="look.js?v=dd6ea487d68a"></script>
+<script src="figure.js?v=dd6ea487d68a"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=fa739b2bb268"></script>
-<script src="noodle-data.js?v=fa739b2bb268"></script>
-<script src="jelly.js?v=fa739b2bb268"></script>
-<script src="noodle.js?v=fa739b2bb268"></script>
-<script src="news.js?v=fa739b2bb268"></script>
-<script src="side.js?v=fa739b2bb268"></script>
+<script src="anim.js?v=dd6ea487d68a"></script>
+<script src="noodle-data.js?v=dd6ea487d68a"></script>
+<script src="jelly.js?v=dd6ea487d68a"></script>
+<script src="noodle.js?v=dd6ea487d68a"></script>
+<script src="news.js?v=dd6ea487d68a"></script>
+<script src="side.js?v=dd6ea487d68a"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -1255,9 +1255,11 @@ const MORNING=['coffee','slump','paper','toilet'];
 
 
 /* ---------- persistent markers: big for a few seconds, then a tiny icon at the top; tap = show, tap again = hide for today ---------- */
-let topSeen={},topAsk=0;
+let topSeen={},topAsk=0,FBD=[];
 function topItems(){const L=[],h=curHol();if(h)L.push({key:'hol',icon:h.k==='fast'?'⏳':h.k==='mem'?'🕯️':([...h.t.matchAll(/\p{Extended_Pictographic}/gu)][0]||['✨'])[0],full:h.t,col:h.k==='mem'?'#c9c9c9':h.k==='fast'?'#b9c4d6':'#ffd88a'});
- if(bday)L.push({key:'bday',icon:'🎂',full:'🎂 יום הולדת',col:'#ff9ecf'});const tk2=todayKey();return L.filter(i=>!(store.topHide&&store.topHide[i.key]===tk2))}
+ if(bday)L.push({key:'bday',icon:'🎂',full:'🎂 יום הולדת',col:'#ff9ecf'});
+ /* friends' birthdays from the owner's calendar (voice.js bdPush, Gal 2026-12-13) */
+ if(FBD.length)L.push({key:'fbd',icon:'🎈',full:'🎈 '+(FBD.length>2?FBD.length+' ימי הולדת היום':FBD.map(b=>b.n+(b.heb?' (עברי)':'')).join(' · ')),col:'#ffb36b'});const tk2=todayKey();return L.filter(i=>!(store.topHide&&store.topHide[i.key]===tk2))}
 let arriveT=0;const BIGMS=600000; // big for 10 minutes after the morning arrival
 function morningBig(){if(dayRun&&plan)return simT>=0&&simT<plan.arrive+10;return now-arriveT<BIGMS}
 function topBig(k){if(store.topOff)return false;const tk2=todayKey();if(store.topHide&&store.topHide[k]===tk2)return false;return morningBig()||!!(topSeen[k]&&now-topSeen[k]<6000)}
@@ -2359,6 +2361,9 @@ function homeTap(x,y){HM.last=now;const L=HM.devs;if(!L.length){back();return}
    voice.js reads Google Calendar (BuddyVoice.sched, events to the end of tomorrow) and posts {k:'sched',ev}. ---------- */
 let SCHED=null,schedU=0,SCHERR='';
 setInterval(()=>{if(SCHED)return;try{const V=window.parent!==window&&window.parent.BuddyVoice;if(V&&V.sched)V.sched()}catch(_){}},20000);
+window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent===window)return;if(/^https?:$/.test(location.protocol)&&e.origin!==location.origin)return;const d=e.data;if(!d||d.buddy!=='voice')return;
+ if(d.k==='bdays'&&Array.isArray(d.today)){const nk=JSON.stringify(d.today);if(nk!==JSON.stringify(FBD)){FBD=d.today.filter(x=>x&&x.n).map(x=>({n:String(x.n).slice(0,24),heb:!!x.heb}));if(FBD.length)topSeen.fbd=now}}
+ if(d.k==='bdayFx'){try{AN('balloon',{y:M+120,size:150,loops:2,id:'bdb'});setTimeout(()=>{try{burst('c',30,'top')}catch(_){}},500);tmp('excited',1600);hop(26);topSeen.fbd=now}catch(_){}}});
 window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent===window)return;if(/^https?:$/.test(location.protocol)&&e.origin!==location.origin)return;const d=e.data;if(d&&d.buddy==='voice'&&d.k==='sched'&&d.err&&!SCHED)SCHERR=String(d.err);if(d&&d.buddy==='voice'&&d.k==='sched'&&Array.isArray(d.ev))SCHED=d.ev.filter(x=>x&&+x.s&&+x.e).map(x=>({s:+x.s,e:+x.e,t:String(x.t||'פגישה').slice(0,40)})).sort((a,b)=>a.s-b.s)});
 const hmT=ms=>{const d=new Date(ms);return d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')};
 const dayEnd=k=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+k);return+d};
