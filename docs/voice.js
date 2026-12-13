@@ -259,6 +259,7 @@ let convo=false;
 async function handle(q,via){q=String(q||'').trim();if(!q)return;if(talkU>Date.now())hush();bubble('me',q);sim('heard',{text:q});sim('think');try{learn(q)}catch(e){}
  let r=null;if(pendingAsk){r=answerAsk(q);}
  if(!r){const pr=promiseCheck(q);if(pr)r={say:pick([`רשמתי. מחר ב-10 אשאל אם ${pr.split(' ')[0].replace(/^א/,'')} יצא לפועל.`,`סגור. מחר בבוקר אני בודק איתך: ${pr}.`]).replace(/אם \S+ יצא לפועל/,'איך הלך'),mood:'focus'}}
+ /* radio (radio.js) */ if(!r&&window.BuddyRadio){try{r=window.BuddyRadio.handle(q)}catch(e){}}
  if(!r&&homeMatch(q)&&q.split(/\s+/).length<=8){const hm=homeMatch(q),hr=await homeCmd(hm.say);r=hr&&hr.ok?{say:pick(['בוצע! ','סגור, ','עשיתי. '])+hm.say.replace(/^ת(דליק|כבה)/,(m,v)=>v==='דליק'?'הדלקתי':'כיביתי')+'.',mood:'happy'}:{say:'ניסיתי, אבל הבית לא ענה לי. אולי הקישור בהגדרות לא נכון?',mood:'sad'}}
  const DL=Date.now()+9000,TO='__t';let late=false;const wt=async p=>{if(late)return null;const ms=DL-Date.now();if(ms<=0){late=true;return null}const x=await Promise.race([p,new Promise(z=>setTimeout(()=>z(TO),ms))]);if(x===TO){late=true;return null}return x};
  if(!r&&V.key&&q.split(/\s+/).length>=9)r=await wt(aiTools(q));
@@ -540,7 +541,7 @@ const setMic=on=>{const b=$('bvMic');if(b){b.classList.toggle('on',on);b.setAttr
 const setRec=on=>{const b=$('bvRec');if(b){b.classList.toggle('on',on);b.setAttribute('aria-label',on?'מקליט. נגיעה לעצירה':'הודעה קולית לחבר');const l=$('bvLive');if(l&&on)l.textContent='מקליט הודעה קולית... נגיעה בסמל לעצירה';else if(l&&!on&&/^מקליט/.test(l.textContent))l.textContent=''}};
 /* UX 1+3: last answer floats over the buddy for a moment; a rotating "now" strip sits on the folded chat */
 let flT=0;function floatSay(t){const L=$('live');if(!L||!t)return;if($('simFrame')&&!$('simFrame').hidden)return;let f=$('bvFloat');if(!f){f=document.createElement('div');f.id='bvFloat';f.className='bv-float';f.setAttribute('aria-hidden','true');L.appendChild(f)}f.textContent=String(t).slice(0,160);f.classList.add('on');clearTimeout(flT);flT=setTimeout(()=>f.classList.remove('on'),Math.min(9000,2500+String(t).length*60))}
-let stI=0;function stripItems(){const out=[],now=Date.now();if(typeof spNow!=='undefined'&&spNow)out.push('מתנגן: '+spNow);
+let stI=0;function stripItems(){const out=[],now=Date.now();if(typeof spNow!=='undefined'&&spNow)out.push('מתנגן: '+spNow);try{const rn=window.BuddyRadio&&window.BuddyRadio.now();if(rn)out.unshift('ברדיו: '+rn)}catch(e){}
  try{const ev=(CAL.ev||[]).map(e=>({s:+new Date(e.s),t:e.t})).filter(e=>e.s>now).sort((a,b)=>a.s-b.s)[0];if(ev){const m=Math.round((ev.s-now)/6e4);out.push(m<=90?`${ev.t} בעוד ${m} דק'`:`הבא ביומן: ${ev.t} ב-${hm(new Date(ev.s))}`)}}catch(e){}
  try{const r=(MEM.rem||[]).filter(r=>!r.done&&r.at>now).sort((a,b)=>a.at-b.at)[0];if(r)out.push(`תזכורת ב-${hm(new Date(r.at))}: ${r.t}`)}catch(e){}
  const w=window.__wx;if(w)out.push(`${w.T}° עכשיו, עד ${w.mx}°${w.pp>=40?' · סיכוי לגשם '+w.pp+'%':''}`);
@@ -649,6 +650,7 @@ const TOOLS=[
  {name:'get_emails',description:'Short summary of unread or matching emails (Gmail search syntax optional).',parameters:{type:'object',properties:{gmail_query:{type:'string'}}}},
  {name:'get_weather',description:'Current weather and today\'s forecast for the owner\'s city.',parameters:{type:'object',properties:{}}},
  {name:'spotify',description:'Control or read Spotify.',parameters:{type:'object',properties:{action:{type:'string',enum:['now','play','pause','next','previous']}},required:['action']}},
+ {name:'radio',description:'Live Israeli radio on the buddy. action play (station optional: גלגלצ, גלי צה"ל, כאן 88, כאן גימל, אקו 99, רדיוס 100, רדיו תל אביב, נוסטלגי, שנות ה-90, קול המוזיקה, כאן ב, 103FM), stop, next, now.',parameters:{type:'object',properties:{action:{type:'string',enum:['play','stop','next','now']},station:{type:'string'}},required:['action']}},
  {name:'send_to_friend',description:'Send something to a friend in the group. friend = a name, or "כולם". kind: text, heart, hug, five, food (lunch invite, time HH:MM).',parameters:{type:'object',properties:{friend:{type:'string'},kind:{type:'string',enum:['text','heart','hug','five','food']},text:{type:'string'},time:{type:'string'}},required:['friend','kind']}},
  {name:'list_add',description:'Add items to a named list (e.g. קניות).',parameters:{type:'object',properties:{list:{type:'string'},items:{type:'array',items:{type:'string'}}},required:['list','items']}},
  {name:'list_get',description:'Read a named list.',parameters:{type:'object',properties:{list:{type:'string'}},required:['list']}},
@@ -669,6 +671,7 @@ async function runTool(n,a){a=a||{};try{switch(n){
  case'get_emails':{if(!XC.gUrl)return{ok:0,error:'google not connected'};const j=await gcall('mail',{q:a.gmail_query||''});return{mail:(j.mail||[]).map(m=>({from:m.from,subject:m.sub,snippet:m.snip,important:!!m.imp}))}}
  case'get_weather':return{text:await weather()}
  case'spotify':{const j=a.action==='now'?await sp('/currently-playing'):await sp({play:'/play',pause:'/pause',next:'/next',previous:'/previous'}[a.action],a.action==='play'||a.action==='pause'?'PUT':'POST');if(a.action==='now')return j&&j.item?{playing:!!j.is_playing,song:j.item.name,artist:(j.item.artists||[]).map(x=>x.name).join(', ')}:{playing:false};setTimeout(spPoll,1500);return{ok:1}}
+ case'radio':{const R=window.BuddyRadio;if(!R)return{ok:0,error:'no radio'};if(a.action==='stop'){R.stop();return{ok:1}}if(a.action==='next'){const s=R.next(1);return{ok:1,station:s.n}}if(a.action==='now')return{playing:R.playing(),station:R.now()};const s=a.station&&R.stations.find(x=>x.n===a.station||x.al.some(y=>a.station.includes(y)));const p=R.play(s&&s.id);return{ok:1,station:p.n}}
  case'send_to_friend':{const A=APP();if(!A)return{ok:0,error:'no app'};const ppl=A.people();let to;if(/כולם|כל ה/.test(a.friend||''))to=['all'];else{const p=ppl.find(p=>p.n&&(a.friend||'').includes(p.n))||ppl.find(p=>p.n&&p.n.includes(a.friend||'@@'));if(!p)return{ok:0,error:'no such friend',friends:ppl.map(p=>p.n)};to=[p.id]}
   const k=a.kind||'text';await A.send(to,k==='five'?'five':k,k==='text'?{text:noEmo(a.text||'')}:k==='food'?{time:a.time||'12:30'}:{});return{ok:1}}
  case'list_add':{const L=(MEM.lists=MEM.lists||{}),k=String(a.list||'קניות').replace(/^ה/,'').trim();L[k]=[...(L[k]||[]),...(a.items||[]).map(noEmo)];saveM();renderMem();return{ok:1,list:L[k]}}
@@ -697,7 +700,7 @@ function promiseCheck(q){if(/\?|^(?:מתי|מה|איך|למה|האם)/.test(q))r
 async function briefing(force){const d=new Date(),day=d.toDateString();if(!force&&(MEM.brief===day||d.getHours()<6||d.getHours()>=12||document.hidden))return;MEM.brief=day;saveM();
  const parts=[];try{const w=await weather();if(w)parts.push(w)}catch(e){}try{const ev=await calEvents(true);if(ev){const left=ev.filter(e=>e.s>Date.now()&&new Date(e.s).toDateString()===day);parts.push(left.length?`${left.length===1?'פגישה אחת':left.length+' פגישות'} היום, הראשונה ${left[0].t} ב-${hm(new Date(left[0].s))}`:'היומן פנוי היום')}}catch(e){}
  const open=(MEM.tasks||[]).filter(t=>!t.done);if(open.length)parts.push(`${open.length===1?'משימה פתוחה אחת':open.length+' משימות פתוחות'}${open[0]?': '+open[0].t:''}`);
- const n=oname();ac();speak(`${pick(['בוקר טוב','בוקר אור','קמנו!'])}${n?' '+n:''}. ${parts.join('. ')}.`);sim('mood',{mood:'happy'})}
+ const n=oname();ac();speak(`${pick(['בוקר טוב','בוקר אור','קמנו!'])}${n?' '+n:''}. ${parts.map(p=>String(p).replace(/[.\s]+$/,'')).filter(Boolean).join('. ')}.`);sim('mood',{mood:'happy'})}
 /* 14. weekly journal: Thursday afternoon, kept in memory */
 async function journal(force){const d=new Date(),wk=d.getFullYear()+'-'+Math.ceil((d-new Date(d.getFullYear(),0,1))/6048e5);if(!force&&(d.getDay()!==4||d.getHours()<14||(MEM.journal||{})[wk]))return;
  const since=Date.now()-7*864e5,done=(MEM.tasks||[]).filter(t=>t.done&&t.done>since).map(t=>t.t),talks=MEM.log.filter(l=>l.at>since).length,notes=(MEM[NK]||[]).filter(x=>x.at>since).map(x=>x.t);
@@ -760,5 +763,5 @@ function toggleQuiet(){const on=V.style!=='text';if(on){V.prevStyle=V.style;V.st
 addEventListener('message',e=>{const f=$('simFrame');if(!f||e.source!==f.contentWindow)return;const d=e.data;if(d&&d.buddy==='quiet')toggleQuiet();if(d&&d.buddy==='hush'){hush();convo=false}});
 function init(){setTimeout(selfUpdate,2500);setTimeout(()=>{if(V.style==='text')sim('quiet',{on:1,silent:1})},3500);spCatch();setTimeout(syncTasks,5000);setInterval(syncTasks,10*6e4);setTimeout(spPoll,4000);buildHome();buildSettings();restartWake();setTimeout(checkIncoming,1500);setTimeout(tick,4000);setTimeout(()=>{if(MEM.timer&&MEM.timer.at>Date.now())sim('timer',{ms:MEM.timer.at-Date.now(),total:MEM.timer.total});weather().catch(()=>{})},3500);setInterval(()=>weather().catch(()=>{}),36e5)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else setTimeout(init,0);
-window.BuddyVoice={handle,listen,speak,setFlip,mem:()=>MEM,settings:()=>V,local,tick,_sim:sim};
+window.BuddyVoice={handle,listen,speak,setFlip,mem:()=>MEM,settings:()=>V,local,tick,_sim:sim,busy:()=>({talk:talkU>Date.now(),listen:!!(turn||rl)})};
 })();

@@ -238,14 +238,14 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=6dacdf21d074"></script>
-<script src="figure.js?v=6dacdf21d074"></script>
+<script src="look.js?v=b2e1a6f327e9"></script>
+<script src="figure.js?v=b2e1a6f327e9"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=6dacdf21d074"></script>
-<script src="noodle-data.js?v=6dacdf21d074"></script>
-<script src="jelly.js?v=6dacdf21d074"></script>
-<script src="noodle.js?v=6dacdf21d074"></script>
+<script src="anim.js?v=b2e1a6f327e9"></script>
+<script src="noodle-data.js?v=b2e1a6f327e9"></script>
+<script src="jelly.js?v=b2e1a6f327e9"></script>
+<script src="noodle.js?v=b2e1a6f327e9"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -316,7 +316,31 @@ let ownerG='m',ownerName='',cityName='קבוצת יבנה';const OGR=new RegExp(
 const OG=t=>String(t??'').replace(OGR,(m,p,w)=>p+OGD[w][ownerG==='f'?1:0]);const GN=(m,f)=>ownerG==='f'?f:m;const withName=(t,pr=.5)=>ownerName&&Math.random()<pr?t.replace(/([!?.]*)$/,', '+ownerName+'$1'):t;
 // Gal: the buddy's sentences have no emojis (icons/animations stay as visuals)
 const noEmo=t=>OG(t).replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u{1F3FB}-\u{1F3FF}\uFE0F\u200D\u20E3]/gu,'').replace(/\s{2,}/g,' ').replace(/\s+([!?.,…])/g,'$1').trim();
-const toastS=(t,ms=2200)=>{t=noEmo(t);if(!t||/^[!?.…\s]*$/.test(t))return;toast={t,u:now+ms};if(mode==='idle'&&!BLB){gzx=0;gzy=1.15;gzU=now+Math.min(ms*.5,1100)}};
+/* Gal 2026-12-13: long spoken text (morning briefing etc.) = the eyes shrink to the top and READ it: text paged to fit inside the round screen
+   (clear of the curved Spotify line at the bottom), gaze runs along each line right to left, line by line, page by page. */
+let RD=null;const RDF=25,RDH=33,RDW=290,RDY=M+30,RDMAX=4;
+function rdWrap(t){X.save();X.font=`500 ${RDF}px Rubik,system-ui`;const L=[];let c='';for(const w of t.split(/\s+/).filter(Boolean)){const tt=c?c+' '+w:w;if(X.measureText(tt).width>RDW&&c){L.push(c);c=w}else c=tt}if(c)L.push(c);X.restore();return L}
+function rdMake(T,ms){const t=OG(T.t);const all=rdWrap(t);if(all.length<=2&&t.length<=40){RD=null;return false}
+ // lines flow freely; a page ends when full, or early at a sentence end when the rest would not fit on this page anyway
+ const pages=[];let pg=[];for(let i=0;i<all.length;i++){pg.push(all[i]);const left=all.length-1-i;
+  if(pg.length===RDMAX||(/[.!?]$/.test(all[i])&&pg.length>=2&&left>0&&pg.length+left>RDMAX)){pages.push(pg);pg=[]}}
+ if(pg.length)pages.push(pg);
+ let at=now+450;const P=pages.map(lines=>{const ch=lines.map(l=>l.length),d=500+ch.reduce((a,b)=>a+b,0)*62;const o={lines,ch,s:at,d};at+=d;return o});
+ RD={T,P,end:at};T.u=Math.max(T.u,at+700);return true}
+const rdOn=()=>RD&&toast===RD.T&&now<toast.u&&['idle','sleep','focus'].includes(mode);
+function rdCur(){const P=RD.P;let i=P.findIndex(p=>now<p.s+p.d);if(i<0)i=P.length-1;return i}
+function rdUp(up){if(!rdOn())return;BLB=null;const P=RD.P[rdCur()],n=P.lines.length,q=Math.max(0,Math.min(1,(now-P.s)/P.d)),tot=P.ch.reduce((a,b)=>a+b,0);
+ let acc=0,li=n-1,lq=1;for(let i=0;i<n;i++){const f=P.ch[i]/tot;if(q<=acc+f){li=i;lq=(q-acc)/f;break}acc+=f}
+ X.save();X.font=`500 ${RDF}px Rubik,system-ui`;const w=X.measureText(P.lines[li]).width;X.restore();
+ const ly=RDY+(li-(n-1)/2)*RDH,lx=(w/2)*(1-2*Math.min(1,lq*1.05));
+ up.y=-128+Math.sin(now/700)*3;up.s=.32;up.x=lx*.32;
+ gzx=Math.max(-1,Math.min(1,lx/115));gzy=Math.min(1.15,.5+(ly-(M-128))/260);gzU=now+120;
+ if(now<RD.P[0].s)gzx=.9}
+function drawRead(){const i=rdCur(),P=RD.P[i],last=i===RD.P.length-1,a=Math.min(1,(now-P.s+450)/300,last?(toast.u-now)/300:(P.s+P.d-now)/220);
+ X.save();X.globalAlpha=Math.max(0,a);X.font=`500 ${RDF}px Rubik,system-ui`;X.textAlign='center';X.textBaseline='middle';X.direction='rtl';X.fillStyle='#fff';
+ const n=P.lines.length;P.lines.forEach((l,k)=>X.fillText(l,M,RDY+(k-(n-1)/2)*RDH));X.restore();
+ if(RD.P.length>1){X.save();X.globalAlpha=Math.min(1,(toast.u-now)/300);for(let k=0;k<RD.P.length;k++){X.fillStyle=k===i?'#fff':'rgba(255,255,255,.28)';X.beginPath();X.arc(M+(k-(RD.P.length-1)/2)*14,RDY+RDMAX/2*RDH+18,3.6,0,7);X.fill()}X.restore()}}
+const toastS=(t,ms=2200)=>{t=noEmo(t);if(!t||/^[!?.…\s]*$/.test(t))return;toast={t,u:now+ms};if(rdMake(toast,ms))return;if(mode==='idle'&&!BLB){gzx=0;gzy=1.15;gzU=now+Math.min(ms*.5,1100)}};
 const hop=(h=26)=>oy=-h;
 const _st=window.setTimeout.bind(window);let actEpoch=0,inAct=0;
 window.setTimeout=function(fn,ms,...a){if(!inAct||typeof fn!=='function')return _st(fn,ms,...a);const ep=actEpoch;return _st(()=>{if(ep!==actEpoch)return;inAct++;try{fn(...a)}finally{inAct--}},ms)};
@@ -489,7 +513,7 @@ const _rs1=ringStyle;ringStyle=function(o){const t=(now-o.t0)/1000,c=o.c||accRGB
    for(const tk of (o.ticks||[])){const a=-Math.PI/2+tk*Math.PI*2;edgeArc(a-.015,a+.015,'255,170,60',A*.8,9)}break}
   default:_rs1(o)}};
 function hsl2(h){const f=n=>{const k=(n+h/30)%12,a=.342;return Math.round(255*(.62-a*Math.max(-1,Math.min(k-3,9-k,1))))};return f(0)+','+f(8)+','+f(4)}
-const _ra1=ringAmbient;ringAmbient=function(){const r=_ra1();if(!r){const mus=window.__L2&&window.__L2.mus;if(mus&&mode==='idle')return{st:'beat',a:.55};
+const _ra1=ringAmbient;ringAmbient=function(){const r=_ra1();if(!r){const mus=window.__L2&&window.__L2.mus;if(mus&&mode==='idle')return mus.src==='radio'?(mus.talk?{st:'wave',c:'255,176,64',amp:2.5,a:.45}:{st:'beat',c:'255,176,64',a:.55}):{st:'beat',a:.55};
   const n=nowMin();if(mode==='idle'&&n>=480&&n<945){const g=(n-480)/(945-480);return{st:'day',g,a:.55,ticks:window.__meetTicks||[]}}return null}
  if(r.st==='flicker'&&r.c==='255,59,48')return{...r,st:'electric',k:1+emo.grump};
  if(r.st==='drop')return{...r,st:'drip'};
@@ -545,7 +569,7 @@ function draw(){
  X.globalAlpha=1;
  drawRingL();
  if(BA&&BA.ok&&!covered)BA.draw(X,now,eyeCol);
- if(toast&&now<toast.u){X.globalAlpha=Math.min(1,(toast.u-now)/300);txt(toast.t,['idle','sleep','focus'].includes(mode)?M+150:M-190,24,'#fff',260);X.globalAlpha=1}
+ if(rdOn())drawRead();else if(toast&&now<toast.u){X.globalAlpha=Math.min(1,(toast.u-now)/300);txt(toast.t,['idle','sleep','focus'].includes(mode)?M+150:M-190,24,'#fff',260);X.globalAlpha=1}
  X.restore()}
 function drawMsg(m){if(m.img){const im=m.img,k=Math.max(S/im.width,S/im.height);X.drawImage(im,M-im.width*k/2,M-im.height*k/2,im.width*k,im.height*k)}
  else if(m.v){X.fillStyle=eyeCol;for(let i=0;i<11;i++){const a=now<m.play?Math.abs(Math.sin(now/90+i*1.7))*60+8:10+Math.abs(Math.sin(i*1.3))*30;rr(M-120+i*24-6+20,M-40-a/2,12,a,6);X.fill()}txt(now<m.play?'מתנגן...':'▶ הקש/י להשמעה',M+50,20,'#bbb')}
@@ -615,6 +639,7 @@ function update(dt){if(typeof nbUpdate==='function')nbUpdate(dt);
  if(BLB){const q=(now-BLB.t0)/BLB.d,bad=BLB.p==='msg'?mode!=='msg':(BLB.p==='tour'||BLB.p==='hugclock')?mode!=='info':mode!=='idle';if(q>=1||bad||busyAny()||poop)BLB=null;else{const r=BPRE[BLB.p].path(q,{x:up.x||0,y:up.y||0,s:up.s||1},BLB);up.x=r.x;up.y=r.y;up.s=r.s;
   if(BLB.p==='ring'&&r.ra!=null)ringOn('blob',{st:'dir',ang:r.ra,w:.34,u:now+260,a:.85,prio:6});if(BLB.p==='msg'&&q>.3&&q<.5)ringOn('blob',{st:'dir',ang:BLB.ang,w:.4,u:now+300,a:.9,prio:6})}}
  {const L=Math.min(1,emo.laugh);if(L>.05&&!faint&&!layO){up.y=(up.y||0)-48*L;up.s=(up.s||1)*(1-.06*L);if(L>.3){tgy=-.9*L;tgx=Math.sin(now/260)*.25*L}}}
+ rdUp(up);
  {const k=Math.min(1,dt*(mode==='info'&&!BLB?4.5:12));lay.y+=(up.y-lay.y)*k;lay.s+=(up.s-lay.s)*k;lay.x+=((up.x||0)-lay.x)*k}
  parts=parts.filter(p=>(p.l-=dt)>0);for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt}
  if(mode==='sleep'&&now-lastDream>7000){lastDream=now;const D={cat:['🐟','🦋','🧶','❤️'],dog:['🦴','🎾','🐿️','❤️'],monkey:['🍌','🌴','🐒','❤️'],robot:['⚡','🔋','⚙️','❤️']}[animal];dream={e:pick(D),s:now,u:now+3500}}
@@ -1055,7 +1080,7 @@ function drawMouthE(){const on=mouthE&&now<mouthE.u&&mouthA<.05&&!faint&&mode!==
  else if(k==='o'){X.beginPath();X.ellipse(x,y+2*s,9*s,11*s,0,0,7);X.stroke()}
  else if(k==='smirk'){X.beginPath();X.moveTo(x-30*s,y);X.quadraticCurveTo(x+8*s,y+16*s,x+36*s,y-14*s);X.stroke()}
  X.restore()}
-function drawMouth(){drawMouthE();if(mouthA<.03||faint)return;const s=lay.s,k=mouthA,o=.45+.55*Math.abs(Math.sin(now/75)),w=62*s*k,h=(14+30*o*Math.min(1,emo.laugh+.2))*s*k,x=M+lay.x+gx*44*s,y=M+lay.y+(gy*40+E.h*.5+30)*s+oy+emoBob()*s;
+function drawMouth(){if(rdOn())return;drawMouthE();if(mouthA<.03||faint)return;const s=lay.s,k=mouthA,o=.45+.55*Math.abs(Math.sin(now/75)),w=62*s*k,h=(14+30*o*Math.min(1,emo.laugh+.2))*s*k,x=M+lay.x+gx*44*s,y=M+lay.y+(gy*40+E.h*.5+30)*s+oy+emoBob()*s;
  X.save();X.beginPath();X.moveTo(x-w/2,y);X.quadraticCurveTo(x,y-h*.25,x+w/2,y);X.quadraticCurveTo(x+w/2,y+h,x,y+h);X.quadraticCurveTo(x-w/2,y+h,x-w/2,y);X.closePath();
  X.fillStyle='#120608';X.fill();X.lineWidth=5*s;X.strokeStyle=eyeCol;X.stroke();X.restore()}
 function drawSweat(){if(sweatA>.04){const s=lay.s;X.fillStyle=`rgba(140,210,255,${.85*Math.min(1,sweatA)})`;for(const sd of[-1,1])for(let i=0;i<2;i++){const p=((now/1000)*.7+i*.5+(sd>0?.25:0))%1;drop(M+lay.x+(sd*(150+i*14)+gx*44)*s,M+lay.y+(-60+p*130)*s+oy,(16+i*4)*s*Math.min(1,sweatA))}}
@@ -2148,15 +2173,19 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
  const MPER=()=>60000/((L2.mus&&L2.mus.bpm)||110);
  function music(){const S=L2.mus;if(!S)return;if(!S.ph||now>S.ph.u){const on=!S.ph||!S.ph.on;S.ph={on,u:now+(on?R(14000,28000):R(15000,35000))}}
   if(!S.nx)S.nx=now+R(20000,40000);
-  if(now>S.nx){S.nx=now+R(45000,90000);if(mode==='idle'&&!busyAny()&&!BLB&&typeof uT!=='undefined'&&now-uT>4000){const r=Math.random();
+  if(now>S.nx&&!S.talk){S.nx=now+R(45000,90000);if(mode==='idle'&&!busyAny()&&!BLB&&typeof uT!=='undefined'&&now-uT>4000){const r=Math.random();
    if(r<.22)fbGo('dance');else if(r<.34)fbGo('guitar');else if(r<.52){try{blobGo('excited')}catch(_){}}else if(r<.72){HAB.drum();setTimeout(()=>tmp('glee',3000),60);toastS(pick(['איזה קטע!','השיר הזה!','מתופף לך פה']),1500)}else{S.lost={t0:now};tmp('happy',3800)}}}
+  if(S.talk){/* talk radio: he listens. head a little to the side, slow nods, sometimes reacts to what he hears */if(mode!=='idle'||busyAny())return;if(!S.tk)S.tk={nx:now+R(25000,50000),nod:now+R(3000,7000)};
+   if(now>S.tk.nx){S.tk.nx=now+R(40000,90000);if(!BLB&&typeof uT!=='undefined'&&now-uT>4000){const r=Math.random();if(r<.35){tmp('surprised',1400);hop(8);toastS(pick(['באמת?!','מה הוא אמר?','וואו.']),1500)}else if(r<.65){tmp('happy',2200);toastS(pick(['חחח','הממ, נכון.','צודק!']),1400)}else{S.tk.think={t0:now};toastS(pick(['הממ...','מעניין...']),1500)}}}
+   const th=S.tk.think&&now-S.tk.think.t0<2600;if(now>S.tk.nod){S.tk.nod=now+R(4000,9000);S.tk.n0=now}const ne=now-(S.tk.n0||0),nod=ne<900?Math.sin(ne/900*Math.PI*2)*5*(1-ne/900):0;oy=Math.max(oy,nod);gzx=th?-.4:.5;gzy=th?-.55:-.15;gzU=now+150;return}
   if(mode!=='idle'||busyAny())return;const per=MPER(),ph=((now-S.t0)%per)/per;
   if(S.lost&&now-S.lost.t0<3800){emo.blush=Math.max(emo.blush||0,.25);oy=Math.min(oy,-Math.abs(Math.sin(ph*Math.PI))*9);gzx=Math.sin((now-S.t0)/per*Math.PI)*.7;gzy=-.35;gzU=now+120;return}
   if(!S.ph.on)return;oy=Math.min(oy,-Math.abs(Math.sin(ph*Math.PI))*7);if(Math.random()<.003){gzx=pick([-.6,.6]);gzy=-.3;gzU=now+600}}
  function spLogo(c,x,y,r){c.save();c.fillStyle='#1ED760';c.beginPath();c.arc(x,y,r,0,7);c.fill();c.strokeStyle='#000';c.lineCap='round';[[.62,-.28,.17],[.5,.02,.14],[.38,.28,.11]].forEach(([w,dy,lw])=>{c.lineWidth=r*lw;c.beginPath();const yy=y+dy*r;c.moveTo(x-w*r,yy-.04*r);c.quadraticCurveTo(x,yy-.32*r,x+w*r,yy+.1*r);c.stroke()});c.restore()}
  // Gal: song name curved along the bottom rim like a ring, small Spotify logo at its start (bidi handled by drawing a flat strip, then bending it)
- function musStrip(S){if(S.strip&&S.strip.k===S.title+S.artist)return S.strip.c;const t=S.title+(S.artist?' · '+S.artist:''),rtl=/[֐-׿؀-ۿ]/.test(t.replace(/[^\p{L}]/gu,'').slice(0,1)),H=30,F='600 19px Rubik,system-ui,sans-serif',maxW=520,c0=document.createElement('canvas').getContext('2d');c0.font=F;let txt=t;while(c0.measureText(txt).width>maxW-34&&txt.length>3)txt=txt.slice(0,-2);if(txt!==t)txt=txt.trimEnd()+'…';const tw=Math.ceil(c0.measureText(txt).width),W=tw+30,cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');c.font=F;c.textBaseline='middle';c.fillStyle='#e8e8e8';c.direction=rtl?'rtl':'ltr';
-  if(rtl){spLogo(c,W-10,H/2,9);c.textAlign='right';c.fillText(txt,W-26,H/2+1)}else{spLogo(c,10,H/2,9);c.textAlign='left';c.fillText(txt,26,H/2+1)}S.strip={k:S.title+S.artist,c:cv};return cv}
+ function rdLogo(c,x,y,r){/* small amber radio: body, speaker, antenna */c.save();c.strokeStyle='#ffb040';c.fillStyle='#ffb040';c.lineWidth=r*.2;c.lineCap='round';c.lineJoin='round';c.beginPath();c.moveTo(x-r*.45,y-r*.35);c.lineTo(x+r*.55,y-r*.95);c.stroke();c.beginPath();c.roundRect?c.roundRect(x-r*.95,y-r*.35,r*1.9,r*1.25,r*.3):c.rect(x-r*.95,y-r*.35,r*1.9,r*1.25);c.stroke();c.beginPath();c.arc(x-r*.38,y+r*.28,r*.3,0,7);c.fill();c.fillRect(x+r*.18,y-r*.05,r*.5,r*.16);c.fillRect(x+r*.18,y+r*.28,r*.5,r*.16);c.restore()}
+ function musStrip(S){if(S.strip&&S.strip.k===S.src+S.title+S.artist)return S.strip.c;const logo=S.src==='radio'?rdLogo:spLogo;const t=S.title+(S.artist?' · '+S.artist:''),rtl=/[֐-׿؀-ۿ]/.test(t.replace(/[^\p{L}]/gu,'').slice(0,1)),H=30,F='600 19px Rubik,system-ui,sans-serif',maxW=520,c0=document.createElement('canvas').getContext('2d');c0.font=F;let txt=t;while(c0.measureText(txt).width>maxW-34&&txt.length>3)txt=txt.slice(0,-2);if(txt!==t)txt=txt.trimEnd()+'…';const tw=Math.ceil(c0.measureText(txt).width),W=tw+30,cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');c.font=F;c.textBaseline='middle';c.fillStyle='#e8e8e8';c.direction=rtl?'rtl':'ltr';
+  if(rtl){logo(c,W-10,H/2,9);c.textAlign='right';c.fillText(txt,W-26,H/2+1)}else{logo(c,10,H/2,9);c.textAlign='left';c.fillText(txt,26,H/2+1)}S.strip={k:S.src+S.title+S.artist,c:cv};return cv}
  function drawMus(){const S=L2.mus;if(!S||mode==='sleep')return;const e=now-S.t0,a=Math.min(1,e/600),cv=musStrip(S),W=cv.width,H=cv.height,r=M-24,c=X;
   c.save();c.globalAlpha=a*.9;for(let x=0;x<W;x+=2){const th=Math.PI/2+(W/2-x-1)/r;c.save();c.translate(M+Math.cos(th)*r,M+Math.sin(th)*r);c.rotate(th-Math.PI/2);c.drawImage(cv,x,0,2,H,-1,-H/2,2.4,H);c.restore()}c.restore()}
  // Gal: quiet mode shows a small plaster where a mouth would be, until swiped down again
@@ -2188,7 +2217,8 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
   else if(k==='sunrise'){const ms=+d.ms||6e5,t0=now;ringOn('sunrise',{st:'progress',p:()=>(now-t0)/ms,c:'255,170,80',a:.85,prio:3,u:now+ms+2000});setTimeout(()=>{try{wake('בוקר טוב!')}catch(_){}},ms)}
   else if(k==='night'){if(d.on){ringOn('night',{st:'breathe',c:'90,110,200',a:.35,prio:2,u:now+(+d.ms||18e5)});tmp('sleepy',4000)}else ringOff('night')}
   else if(k==='dnd'){window.__dnd=!!d.on;if(!d.on&&window.__dndQ&&window.__dndQ.length){const Q=window.__dndQ.splice(0);Q.forEach((m,i)=>setTimeout(()=>incoming(m),800+i*4500))}}
-  else if(k==='music'){if(d.on){const nw=!L2.mus||L2.mus.title!==d.title;const o=L2.mus;L2.mus={title:String(d.title||'').slice(0,40),artist:String(d.artist||'').slice(0,40),bpm:(+d.bpm>=50&&+d.bpm<=210)?+d.bpm:(nw?0:(o&&o.bpm)),t0:nw?now:(o?o.t0:now),ph:nw?null:o&&o.ph,nx:nw?0:o&&o.nx};if(nw&&mode==='idle'){tmp('glee',1200);hop(14)}}else L2.mus=null}});
+  else if(k==='radioTune'){/* radio (radio.js): turning the dial, ears perk, amber static on the rim */try{if(mode==='sleep')mode='idle';ringOn('tune',{st:'electric',c:'255,176,64',k:.7,prio:4,u:now+1100});tmp('surprised',500);setTimeout(()=>{try{tmp('glee',900);hop(d.sw?10:16)}catch(_){}},550);gzx=.55;gzy=-.45;gzU=now+900;tone(900,1500,.06,'sine',.025)}catch(_){}}
+  else if(k==='music'){if(d.on){const nw=!L2.mus||L2.mus.title!==d.title;const o=L2.mus;L2.mus={src:d.src==='radio'?'radio':'',talk:d.talk?1:0,title:String(d.title||'').slice(0,40),artist:String(d.artist||'').slice(0,40),bpm:(+d.bpm>=50&&+d.bpm<=210)?+d.bpm:(nw?0:(o&&o.bpm)),t0:nw?now:(o?o.t0:now),ph:nw?null:o&&o.ph,nx:nw?0:o&&o.nx};if(nw&&mode==='idle'){tmp('glee',1200);hop(14)}}else L2.mus=null}});
  window.__l2=k=>{({drum:()=>HAB.drum(),bubble:()=>HAB.bubble(),shy:()=>{L2.shy={t0:now};tmp('glee',3000)},vic:()=>{L2.vic={t0:now};tmp('glee',2400)},dream:()=>{L2.day=['food','hug','visit'];mode='sleep';lastDream=0}})[k]()};
  // cold days: an occasional proper shiver
  setInterval(()=>{if(wx==='cold'&&mode==='idle'&&!busyAny()&&Math.random()<.35){emo.tremble=1;shakeA=Math.max(shakeA,7);toastS(pick(['ברררר...','קר פה!']),1500)}},40000);
