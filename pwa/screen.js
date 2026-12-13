@@ -123,6 +123,7 @@ async function refresh(c){try{
 addEventListener('message',async e=>{const f=frame();if(e.source!==f.contentWindow)return;const d=e.data;if(!d||d.buddy!=='out'||!sb||!P||!REAL)return;
   try{const at=Date.now(),id=at.toString(36)+Math.random().toString(36).slice(2,8);
     if(d.k==='heart'){await put('msgs',id,{from:OWNER,to:['all'],at,kind:'heart'});sb.functions.invoke('notify',{body:{op:'send',grp:P.grp,to:['all'],kind:'heart'}}).then(()=>{},()=>{});return}
+    if(d.k==='state'){await put('state',OWNER,{mode:String(d.mode||'').slice(0,12),face:String(d.face||'').slice(0,12),at});return} /* watch mirror */
     const p=uidOf(d.to);if(!p)return;await put('live',id,{from:OWNER,to:[p.id],k:d.k,face:d.face||null,at});
   }catch(err){console.warn('screen out',err)}});
 async function put(c,id,obj){const r=await sb.from('docs').upsert({grp:P.grp,coll:c,id,data:obj,at:obj.at,created_by:uid,updated_at:new Date().toISOString()});if(r.error)throw r.error}

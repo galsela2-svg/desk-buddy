@@ -37,6 +37,7 @@ function names(){const P=people();post({k:'names',p:P[0]&&P[0].n,f:P[1]&&P[1].n,
 addEventListener('message',async e=>{const f=frame();if(!f||e.source!==f.contentWindow)return;const d=e.data;if(!d||d.buddy!=='out'||!DB||!REAL)return;
   try{
     if(d.k==='heart'){App().send(['all'],'heart');return}
+    if(d.k==='state'){await DB.doc('state/'+ME).set({mode:String(d.mode||'').slice(0,12),face:String(d.face||'').slice(0,12),at:Date.now()});return} /* watch mirror */
     const p=uidOf(d.to);if(!p)return;
     await DB.collection('live').add({from:ME,to:[p.id],k:d.k,face:d.face||null,at:Date.now()});
   }catch(err){console.warn('live out',err)}});

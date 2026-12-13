@@ -34,7 +34,14 @@ ol{color:#c9c1d4;font-size:15px;padding-inline-start:20px;line-height:1.6}
 </style>
 </head>
 <body>
-<header><a href="./" aria-label="חזרה">›</a><h1>פרצוף לשעון</h1></header>
+<header><a href="./" aria-label="חזרה">›</a><h1>פיקורו בשעון</h1></header>
+<section id="pairBox" style="background:#16141c;border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:16px;margin:8px 0 18px">
+ <h2 style="font-size:18px;margin:0 0 6px">לחבר את השעון לפיקורו</h2>
+ <p class="sub" style="margin:0 0 10px">פותחים את pikoro בשעון. מתחת לעיניים מופיע קוד של 6 אותיות. כותבים אותו כאן.</p>
+ <form id="pairF" style="display:flex;gap:8px"><input id="pairIn" maxlength="6" autocapitalize="characters" autocomplete="off" inputmode="latin" placeholder="ABC123" style="flex:1;min-width:0;background:#0E0D12;color:#f4f1f8;border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:12px;font-size:20px;letter-spacing:4px;text-align:center;direction:ltr"><button class="btn main" style="width:auto;margin:0;padding:12px 18px">לחבר</button></form>
+ <div id="pairMsg" style="color:#c9c1d4;font-size:14px;margin-top:8px;min-height:18px"></div>
+</section>
+<h2 style="font-size:18px;margin:0 0 6px">או: תמונה של פיקורו כפרצוף שעון</h2>
 <p class="sub">העיניים של <span id="bn">פיקורו</span> בשעון, בצבע ובסגנון שבחרת באפליקציה.</p>
 <div class="grid" id="grid"></div>
 <div class="opts" id="pos" aria-label="איפה העיניים">
@@ -55,6 +62,31 @@ ol{color:#c9c1d4;font-size:15px;padding-inline-start:20px;line-height:1.6}
  <li>בוחרים את התמונה ששמרת</li>
  <li>שמים את השעה בצד הריק, ומורידים לשעון</li>
 </ol>
+<script src="config.js"></script>
+<script src="supabase.js"></script>
+<script>
+/* Pair the watch app (watch-app/pikoro) with this buddy: the code the watch shows goes to the "watch" function
+   with this phone's sign-in; the function gives the watch its own key (server/watch/index.ts). */
+(function(){
+'use strict';
+const f=document.getElementById('pairF'),inp=document.getElementById('pairIn'),out=document.getElementById('pairMsg');
+f.addEventListener('submit',async e=>{e.preventDefault();
+  const code=inp.value.toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(code.length!==6){out.textContent='הקוד הוא 6 אותיות ומספרים, כמו שכתוב בשעון';return}
+  out.textContent='מחבר...';
+  try{
+    const C=window.BUDDY_SERVER,sb=window.supabase.createClient(C.url,C.key,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'buddy-auth'}});
+    const {data}=await sb.auth.getSession();const tok=data&&data.session&&data.session.access_token;
+    const grp=localStorage.getItem('buddyGroup1')||'';
+    if(!tok||!grp){out.textContent='צריך לפתוח את הדף הזה מתוך האפליקציה של הבאדי (הגדרות, פיקורו בשעון)';return}
+    const r=await fetch(C.url+'/functions/v1/watch',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok,apikey:C.key},body:JSON.stringify({op:'pair',code,grp})});
+    const j=await r.json().catch(()=>({}));
+    if(j.ok){out.textContent='מחובר! תוך כמה שניות פיקורו בשעון יקבל את הצבע שלו וירטוט';inp.value=''}
+    else out.textContent=r.status===404?'השרת של השעון עוד לא הותקן (הפונקציה watch בסופאבייס)':'לא הצליח ('+(j.err||r.status)+'). לבדוק את הקוד ולנסות שוב';
+  }catch(err){out.textContent='אין חיבור לשרת. לנסות שוב'}
+});
+})();
+</script>
 <script src="look.js"></script>
 <script>
 (function(){

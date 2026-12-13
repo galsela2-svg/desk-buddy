@@ -105,6 +105,9 @@ pub struct Look {
     pub pulse: i32,
     /// sleeping "z" count 0..=3
     pub zs: u8,
+    pub style: u8,
+    /// visitor and how far its visit is, 0..ONE
+    pub visit: Option<(Visit, i32)>,
 }
 
 pub struct Face {
@@ -132,7 +135,31 @@ pub struct Face {
     pub night: bool,
     last_shown: Option<Look>,
     born: u32,
+    /// eye shape family from the owner's settings: 0 soft, 1 round, 2 pill, 3 dots, 4 square
+    pub style: u8,
+    /// a friend's buddy visiting with something
+    visit: Option<(Visit, u32)>,
+    /// mirrored from the buddy's other screens: None = no link, use the clock
+    mirror: Option<Mood>,
+    /// awake for a while after opening, even when the buddy sleeps
+    awake_until: u32,
 }
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Visit {
+    pub what: u8,
+    pub col: Rgb,
+}
+
+/// what a visitor brings (Visit.what)
+pub const V_HEART: u8 = 0;
+pub const V_HUG: u8 = 1;
+pub const V_FIVE: u8 = 2;
+pub const V_MSG: u8 = 3;
+pub const V_POOP: u8 = 4;
+pub const V_FOOD: u8 = 5;
+pub const V_HELLO: u8 = 6;
+pub const VISIT_MS: u32 = 4200;
 
 const MOOD_MS: u32 = 220;
 const GAZE_MS: u32 = 140;
@@ -141,7 +168,7 @@ const BLINK_MS: u32 = 170;
 impl Face {
     pub fn new(now: u32, seed: u32, night: bool) -> Face {
         let mut rng = Rng::new(seed);
-        let base = if night { Mood::Asleep } else { Mood::Neutral };
+        let base = if night { Mood::Sleepy } else { Mood::Neutral };
         // wake-up: start closed and open into the base look
         let closed = Mood::Asleep.shape();
         let mut f = Face {
@@ -167,12 +194,74 @@ impl Face {
             night,
             last_shown: None,
             born: now,
+            style: 0,
+            visit: None,
+            mirror: None,
+            awake_until: now.wrapping_add(30_000),
             rng,
         };
         if night {
             f.from = closed;
         }
         f
+    }
+
+    fn rest(&self, now: u32) -> Mood {
+        let m = self.mirror.unwrap_or(if self.night { Mood::Asleep } else { Mood::Neutral });
+        // just opened (or touched): awake, a bit sleepy, even when the buddy sleeps
+        if m == Mood::Asleep && !after(now, self.awake_until) { Mood::Sleepy } else { m }
+    }
+
+    /// The buddy's state on its other screens: sleep, focus, awake; None when the link is gone.
+    pub fn set_mirror(&mut self, m: Option<Mood>, now: u32) {
+        if self.mirror == m {
+            return;
+        }
+        self.mirror = m;
+        self.base = self.rest(now);
+        if self.mood_until.is_none() {
+            let b = self.base;
+            self.set_mood(b, now, None);
+        }
+    }
+
+    /// The buddy just made this face on another screen: make it here too.
+    pub fn show_face(&mut self, name: &str, now: u32) {
+        let m = match name {
+            "happy" => Mood::Happy,
+            "sad" => Mood::Sad,
+            "mischief" => Mood::Mischief,
+            "surprised" => Mood::Surprised,
+            "sleepy" => Mood::Sleepy,
+            "focus" | "skeptic" => Mood::Focus,
+            "squeeze" => Mood::Squeeze,
+            "excited" => Mood::Excited,
+            "worried" | "confused" => Mood::Worried,
+            "angry" => Mood::Mischief,
+            "love" => Mood::Love,
+            _ => return,
+        };
+        self.set_mood(m, now, Some(3000));
+    }
+
+    /// A friend's buddy comes over with something.
+    pub fn arrive(&mut self, v: Visit, now: u32) {
+        self.visit = Some((v, now));
+        self.awake_until = now.wrapping_add(30_000);
+        let (m, ms) = match v.what {
+            V_HEART => (Mood::Love, 3600),
+            V_HUG => (Mood::Bliss, 3600),
+            V_FIVE => (Mood::Excited, 3000),
+            V_POOP => (Mood::Surprised, 1500),
+            V_FOOD => (Mood::Happy, 3000),
+            _ => (Mood::Excited, 2500),
+        };
+        self.set_mood(m, now, Some(ms));
+        self.look_at(700, 0, now, Some(1400));
+    }
+
+    pub fn visiting(&self) -> bool {
+        self.visit.is_some()
     }
 
     pub fn mood(&self) -> Mood {
@@ -216,7 +305,7 @@ impl Face {
             return;
         }
         self.night = night;
-        self.base = if night { Mood::Asleep } else { Mood::Neutral };
+        self.base = self.rest(now);
         if self.mood_until.is_none() {
             let b = self.base;
             self.set_mood(b, now, None);
@@ -240,6 +329,7 @@ impl Face {
     /// A tap at (x, y). Returns the haptic to play: 0 none, 1 tick, 2 double.
     pub fn tap(&mut self, x: i32, y: i32, now: u32) -> u8 {
         self.taps = [self.taps[1], self.taps[2], now];
+        self.awake_until = now.wrapping_add(30_000);
         if self.mood == Mood::Asleep {
             self.set_mood(Mood::Surprised, now, Some(700));
             self.look_at(0, 0, now, None);
@@ -273,6 +363,7 @@ impl Face {
         }
         self.crown_t = now;
         self.crowns += 1;
+        self.awake_until = now.wrapping_add(30_000);
         if self.mood == Mood::Asleep {
             self.set_mood(Mood::Sleepy, now, Some(2500));
         }
@@ -329,6 +420,18 @@ impl Face {
 
     /// Advance time. Returns the look to draw now.
     pub fn update(&mut self, now: u32, hour: u8) -> Look {
+        if let Some((_, t)) = self.visit
+            && now.wrapping_sub(t) > VISIT_MS
+        {
+            self.visit = None;
+        }
+        let rest = self.rest(now);
+        if rest != self.base {
+            self.base = rest;
+            if self.mood_until.is_none() {
+                self.set_mood(rest, now, None);
+            }
+        }
         if let Some(t) = self.mood_until
             && after(now, t)
         {
@@ -401,6 +504,8 @@ impl Face {
             wink: self.wink_until.is_some(),
             pulse,
             zs,
+            style: self.style,
+            visit: self.visit.map(|(v, t)| (v, (now.wrapping_sub(t) as i32 * ONE / VISIT_MS as i32).clamp(0, ONE))),
         }
     }
 
@@ -410,11 +515,12 @@ impl Face {
             || now.wrapping_sub(self.gx.2) < GAZE_MS + 20
             || self.blink_t0.is_some()
             || matches!(self.mood, Mood::Love)
+            || self.visit.is_some()
     }
 
     /// Milliseconds until the next scheduled change.
     pub fn next_due(&self, now: u32) -> u32 {
-        let mut d = 1000u32;
+        let mut d = 1000u32.min(self.awake_until.wrapping_sub(now).min(1000));
         for t in [Some(self.next_blink), Some(self.next_sacc), Some(self.next_habit), self.mood_until, self.gaze_until, self.wink_until]
             .into_iter()
             .flatten()
@@ -438,7 +544,7 @@ impl Face {
 }
 
 /// The region `draw` may paint: eyes with gaze, glow, hearts and the sleep z's.
-pub const AREA: (i32, i32, i32, i32) = (40, 120, 386, 230);
+pub const AREA: (i32, i32, i32, i32) = (24, 110, 442, 244);
 
 /// Paint a look. Clears `AREA` first, then draws both eyes.
 pub fn draw(s: &mut impl Surface, l: &Look, col: Rgb) {
@@ -471,6 +577,9 @@ pub fn draw(s: &mut impl Surface, l: &Look, col: Rgb) {
         }
         eye(s, cx, cy, side, l, col);
     }
+    if let Some((v, t)) = l.visit {
+        visitor(s, v, t);
+    }
     if l.mood == Mood::Asleep {
         let dim = col.scale(ONE * 6 / 10).rgb565();
         let zz = ["z", "z", "Z"];
@@ -481,7 +590,22 @@ pub fn draw(s: &mut impl Surface, l: &Look, col: Rgb) {
 }
 
 fn eye(s: &mut impl Surface, cx: i32, cy: i32, side: i32, l: &Look, col: Rgb) {
-    let sh = l.shape;
+    let mut sh = l.shape;
+    match l.style {
+        1 => sh.r = sh.w.max(sh.h),
+        2 => {
+            sh.w = sh.w * 72 / 100;
+            sh.h = sh.h * 112 / 100;
+            sh.r = sh.w;
+        }
+        3 => {
+            sh.w = sh.w * 50 / 100;
+            sh.h = sh.h * 52 / 100;
+            sh.r = sh.w;
+        }
+        4 => sh.r = 10,
+        _ => {}
+    }
     // the eye nearer the gaze turns away (looks narrower), as on the buddy screen
     let near = (side * l.gx).max(0);
     let w = sh.w * (1000 - 300 * near / 1000) / 1000;
@@ -537,6 +661,59 @@ fn eye(s: &mut impl Surface, cx: i32, cy: i32, side: i32, l: &Look, col: Rgb) {
     }
 }
 
+/// A friend's buddy peeks in from the right edge, brings its thing, and goes.
+fn visitor(s: &mut impl Surface, v: Visit, t: i32) {
+    let slide = ONE / 8;
+    let k = if t < slide { ease_out(t * ONE / slide) } else if t > ONE - slide { ease_out((ONE - t) * ONE / slide) } else { ONE };
+    let x = 470 - 62 * k / ONE;
+    let y = C - 10;
+    // two small eyes of its own colour, the near one half hidden by the edge
+    rrect(s, x - 30, y - 22, 22, 44, 11, v.col, BLACK);
+    rrect(s, x, y - 22, 22, 44, 11, v.col, BLACK);
+    if k < ONE / 2 {
+        return;
+    }
+    // what it brings, between the two buddies, a bit up
+    let (ix, iy) = (C + 40, 150);
+    match v.what {
+        V_HEART => heart(s, ix, iy, 46, Rgb(255, 92, 140)),
+        V_HUG => {
+            heart(s, ix - 14, iy, 30, Rgb(255, 160, 190));
+            heart(s, ix + 18, iy + 6, 24, Rgb(255, 160, 190));
+        }
+        V_FIVE => {
+            for (dx, dy) in [(-14, 6), (-6, -8), (4, -12), (14, -6)] {
+                rrect(s, ix + dx - 4, iy + dy - 14, 9, 22, 4, Rgb(255, 211, 77), BLACK);
+            }
+            rrect(s, ix - 20, iy + 4, 40, 26, 12, Rgb(255, 211, 77), BLACK);
+        }
+        V_MSG => {
+            let c = Rgb(240, 240, 240);
+            rrect(s, ix - 26, iy - 16, 52, 34, 5, c, BLACK);
+            for i in 0..14 {
+                s.rect(ix - 24 + i * 2 - 1, iy - 14 + i, 3, 2, 0x8410);
+                s.rect(ix + 22 - i * 2 - 1, iy - 14 + i, 3, 2, 0x8410);
+            }
+        }
+        V_POOP => {
+            let c = Rgb(140, 90, 50);
+            disc(s, ix, iy + 10, 18, c, BLACK);
+            disc(s, ix, iy - 4, 13, c, BLACK);
+            disc(s, ix, iy - 15, 8, c, BLACK);
+        }
+        V_FOOD => {
+            let c = Rgb(255, 196, 107);
+            for row in 0..20 {
+                let half = isqrt(28 * 28 - (row * 28 / 20) * (row * 28 / 20));
+                s.rect(ix - half, iy + row, half * 2, 1, c.rgb565());
+            }
+            disc(s, ix - 10, iy - 2, 7, Rgb(140, 220, 120), BLACK);
+            disc(s, ix + 8, iy - 4, 8, Rgb(255, 110, 90), BLACK);
+        }
+        _ => {}
+    }
+}
+
 /// A closed eye: a thick curved line. `up` = a happy ^ arc, else a sleeping ‿ arc.
 fn closed(s: &mut impl Surface, cx: i32, cy: i32, w: i32, up: bool, col: Rgb) {
     let half = w / 2;
@@ -551,7 +728,7 @@ fn closed(s: &mut impl Surface, cx: i32, cy: i32, w: i32, up: bool, col: Rgb) {
     }
 }
 
-fn heart(s: &mut impl Surface, cx: i32, cy: i32, size: i32, col: Rgb) {
+pub fn heart(s: &mut impl Surface, cx: i32, cy: i32, size: i32, col: Rgb) {
     let r = size * 30 / 100;
     disc(s, cx - size * 26 / 100, cy - size * 12 / 100, r, col, BLACK);
     disc(s, cx + size * 26 / 100, cy - size * 12 / 100, r, col, BLACK);
@@ -576,7 +753,7 @@ mod tests {
         for (i, m) in all.iter().enumerate() {
             let mut px = vec![0u16; (SIZE * SIZE) as usize];
             let mut fb = Fb::new(&mut px);
-            let l = Look { shape: m.shape(), mood: *m, gx: if i % 2 == 0 { 0 } else { 500 }, gy: 0, blink: 0, wink: false, pulse: 0, zs: 3 };
+            let l = Look { shape: m.shape(), mood: *m, gx: if i % 2 == 0 { 0 } else { 500 }, gy: 0, blink: 0, wink: false, pulse: 0, zs: 3, style: 0, visit: None };
             draw(&mut fb, &l, EYE);
             let bytes: Vec<u8> = px.iter().flat_map(|v| v.to_le_bytes()).collect();
             std::fs::write(format!("{dir}/{i:02}.raw"), bytes).unwrap();
@@ -616,11 +793,13 @@ mod tests {
     fn sleeps_at_night_and_wakes_on_tap() {
         let mut f = Face::new(0, 9, true);
         let l = f.update(500, 23);
-        assert_eq!(l.mood, Mood::Asleep);
-        f.tap(233, 233, 600);
+        assert_eq!(l.mood, Mood::Sleepy);
+        f.update(31_000, 23);
+        assert_eq!(f.update(31_100, 23).mood, Mood::Asleep);
+        f.tap(233, 233, 32_000);
         assert_eq!(f.mood(), Mood::Surprised);
-        f.update(2000, 23);
-        assert_eq!(f.mood(), Mood::Asleep);
+        f.update(33_000, 23);
+        assert_eq!(f.mood(), Mood::Sleepy);
     }
 
     #[test]
