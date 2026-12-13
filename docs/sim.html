@@ -238,16 +238,16 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=31f7c0e729ad"></script>
-<script src="figure.js?v=31f7c0e729ad"></script>
+<script src="look.js?v=ea29be796899"></script>
+<script src="figure.js?v=ea29be796899"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=31f7c0e729ad"></script>
-<script src="noodle-data.js?v=31f7c0e729ad"></script>
-<script src="jelly.js?v=31f7c0e729ad"></script>
-<script src="noodle.js?v=31f7c0e729ad"></script>
-<script src="news.js?v=31f7c0e729ad"></script>
-<script src="side.js?v=31f7c0e729ad"></script>
+<script src="anim.js?v=ea29be796899"></script>
+<script src="noodle-data.js?v=ea29be796899"></script>
+<script src="jelly.js?v=ea29be796899"></script>
+<script src="noodle.js?v=ea29be796899"></script>
+<script src="news.js?v=ea29be796899"></script>
+<script src="side.js?v=ea29be796899"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -2357,20 +2357,23 @@ function homeTap(x,y){HM.last=now;const L=HM.devs;if(!L.length){back();return}
  const g=L[i];if(g.on&&g.off){HM.sel=i;tmp('surprised',300);const[a,b]=homePos(i);lookAt(a,b)}else homeRun(g,g.on?'on':'off')}
 /* ---------- schedule (Gal 2026-12-13): next meeting in small letters at the top of the buddy; tap = today + tomorrow.
    voice.js reads Google Calendar (BuddyVoice.sched, events to the end of tomorrow) and posts {k:'sched',ev}. ---------- */
-let SCHED=null,schedU=0;
-window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent===window)return;if(/^https?:$/.test(location.protocol)&&e.origin!==location.origin)return;const d=e.data;if(d&&d.buddy==='voice'&&d.k==='sched'&&Array.isArray(d.ev))SCHED=d.ev.filter(x=>x&&+x.s&&+x.e).map(x=>({s:+x.s,e:+x.e,t:String(x.t||'פגישה').slice(0,40)})).sort((a,b)=>a.s-b.s)});
+let SCHED=null,schedU=0,SCHERR='';
+setInterval(()=>{if(SCHED)return;try{const V=window.parent!==window&&window.parent.BuddyVoice;if(V&&V.sched)V.sched()}catch(_){}},20000);
+window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent===window)return;if(/^https?:$/.test(location.protocol)&&e.origin!==location.origin)return;const d=e.data;if(d&&d.buddy==='voice'&&d.k==='sched'&&d.err&&!SCHED)SCHERR=String(d.err);if(d&&d.buddy==='voice'&&d.k==='sched'&&Array.isArray(d.ev))SCHED=d.ev.filter(x=>x&&+x.s&&+x.e).map(x=>({s:+x.s,e:+x.e,t:String(x.t||'פגישה').slice(0,40)})).sort((a,b)=>a.s-b.s)});
 const hmT=ms=>{const d=new Date(ms);return d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')};
 const dayEnd=k=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+k);return+d};
 function schedNext(){if(!SCHED)return null;const n=Date.now();return SCHED.find(x=>x.e>n&&x.s<dayEnd(1))||null}
 function line1(t,y,size,col,maxW){X.font=`500 ${size}px Rubik,system-ui`;X.textAlign='center';X.textBaseline='middle';X.direction='rtl';X.fillStyle=col;let s=t;if(X.measureText(s).width>maxW){while(s.length>2&&X.measureText(s+'…').width>maxW)s=s.slice(0,-1);s+='…'}X.fillText(s,M,y)}
-function drawNext(){if(mode!=='idle'||fb||robDemo||scene||busyAny())return;const x=schedNext();if(!x)return;const n=Date.now(),live=x.s<=n;
+const schedMsg=()=>SCHERR==='nocal'?'היומן לא מחובר':'לא הצלחתי לקרוא את היומן';
+function drawNext(){if(mode!=='idle'||fb||robDemo||scene||busyAny())return;const x=schedNext();
+ if(!x){if(!SCHED&&!SCHERR)return;X.save();X.globalAlpha=.6;line1(SCHED?'אין עוד פגישות היום':schedMsg(),nextY(),14,'#9ab',190);X.restore();return}const n=Date.now(),live=x.s<=n;
  const t=live?'עכשיו: '+x.t:'⁦'+hmT(x.s)+'⁩ '+x.t;X.save();X.globalAlpha=.82;line1(t,nextY(),15,live?'#ffc46b':'#9fd0ff',190);X.restore()}
 const nextY=()=>{try{return topItems().length&&!store.topOff?96:62}catch(_){return 62}};
-function schedHit(x,y){const ny=nextY();return!!schedNext()&&Math.abs(y-ny)<20&&Math.abs(x-M)<115}
+function schedHit(x,y){const ny=nextY();return!!(SCHED||SCHERR)&&Math.abs(y-ny)<20&&Math.abs(x-M)<115}
 function openSched(){if(free())ret=mode;mode='sched';schedU=now+20000;tmp('focus',600);hop(6);say('<b>הלוז שלך</b>: היום ומחר. נגיעה או החלקה סוגרות.');
  try{const V=window.parent!==window&&window.parent.BuddyVoice;if(V&&V.sched)V.sched(true)}catch(_){}}
 function drawSched(){if(now>schedU){back();return}
- if(!SCHED){txt('היומן עוד לא מחובר',M-20,20,'#ddd',280);txt('מחברים בהגדרות של האפליקציה',M+14,15,'#999',260);return}
+ if(!SCHED){txt(schedMsg(),M-20,20,'#ddd',280);txt(SCHERR==='nocal'?'מחברים בהגדרות של האפליקציה בטלפון':'אנסה שוב עוד מעט',M+14,15,'#999',260);return}
  const n=Date.now(),T=SCHED.filter(x=>x.e>n&&x.s<dayEnd(1)),W=SCHED.filter(x=>x.s>=dayEnd(1)&&x.s<dayEnd(2));
  const rows=[];const sec=(h,L,max)=>{rows.push({h});if(!L.length)rows.push({t:'אין פגישות',dim:1});L.slice(0,max).forEach(x=>rows.push({tm:x.s<=n?'עכשיו':hmT(x.s),t:x.t,now:x.s<=n}));if(L.length>max)rows.push({t:'ועוד '+(L.length-max),dim:1})};
  sec('היום',T,4);sec('מחר',W,3);
