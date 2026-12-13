@@ -238,16 +238,16 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=55dba7d5bd5b"></script>
-<script src="figure.js?v=55dba7d5bd5b"></script>
+<script src="look.js?v=31f7c0e729ad"></script>
+<script src="figure.js?v=31f7c0e729ad"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=55dba7d5bd5b"></script>
-<script src="noodle-data.js?v=55dba7d5bd5b"></script>
-<script src="jelly.js?v=55dba7d5bd5b"></script>
-<script src="noodle.js?v=55dba7d5bd5b"></script>
-<script src="news.js?v=55dba7d5bd5b"></script>
-<script src="side.js?v=55dba7d5bd5b"></script>
+<script src="anim.js?v=31f7c0e729ad"></script>
+<script src="noodle-data.js?v=31f7c0e729ad"></script>
+<script src="jelly.js?v=31f7c0e729ad"></script>
+<script src="noodle.js?v=31f7c0e729ad"></script>
+<script src="news.js?v=31f7c0e729ad"></script>
+<script src="side.js?v=31f7c0e729ad"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -796,7 +796,7 @@ function syncBtns(){$('bFocus').classList.toggle('on',!!focusEnd);$('bFocus').te
 function playVoice(){for(let i=0;i<9;i++){const f=R(260,520);tone(f,f*R(.8,1.3),.22,'triangle',.07,i*.33)}}
 function hug(){if(busyAny())snapHome();if(mode==='sleep')wake('<b>חיבוק העיר אותו</b>.');if(!free()&&mode!=='sleep')return;tmp('squeeze',1600);emo.content=1;emo.blush=1;glowSet('255,170,120',1);lastTouch=now;special(null,0);flash={c:'255,170,120',u:now+2200};burst('h',8,'bottom');purr(true);setTimeout(()=>purr(false,2.5),1500);toastS('🤗 חיבוק נשלח');bump('pets',2);say('שתי אצבעות = <b>חיבוק</b>. הוא מתכווץ מאושר, ואצל השני הבאדי יקבל חיבוק.')}
 function weather(w){wx=w;document.querySelectorAll('[data-w]').forEach(b=>b.classList.toggle('on',b.dataset.w===w));parts=parts.filter(p=>p.k!=='r');
- if(w==='sun'){flash={c:'255,210,90',u:now+2500};tmp('happy',1500);say('<b>שמש</b>: זוהר צהוב ושמח.')}
+ if(w==='sun'){/* Gal 2026-12-13: no yellow glow for sunshine */tmp('happy',1500);say('<b>שמש</b>: מצב רוח טוב.')}
  else if(w==='rain'){gzU=now+2000;gzx=0;gzy=-.8;showCard({t:'יורד גשם ☔',s:'לא לשכוח מטריה בדרך הביתה',ms:3500});say('<b>גשם</b>: טיפות יורדות על המסך והוא מסתכל למעלה.')}
  else if(w==='cold')say('<b>קר</b>: הוא רועד קצת ומודאג. ברררר.');
  else if(w==='hot')say('<b>חם מאוד</b>: מרכיב משקפי שמש ועצלן.');else say('מזג האוויר כבוי.')}
