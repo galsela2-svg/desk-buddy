@@ -137,20 +137,23 @@ const DCSS=`.rd-dial{position:fixed;inset:0;z-index:9000;display:grid;place-item
 .rd-mid.off{background:rgba(255,255,255,.08);color:#f4f1f8;box-shadow:none}
 .rd-mid svg{width:calc(var(--C)*.3);height:calc(var(--C)*.3);fill:currentColor}
 .rd-dmsg{position:absolute;left:50%;top:calc(50% + var(--C)*.62);transform:translateX(-50%);width:calc(var(--D)*.5);text-align:center;font-size:calc(var(--D)*.03);color:#ffd38a;min-height:1em}
+.rd-ded{position:absolute;left:50%;bottom:calc(var(--D)*.035);transform:translateX(-50%);border:0;background:transparent;color:#ffd38a;font:inherit;font-size:calc(var(--D)*.036);padding:calc(var(--D)*.015) calc(var(--D)*.03);border-radius:999px}
 .rd-dx{position:absolute;left:50%;top:calc(var(--D)*.035);transform:translateX(-50%);width:calc(var(--D)*.11);height:calc(var(--D)*.11);border-radius:50%;border:0;background:transparent;color:rgba(255,255,255,.55);font-size:calc(var(--D)*.045)}
 .rd-ds:focus-visible,.rd-mid:focus-visible,.rd-dx:focus-visible{outline:calc(var(--D)*.006) solid #9ff3e1;outline-offset:calc(var(--D)*.008)}
 @media (prefers-reduced-motion:reduce){.rd-dial,.rd-face,.rd-ds{transition:none}.rd-ds.tune{animation:none}}`;
 const PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>',STOP='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></svg>';
-function dialSize(){const d=$('rdDial');if(!d)return;const D=Math.min(innerWidth,innerHeight)*.94,n=d.querySelectorAll('.rd-ds').length||1;
+function dialSize(){const d=$('rdDial');if(!d)return;const lv=$('live'),r=lv&&lv.offsetParent&&lv.getBoundingClientRect();let D=Math.min(innerWidth,innerHeight)*.94;const f=d.querySelector('.rd-face');
+ if(r&&r.width>200){D=Math.min(r.width,r.height,innerWidth*.96);d.style.placeItems='start';if(f){f.style.position='absolute';f.style.left=(r.left+r.width/2-D/2)+'px';f.style.top=(r.top+r.height/2-D/2)+'px'}}else if(f){f.style.position='relative';f.style.left=f.style.top=''}
+ const n=d.querySelectorAll('.rd-ds').length||1;
  const B=Math.min(D*.23,2*Math.PI*D*.355/n*.86);d.style.setProperty('--D',D+'px');d.style.setProperty('--B',B+'px');d.style.setProperty('--C',D*.3+'px');
  d.querySelectorAll('.rd-ds').forEach((b,i)=>{const a=-Math.PI/2+(i+.5)/n*Math.PI*2,r=D/2-B/2-D*.06;b.style.left=(D/2+Math.cos(a)*r)+'px';b.style.top=(D/2+Math.sin(a)*r)+'px'})}
 function dialBuild(){let d=$('rdDial');if(!d){if(!$('rdDcss')){const c=document.createElement('style');c.id='rdDcss';c.textContent=DCSS;document.head.appendChild(c)}
   d=document.createElement('div');d.id='rdDial';d.className='rd-dial';d.hidden=true;d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','רדיו');document.body.appendChild(d);
-  d.addEventListener('click',e=>{if(e.target===d){dialClose();return}if(e.target.closest('.rd-dx')){dialClose();return}if(e.target.closest('.rd-mid')){msg('');if(want||state==='fail')stop();else play();return}
+  d.addEventListener('click',e=>{if(e.target===d){dialClose();return}if(e.target.closest('.rd-dx')){dialClose();return}if(e.target.closest('.rd-ded')){dialClose();setTimeout(sheetOpenFav,120);return}if(e.target.closest('.rd-mid')){msg('');if(want||state==='fail')stop();else play();return}
    const b=e.target.closest('[data-st]');if(!b)return;if(playing()&&cur&&cur.id===b.dataset.st){stop();return}play(b.dataset.st)});
   addEventListener('resize',dialSize);addEventListener('keydown',e=>{if(e.key==='Escape'&&!d.hidden)dialClose()})}
  let L=favs().map(byId);if(!L.length)L=ST.slice(0,8);L=L.slice(0,10);
- d.innerHTML=`<div class="rd-face"><button type="button" class="rd-dx" aria-label="סגירה">✕</button>${L.map(x=>`<button type="button" class="rd-ds" data-st="${x.id}"><span>${x.n}</span>${x.f&&!x.n.includes(x.f)?`<small>${x.f}</small>`:''}</button>`).join('')}<button type="button" class="rd-mid" aria-live="polite"></button><div class="rd-dmsg" id="rdMsg" role="status" aria-live="polite"></div></div>`;
+ d.innerHTML=`<div class="rd-face"><button type="button" class="rd-dx" aria-label="סגירה">✕</button>${L.map(x=>`<button type="button" class="rd-ds" data-st="${x.id}"><span>${x.n}</span>${x.f&&!x.n.includes(x.f)?`<small>${x.f}</small>`:''}</button>`).join('')}<button type="button" class="rd-mid" aria-live="polite"></button><div class="rd-dmsg" id="rdMsg" role="status" aria-live="polite"></div>${IS_APP()?'<button type="button" class="rd-ded" aria-label="לבחור תחנות מועדפות">מועדפות</button>':''}</div>`;
  dialSize();render()}
 function dialOpen(){dialBuild();const d=$('rdDial');lastFocus=document.activeElement;d.hidden=false;requestAnimationFrame(()=>d.classList.add('on'));setTimeout(()=>{const b=d.querySelector('.rd-ds.on')||d.querySelector('.rd-mid');b&&b.focus()},80)}
 function dialClose(){const d=$('rdDial');if(!d)return;d.classList.remove('on');setTimeout(()=>{d.hidden=true},300);try{lastFocus&&lastFocus.focus()}catch(e){}}
@@ -172,7 +175,8 @@ function build(){if($('rdSheet'))return;css();const sh=document.createElement('d
  if($('rdVol')){$('rdVol').value=Math.round(S.vol*100);$('rdVol').oninput=e=>setVol(e.target.value/100)}
  addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetOpen())close()});grid()}
 let lastFocus=null;
-function open(){if(!IS_APP()){dialOpen();clearTimeout(dialT);return}build();const sh=$('rdSheet');lastFocus=document.activeElement;sh.hidden=false;requestAnimationFrame(()=>sh.classList.add('on'));grid();setTimeout(()=>{const b=sh.querySelector('.rd-st.on')||sh.querySelector('.rd-st');b&&b.focus()},60)}
+function open(){dialOpen();clearTimeout(dialT)}
+function sheetOpenFav(){build();const sh=$('rdSheet');lastFocus=document.activeElement;sh.hidden=false;requestAnimationFrame(()=>sh.classList.add('on'));grid();setTimeout(()=>{const b=sh.querySelector('.rd-st.on')||sh.querySelector('.rd-st');b&&b.focus()},60)}
 function close(){const sh=$('rdSheet');if(!sh)return;sh.classList.remove('on');setTimeout(()=>{sh.hidden=true},250);try{lastFocus&&lastFocus.focus()}catch(e){}}
 function render(){const dd=$('rdDial');if(dd){dd.querySelectorAll('.rd-ds').forEach(b=>{const me=cur&&b.dataset.st===cur.id;b.classList.toggle('on',me&&state==='on');b.classList.toggle('tune',me&&state==='tuning');b.setAttribute('aria-pressed',me&&want?'true':'false')});const m=dd.querySelector('.rd-mid');if(m){const on=want;m.classList.toggle('off',!on);m.innerHTML=(on?STOP:PLAY)+`<span>${on&&cur?cur.n:first().n}</span>`;m.setAttribute('aria-label',on?'כיבוי הרדיו':'להדליק '+first().n)}}
  const g=$('rdGrid');if(g)g.querySelectorAll('.rd-st').forEach(b=>{const me=cur&&b.dataset.st===cur.id;b.classList.toggle('on',me&&state==='on');b.classList.toggle('tune',me&&state==='tuning');b.setAttribute('aria-pressed',me&&want?'true':'false')});
@@ -183,8 +187,11 @@ function render(){const dd=$('rdDial');if(dd){dd.querySelectorAll('.rd-ds').forE
 function appBtn(){const row=$('doRow');if(!row||$('rdBtn'))return!!row;css();const b=document.createElement('button');b.type='button';b.id='rdBtn';b.className='rd-btn';b.innerHTML=ICON+'<span>רדיו</span>';b.setAttribute('aria-label','רדיו');b.onclick=open;row.appendChild(b);row.style.gridTemplateColumns='repeat('+row.children.length+',1fr)';render();return true}
 /* buddy screen: a "radio" line in its menu */
 function screenBtn(){const m=document.querySelector('#menuSheet .menu');if(!m||$('rdMenu'))return!!m;css();const c=document.createElement('button');c.type='button';c.id='rdCorner';c.className='rd-corner';c.setAttribute('aria-label','רדיו');c.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8 17 3.5"/><rect x="3" y="8" width="18" height="12" rx="3"/><circle cx="9" cy="14" r="2.6"/><path d="M14.5 12.5h3.5M14.5 15.5h3.5"/></svg>';c.onclick=open;document.body.appendChild(c);const b=document.createElement('button');b.type='button';b.className='g';b.id='rdMenu';b.textContent='רדיו';b.onclick=()=>{const c=$('mClose');c&&c.click();setTimeout(open,50)};m.insertBefore(b,m.firstChild);return true}
+addEventListener('message',e=>{const f=$('simFrame');if(!f||e.source!==f.contentWindow)return;const d=e.data;if(!d||d.buddy!=='radio')return;
+ if(d.k==='open')open();
+ else if(d.k==='stop'){if(want||state==='fail')stop();else{try{window.BuddyVoice&&window.BuddyVoice.musicStop&&window.BuddyVoice.musicStop()}catch(_){}}}});
 addEventListener('storage',e=>{if((e.key===FK||e.key==='scr:'+FK)&&sheetOpen())grid()});
-function boot(){appBtn();screenBtn();if(/[?&]radiotest\b/.test(location.search))test()}
+function boot(){if(/[?&]radiotest\b/.test(location.search))test()}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 
 /* ---------- ?radiotest: check every address, muted ---------- */
