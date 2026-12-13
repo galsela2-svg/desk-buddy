@@ -105,7 +105,7 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <li>ציור עיגולים באצבע: העיניים עוקבות ואז סחרחורת</li>
 <li>שתי אצבעות לחוצות: חיבוק שנשלח לשני</li>
 <li>שלוש אצבעות (כמו כף יד): מכסים לו את העיניים, ובהרמה "קוקו!"</li>
-<li>החלקה שמאלה: חדשות ynet · ימינה: שעה ומזג אוויר · למעלה: שעה ותקציר היום · למטה: שמיכה ושינה</li>
+<li>החלקה שמאלה: חדשות ynet (למעלה/למטה בין כותרות, ימינה חזרה) · ימינה: שעה ומזג אוויר · למעלה: שעה ותקציר היום · למטה: שמיכה ושינה</li>
 <li>לחיצה ארוכה: תפריט · הקשה על שולי המסך: הפגישה הבאה</li>
 </ul></details>
 
@@ -238,15 +238,15 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=d21fa0601f39"></script>
-<script src="figure.js?v=d21fa0601f39"></script>
+<script src="look.js?v=d2769db589a3"></script>
+<script src="figure.js?v=d2769db589a3"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=d21fa0601f39"></script>
-<script src="noodle-data.js?v=d21fa0601f39"></script>
-<script src="jelly.js?v=d21fa0601f39"></script>
-<script src="noodle.js?v=d21fa0601f39"></script>
-<script src="news.js?v=d21fa0601f39"></script>
+<script src="anim.js?v=d2769db589a3"></script>
+<script src="noodle-data.js?v=d2769db589a3"></script>
+<script src="jelly.js?v=d2769db589a3"></script>
+<script src="noodle.js?v=d2769db589a3"></script>
+<script src="news.js?v=d2769db589a3"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -929,7 +929,7 @@ function up(e){if(e)ptrs.delete(e.pointerId);clearTimeout(lp);
  if(covered){if(ptrs.size===0){covered=false;tmp('surprised',500);hop(30);setTimeout(()=>tmp('happy',1300),500);toastS('קוקו!');voice();say('הרמת את היד: <b>קוקו!</b>')}pd=null;return}
  if(ptrs.size>0){clearTimeout(hugT);return}
  if(!pd)return;if(pd.multi){pd=null;return}const dx=pd.lx-pd.x,dy=pd.ly-pd.y;
- if(mode==='news'&&!pd.long&&Math.hypot(dx,dy)>70&&now-pd.t<1000){if(Math.abs(dx)>Math.abs(dy))newsStep(dx<0?1:-1);else back();pd=null;return}
+ if(mode==='news'&&!pd.long&&Math.hypot(dx,dy)>60&&now-pd.t<1000){if(Math.abs(dx)>Math.abs(dy)){if(dx>0){NW=null;back()}else newsStep(1)}else newsStep(dy<0?1:-1);pd=null;return}
  // Gal: swipes must always work: a swipe on the clock or history screen closes it and runs the swipe (1s allowed, phones lag)
  if(!petting&&!pd.long&&Math.abs(pd.ca)<1.4&&Math.hypot(dx,dy)>70&&now-pd.t<1000&&(mode==='info'||mode==='card'||mode==='hist')&&(mode!=='hist'||Math.abs(dy)>Math.abs(dx))){back()}
  if(!petting&&!pd.long&&Math.abs(pd.ca)<1.4&&Math.abs(dy)>70&&Math.abs(dx)<Math.abs(dy)*.6&&now-pd.t<1000&&(mode==='idle'||mode==='sleep'||mode==='focus')){pd=null;
@@ -1337,38 +1337,48 @@ function drawEnvIcon(){if(!envs.length||mode!=='idle'||fb||scene)return;const v=
  if(envs.length>1){btn(M+24,M+176,11,String(envs.length),'#c33',13)}if(v.lastOpen){X.strokeStyle=`rgba(${msgRGB()},.8)`;X.lineWidth=3;X.beginPath();X.arc(M,M+188,26,-Math.PI/2,-Math.PI/2+left/600000*Math.PI*2);X.stroke()}}
 function envTap(x,y){return false;if(!envs.length||Math.hypot(x-M,y-(M+188))>34)return false;const v=envs[envs.length-1];reopen(v);return true}
 function reopen(v){if(free())ret=mode;msg=v.m;envOpen=v;v.lastOpen=now;mode='msg';say('פתחת שוב את ההודעה. היא תימחק <b>10 דקות</b> אחרי הפתיחה האחרונה.')}
-/* ---------- swipe right-to-left: ynet headlines (Gal 2026-12-13). One headline at a time, the little eyes read it line by line
-   (like the long-text reading), then the next one. Tap or swipe sideways = next/previous, swipe up/down = close. Data: shared/news.js ---------- */
-let NW=null;const NWF=27,NWH=36,NWW=318,NWY=M+8,NWMAX=4;
-function nwWrap(t){X.save();X.font=`600 ${NWF}px Rubik,system-ui`;const L=[];let c='';for(const w of String(t).split(/\s+/).filter(Boolean)){const tt=c?c+' '+w:w;if(X.measureText(tt).width>NWW&&c){L.push(c);c=w}else c=tt}if(c)L.push(c);X.restore();
- if(L.length>NWMAX){L.length=NWMAX;L[NWMAX-1]=L[NWMAX-1].replace(/\s*\S*$/,'')+'…'}return L}
+/* ---------- swipe right-to-left: ynet headlines (Gal 2026-12-13). Current headline in the middle, the next one faded below as a teaser.
+   Swipe up = next, swipe down = previous, swipe left-to-right = back to the main screen. The small eyes read each headline line by line.
+   Data: shared/news.js ---------- */
+let NW=null;const NWF=27,NWH=36,NWW=318,NWY=M-6,NWMAX=4,NTF=20,NTH=26,NTY=M+136;
+function nwWrap(t,f,w,max,wt){X.save();X.font=`${wt||600} ${f}px Rubik,system-ui`;const L=[];let c='';for(const x of String(t).split(/\s+/).filter(Boolean)){const tt=c?c+' '+x:x;if(X.measureText(tt).width>w&&c){L.push(c);c=x}else c=tt}if(c)L.push(c);X.restore();
+ if(L.length>max){L.length=max;L[max-1]=L[max-1].replace(/\s*\S*$/,'')+'…'}return L}
 function nwDur(it){return 1600+it.t.length*75}
 function openNews(voiceAsk){if(free())ret=mode;else if(mode!=='news'&&mode!=='sleep')try{back()}catch(_){}
- mode='news';NW={items:null,i:0,s:now,err:0,t0:now,v:!!voiceAsk};tmp('surprised',400);hop(8);
- say('<b>החלקה שמאלה</b>: הכותרות הראשיות ב-ynet עכשיו. הקשה או החלקה הצידה = הכותרת הבאה, החלקה למעלה או למטה סוגרת.');
- const my=NW;const go=L=>{if(NW!==my||mode!=='news')return;if(!L||!L.length){NW.err=1;NW.s=now;tmp('sad',1500);return}NW.items=L.slice(0,5).map(x=>({...x,lines:nwWrap(x.t)}));NW.i=0;NW.s=now;tmp('focus',900)};
+ mode='news';NW={items:null,i:0,s:now,err:0,t0:now,last:now,dir:0,v:!!voiceAsk};tmp('surprised',400);hop(8);
+ say('<b>חדשות ynet</b>: החלקה למעלה = הכותרת הבאה, למטה = הקודמת, החלקה ימינה = חזרה למסך הראשי.');
+ const my=NW;const go=L=>{if(NW!==my||mode!=='news')return;if(!L||!L.length){NW.err=1;NW.s=now;tmp('sad',1500);return}
+  NW.items=L.slice(0,8).map(x=>({...x,lines:nwWrap(x.t,NWF,NWW,NWMAX),tz:nwWrap(x.t,NTF,250,2,500)}));NW.i=0;NW.s=now;NW.dir=1;tmp('focus',900)};
  try{window.BuddyNews.get().then(go,()=>go(null))}catch(e){go(null)}}
-function newsStep(k){if(!NW||!NW.items){back();return}const j=NW.i+k;if(j<0){hop(6);return}if(j>=NW.items.length){NW=null;tmp('happy',900);smile('smile',1000);back();return}NW.i=j;NW.s=now;hop(6);try{tone(k>0?700:560,k>0?900:700,.06,'sine',.03)}catch(_){}}
+function newsStep(k){NW&&(NW.last=now);if(!NW||!NW.items)return;const j=NW.i+k;if(j<0||j>=NW.items.length){hop(5);shakeA=Math.max(shakeA,3);return}NW.i=j;NW.s=now;NW.dir=k;hop(6);try{tone(k>0?700:560,k>0?900:700,.06,'sine',.03)}catch(_){}}
 function newsTap(){newsStep(1)}
 function newsTick(){if(!NW)return;if(mode!=='news'){NW=null;return}
  if(NW.err&&now-NW.s>3500){NW=null;back();return}
- if(!NW.items&&now-NW.t0>16000){NW.err=1;NW.s=now;NW.items=null;return}
- if(NW.items){const it=NW.items[NW.i];if(now-NW.s>nwDur(it)+1400)newsStep(1)}}
-function newsUp(up){if(mode!=='news'||!NW)return;newsTick();if(!NW)return;BLB=null;up.s=.3;up.y=-150+Math.sin(now/700)*3;up.x=0;
+ if(!NW.items&&now-NW.t0>16000){NW.err=1;NW.s=now;return}
+ if(now-NW.last>60000){NW=null;back()}}
+function newsUp(up){if(mode!=='news'||!NW)return;newsTick();if(!NW)return;BLB=null;up.s=.3;up.y=-158+Math.sin(now/700)*3;up.x=0;
  if(!NW.items){gzx=Math.sin(now/420)*.9;gzy=-.2;gzU=now+120;return}
  const it=NW.items[NW.i],L=it.lines,n=L.length,tot=L.reduce((a,b)=>a+b.length,0)||1,q=Math.max(0,Math.min(1,(now-NW.s-350)/nwDur(it)));
+ if(q>=1){/* done reading: a curious peek at the teaser below, then rest */const t=(now-NW.s-350-nwDur(it));gzx=0;gzy=t<1800?1.15:.3;gzU=now+120;return}
  let acc=0,li=n-1,lq=1;for(let i=0;i<n;i++){const f=L[i].length/tot;if(q<=acc+f){li=i;lq=(q-acc)/f;break}acc+=f}
  X.save();X.font=`600 ${NWF}px Rubik,system-ui`;const w=X.measureText(L[li]).width;X.restore();
  const ly=NWY+(li-(n-1)/2)*NWH,lx=(w/2)*(1-2*Math.min(1,lq*1.05));up.x=lx*.3;
- gzx=Math.max(-1,Math.min(1,lx/115));gzy=Math.min(1.15,.5+(ly-(M-150))/260);gzU=now+120;if(q>=1){gzx=0;gzy=.3}}
-function drawNews(){if(!NW)return;const lab=(t,y)=>{X.save();X.font='700 17px Rubik,system-ui';X.textAlign='center';X.textBaseline='middle';X.direction='ltr';X.fillStyle='#ff4b4b';X.fillText(t,M,y);X.restore()};
+ gzx=Math.max(-1,Math.min(1,lx/115));gzy=Math.min(1.15,.5+(ly-(M-158))/260);gzU=now+120}
+function drawNews(){if(!NW)return;
  if(NW.err){txt('לא הצלחתי להגיע ל-ynet כרגע',M+10,22,'#ddd',300);txt('ננסה שוב עוד מעט',M+50,17,'#999',260);return}
- if(!NW.items){const k=Math.floor(now/400)%4;txt('בודק מה חדש'+'.'.repeat(k),M+10,22,'#ddd',300);lab('ynet',M+150);return}
- const it=NW.items[NW.i],L=it.lines,n=L.length,a=Math.min(1,(now-NW.s)/300);
- X.save();X.globalAlpha=a;X.font=`600 ${NWF}px Rubik,system-ui`;X.textAlign='center';X.textBaseline='middle';X.direction='rtl';X.fillStyle='#fff';
- L.forEach((l,k)=>X.fillText(l,M,NWY+(k-(n-1)/2)*NWH));X.restore();
- const ag=window.BuddyNews?window.BuddyNews.ago(it.at):'';if(ag){X.save();X.globalAlpha=a;txt(ag,NWY+(n-1)/2*NWH+34,16,'#999',240);X.restore()}
- lab('ynet',M+148);for(let k=0;k<NW.items.length;k++){X.fillStyle=k===NW.i?'#fff':'rgba(255,255,255,.28)';X.beginPath();X.arc(M+(k-(NW.items.length-1)/2)*14,M+172,3.6,0,7);X.fill()}}
+ const lab=()=>{X.save();X.font='700 15px Rubik,system-ui';X.textAlign='center';X.textBaseline='middle';X.direction='ltr';X.fillStyle='#ff4b4b';X.fillText('ynet',M,M-112);X.restore()};lab();
+ if(!NW.items){const k=Math.floor(now/400)%4;txt('בודק מה חדש'+'.'.repeat(k),M+10,22,'#ddd',300);return}
+ const e=Math.min(1,(now-NW.s)/380),ez=1-Math.pow(1-e,3),dy=(1-ez)*NW.dir*70;
+ const it=NW.items[NW.i],L=it.lines,n=L.length,top=NWY-(n-1)/2*NWH,ymid=NWY+dy;
+ X.save();X.globalAlpha=.25+.75*ez;X.font=`600 ${NWF}px Rubik,system-ui`;X.textAlign='center';X.textBaseline='middle';X.direction='rtl';X.fillStyle='#fff';
+ L.forEach((l,k)=>X.fillText(l,M,ymid+(k-(n-1)/2)*NWH));
+ const ag=window.BuddyNews?window.BuddyNews.ago(it.at):'';if(ag){X.font='400 15px Rubik,system-ui';X.fillStyle='#8d8d8d';X.fillText(ag,M,ymid+(n-1)/2*NWH+30)}X.restore();
+ /* teaser: the next headline, faded, peeking at the bottom (narrower, the circle closes in there) */
+ const nx=NW.items[NW.i+1];if(nx){X.save();X.globalAlpha=.32*ez;X.font=`500 ${NTF}px Rubik,system-ui`;X.textAlign='center';X.textBaseline='middle';X.direction='rtl';X.fillStyle='#fff';
+  nx.tz.forEach((l,k)=>X.fillText(l,M,NTY+dy*.5+k*NTH));X.restore()}
+ else{X.save();X.globalAlpha=.35*ez;txt('זהו, אלה הכותרות',NTY,16,'#aaa',220);X.restore()}
+ /* position: small dots along the right rim, top to bottom */
+ const N=NW.items.length;for(let k=0;k<N;k++){const a=-.32+k*(.64/Math.max(1,N-1)),r=M-26;X.fillStyle=k===NW.i?'#fff':'rgba(255,255,255,.25)';X.beginPath();X.arc(M+Math.cos(a)*r,M+Math.sin(a)*r,k===NW.i?3.8:3,0,7);X.fill()}}
 /* voice "תן לי בריף חדשות" from voice.js opens the same screen */
 window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent===window)return;if(/^https?:$/.test(location.protocol)&&e.origin!==location.origin)return;const d=e.data;if(!d||d.buddy!=='voice'||d.k!=='news')return;
  if(busyAny())snapHome();if(mode==='sleep')mode='idle';openNews(true)});
