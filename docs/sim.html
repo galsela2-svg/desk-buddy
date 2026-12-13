@@ -238,16 +238,16 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=dd6ea487d68a"></script>
-<script src="figure.js?v=dd6ea487d68a"></script>
+<script src="look.js?v=1a09321c00f0"></script>
+<script src="figure.js?v=1a09321c00f0"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=dd6ea487d68a"></script>
-<script src="noodle-data.js?v=dd6ea487d68a"></script>
-<script src="jelly.js?v=dd6ea487d68a"></script>
-<script src="noodle.js?v=dd6ea487d68a"></script>
-<script src="news.js?v=dd6ea487d68a"></script>
-<script src="side.js?v=dd6ea487d68a"></script>
+<script src="anim.js?v=1a09321c00f0"></script>
+<script src="noodle-data.js?v=1a09321c00f0"></script>
+<script src="jelly.js?v=1a09321c00f0"></script>
+<script src="noodle.js?v=1a09321c00f0"></script>
+<script src="news.js?v=1a09321c00f0"></script>
+<script src="side.js?v=1a09321c00f0"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -543,7 +543,7 @@ function draw(){
  X.lineCap='round';
  if(now<focusEnd){const p=1-(focusEnd-now)/25000;X.lineWidth=8;X.strokeStyle='rgba(255,255,255,.08)';X.beginPath();X.arc(M,M,222,0,7);X.stroke();X.strokeStyle='#a98bff';X.beginPath();X.arc(M,M,222,-Math.PI/2,-Math.PI/2+p*2*Math.PI);X.stroke()}
  else if(showCal&&!fb&&!['picker','menu','mood','home','sched','qpick','qto'].includes(mode)){X.lineWidth=7;
-  for(const[a,b]of MEET){X.strokeStyle=b<n?'rgba(120,200,255,.25)':'rgba(120,200,255,.8)';X.beginPath();X.arc(M,M,222,ang(a),ang(b));X.stroke()}
+  for(const[a,b,,cc]of MEET){X.strokeStyle=b<n?`rgba(${cc||'120,200,255'},.25)`:`rgba(${cc||'120,200,255'},.8)`;X.beginPath();X.arc(M,M,222,ang(a),ang(b));X.stroke()}
   const an=ang(n);X.fillStyle='#fff';X.beginPath();X.arc(M+Math.cos(an)*222,M+Math.sin(an)*222,5,0,7);X.fill()}
  if(mode==='five'){const p=Math.max(0,(fiveEnd-now)/6000);X.lineWidth=8;X.strokeStyle='#ffd34d';X.beginPath();X.arc(M,M,222,-Math.PI/2,-Math.PI/2+p*2*Math.PI);X.stroke()}
  drawAura();
@@ -2282,7 +2282,7 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
   else if(k==='timer'){const tot=+d.total||+d.ms,t0=now-(tot-(+d.ms));ringOn('timer',{st:'progress',p:()=>(now-t0)/tot,c:'159,243,225',a:.9,prio:3,u:now+(+d.ms)})}
   else if(k==='timerOff'){ringOff('timer')}
   else if(k==='power'){powerUp(d.seq||'full')}
-  else if(k==='meets'){window.__meetTicks=Array.isArray(d.t)?d.t.slice(0,12):[];if(Array.isArray(d.ev)){MEET.length=0;for(const e of d.ev.slice(0,12))if(Array.isArray(e)&&e[1]>e[0])MEET.push([+e[0],+e[1],String(e[2]||'').slice(0,40)])}}
+  else if(k==='meets'){window.__meetTicks=Array.isArray(d.t)?d.t.slice(0,12):[];if(Array.isArray(d.ev)){MEET.length=0;for(const e of d.ev.slice(0,12))if(Array.isArray(e)&&e[1]>e[0])MEET.push([+e[0],+e[1],String(e[2]||'').slice(0,40),calRGB(e[3])])}}
   else if(k==='sunrise'){const ms=+d.ms||6e5,t0=now;ringOn('sunrise',{st:'progress',p:()=>(now-t0)/ms,c:'255,170,80',a:.85,prio:3,u:now+ms+2000});setTimeout(()=>{try{wake('בוקר טוב!')}catch(_){}},ms)}
   else if(k==='night'){if(d.on){ringOn('night',{st:'breathe',c:'90,110,200',a:.35,prio:2,u:now+(+d.ms||18e5)});tmp('sleepy',4000)}else ringOff('night')}
   else if(k==='dnd'){window.__dnd=!!d.on;if(!d.on&&window.__dndQ&&window.__dndQ.length){const Q=window.__dndQ.splice(0);Q.forEach((m,i)=>setTimeout(()=>incoming(m),800+i*4500))}}
@@ -2302,8 +2302,8 @@ function edgeItem(a){
  const calVis=showCal&&!fb&&now>=focusEnd&&!['picker','menu','mood','home','sched','qpick','qto'].includes(mode);
  if(calVis){const n=nowMin(),rn=EPT();let best=null;
   for(const m of MEET){if(angIn(a,ang(m[0]),ang(m[1]),.1)){if(!best||Math.abs(m[0]-n)<Math.abs(best[0]-n))best=m}}
-  if(best){const[s0,e0,t]=best,live=s0<=rn&&e0>rn,past=e0<=rn;
-   return{a:(ang(s0)+ang(e0))/2,c:'120,200,255',k:'פגישה',t:t||'פגישה',s:inDur(e0-s0)+' · \u2066'+hm(s0)+'–'+hm(e0)+'\u2069',
+  if(best){const[s0,e0,t,cc]=best,live=s0<=rn&&e0>rn,past=e0<=rn;
+   return{a:(ang(s0)+ang(e0))/2,c:cc||'120,200,255',k:'פגישה',t:t||'פגישה',s:inDur(e0-s0)+' · \u2066'+hm(s0)+'–'+hm(e0)+'\u2069',
     s2:past?'כבר הסתיימה':live?'עכשיו. נגמרת בעוד '+inDur(e0-rn):'מתחילה בעוד '+inDur(s0-rn)}}
   if(angIn(a,ang(n)-.14,ang(n)+.14,0)){const nx=MEET.find(m=>m[1]>EPT());
    return{a:ang(n),c:'255,255,255',k:'עכשיו',t:ILT(),s:new Date().toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'long'}),s2:nx?'הבאה: '+hm(nx[0])+' '+(nx[2]||''):'אין עוד פגישות היום'}}}
@@ -2364,15 +2364,19 @@ setInterval(()=>{if(SCHED)return;try{const V=window.parent!==window&&window.pare
 window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent===window)return;if(/^https?:$/.test(location.protocol)&&e.origin!==location.origin)return;const d=e.data;if(!d||d.buddy!=='voice')return;
  if(d.k==='bdays'&&Array.isArray(d.today)){const nk=JSON.stringify(d.today);if(nk!==JSON.stringify(FBD)){FBD=d.today.filter(x=>x&&x.n).map(x=>({n:String(x.n).slice(0,24),heb:!!x.heb}));if(FBD.length)topSeen.fbd=now}}
  if(d.k==='bdayFx'){try{AN('balloon',{y:M+120,size:150,loops:2,id:'bdb'});setTimeout(()=>{try{burst('c',30,'top')}catch(_){}},500);tmp('excited',1600);hop(26);topSeen.fbd=now}catch(_){}}});
-window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent===window)return;if(/^https?:$/.test(location.protocol)&&e.origin!==location.origin)return;const d=e.data;if(d&&d.buddy==='voice'&&d.k==='sched'&&d.err&&!SCHED)SCHERR=String(d.err);if(d&&d.buddy==='voice'&&d.k==='sched'&&Array.isArray(d.ev))SCHED=d.ev.filter(x=>x&&+x.s&&+x.e).map(x=>({s:+x.s,e:+x.e,t:String(x.t||'פגישה').slice(0,40)})).sort((a,b)=>a.s-b.s)});
+window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent===window)return;if(/^https?:$/.test(location.protocol)&&e.origin!==location.origin)return;const d=e.data;if(d&&d.buddy==='voice'&&d.k==='sched'&&d.err&&!SCHED)SCHERR=String(d.err);if(d&&d.buddy==='voice'&&d.k==='sched'&&Array.isArray(d.ev))SCHED=d.ev.filter(x=>x&&+x.s&&+x.e).map(x=>({s:+x.s,e:+x.e,t:String(x.t||'פגישה').slice(0,40),c:calHex(x.c)})).sort((a,b)=>a.s-b.s)});
+/* calendar colours (Gal 2026-12-13): each meeting in its Google calendar's colour */
+function calHex(c){return/^#[0-9a-f]{6}$/i.test(String(c||''))?String(c):''}
+function calRGB(c){c=calHex(c);return c?[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)).join(','):''}
+function calDot(c,y,w,r){if(!calHex(c))return;X.save();X.globalAlpha=1;X.fillStyle=c;X.beginPath();X.arc(M+w/2+(r||5)+6,y,r||5,0,7);X.fill();X.restore()}
 const hmT=ms=>{const d=new Date(ms);return d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')};
 const dayEnd=k=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+k);return+d};
 function schedNext(){if(!SCHED)return null;const n=Date.now();return SCHED.find(x=>x.e>n&&x.s<dayEnd(1))||null}
-function line1(t,y,size,col,maxW){X.font=`500 ${size}px Rubik,system-ui`;X.textAlign='center';X.textBaseline='middle';X.direction='rtl';X.fillStyle=col;let s=t;if(X.measureText(s).width>maxW){while(s.length>2&&X.measureText(s+'…').width>maxW)s=s.slice(0,-1);s+='…'}X.fillText(s,M,y)}
+function line1(t,y,size,col,maxW){X.font=`500 ${size}px Rubik,system-ui`;X.textAlign='center';X.textBaseline='middle';X.direction='rtl';X.fillStyle=col;let s=t;if(X.measureText(s).width>maxW){while(s.length>2&&X.measureText(s+'…').width>maxW)s=s.slice(0,-1);s+='…'}X.fillText(s,M,y);return X.measureText(s).width}
 const schedMsg=()=>SCHERR==='nocal'?'היומן לא מחובר':'לא הצלחתי לקרוא את היומן';
 function drawNext(){if(mode!=='idle'||fb||robDemo||scene||busyAny())return;const x=schedNext();
  if(!x){if(!SCHED&&!SCHERR)return;X.save();X.globalAlpha=.6;line1(SCHED?'אין עוד פגישות היום':schedMsg(),nextY(),14,'#9ab',190);X.restore();return}const n=Date.now(),live=x.s<=n;
- const t=live?'עכשיו: '+x.t:'⁦'+hmT(x.s)+'⁩ '+x.t;X.save();X.globalAlpha=.82;line1(t,nextY(),15,live?'#ffc46b':'#9fd0ff',190);X.restore()}
+ const t=live?'עכשיו: '+x.t:'⁦'+hmT(x.s)+'⁩ '+x.t;X.save();X.globalAlpha=.82;const w=line1(t,nextY(),15,live?'#ffc46b':(x.c||'#9fd0ff'),180);calDot(x.c,nextY(),w,4);X.restore()}
 const nextY=()=>{try{return topItems().length&&!store.topOff?96:62}catch(_){return 62}};
 function schedHit(x,y){const ny=nextY();return!!(SCHED||SCHERR)&&Math.abs(y-ny)<20&&Math.abs(x-M)<115}
 function openSched(){if(free())ret=mode;mode='sched';schedU=now+20000;tmp('focus',600);hop(6);say('<b>הלוז שלך</b>: היום ומחר. נגיעה או החלקה סוגרות.');
@@ -2380,13 +2384,13 @@ function openSched(){if(free())ret=mode;mode='sched';schedU=now+20000;tmp('focus
 function drawSched(){if(now>schedU){back();return}
  if(!SCHED){txt(schedMsg(),M-20,20,'#ddd',280);txt(SCHERR==='nocal'?'מחברים בהגדרות של האפליקציה בטלפון':'אנסה שוב עוד מעט',M+14,15,'#999',260);return}
  const n=Date.now(),T=SCHED.filter(x=>x.e>n&&x.s<dayEnd(1)),W=SCHED.filter(x=>x.s>=dayEnd(1)&&x.s<dayEnd(2));
- const rows=[];const sec=(h,L,max)=>{rows.push({h});if(!L.length)rows.push({t:'אין פגישות',dim:1});L.slice(0,max).forEach(x=>rows.push({tm:x.s<=n?'עכשיו':hmT(x.s),t:x.t,now:x.s<=n}));if(L.length>max)rows.push({t:'ועוד '+(L.length-max),dim:1})};
+ const rows=[];const sec=(h,L,max)=>{rows.push({h});if(!L.length)rows.push({t:'אין פגישות',dim:1});L.slice(0,max).forEach(x=>rows.push({tm:x.s<=n?'עכשיו':hmT(x.s),t:x.t,now:x.s<=n,c:x.c}));if(L.length>max)rows.push({t:'ועוד '+(L.length-max),dim:1})};
  sec('היום',T,4);sec('מחר',W,3);
  const RH=27,R10=rows.slice(0,10),y0=Math.max(M-84,M+30-(R10.length-1)*RH/2);R10.forEach((r,i)=>{const y=y0+i*RH;
   if(r.h){X.font='600 14px Rubik,system-ui';X.fillStyle='#9ff3e1';X.textAlign='center';X.textBaseline='middle';X.direction='rtl';X.fillText(r.h,M,y);return}
   const half=Math.sqrt(Math.max(0,(M-18)**2-(y-M)**2)),maxW=Math.min(300,2*half-40);
   if(r.dim){line1(r.t,y,15,'#888',maxW);return}
-  line1((r.now?'עכשיו':'⁦'+r.tm+'⁩')+'  '+r.t,y,17,r.now?'#ffc46b':'#eee',maxW)})}
+  const w=line1((r.now?'עכשיו':'⁦'+r.tm+'⁩')+'  '+r.t,y,17,r.now?'#ffc46b':'#eee',maxW-(r.c?22:0));calDot(r.c,y,w,5)})}
 /* side mode hook (wide-screen thread, shared/side.js): spare width at the side = buddy hops right, info panel on its left */
 window.__simSide={wx:()=>RWX.d,city:()=>cityName,col:()=>eyeCol,ILT,lookAt,hop,openNews:()=>openNews(),idle:()=>mode==='idle'&&!busyAny()};
 if(EMBED){$('status')&&($('status').style.display='none')}

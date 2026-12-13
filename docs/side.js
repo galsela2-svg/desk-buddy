@@ -29,6 +29,7 @@ body.side.arrived #sideP{visibility:visible;opacity:1;transform:none;transition:
 #sideP .ev{display:flex;gap:.5em;white-space:nowrap;overflow:hidden}
 #sideP .ev b{font-weight:600;direction:ltr;font-variant-numeric:tabular-nums;flex:none}
 #sideP .ev span{overflow:hidden;text-overflow:ellipsis}
+#sideP .ev .cdot{flex:none;width:.55em;height:.55em;border-radius:50%;align-self:center}/* calendar colour, Gal 2026-12-13 */
 @media (min-height:431px){#sideP #spCal{grid-column:1/-1}}#sideP .sh{font-size:.72em;color:#c9c1d4;margin-top:.25em}#sideP .ev.now b{color:var(--acc,#9ff3e1)}
 #sideP .nw{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #sideP button.cd{all:unset;box-sizing:border-box;display:block;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:.55em .8em;cursor:pointer;min-width:0}
@@ -85,7 +86,7 @@ function drawCal(){
   /* birthdays (balloon events) from voice.js, Gal 2026-12-13 */
   const BV=(()=>{try{return window.parent!==window&&window.parent.BuddyVoice}catch(_){return null}})(),bd=k=>{try{return(BV&&BV.bdays&&BV.bdays(k))||[]}catch(_){return[]}};
   const sec=(h,A,max,k)=>{L.append(el('div','sh',h));for(const b of bd(k)){const r=el('div','ev');r.append(el('b',null,'🎈'),el('span',null,(b.heb?'יום הולדת עברי ל':'יום הולדת ל')+b.n));L.append(r)}if(!A.length){if(!bd(k).length)L.append(el('div','s','אין פגישות'));return}
-    for(const e of A.slice(0,max)){const r=el('div','ev'+(e.s<=n?' now':''));r.append(el('b',null,e.s<=n?'עכשיו':hm(e.s)),el('span',null,e.t||'פגישה'));L.append(r)}
+    for(const e of A.slice(0,max)){const r=el('div','ev'+(e.s<=n?' now':''));const c=/^#[0-9a-f]{6}$/i.test(String(e.c||''))?e.c:'';if(c){const d=el('i','cdot');d.style.background=c;r.append(d)}r.append(el('b',null,e.s<=n?'עכשיו':hm(e.s)),el('span',null,e.t||'פגישה'));L.append(r)}
     if(A.length>max)L.append(el('div','s','ועוד '+(A.length-max)))};
   sec('היום',T,3,0);sec('מחר',W,2,1);
 }
