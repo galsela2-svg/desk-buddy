@@ -238,16 +238,16 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=200515eca252"></script>
-<script src="figure.js?v=200515eca252"></script>
+<script src="look.js?v=17b837dbe37e"></script>
+<script src="figure.js?v=17b837dbe37e"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=200515eca252"></script>
-<script src="noodle-data.js?v=200515eca252"></script>
-<script src="jelly.js?v=200515eca252"></script>
-<script src="noodle.js?v=200515eca252"></script>
-<script src="news.js?v=200515eca252"></script>
-<script src="side.js?v=200515eca252"></script>
+<script src="anim.js?v=17b837dbe37e"></script>
+<script src="noodle-data.js?v=17b837dbe37e"></script>
+<script src="jelly.js?v=17b837dbe37e"></script>
+<script src="noodle.js?v=17b837dbe37e"></script>
+<script src="news.js?v=17b837dbe37e"></script>
+<script src="side.js?v=17b837dbe37e"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -2094,6 +2094,8 @@ window.__dlv=()=>{const c=DLV.cur;if(!c)return;const e=now-c.t0,BN=RB,H=140,s=H*
  if(mode==='idle'){gzx=Math.max(-1,Math.min(1,(x-M)/200));gzy=.55;gzU=now+300}};
 // live room: with real friends (window.__real), visits the buddy starts by itself and hearts sent by gesture go out for real
 const LIVE={quiet:0,out(o){if(!window.__real||LIVE.quiet||window.parent===window)return;try{window.parent.postMessage({buddy:'out',...o},/^https?:$/.test(location.protocol)?location.origin:'*')}catch(_){}}};
+/* watch mirror (watch thread, Gal 2026-12-13): what the buddy is doing now goes to the group as coll 'state', so the watch app shows the same Pikoro */
+setInterval(()=>{const f=(now<tmpU&&tmpE)||spec||'',k=mode+'|'+f;if(k===LIVE.st&&Date.now()-(LIVE.stT||0)<5*60e3)return;LIVE.st=k;LIVE.stT=Date.now();LIVE.out({k:'state',mode,face:f})},15000);
 {const _ss=startScene;startScene=function(k){_ss(k);if(stay&&scene&&(k==='stayOut'||k==='stayIn'))LIVE.out(stay.guest==='me'?{k:'visit',to:stay.host}:{k:'invite',to:stay.guest})};
  const _sh=sendHearts;sendHearts=function(){_sh();LIVE.out({k:'heart'})};
  const _hg=sendHug;sendHug=function(to){_hg(to);LIVE.out({k:'hug',to})};const _pt=sendPat;sendPat=function(to){_pt(to);LIVE.out({k:'pat',to})};
