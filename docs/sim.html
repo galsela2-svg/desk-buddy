@@ -238,16 +238,16 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=f9b8bc30970e"></script>
-<script src="figure.js?v=f9b8bc30970e"></script>
+<script src="look.js?v=2e4eb44dc865"></script>
+<script src="figure.js?v=2e4eb44dc865"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=f9b8bc30970e"></script>
-<script src="noodle-data.js?v=f9b8bc30970e"></script>
-<script src="jelly.js?v=f9b8bc30970e"></script>
-<script src="noodle.js?v=f9b8bc30970e"></script>
-<script src="news.js?v=f9b8bc30970e"></script>
-<script src="side.js?v=f9b8bc30970e"></script>
+<script src="anim.js?v=2e4eb44dc865"></script>
+<script src="noodle-data.js?v=2e4eb44dc865"></script>
+<script src="jelly.js?v=2e4eb44dc865"></script>
+<script src="noodle.js?v=2e4eb44dc865"></script>
+<script src="news.js?v=2e4eb44dc865"></script>
+<script src="side.js?v=2e4eb44dc865"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -895,7 +895,7 @@ const GA={
  news:()=>openNews(),
  friend:()=>frOpen(),send:()=>{mode='qpick';say('בחר/י <b>הודעה מוכנה</b>, ואז למי לשלוח.')},
  menu:()=>{enter('menu');hop(10);say('<b>תפריט</b>: הקשה באמצע סוגרת.')},
- summary:()=>{const n=nowMin(),nx=MEET.find(m=>m[0]>=n),d=new Date();showCard({t:hm(n),s:d.toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'long'})+(nx?` · הבאה ${hm(nx[0])}`:''),ms:4000})},
+ summary:()=>{/* real clock (nowMin() pretends daytime at night for the demo) - Gal 2026-12-13 */const d=new Date(),n=d.getHours()*60+d.getMinutes(),nx=MEET.find(m=>m[0]>=n);showCard({t:hm(n),s:d.toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'long'})+(nx?` · הבאה ${hm(nx[0])}`:''),ms:4000})},
  hearts:()=>sendHearts(),
  kiss:()=>{emo.blush=1;glowSet('255,120,170',.7);winkEye(1,500);tmp('happy',900);parts.push({k:'h',x:M,y:M+40,vx:0,vy:-90,l:1.6,s:60,c:'#ff6fae'});toastS('😘 נשלחה נשיקה');tone(1500,700,.15,'sine',.06)},
  hug:()=>hug(),
@@ -1792,7 +1792,7 @@ function nbDraw(){
   X.save();X.globalAlpha=.25*a;X.strokeStyle=ecol||eyeCol;X.lineWidth=1.5;X.beginPath();X.moveTo(M-150,M+lay.y+E.h*lay.s*.55+8);X.lineTo(M+150,M+lay.y+E.h*lay.s*.55+8);X.stroke();X.restore()}
  if(HOV){X.save();X.globalAlpha=.18*Math.min(1,(HOV.u-now)/400);X.fillStyle='#fff';X.beginPath();X.ellipse(HOV.x,HOV.y,26,32,0,0,7);X.fill();X.restore()}
  if(PBUB){const a=Math.min(1,(now-PBUB.t0)/600)*Math.min(1,(PBUB.u-now)/1500),r=14+2*Math.sin(now/400);X.save();X.globalAlpha=a;X.fillStyle=`rgba(${PBUB.c},.9)`;X.shadowColor=`rgb(${PBUB.c})`;X.shadowBlur=14;X.beginPath();window.BuddyJelly.bubble(X,PBUB.x,PBUB.y,r,PBUB.vx,PBUB.vy,1,now/1000);X.fill();X.shadowBlur=0;X.fillStyle='rgba(255,255,255,.55)';X.beginPath();X.arc(PBUB.x-r*.35,PBUB.y-r*.35,r*.22,0,7);X.fill();X.restore()}
- if(CLKP){const q=Math.min(1,(now-CLKP.t0)/1700),e=io2(q),f=Math.min(1,(2600-(now-CLKP.t0))/400);X.save();X.globalAlpha=f;txt(hm(nowMin()),M-185+190*e,30+92*e,'#fff');X.restore()}}
+ if(CLKP){const q=Math.min(1,(now-CLKP.t0)/1700),e=io2(q),f=Math.min(1,(2600-(now-CLKP.t0))/400);X.save();X.globalAlpha=f;txt(hm(new Date().getHours()*60+new Date().getMinutes()),M-185+190*e,30+92*e,'#fff');X.restore()}}
 // sim: mouse hover over the screen (no button) = a finger near the glass
 C.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&e.buttons===0&&mode==='idle'){const r=C.getBoundingClientRect(),x=(e.clientX-r.left)*S/r.width,y=(e.clientY-r.top)*S/r.height;if(!HOV||HOV.sim)HOV={t0:HOV&&!HOV.sim?HOV.t0:now,flee:HOV?HOV.flee:(emo.grump>.3||Math.random()<.4)};HOV.x=x;HOV.y=y;HOV.u=now+700;HOV.sim=0}});
 C.addEventListener('pointerleave',()=>{if(HOV&&!HOV.sim)HOV.u=Math.min(HOV.u,now+300)});
