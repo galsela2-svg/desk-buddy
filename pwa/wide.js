@@ -40,6 +40,14 @@ const css=`
  #t-home .friends{justify-content:flex-start;flex-wrap:wrap}
  #wideClock .t{font-size:clamp(64px,10vmin,120px)}
 }
+/* phone turned sideways (Gal 2026-12-13): the home tab becomes the buddy alone, full screen; with the spare width
+   the buddy hops to the side and shows its info panel (shared/side.js inside the sim). Turn back = normal app. */
+@media (orientation:landscape) and (max-height:560px){
+ body:has(#t-home:not([hidden])){overflow:hidden}
+ body:has(#t-home:not([hidden])) #t-home .stage2{container-type:normal}
+ body:has(#t-home:not([hidden])) #live.sim{position:fixed;inset:0;z-index:900;width:auto;height:auto;max-width:none;aspect-ratio:auto;margin:0;border-radius:0;background:#000;box-shadow:none}
+ body:has(#t-home:not([hidden])) #live.sim iframe{border-radius:0}
+}
 #wideHome{align-items:center;gap:6px;margin-top:10px;border:1px solid var(--line,rgba(255,255,255,.12));background:transparent;color:var(--ink,#f4f1f8);border-radius:16px;padding:8px 14px;font:inherit;font-size:14px;text-decoration:none}
 `;
 function start(){
