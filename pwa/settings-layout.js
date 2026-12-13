@@ -60,6 +60,8 @@ function layout(){
     for(const h of cn.querySelectorAll('h2'))if(h.textContent.trim().startsWith('מוח'))h.textContent='מוח AI (לא חובה)';
     /* backup brain sits next to the Gemini key */
     const bb=item(cn,'מוח גיבוי'),gk=itemOf($('bvKey'));if(bb&&gk&&bb.previousElementSibling!==gk)gk.after(bb);
+    /* Spotify remote choice sits right under Spotify (Gal 2026-12-13) */
+    {const sr=$('spRemoteIt'),spi=itemOf($('bvSp'));if(sr&&spi&&spi.nextElementSibling!==sr)spi.after(sr)}
     /* Home Assistant is not used (home runs through Alexa) */
     hide(item(cn,'בית חכם'));
     /* the first h2 on the memory page duplicates the page title */
