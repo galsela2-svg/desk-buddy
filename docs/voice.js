@@ -763,5 +763,5 @@ function toggleQuiet(){const on=V.style!=='text';if(on){V.prevStyle=V.style;V.st
 addEventListener('message',e=>{const f=$('simFrame');if(!f||e.source!==f.contentWindow)return;const d=e.data;if(d&&d.buddy==='quiet')toggleQuiet();if(d&&d.buddy==='hush'){hush();convo=false}});
 function init(){setTimeout(selfUpdate,2500);setTimeout(()=>{if(V.style==='text')sim('quiet',{on:1,silent:1})},3500);spCatch();setTimeout(syncTasks,5000);setInterval(syncTasks,10*6e4);setTimeout(spPoll,4000);buildHome();buildSettings();restartWake();setTimeout(checkIncoming,1500);setTimeout(tick,4000);setTimeout(()=>{if(MEM.timer&&MEM.timer.at>Date.now())sim('timer',{ms:MEM.timer.at-Date.now(),total:MEM.timer.total});weather().catch(()=>{})},3500);setInterval(()=>weather().catch(()=>{}),36e5)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else setTimeout(init,0);
-window.BuddyVoice={handle,listen,speak,setFlip,mem:()=>MEM,settings:()=>V,local,tick,_sim:sim,busy:()=>({talk:talkU>Date.now(),listen:!!(turn||rl)})};
+window.BuddyVoice={handle,listen,speak,setFlip,mem:()=>MEM,settings:()=>V,local,tick,_sim:sim,busy:()=>({talk:talkU>Date.now(),listen:!!(turn||rl)}),musicStop:()=>{sim('music',{on:0});return sp('/pause','PUT').then(()=>{spNow='';lastSong='';try{spBtn()}catch(_){}}).catch(()=>{})}};
 })();

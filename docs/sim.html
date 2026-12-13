@@ -238,14 +238,14 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=61eed53dbe42"></script>
-<script src="figure.js?v=61eed53dbe42"></script>
+<script src="look.js?v=1e5406aab649"></script>
+<script src="figure.js?v=1e5406aab649"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=61eed53dbe42"></script>
-<script src="noodle-data.js?v=61eed53dbe42"></script>
-<script src="jelly.js?v=61eed53dbe42"></script>
-<script src="noodle.js?v=61eed53dbe42"></script>
+<script src="anim.js?v=1e5406aab649"></script>
+<script src="noodle-data.js?v=1e5406aab649"></script>
+<script src="jelly.js?v=1e5406aab649"></script>
+<script src="noodle.js?v=1e5406aab649"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -424,8 +424,13 @@ function drawRemnant(){const mk=Math.min(1,MG.k);if(mk<.45||spec||mode==='sleep'
   X.beginPath();X.moveTo(cx+nx*w0,cy+ny*w0);X.quadraticCurveTo(m[0]+nx*(2*wm-(w0+w1)/2),m[1]+ny*(2*wm-(w0+w1)/2),EBR.x+nx*w1,EBR.y+ny*w1);X.lineTo(EBR.x-nx*w1,EBR.y-ny*w1);X.quadraticCurveTo(m[0]-nx*(2*wm-(w0+w1)/2),m[1]-ny*(2*wm-(w0+w1)/2),cx-nx*w0,cy-ny*w0);X.closePath();X.fill()}
  const sv=Math.min(.5,Math.hypot(EBR.vx,EBR.vy)/900);X.beginPath();X.ellipse(EBR.x,EBR.y,r*(1+sv),r/(1+sv),Math.atan2(EBR.vy,EBR.vx),0,7);X.fill();X.restore()}
 function blinkFrac(){if(blinkP<0)return 0;const p=(now-blinkP)/170;if(p>1){blinkP=-1;return 0}return Math.sin(p*Math.PI)}
+/* Gal 2026-12-13: text near the top/bottom edge kept clear of the glow ring: moved inward and narrowed to the circle */
+function edgeFit(ctx,t,y,size,maxW,maxL,x){const wrap=w=>{const ws=String(t).split(' ');let L=[],c='';for(const wd of ws){const tt=c?c+' '+wd:wd;if(ctx.measureText(tt).width>w&&c){L.push(c);c=wd}else c=tt}L.push(c);return L.slice(0,maxL)};
+ let L=wrap(maxW);if(x!==M||Math.abs(y-M)<90)return{L,y};const sg=y>M?1:-1,LIM=176,SR=198;
+ for(let k=0;k<3;k++){const h=(L.length-1)/2*size*1.2+size*.5,edge=Math.abs(y-M)+h;if(edge>LIM)y-=sg*(edge-LIM);const far=Math.min(SR-1,Math.abs(y-M)+h),w=Math.max(120,2*Math.sqrt(SR*SR-far*far)-16);if(w<maxW){maxW=w;L=wrap(maxW)}else break}
+ return{L,y}}
 function txt(t,y,size,col='#fff',maxW=300,x=M){t=OG(t);X.font=`500 ${size}px Rubik,system-ui`;X.textAlign='center';X.textBaseline='middle';X.direction='rtl';X.fillStyle=col;
- const ws=String(t).split(' ');let L=[],c='';for(const w of ws){const tt=c?c+' '+w:w;if(X.measureText(tt).width>maxW&&c){L.push(c);c=w}else c=tt}L.push(c);L=L.slice(0,4);
+ const F=edgeFit(X,t,y,size,maxW,4,x),L=F.L;y=F.y;
  L.forEach((l,i)=>X.fillText(l,x,y+(i-(L.length-1)/2)*size*1.2))}
 function btn(x,y,r,label,fill,size=22){label=OG(label);X.fillStyle=fill;X.beginPath();X.arc(x,y,r,0,7);X.fill();X.font=`500 ${size}px Rubik,system-ui`;X.fillStyle='#fff';X.textAlign='center';X.textBaseline='middle';X.direction='rtl';X.fillText(label,x,y+1)}
 const ang=m=>((m/60)%12)/12*Math.PI*2-Math.PI/2;
@@ -504,6 +509,7 @@ const _rs1=ringStyle;ringStyle=function(o){const t=(now-o.t0)/1000,c=o.c||accRGB
   case'drip':{edgeArc(0,7,c,A*.15,5);edgeArc(-Math.PI*.85,-Math.PI*.15,c,A*.7,10);const per=2.2;for(let i=0;i<4;i++){const ph=((t/per)+i/4)%1,side=i%2?1:-1,a=-Math.PI/2+side*(.6+ph*(Math.PI-.6));{const a0=a-.22*side;edgeArc(Math.min(a,a0),Math.max(a,a0),c,Math.min(1,A*1.4)*(1-ph*.5),13-ph*4)}}
    edgeArc(Math.PI/2-.35,Math.PI/2+.35,c,A*.5*(.7+.3*Math.sin(t*2)),12);break}
   case'beat':{const bpm=(window.__L2&&window.__L2.mus&&window.__L2.mus.bpm)||o.bpm||110,ph=(t*bpm/60)%1,kick=Math.exp(-ph*7);
+   if(o.calm){/* Gal: calm music ring, a slow soft swell every 2 beats, no sparks */const sw=.5-.5*Math.cos(((t*bpm/120)%1)*Math.PI*2);ringPath(an=>Math.sin(an*3+t*.8)*1.2*sw,c,A*(.55+.3*sw),6+3*sw);break}
    ringPath(an=>Math.sin(an*6+t*3)*3*kick+Math.sin(an*11-t*5)*2*kick-kick*6,c,Math.min(1,A*1.3)*(.6+.4*kick),7+7*kick);if(ph<.06&&Math.random()<.6)for(let i=0;i<4;i++)ringSpark(Math.random()*7,c,70);break}
   case'wave':{const amp=(o.amp||4)*(.6+.4*Math.sin(t*7));ringPath(an=>Math.sin(an*8+t*6)*amp+Math.sin(an*13-t*9)*amp*.5,c,A,8);break}
   case'ripple':{const p=(t%1.1)/1.1,b=Math.max(Math.exp(-((p-.08)**2)/.002),.8*Math.exp(-((p-.28)**2)/.002));edgeArc(0,7,c,.3+.7*b,9+8*b);
@@ -513,7 +519,7 @@ const _rs1=ringStyle;ringStyle=function(o){const t=(now-o.t0)/1000,c=o.c||accRGB
    for(const tk of (o.ticks||[])){const a=-Math.PI/2+tk*Math.PI*2;edgeArc(a-.015,a+.015,'255,170,60',A*.8,9)}break}
   default:_rs1(o)}};
 function hsl2(h){const f=n=>{const k=(n+h/30)%12,a=.342;return Math.round(255*(.62-a*Math.max(-1,Math.min(k-3,9-k,1))))};return f(0)+','+f(8)+','+f(4)}
-const _ra1=ringAmbient;ringAmbient=function(){const r=_ra1();if(!r){const mus=window.__L2&&window.__L2.mus;if(mus&&mode==='idle')return mus.src==='radio'?(mus.talk?{st:'wave',c:'255,176,64',amp:2.5,a:.45}:{st:'beat',c:'255,176,64',a:.55}):{st:'beat',a:.55};
+const _ra1=ringAmbient;ringAmbient=function(){const r=_ra1();if(!r){const mus=window.__L2&&window.__L2.mus;if(mus&&mode==='idle')return mus.src==='radio'?(mus.talk?{st:'wave',c:'255,176,64',amp:2.5,a:.45}:{st:'beat',calm:1,c:'255,176,64',a:.5}):{st:'beat',calm:1,a:.55};
   const n=nowMin();if(mode==='idle'&&n>=480&&n<945){const g=(n-480)/(945-480);return{st:'day',g,a:.55,ticks:window.__meetTicks||[]}}return null}
  if(r.st==='flicker'&&r.c==='255,59,48')return{...r,st:'electric',k:1+emo.grump};
  if(r.st==='drop')return{...r,st:'drip'};
@@ -737,7 +743,7 @@ function tap(x,y){if(BLB){if(BLB.p==='hide'){toastS('מצאת אותי!',1400);s
  if(mode==='menu'||mode==='mood'){const L=mode==='menu'?MENU:MOODS,i=L.findIndex((_,j)=>{const[px,py]=ringPos(L.length,j);return Math.hypot(x-px,y-py)<52});
   if(i<0){if(d<80){back();say('סגרת את התפריט.')}return}
   if(mode==='mood'){back();const [e,l]=MOODS[i];sentTop(`${e} נשלח לכולם ✓`);tmp(MOODFACE[e],1800);hop(10);toastS(`שלחת: ${l}`);say(`שיתפת מצב רוח <b>${l} ${e}</b>. אצל השני זה יופיע בתחתית המסך, והבאדי שלו/ה יעשה פרצוף מתאים.`);return}
-  ({lunch:()=>{inv=null;openPicker(nowMin()>=600&&nowMin()<=840?nowMin()+60:750)},focus:()=>{back();toggleFocus()},mood:()=>{mode='mood';say('בחר/י <b>מצב רוח</b> לשתף.')},five:()=>sendFive(),snap:()=>{if(snap&&!snap.done||snap&&now-snap.t0<SNAPD*3){mode='snap';snap.view=Object.keys(snap.sent).length?'grid':null}else startSnap('me')},friend:()=>frOpen(),send:()=>{mode='qpick';say('בחר/י <b>הודעה מוכנה</b> (שומרים אותן באפליקציה), ואז למי לשלוח.')}})[MENU[i][2]]();return}
+  ({lunch:()=>{inv=null;openPicker(nowMin()>=600&&nowMin()<=840?nowMin()+60:750)},focus:()=>{back();toggleFocus()},mood:()=>{mode='mood';say('בחר/י <b>מצב רוח</b> לשתף.')},five:()=>sendFive(),snap:()=>{if(snap&&!snap.done||snap&&now-snap.t0<SNAPD*3){mode='snap';snap.view=Object.keys(snap.sent).length?'grid':null}else startSnap('me')},friend:()=>frOpen(),radio:()=>{back();toHost({buddy:'radio',k:'open'});if(window.parent===window)say('הרדיו נפתח באפליקציה ובמסך הבאדי.')},send:()=>{mode='qpick';say('בחר/י <b>הודעה מוכנה</b> (שומרים אותן באפליקציה), ואז למי לשלוח.')}})[MENU[i][2]]();return}
  if(mode==='picker'){if(Math.hypot(x-M,y-(M+170))<32){back();pickTo=null;say('ביטלת את ההזמנה.');return}
   if(d<110&&y>M&&pickTo){const to=pickTo;pickTo=null;sentTop(`🍽️ אוכל ב-${hm(pickT)}? נשלח ל${to[1]} ✓`);mode='waiting';hop(10);say(`שלחת ל${to[1]} <b>אוכל ב-${hm(pickT)}?</b> ישר מהבאדי. מחכים לתשובה.`);setTimeout(partnerReply,2600);return}
   if(d<110&&y>M){sentTop(inv?`הצעת ${hm(pickT)}? ✓`:`הזמנה ל-${hm(pickT)} נשלחה ✓`);mode='waiting';say(`שלחת הזמנה לארוחה ב-<b>${hm(pickT)}</b>. מחכים לתשובה.`);setTimeout(partnerReply,2600)}return}
@@ -949,7 +955,7 @@ function drawBody(c,an,x,y,s,col,o={}){const BN=window.BuddyNoodle;if(BN&&BN.ok)
  BF.draw(c,fig,x,y,s*FIGK,{...o,col,eyeStyle:A[who].st,sparkle:who==='me'&&sparkle,t:now/1000+(o.ph||0),bg:'#000',pose:o.pose,extra:o.extra||(hid==='purim'?'party':undefined),alpha:o.alpha})}
 const FIGK=1.3;
 function wrapC(c,t,x,y,size,maxW,col='#fff'){{const t2=noEmo(t);if(t2)t=t2}c.font=`500 ${size}px Rubik,system-ui`;c.textAlign='center';c.textBaseline='middle';c.direction='rtl';c.fillStyle=col;
- const ws=String(t).split(' ');let L=[],cu='';for(const w of ws){const tt=cu?cu+' '+w:w;if(c.measureText(tt).width>maxW&&cu){L.push(cu);cu=w}else cu=tt}L.push(cu);L=L.slice(0,3);L.forEach((l,i)=>c.fillText(l,x,y+(i-(L.length-1)/2)*size*1.2))}
+ const F=edgeFit(c,t,y,size,maxW,3,x),L=F.L;y=F.y;L.forEach((l,i)=>c.fillText(l,x,y+(i-(L.length-1)/2)*size*1.2))}
 /* body view on my own screen (steps back) */
 let bodyV=null,runHome=null;
 /* ---------- arbiter: only one foreground activity at a time ----------
@@ -1893,6 +1899,9 @@ function frTap(x,y){const L=mode==='fract'?FRACT:mode==='frface'?FACES:FRN(),i=L
  if(mode==='frface'){frSel.f=i;mode='frto';return}
  const to=L[i][2],s=frSel;frSel=null;back();if(!s)return;({hug:()=>sendHug(to),pat:()=>sendPat(to),call:()=>callOver(to),face:()=>sendFace(s.f||0,to)})[s.a]()}
 MENU.push(['🤗','לחבר','friend']);ICONID.friend='hug';
+/* radio (Gal 2026-12-13): entry from the long-press menu; the page around the buddy (radio.js) opens the round station dial */
+MENU.push(['📻','רדיו','radio']);
+function toHost(m){try{if(window.parent!==window)window.parent.postMessage(m,/^https?:$/.test(location.protocol)?location.origin:'*')}catch(_){}}
 // per-frame logic
 {const u0=nbUpdate;nbUpdate=function(dt){u0(dt);
  if(mode==='sleep'&&nbPM!=='sleep'&&!PUD&&Math.random()<.65)PUD={t0:now};if(mode!=='sleep')PUD=null;nbPM=mode;
@@ -2186,7 +2195,10 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
  function rdLogo(c,x,y,r){/* small amber radio: body, speaker, antenna */c.save();c.strokeStyle='#ffb040';c.fillStyle='#ffb040';c.lineWidth=r*.2;c.lineCap='round';c.lineJoin='round';c.beginPath();c.moveTo(x-r*.45,y-r*.35);c.lineTo(x+r*.55,y-r*.95);c.stroke();c.beginPath();c.roundRect?c.roundRect(x-r*.95,y-r*.35,r*1.9,r*1.25,r*.3):c.rect(x-r*.95,y-r*.35,r*1.9,r*1.25);c.stroke();c.beginPath();c.arc(x-r*.38,y+r*.28,r*.3,0,7);c.fill();c.fillRect(x+r*.18,y-r*.05,r*.5,r*.16);c.fillRect(x+r*.18,y+r*.28,r*.5,r*.16);c.restore()}
  function musStrip(S){if(S.strip&&S.strip.k===S.src+S.title+S.artist)return S.strip.c;const logo=S.src==='radio'?rdLogo:spLogo;const t=S.title+(S.artist?' · '+S.artist:''),rtl=/[֐-׿؀-ۿ]/.test(t.replace(/[^\p{L}]/gu,'').slice(0,1)),H=30,F='600 19px Rubik,system-ui,sans-serif',maxW=520,c0=document.createElement('canvas').getContext('2d');c0.font=F;let txt=t;while(c0.measureText(txt).width>maxW-34&&txt.length>3)txt=txt.slice(0,-2);if(txt!==t)txt=txt.trimEnd()+'…';const tw=Math.ceil(c0.measureText(txt).width),W=tw+30,cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');c.font=F;c.textBaseline='middle';c.fillStyle='#e8e8e8';c.direction=rtl?'rtl':'ltr';
   if(rtl){logo(c,W-10,H/2,9);c.textAlign='right';c.fillText(txt,W-26,H/2+1)}else{logo(c,10,H/2,9);c.textAlign='left';c.fillText(txt,26,H/2+1)}S.strip={k:S.src+S.title+S.artist,c:cv};return cv}
- function drawMus(){const S=L2.mus;if(!S||mode==='sleep')return;const e=now-S.t0,a=Math.min(1,e/600),cv=musStrip(S),W=cv.width,H=cv.height,r=M-24,c=X;
+ const SBX=M-128,SBY=M-128;/* Gal: a stop button always on screen while music plays (radio or Spotify) */
+ function drawStop(){const S=L2.mus;if(!S||mode!=='idle')return;const c=X,a=Math.min(1,(now-S.t0)/600)*.9,col=S.src==='radio'?'255,176,64':'30,215,96';c.save();c.globalAlpha=a;c.fillStyle='rgba(20,18,26,.85)';c.strokeStyle=`rgba(${col},.9)`;c.lineWidth=2.5;c.shadowColor=`rgba(${col},.5)`;c.shadowBlur=8;c.beginPath();c.arc(SBX,SBY,19,0,7);c.fill();c.stroke();c.shadowBlur=0;c.fillStyle='#fff';c.beginPath();c.roundRect?c.roundRect(SBX-6.5,SBY-6.5,13,13,2.5):c.rect(SBX-6.5,SBY-6.5,13,13);c.fill();c.restore()}
+ {const _ts=tap;tap=function(x,y){if(L2.mus&&mode==='idle'&&!fb&&!stay&&Math.hypot(x-SBX,y-SBY)<32){const was=L2.mus;L2.mus=null;toHost({buddy:'radio',k:'stop',src:was.src||'spotify'});tmp('happy',1200);hop(8);return}return _ts.apply(this,arguments)}}
+ function drawMus(){const S=L2.mus;if(!S||mode==='sleep')return;const e=now-S.t0,a=Math.min(1,e/600),cv=musStrip(S),W=cv.width,H=cv.height,r=M-44,c=X;
   c.save();c.globalAlpha=a*.9;for(let x=0;x<W;x+=2){const th=Math.PI/2+(W/2-x-1)/r;c.save();c.translate(M+Math.cos(th)*r,M+Math.sin(th)*r);c.rotate(th-Math.PI/2);c.drawImage(cv,x,0,2,H,-1,-H/2,2.4,H);c.restore()}c.restore()}
  // Gal: quiet mode shows a small plaster where a mouth would be, until swiped down again
  // Gal: quiet mode = small red dot at the upper side of the screen with a muted-speaker icon
@@ -2205,7 +2217,7 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
  // smart do-not-disturb (meetings/focus): friends' messages wait quietly and arrive afterwards
  {const _i3=incoming;incoming=function(m){if(window.__dnd){(window.__dndQ=window.__dndQ||[]).push(m);try{ringOn('dnd',{st:'once',c:'150,150,255',a:.35,u:now+900,prio:2})}catch(_){}return}return _i3.apply(this,arguments)}}
  ['tickle','dance','hug'].forEach(k=>{if(GA[k]){const f=GA[k];GA[k]=function(){note(k);return f.apply(this,arguments)}}});
- const _d2=draw;draw=function(){try{shyOy();music()}catch(_){}_d2.apply(this,arguments);try{X.save();X.beginPath();X.arc(M,M,M,0,7);X.clip();if(mode!=='sleep'&&!fb&&!stay){drawDrum();drawBub();drawVic();drawMus()}drawQuiet();drawDreamDay();X.restore()}catch(_){}};
+ const _d2=draw;draw=function(){try{shyOy();music()}catch(_){}_d2.apply(this,arguments);try{X.save();X.beginPath();X.arc(M,M,M,0,7);X.clip();if(mode!=='sleep'&&!fb&&!stay){drawDrum();drawBub();drawVic();drawMus();drawStop()}drawQuiet();drawDreamDay();X.restore()}catch(_){}};
  window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent===window)return;if(/^https?:$/.test(location.protocol)&&e.origin!==location.origin)return;const d=e.data;if(!d||d.buddy!=='voice')return;const k=d.k;
   if(k==='shy'){if(busyAny())snapHome();L2.shy={t0:now};tmp('glee',3000);glowSet('255,120,170',.7);setTimeout(()=>toastS(pick(['אוי, די...','מה פתאום...','אני מסמיק!']),1800),700)}
   else if(k==='victory'){if(busyAny())snapHome();if(mode==='sleep')mode='idle';L2.vic={t0:now};note('highfive');tmp('glee',2400);ringOn('vic',{st:'rainbow',spd:1.6,prio:7,u:now+2000});[0,420,840].forEach((t,i)=>setTimeout(()=>{hop(30-i*6);try{tone(660+i*220,900+i*220,.12,'triangle',.06)}catch(_){}},t))}
