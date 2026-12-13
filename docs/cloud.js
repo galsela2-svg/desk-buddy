@@ -24,21 +24,37 @@ async function pull(){if(!on())return false;const s=S();
     const sn=row.data.snap||{};let changed=false;for(const k of SYNC){if(sn[k]!=null&&sn[k]!==LS.get(k)){LS.set(k,sn[k]);changed=true}}
     LS.set('buddyProfAt1',String(row.at));lastSent=JSON.stringify(snap());if(changed){status='עודכן';return true}}catch(e){}return false}
 const idle=()=>{const a=document.activeElement;return !(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))&&!document.querySelector('dialog[open]')};
-async function sync(){if(document.hidden)return;const ch=await pull();if(ch&&idle()){location.reload();return}await push()}
-async function makeCode(mine){if(!on())throw new Error('off');const s=S(),my=String(mine||'').toUpperCase().replace(/[^A-Z0-9]/g,''),code=/^[A-Z0-9]{4,12}$/.test(my)?my:String(Math.floor(100000+Math.random()*900000)); /* Gal 2026-12-13: own fixed code, easier to remember */await push(true);
-  const r=await s.client.from('docs').upsert({grp:s.group,coll:'link',id:code,data:{bid,exp:Date.now()+10*6e4,home:(()=>{/* Gal 2026-12-13: smart-home buttons go along to the new screen, only inside this 10-minute pairing code */try{const c=JSON.parse(localStorage.getItem('buddyConn1')||'{}');return c.homeR&&c.homeR.length?{homeR:c.homeR,vmToken:c.vmToken||''}:null}catch(_){return null}})()},at:Date.now(),created_by:s.uid,updated_at:new Date().toISOString()});
+async function sync(){if(document.hidden)return;const ch=await pull();if(ch&&idle()){location.reload();return}await push();await vaultPush()}
+/* ---------- vault (Gal 2026-12-13: the phone app is the only place for settings) ----------
+   Connections + voice/AI keys (buddyConn1, buddyVoice1) go to this buddy's screens encrypted (AES-GCM, docs coll 'vault',
+   id `${bid}_${uid}`). The key (buddyVaultK1) never reaches the server in clear: the pairing QR carries it in the link
+   hash (&k=), and a typed code unwraps a copy that the 10-minute link doc holds, wrapped with a key derived from the code. */
+const VAULT=['buddyConn1','buddyVoice1'];
+const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const ub64=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+function vkRaw(){let k=LS.get('buddyVaultK1');if(!k){k=b64(crypto.getRandomValues(new Uint8Array(32)));LS.set('buddyVaultK1',k)}return k}
+async function enc(key,bytes){const iv=crypto.getRandomValues(new Uint8Array(12));return{iv:b64(iv),ct:b64(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,bytes))}}
+const aesKey=raw=>crypto.subtle.importKey('raw',ub64(raw),'AES-GCM',false,['encrypt','decrypt']);
+async function codeKey(code,grp){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt:new TextEncoder().encode('buddy-vault:'+grp),iterations:150000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+let vLast='';
+async function vaultPush(force){if(!on()||!crypto.subtle)return;const o={};VAULT.forEach(k=>o[k]=LS.get(k));const j=JSON.stringify(o);if(!force&&j===vLast)return;
+  try{const s=S(),at=Date.now(),d=await enc(await aesKey(vkRaw()),new TextEncoder().encode(j));
+    const r=await s.client.from('docs').upsert({grp:s.group,coll:'vault',id:bid+'_'+s.uid,data:{...d,at},at,created_by:s.uid,updated_at:new Date().toISOString()});if(!r.error)vLast=j}catch(e){}}
+async function makeCode(mine){if(!on())throw new Error('off');const s=S(),my=String(mine||'').toUpperCase().replace(/[^A-Z0-9]/g,''),code=/^[A-Z0-9]{4,12}$/.test(my)?my:String(Math.floor(100000+Math.random()*900000)); /* Gal 2026-12-13: own fixed code, easier to remember */await push(true);await vaultPush(true);
+  const r=await s.client.from('docs').upsert({grp:s.group,coll:'link',id:code,data:{bid,exp:Date.now()+10*6e4,kw:await enc(await codeKey(s.group+'-'+code,s.group),ub64(vkRaw()))},at:Date.now(),created_by:s.uid,updated_at:new Date().toISOString()});
   if(r.error)throw r.error;setTimeout(()=>{s.client.from('docs').delete().eq('grp',s.group).eq('coll','link').eq('id',code).then(()=>{},()=>{})},10*6e4);return s.group+'-'+code}
 async function useCode(txt){const m=String(txt||'').toUpperCase().replace(/\s/g,'').match(/^([A-Z0-9]+)-([A-Z0-9]{4,12})$/);if(!m)return'bad';
   const s=S();await s.ready;if(s.group!==m[1]){const ok=await s.join(m[1]);if(!ok)return'group'}
   const r=await s.client.from('docs').select('data').eq('grp',m[1]).eq('coll','link').eq('id',m[2]).maybeSingle();const d=r.data&&r.data.data;if(!d||d.exp<Date.now())return'code';
-  bid=d.bid;LS.set('buddyId1',bid);LS.set('buddyProfAt1','0');await pull();return'ok'}
+  if(d.kw&&crypto.subtle){try{const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(d.kw.iv)},await codeKey(m[1]+'-'+m[2],m[1]),ub64(d.kw.ct));LS.set('buddyVaultK1',b64(raw))}catch(e){}}bid=d.bid;LS.set('buddyId1',bid);LS.set('buddyProfAt1','0');await pull();return'ok'}
 async function screens(){if(!on())return[];const s=S();const r=await s.client.from('docs').select('id,data,at').eq('grp',s.group).eq('coll','prof').like('id',bid+'_%').order('at',{ascending:false});return(r.data||[]).map(x=>({me:x.data.dev===s.uid,kind:x.data.kind,at:x.at}))}
 function card(){const host=document.getElementById('s-friends');if(!host||document.getElementById('cloudCard'))return;
   const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
   const nm=()=>{try{return JSON.parse(LS.get('buddyCfg1')||'{}').name||'פיקורו'}catch(e){return'פיקורו'}};
   const box=el('div','card');box.id='cloudCard';box.style.marginBottom='16px';const DEF='אותו באדי, אותו זיכרון והגדרות, בטלפון, במשרד ובבית.';
   const head=el('div','it');const lb=el('div','lb','המסכים של '+nm());const sm=el('small','',DEF);lb.append(sm);head.append(lb);
-  const add=el('div','it');const al=el('div','lb','לחבר מסך נוסף');const as=el('small','','מקבלים קוד ומקלידים אותו במסך החדש (10 דקות). מפתחות וחיבורים מזינים בכל מסך בנפרד.');al.append(as);const ab=el('button','','קוד חיבור');ab.type='button';add.append(al,ab);
+  const add=el('div','it');const al=el('div','lb','לחבר מסך נוסף');const as=el('small','','מקבלים קוד ומקלידים אותו במסך החדש (10 דקות). החיבורים והמפתחות עוברים אליו לבד, מוצפנים.');al.append(as);const ab=el('button','','קוד חיבור');ab.type='button';add.append(al,ab);
   const jn=el('div','it');jn.style.borderBottom='0';const jl=el('label','lb','המסך הזה שייך לבאדי קיים');jl.htmlFor='cloudCode';jl.append(el('small','','מקלידים את קוד החיבור מהמסך האחר'));
   const row=el('div');row.style.cssText='display:flex;gap:8px;align-items:center';const inp=el('input');inp.id='cloudCode';inp.placeholder='ABC123-123456';inp.autocomplete='off';inp.autocapitalize='characters';
   inp.style.cssText='width:170px;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--ink);direction:ltr;text-align:center';
@@ -50,7 +66,7 @@ function card(){const host=document.getElementById('s-friends');if(!host||docume
   jb.onclick=async()=>{jb.disabled=true;const r=await useCode(inp.value);jb.disabled=false;
     if(r==='ok'){toast('מחובר! טוען...');setTimeout(()=>location.reload(),700)}else toast(r==='bad'?'הקוד צריך להיראות כמו ABC123-123456':r==='group'?'לא מצאתי את הקבוצה':'הקוד לא נכון או שפג תוקפו')};
   draw();setInterval(()=>{if(!host.hidden)draw()},20000)}
-window.BuddyCloud={get id(){return bid},push,pull,makeCode,useCode,screens,get status(){return status}};
+window.BuddyCloud={vaultKey:()=>vkRaw(),get id(){return bid},push,pull,makeCode,useCode,screens,get status(){return status}};
 const go=()=>{card();const s=S();if(!s)return;s.ready.then(()=>{sync();setInterval(sync,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()})})};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();
 })();
