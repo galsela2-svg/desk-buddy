@@ -17,6 +17,13 @@ function build(){
    <p style="margin:14px 0 4px;color:#a9a1b5;font-size:14px">או מקלידים במסך את הקוד:</p>
    <div id="scrCode" style="direction:ltr;font:600 24px ui-monospace,Menlo,monospace;letter-spacing:.06em;user-select:all;-webkit-user-select:all">...</div>
    <p id="scrExp" style="margin:6px 0 14px;color:#a9a1b5;font-size:13px">הקוד עובד 10 דקות</p>
+   <form id="scrMine" style="margin:0 0 14px;padding:12px;border:1px solid rgba(255,255,255,.1);border-radius:16px;text-align:start">
+    <label for="scrMineIn" style="display:block;font-size:15px;font-weight:600;margin-bottom:4px">קוד קבוע משלך</label>
+    <div style="font-size:13px;color:#a9a1b5;margin-bottom:8px">4 עד 12 ספרות או אותיות באנגלית, למשל 2580. מסך שכבר חובר פעם צריך רק אותו.</div>
+    <div style="display:flex;gap:8px"><input id="scrMineIn" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="2580" style="flex:1;min-width:0;font:600 20px ui-monospace,Menlo,monospace;direction:ltr;text-align:center;letter-spacing:.08em;padding:10px;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:#1e1b25;color:#fff">
+    <button type="submit" style="font:inherit;font-size:16px;font-weight:600;padding:10px 16px;border-radius:14px;border:0;background:#9ff3e1;color:#07070b;min-height:44px">שמירה</button></div>
+    <div id="scrMineMsg" role="status" aria-live="polite" style="font-size:13px;color:#ffd34d;min-height:18px;margin-top:6px"></div>
+   </form>
    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
     <button type="button" id="scrShare" style="font:inherit;font-size:16px;padding:12px 18px;border-radius:16px;border:1px solid rgba(255,255,255,.16);background:transparent;color:#f4f1f8;min-height:48px">לשלוח קישור</button>
     <button type="button" id="scrClose" style="font:inherit;font-size:16px;font-weight:600;padding:12px 22px;border-radius:16px;border:0;background:#9ff3e1;color:#07070b;min-height:48px">סיום</button>
@@ -29,11 +36,16 @@ function build(){
 async function open(){
   if(!sheet)build();const $=s=>sheet.querySelector(s);
   $('#scrT').textContent='להפוך מסך ל'+bname();$('#scrQr').textContent='מכין קוד...';$('#scrCode').textContent='...';sheet.hidden=false;$('#scrClose').focus();
-  let code;try{code=await window.BuddyCloud.makeCode()}catch(e){$('#scrQr').textContent='צריך חיבור לשרת כדי ליצור קוד';return}
+  const MK='buddyMyCode1',mine=()=>{try{return localStorage.getItem(MK)||''}catch(e){return''}};
+  $('#scrMineIn').value=mine();
+  $('#scrMine').onsubmit=e=>{e.preventDefault();const v=$('#scrMineIn').value.toUpperCase().replace(/[^A-Z0-9]/g,'');
+    if(v&&!/^[A-Z0-9]{4,12}$/.test(v)){$('#scrMineMsg').textContent='צריך 4 עד 12 ספרות או אותיות באנגלית';return}
+    try{v?localStorage.setItem(MK,v):localStorage.removeItem(MK)}catch(_){}$('#scrMineMsg').textContent=v?'נשמר. זה הקוד שלך מעכשיו':'חזרנו לקוד מתחלף';open()};
+  let code;try{code=await window.BuddyCloud.makeCode(mine())}catch(e){$('#scrQr').textContent='צריך חיבור לשרת כדי ליצור קוד';return}
   const url=base()+'buddy.html#pair='+encodeURIComponent(code);
   try{const q=qrcode(0,'M');q.addData(url);q.make();$('#scrQr').innerHTML=q.createSvgTag({cellSize:6,margin:0,scalable:true});const s=$('#scrQr svg');if(s){s.style.width='100%';s.style.height='100%';s.setAttribute('role','img');s.setAttribute('aria-label','ריבוע לסריקה')}}
   catch(e){$('#scrQr').textContent=''}
-  $('#scrCode').textContent=code;
+  $('#scrCode').textContent=code;$('#scrExp').textContent=mine()?'החלק הראשון ('+code.split('-')[0]+') הוא של הקבוצה ולא משתנה. הקוד עובד 10 דקות מרגע שפותחים את המסך הזה':'הקוד עובד 10 דקות';
   $('#scrShare').onclick=async()=>{const text='זה המסך של '+bname()+'. פותחים את הקישור במסך שרוצים:';
     try{if(navigator.share){await navigator.share({title:bname(),text,url});return}}catch(e){if(e&&e.name==='AbortError')return}
     try{await navigator.clipboard.writeText(url);$('#scrExp').textContent='הקישור הועתק'}catch(e){prompt('הקישור:',url)}};
