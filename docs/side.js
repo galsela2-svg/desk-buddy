@@ -57,7 +57,7 @@ function clock(){
   try{$('spD').textContent=d.toLocaleDateString('he-IL',{timeZone:'Asia/Jerusalem',weekday:'long',day:'numeric',month:'long'})}catch(_){}
   try{$('spH').textContent=new Intl.DateTimeFormat('he-IL-u-ca-hebrew',{timeZone:'Asia/Jerusalem',day:'numeric',month:'long'}).format(d)}catch(_){}
 }
-let calAt=0,calEv=null,newsAt=0;
+let calAt=0,calEv=null,calNone=false,newsAt=0;
 function fill(){
   if(!H)return;clock();
   try{const c=H.col();if(/^#/.test(c))document.body.style.setProperty('--acc',c)}catch(_){}
@@ -69,7 +69,7 @@ function fill(){
   else{$('spWxT').textContent='--°';$('spWxS').textContent='בודק מזג אוויר...'}
   // calendar: the app's voice module reads Google Calendar (only when Gal connected it)
   const V=(()=>{try{return window.parent!==window&&window.parent.BuddyVoice}catch(_){return null}})();
-  if(V&&(V.sched||V.cal)&&Date.now()-calAt>5*6e4){calAt=Date.now();Promise.resolve(V.sched?V.sched():V.cal()).then(L=>{calEv=Array.isArray(L)?L:null;drawCal()},()=>{})}
+  if(V&&(V.sched||V.cal)&&Date.now()-calAt>5*6e4){calAt=Date.now();Promise.resolve(V.sched?V.sched():V.cal()).then(L=>{calEv=Array.isArray(L)?L:null;calNone=!calEv;drawCal()},()=>{calNone=true;drawCal()})}
   drawCal();
   // music (radio / Spotify), sent to the sim by the host page
   const m=window.__L2&&window.__L2.mus;
@@ -78,7 +78,7 @@ function fill(){
   if(window.BuddyNews&&Date.now()-newsAt>10*6e4){newsAt=Date.now();window.BuddyNews.get().then(L=>{if(L&&L[0]){$('spNewsT').textContent=L[0].t;$('spNews').hidden=false}},()=>{})}
 }
 function drawCal(){
-  const box=$('spCal');if(!calEv){box.hidden=true;return}
+  const box=$('spCal');if(!calEv){box.hidden=!calNone;if(calNone){$('spCalL').textContent='';$('spCalL').append(el('div','s','היומן לא מחובר, או שלא הצלחתי לקרוא אותו'))}return}
   const n=Date.now(),de=k=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+k);return+d};
   const T=calEv.filter(e=>e&&e.e>n&&e.s<de(1)).sort((a,b)=>a.s-b.s),W=calEv.filter(e=>e&&e.s>=de(1)&&e.s<de(2)).sort((a,b)=>a.s-b.s);
   const L=$('spCalL');L.textContent='';box.hidden=false;
