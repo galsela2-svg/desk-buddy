@@ -26,13 +26,13 @@
 <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash-1242x2208.png">
 <script src="config.js"></script>
 <script src="supabase.js"></script>
-<script src="server.js?v=3da04714d0c4"></script>
-<script src="cloud.js?v=3da04714d0c4"></script>
-<script src="live.js?v=3da04714d0c4"></script>
-<script src="wide.js?v=3da04714d0c4"></script>
+<script src="server.js?v=f9b8bc30970e"></script>
+<script src="cloud.js?v=f9b8bc30970e"></script>
+<script src="live.js?v=f9b8bc30970e"></script>
+<script src="wide.js?v=f9b8bc30970e"></script>
 <script src="qr.js"></script>
-<script src="screenlink.js?v=3da04714d0c4"></script>
-<script src="settings-layout.js?v=3da04714d0c4"></script>
+<script src="screenlink.js?v=f9b8bc30970e"></script>
+<script src="settings-layout.js?v=f9b8bc30970e"></script>
 
 <meta name="claude:search" content="אפליקציה כהה ויחידה לבאדי שולחני עם מסך עגול ועיניים מונפשות. במסך הבית רואים את הבאדי חי ומה הוא עושה עכשיו, מפעילים אותו בלחיצה (לבבות, דגדוג, חיבוק, ריקוד, פוקוס, שינה, ביקור), ושולחים לחברים הודעות שמורות, לבבות, כיף, הזמנה לאוכל ותמונת מצב, או שולחים את הבאדי לחבק, ללטף, לעשות פרצוף או לקרוא לבאדי של חבר. בהגדרות כותבים את השם שלך ובוחרים פנייה בזכר או בנקבה, ובוחרים לבאדי שם, אופי, עיניים, צורת גוף (10 צורות עם תצוגה חיה), צבע טבעת להודעות, הודעות שמורות, מזג אוויר לפי עיר ומה כל מחווה על המסך עושה.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -374,6 +374,7 @@ body:has(#t-home:not([hidden])) .wrap,body:has(#meRoot:not([hidden])) .wrap{heig
 #meRoot .glist .gi{width:34px;height:34px;font-size:18px}
 #meRoot .glist b{font-size:14px;line-height:1.2}
 #meRoot .glist small,#meRoot .glist .chev{display:none}
+.ico.emo,#doRow .ico.emo{display:grid;place-items:center;font-size:27px!important;line-height:1;overflow:hidden}
 </style>
 </head>
 <body>
@@ -389,8 +390,9 @@ body:has(#t-home:not([hidden])) .wrap,body:has(#meRoot:not([hidden])) .wrap{heig
   <p class="hint" id="liveHint">נוגעים, מחליקים ולוחצים לחיצה ארוכה, בדיוק כמו במכשיר</p>
  </section>
  <section class="blk" aria-labelledby="hDo"><h2 class="lbl2" id="hDo">לעשות איתו</h2>
-  <div class="grid4" id="doRow" style="grid-template-columns:repeat(6,1fr)">
-   <button data-do="tickle"><img class="ico" src="icons/tickle.png" alt=""><span>דגדוג</span></button><button data-do="focus"><img class="ico" src="icons/focus.png" alt=""><span>פוקוס</span></button><button data-do="sleep"><img class="ico" src="icons/sleep.png" alt=""><span>לישון</span></button><button data-do="visit"><img class="ico" src="icons/visit.png" alt=""><span>לבקר חבר</span></button><button data-do="snap"><img class="ico" src="icons/snapshot.png" alt=""><span>תמונת מצב</span></button><button data-do="food"><img class="ico" src="icons/food.png" alt=""><span>אוכל?</span></button>
+  <div class="grid4" id="doRow" style="grid-template-columns:repeat(4,1fr)">
+   <!-- Gal 2026-12-13: only the most practical. Tickle, sleep, visit and snapshot are on the buddy itself (touch, long-press > לחבר) -->
+   <button data-do="smarthome"><span class="ico emo" aria-hidden="true">🏠</span><span>בית חכם</span></button><button data-do="radio"><span class="ico emo" aria-hidden="true">📻</span><span>רדיו</span></button><button data-do="focus"><img class="ico" src="icons/focus.png" alt=""><span>פוקוס</span></button><button data-do="food"><img class="ico" src="icons/food.png" alt=""><span>אוכל?</span></button>
   </div>
  </section>
  <section class="blk" aria-labelledby="hTo"><h2 class="lbl2" id="hTo">לשלוח ל...</h2>
@@ -569,14 +571,14 @@ body:has(#t-home:not([hidden])) .wrap,body:has(#meRoot:not([hidden])) .wrap{heig
 
 <div id="pool" hidden><div class="buddy" id="buddy"><svg id="stand" viewBox="-15 -15 130 130" aria-hidden="true"></svg><canvas id="scr" aria-label="תצוגה חיה של הבאדי. נגיעה משמחת אותו"></canvas></div></div>
 
-<script src="look.js?v=3da04714d0c4"></script>
-<script src="figure.js?v=3da04714d0c4"></script>
-<script src="noodle-data.js?v=3da04714d0c4"></script>
-<script src="jelly.js?v=3da04714d0c4"></script>
-<script src="noodle.js?v=3da04714d0c4"></script>
-<script src="voice.js?v=3da04714d0c4"></script>
-<script src="radio.js?v=3da04714d0c4"></script>
-<script src="news.js?v=3da04714d0c4"></script>
+<script src="look.js?v=f9b8bc30970e"></script>
+<script src="figure.js?v=f9b8bc30970e"></script>
+<script src="noodle-data.js?v=f9b8bc30970e"></script>
+<script src="jelly.js?v=f9b8bc30970e"></script>
+<script src="noodle.js?v=f9b8bc30970e"></script>
+<script src="voice.js?v=f9b8bc30970e"></script>
+<script src="radio.js?v=f9b8bc30970e"></script>
+<script src="news.js?v=f9b8bc30970e"></script>
 <script>
 
 {
@@ -1042,7 +1044,7 @@ body.night #t-home .live{box-shadow:0 0 0 5px #000,0 0 0 6px rgba(255,90,60,.25)
  const H=$('hapt');document.addEventListener('click',e=>{if(e.target.closest('button,[data-do],[data-page],.fb')&&H)try{H.click()}catch(_){}},true);
  if(document.startViewTransition&&typeof show==='function'){const _s=show;window.show=function(){const a=arguments;try{document.startViewTransition(()=>_s.apply(this,a))}catch(_){_s.apply(this,a)}}}
  /* 4. action tiles follow the time of day */
- function orderDo(){const r=$('doRow');if(!r)return;const h=new Date().getHours(),pri=h<11?['snap','focus','tickle']:h<15?['food','focus','visit']:h<19?['visit','tickle','snap']:['sleep','tickle','visit'];[...r.children].forEach(b=>{const i=pri.indexOf(b.dataset.do);b.style.order=i<0?10:i})}
+ function orderDo(){return;const r=$('doRow');if(!r)return;const h=new Date().getHours(),pri=h<11?['snap','focus','tickle']:h<15?['food','focus','visit']:h<19?['visit','tickle','snap']:['sleep','tickle','visit'];[...r.children].forEach(b=>{const i=pri.indexOf(b.dataset.do);b.style.order=i<0?10:i})}
  orderDo();setInterval(orderDo,10*6e4);
  /* 6. night mode 22:00-06:30: softer, dimmer, warmer */
  function night(){const d=new Date(),m=d.getHours()*60+d.getMinutes();document.body.classList.toggle('night',m>=22*60||m<6*60+30)}night();setInterval(night,6e4);
