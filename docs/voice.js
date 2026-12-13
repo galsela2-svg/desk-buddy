@@ -71,13 +71,15 @@ const WVOX={he:['טבעית וברורה (אישה)',1,true],soft:['רגועה �
 let WA=null,wQ=[],wOn=0,wBusy=0;
 function silentWav(){const n=800,b=new Uint8Array(44+n*2),d=new DataView(b.buffer),w=(o,t)=>{for(let i=0;i<t.length;i++)b[o+i]=t.charCodeAt(i)};w(0,'RIFF');d.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,8000,true);d.setUint32(28,16000,true);d.setUint16(32,2,true);d.setUint16(34,16,true);w(36,'data');d.setUint32(40,n*2,true);let s='';b.forEach(x=>s+=String.fromCharCode(x));return'data:audio/wav;base64,'+btoa(s)}
 const wAud=()=>{if(!WA){WA=new Audio();WA.preload='auto';WA.setAttribute('playsinline','')}return WA};
-function wUnlock(){const a=wAud();if(a._ok)return;a._ok=1;try{a.src=silentWav();const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(_){}}
+function wUnlock(){const a=wAud();if(a._ok)return;a._ok=1;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(_){}try{a.src=silentWav();const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(_){}}
 ['pointerdown','touchend','keydown'].forEach(ev=>document.addEventListener(ev,wUnlock,{passive:true,once:true}));
 function wChunks(t){const out=[];let cur='';for(const part of String(t).split(/(?<=[.!?,:;])\s+/)){let p=part;while(p.length>180){const i=p.lastIndexOf(' ',180);out.push(p.slice(0,i>40?i:180));p=p.slice(i>40?i+1:180)}if((cur+' '+p).trim().length>180){if(cur)out.push(cur);cur=p}else cur=(cur+' '+p).trim()}if(cur)out.push(cur);return out}
+/* Google refuses the voice when the page sends its address (Referer), so it is turned off while the voice loads */
+let RM=null,RT=0;function noRef(on){try{if(!RM){RM=document.createElement('meta');RM.name='referrer';document.head.appendChild(RM)}RM.content=on?'no-referrer':'strict-origin-when-cross-origin';clearTimeout(RT);if(on)RT=setTimeout(()=>noRef(0),8000)}catch(_){}}
 function wStop(){wQ=[];wOn++;wBusy=0;try{if(WA){WA.onended=WA.onerror=null;WA.pause()}}catch(_){}}
 function webTTS(text,id){const c=WVOX[id]||WVOX.he;wStop();const my=wOn;wQ=wChunks(text);wBusy=1;const a=wAud();
  return new Promise((res,rej)=>{let first=true;const next=()=>{if(my!==wOn)return res();const q=wQ.shift();if(!q){wBusy=0;if(talkU>Date.now())sim('idle');talkU=0;return res()}
-  a.onended=next;a.onerror=()=>{if(first)rej(new Error('net'));else next()};a.src='https://translate.google.com/translate_tts?ie=UTF-8&tl=iw&client=tw-ob&ttsspeed=1&q='+encodeURIComponent(q);
+  a.onplaying=()=>noRef(0);a.onended=next;a.onerror=()=>{if(first)rej(new Error('net'));else next()};noRef(1);a.src='https://translate.google.com/translate_tts?ie=UTF-8&tl=iw&client=tw-ob&ttsspeed=1&q='+encodeURIComponent(q);
   try{a.preservesPitch=a.webkitPreservesPitch=a.mozPreservesPitch=c[2]}catch(_){}a.defaultPlaybackRate=a.playbackRate=c[1]*Math.max(.8,Math.min(1.25,V.rate||1));
   const p=a.play();if(p&&p.catch)p.catch(e=>{if(first)rej(e);else next()});p&&p.then&&p.then(()=>{first=false})};next()})}
 let gtWarn=0;
