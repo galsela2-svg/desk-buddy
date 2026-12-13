@@ -32,12 +32,13 @@ async function connect(){
 const nm=()=>{try{return JSON.parse(LS.get('buddyCfg1')||'{}').name||'פיקורו'}catch(e){return'פיקורו'}};
 
 async function pair(code){
-  const m=String(code||'').toUpperCase().replace(/[\s‎‏]/g,'').match(/([A-Z0-9]{4,12})-(\d{6})/);if(!m)return'bad';
+  let cs=String(code||'').toUpperCase().replace(/[\s‎‏]/g,'');if(/^[A-Z0-9]{4,12}$/.test(cs)&&LS.get('buddyLastGrp1'))cs=LS.get('buddyLastGrp1')+'-'+cs; /* a screen that was paired before remembers the group: typing only your own code is enough */
+  const m=cs.match(/([A-Z0-9]{4,12})-([A-Z0-9]{4,12})/);if(!m)return'bad';
   if(!await connect())return'net';
   const j=await sb.rpc('join_group',{g:m[1],my_name:'מסך באדי'});if(j.error)return'net';if(!j.data)return'group';
   const r=await sb.from('docs').select('data,created_by').eq('grp',m[1]).eq('coll','link').eq('id',m[2]).maybeSingle();
   const d=r.data&&r.data.data;if(!d||!d.bid||d.exp<Date.now())return'code';
-  P={grp:m[1],bid:d.bid,owner:r.data.created_by,at:Date.now()};if(d.home&&Array.isArray(d.home.homeR)){try{const c=JSON.parse(localStorage.getItem('buddyConn1')||'{}');c.homeR=d.home.homeR;if(d.home.vmToken)c.vmToken=d.home.vmToken;localStorage.setItem('buddyConn1',JSON.stringify(c))}catch(_){}}LS.set(PK,JSON.stringify(P));LS.set('buddyProfAt1','0');LS.set('buddyLiveSeen1',null);
+  P={grp:m[1],bid:d.bid,owner:r.data.created_by,at:Date.now()};LS.set('buddyLastGrp1',m[1]);if(d.home&&Array.isArray(d.home.homeR)){try{const c=JSON.parse(localStorage.getItem('buddyConn1')||'{}');c.homeR=d.home.homeR;if(d.home.vmToken)c.vmToken=d.home.vmToken;localStorage.setItem('buddyConn1',JSON.stringify(c))}catch(_){}}LS.set(PK,JSON.stringify(P));LS.set('buddyProfAt1','0');LS.set('buddyLiveSeen1',null);
   return'ok'}
 
 /* the owner = the phone that made the code, plus any other screen of the same buddy that is a real member */
