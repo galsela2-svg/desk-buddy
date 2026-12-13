@@ -33,7 +33,7 @@ try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}
 let AC=null;const ac=()=>{if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC};
 function quiet(){try{if(inMeeting())return true}catch(e){}const c=cfg();if(!c.quiet)return false;const n=new Date(),m=n.getHours()*60+n.getMinutes(),p=s=>{const[a,b]=String(s||'').split(':').map(Number);return a*60+(b||0)};const a=p(c.quietFrom||'22:00'),b=p(c.quietTo||'07:00');return a<b?m>=a&&m<b:m>=a||m<b}
 /* creature mumble: short syllables, pitch follows the sentence, rises on questions */
-let MN=[];function hush(){MN.forEach(o=>{try{o.stop()}catch(e){}});MN=[];try{speechSynthesis.cancel()}catch(e){}try{gtStop()}catch(e){}talkU=0}
+let MN=[];function hush(){MN.forEach(o=>{try{o.stop()}catch(e){}});MN=[];try{speechSynthesis.cancel()}catch(e){}try{gtStop()}catch(e){}try{wStop()}catch(e){}talkU=0}
 /* creature voice: little vowel syllables shaped by formant filters (sounds like a tiny voice, not beeps). Hebrew letters pick the vowel. */
 const VOW={a:[850,1350],e:[560,2000],i:[340,2500],o:[560,980],u:[400,900]};
 function vowelOf(ch){if(/[אהע]/.test(ch))return'a';if(/[י]/.test(ch))return Math.random()<.6?'i':'e';if(/[ו]/.test(ch))return Math.random()<.5?'o':'u';return'aeoae'[Math.floor(Math.random()*5)]}
@@ -65,8 +65,24 @@ async function gemTTS(text,name){const A=ac();if(!A||!V.key)throw new Error('nok
   if(!pcm)throw new Error(last||'tts');const ks=Object.keys(GTC);if(ks.length>30)delete GTC[ks[0]];GTC[ck]=pcm}
  const bin=atob(pcm),n=bin.length>>1,buf=A.createBuffer(1,n,24000),ch=buf.getChannelData(0);for(let i=0;i<n;i++){let v=bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8);if(v>32767)v-=65536;ch[i]=v/32768}
  gtStop();const src=A.createBufferSource();src.buffer=buf;src.playbackRate.value=Math.max(.8,Math.min(1.25,V.rate||1));const g=A.createGain();g.gain.value=1;src.connect(g).connect(A.destination);src.onended=()=>{if(gtA===src){gtA=null;if(talkU>Date.now())sim('idle');talkU=0}};gtA=src;src.start();return buf.duration}
+/* Gal 2026-12-13: "the voice isn't good". Natural Hebrew voice from Google (free, no key, no setup), played through one <audio>
+   that is unlocked on the first touch (iPhone allows later plays then). 'w:id' = [label, playbackRate, keep pitch]. Long text goes in chunks. */
+const WVOX={he:['טבעית וברורה (אישה)',1,true],soft:['רגועה ואיטית',.9,true],cute:['חמודה וצעירה',1.12,false],tiny:['יצור קטן',1.25,false]};
+let WA=null,wQ=[],wOn=0,wBusy=0;
+function silentWav(){const n=800,b=new Uint8Array(44+n*2),d=new DataView(b.buffer),w=(o,t)=>{for(let i=0;i<t.length;i++)b[o+i]=t.charCodeAt(i)};w(0,'RIFF');d.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,8000,true);d.setUint32(28,16000,true);d.setUint16(32,2,true);d.setUint16(34,16,true);w(36,'data');d.setUint32(40,n*2,true);let s='';b.forEach(x=>s+=String.fromCharCode(x));return'data:audio/wav;base64,'+btoa(s)}
+const wAud=()=>{if(!WA){WA=new Audio();WA.preload='auto';WA.setAttribute('playsinline','')}return WA};
+function wUnlock(){const a=wAud();if(a._ok)return;a._ok=1;try{a.src=silentWav();const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(_){}}
+['pointerdown','touchend','keydown'].forEach(ev=>document.addEventListener(ev,wUnlock,{passive:true,once:true}));
+function wChunks(t){const out=[];let cur='';for(const part of String(t).split(/(?<=[.!?,:;])\s+/)){let p=part;while(p.length>180){const i=p.lastIndexOf(' ',180);out.push(p.slice(0,i>40?i:180));p=p.slice(i>40?i+1:180)}if((cur+' '+p).trim().length>180){if(cur)out.push(cur);cur=p}else cur=(cur+' '+p).trim()}if(cur)out.push(cur);return out}
+function wStop(){wQ=[];wOn++;wBusy=0;try{if(WA){WA.onended=WA.onerror=null;WA.pause()}}catch(_){}}
+function webTTS(text,id){const c=WVOX[id]||WVOX.he;wStop();const my=wOn;wQ=wChunks(text);wBusy=1;const a=wAud();
+ return new Promise((res,rej)=>{let first=true;const next=()=>{if(my!==wOn)return res();const q=wQ.shift();if(!q){wBusy=0;if(talkU>Date.now())sim('idle');talkU=0;return res()}
+  a.onended=next;a.onerror=()=>{if(first)rej(new Error('net'));else next()};a.src='https://translate.google.com/translate_tts?ie=UTF-8&tl=iw&client=tw-ob&ttsspeed=1&q='+encodeURIComponent(q);
+  try{a.preservesPitch=a.webkitPreservesPitch=a.mozPreservesPitch=c[2]}catch(_){}a.defaultPlaybackRate=a.playbackRate=c[1]*Math.max(.8,Math.min(1.25,V.rate||1));
+  const p=a.play();if(p&&p.catch)p.catch(e=>{if(first)rej(e);else next()});p&&p.then&&p.then(()=>{first=false})};next()})}
 let gtWarn=0;
-function tts(text){if(quiet())return false;const vv=String(V.voice||'');
+function tts(text){if(quiet())return false;const vv=String(V.voice||'w:he');
+ if(vv.startsWith('w:')){webTTS(text,vv.slice(2)).catch(e=>{wBusy=0;if(!gtWarn++)bubble('s','הקול הטבעי לא נטען (אין רשת?). בינתיים אני מדבר בקול של הטלפון.');ttsDev(text)});return true}
  if(vv.startsWith('g:')&&V.key){gemTTS(text,vv.slice(2)).catch(e=>{if(!gtWarn++)bubble('s','הקול של Gemini לא עבד ('+e.message+'). בינתיים אני מדבר בקול של הטלפון.');ttsDev(text)});return true}
  return ttsDev(text)}
 function ttsDev(text){if(!('speechSynthesis'in window))return false;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='he-IL';const vs=heVoices(),vv=String(V.voice||''),cv=vv.startsWith('c:')&&CVOX[vv.slice(2)],v=vs.find(x=>x.voiceURI===vv)||vs[0];if(v)u.voice=v;u.rate=cv?cv[2]:V.rate;u.pitch=cv?cv[1]:Math.min(2,V.pitch);
@@ -294,7 +310,7 @@ async function handle(q,via){q=String(q||'').trim();if(!q)return;if(talkU>Date.n
  if(!r)r=local(q);if(r&&r.p){r={say:await r.p,mood:r.mood}}
  if(!r)r=await wt(aiTools(q));if(!r)r=await wt(ai(q));if(!r)r=await wt(aiBackup(q));if(!r&&late){r={say:pick(['לקח לי יותר מדי זמן לחשוב. ננסה שוב?','המוח שלי איטי כרגע. תשאל שוב עוד רגע?']),mood:'sad'};sim('tilt')}if(!r||!r.say){r=fallback();sim('tilt')}
  const bt=beats(r.say);r.say=bt.clean;MEM.log.push({q,a:r.say,at:Date.now()});saveM();speak(r.say);if(bt.B.length)playBeats(bt.B,r.say);else if(r.mood&&!r.quiet)sim('mood',{mood:r.mood})
- convo=via==='voice'&&V.convo!==false&&!/^(?:תודה|זהו|ביי|יאללה ביי|סיימנו|לילה טוב|די|שקט)/.test(q);if(convo){const t0=Date.now();const w=()=>{if(!convo||turn)return;const busy=talkU>Date.now()||(window.speechSynthesis&&speechSynthesis.speaking);if(busy&&Date.now()-t0<15000)return setTimeout(w,250);setTimeout(()=>{if(convo&&!turn){convo=false;listen(null,1)}},350)};setTimeout(w,600)}return r.say}
+ convo=via==='voice'&&V.convo!==false&&!/^(?:תודה|זהו|ביי|יאללה ביי|סיימנו|לילה טוב|די|שקט)/.test(q);if(convo){const t0=Date.now();const w=()=>{if(!convo||turn)return;const busy=talkU>Date.now()||wBusy||(window.speechSynthesis&&speechSynthesis.speaking);if(busy&&Date.now()-t0<15000)return setTimeout(w,250);setTimeout(()=>{if(convo&&!turn){convo=false;listen(null,1)}},350)};setTimeout(w,600)}return r.say}
 
 /* ---------- L3: ideas from open-source assistants ----------
    mem0 (auto memory + dedupe + relevant recall), Letta (nightly memory tidy), OpenClaw (taught skills + routines),
@@ -662,7 +678,7 @@ function buildSettings(){const root=$('meRoot');if(!root||$('s-voice'))return;co
  if('speechSynthesis'in window)speechSynthesis.onvoiceschanged=fillVoices;fillVoices();syncSet();renderMem()}
 let spNow='';function spBtn(){const b=$('bvSp');if(b)b.textContent=SP.ref?'ניתוק מספוטיפיי':'חיבור לספוטיפיי';const r=$('bvSpRes');if(r){r.style.color=SP.ref?'#1ed760':'';r.textContent=SP.ref?('● מחובר'+(spNow?' · מתנגן: '+spNow:' · כרגע לא מתנגן כלום')):'○ לא מחובר'}const pc=$('bvSpCodeW');if(pc)pc.style.display=SP.ref?'none':''}
 let armed=0;function confirmAll(){if(Date.now()-armed<4000)return true;armed=Date.now();const b=document.querySelector('[data-bvdel="all:0"]');if(b)b.textContent='ללחוץ שוב כדי למחוק';return false}
-function fillVoices(){const s=$('bvVoice');if(!s)return;const vs=heVoices();s.innerHTML=`<optgroup label="קולות AI של Gemini (צריך מפתח)">${GVOX.map(([n,d])=>`<option value="g:${n}">${n}: ${d}</option>`).join('')}</optgroup><optgroup label="דמויות (קול הטלפון)">${Object.entries(CVOX).map(([k,c])=>`<option value="c:${k}">${c[0]}</option>`).join('')}</optgroup><optgroup label="קולות הטלפון">${vs.length?vs.map(v=>`<option value="${esc(v.voiceURI)}">${esc(v.name)}</option>`).join(''):'<option value="">קול עברי של הטלפון</option>'}</optgroup>`;s.value=V.voice||(vs[0]?vs[0].voiceURI:'')}
+function fillVoices(){const s=$('bvVoice');if(!s)return;const vs=heVoices();s.innerHTML=`<optgroup label="קולות טבעיים (חינם, בלי הגדרות)">${Object.entries(WVOX).map(([k,c])=>`<option value="w:${k}">${c[0]}</option>`).join('')}</optgroup><optgroup label="קולות AI של Gemini (צריך מפתח)">${GVOX.map(([n,d])=>`<option value="g:${n}">${n}: ${d}</option>`).join('')}</optgroup><optgroup label="דמויות (קול הטלפון)">${Object.entries(CVOX).map(([k,c])=>`<option value="c:${k}">${c[0]}</option>`).join('')}</optgroup><optgroup label="קולות הטלפון">${vs.length?vs.map(v=>`<option value="${esc(v.voiceURI)}">${esc(v.name)}</option>`).join(''):'<option value="">קול עברי של הטלפון</option>'}</optgroup>`;s.value=V.voice||'w:he'}
 function syncSet(){const sec=$('s-voice');if(!sec)return;sec.querySelectorAll('.seg[data-vk]').forEach(sg=>sg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',V[sg.dataset.vk]===b.dataset.v)));
  sec.querySelectorAll('[data-vr]').forEach(r=>r.value=V[r.dataset.vr]);$('bvWake').checked=!!V.wake;$('bvFlipT').checked=!!V.flip;$('bvConvo').checked=V.convo!==false;$('bvBc').checked=V.bc!==false;$('bvKey').value=V.key||'';$('bvVoiceRow').hidden=V.style!=='voice';if(!SR)$('bvWake').disabled=true}
 function renderMem(){const b=$('bvMem');if(!b)return;const li=(k,i,t,extra='')=>`<li><span>${esc(t)}</span><span style="display:flex;gap:6px">${extra}<button type="button" data-bvdel="${k}:${i}" aria-label="מחיקה">מחיקה</button></span></li>`;
