@@ -26,12 +26,12 @@
 <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash-1242x2208.png">
 <script src="config.js"></script>
 <script src="supabase.js"></script>
-<script src="server.js?v=1e5406aab649"></script>
-<script src="cloud.js?v=1e5406aab649"></script>
-<script src="live.js?v=1e5406aab649"></script>
-<script src="wide.js?v=1e5406aab649"></script>
+<script src="server.js?v=c6c94507eaa7"></script>
+<script src="cloud.js?v=c6c94507eaa7"></script>
+<script src="live.js?v=c6c94507eaa7"></script>
+<script src="wide.js?v=c6c94507eaa7"></script>
 <script src="qr.js"></script>
-<script src="screenlink.js?v=1e5406aab649"></script>
+<script src="screenlink.js?v=c6c94507eaa7"></script>
 
 <meta name="claude:search" content="אפליקציה כהה ויחידה לבאדי שולחני עם מסך עגול ועיניים מונפשות. במסך הבית רואים את הבאדי חי ומה הוא עושה עכשיו, מפעילים אותו בלחיצה (לבבות, דגדוג, חיבוק, ריקוד, פוקוס, שינה, ביקור), ושולחים לחברים הודעות שמורות, לבבות, כיף, הזמנה לאוכל ותמונת מצב, או שולחים את הבאדי לחבק, ללטף, לעשות פרצוף או לקרוא לבאדי של חבר. בהגדרות כותבים את השם שלך ובוחרים פנייה בזכר או בנקבה, ובוחרים לבאדי שם, אופי, עיניים, צורת גוף (10 צורות עם תצוגה חיה), צבע טבעת להודעות, הודעות שמורות, מזג אוויר לפי עיר ומה כל מחווה על המסך עושה.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -568,13 +568,14 @@ body:has(#t-home:not([hidden])) .wrap,body:has(#meRoot:not([hidden])) .wrap{heig
 
 <div id="pool" hidden><div class="buddy" id="buddy"><svg id="stand" viewBox="-15 -15 130 130" aria-hidden="true"></svg><canvas id="scr" aria-label="תצוגה חיה של הבאדי. נגיעה משמחת אותו"></canvas></div></div>
 
-<script src="look.js?v=1e5406aab649"></script>
-<script src="figure.js?v=1e5406aab649"></script>
-<script src="noodle-data.js?v=1e5406aab649"></script>
-<script src="jelly.js?v=1e5406aab649"></script>
-<script src="noodle.js?v=1e5406aab649"></script>
-<script src="voice.js?v=1e5406aab649"></script>
-<script src="radio.js?v=1e5406aab649"></script>
+<script src="look.js?v=c6c94507eaa7"></script>
+<script src="figure.js?v=c6c94507eaa7"></script>
+<script src="noodle-data.js?v=c6c94507eaa7"></script>
+<script src="jelly.js?v=c6c94507eaa7"></script>
+<script src="noodle.js?v=c6c94507eaa7"></script>
+<script src="voice.js?v=c6c94507eaa7"></script>
+<script src="radio.js?v=c6c94507eaa7"></script>
+<script src="news.js?v=c6c94507eaa7"></script>
 <script>
 
 {
@@ -588,7 +589,7 @@ const DEF={name:'פיקורו',ownerName:'',ownerG:'m',blobShape:'classic',misch
  fig:null,days:[0,1,2,3,4],workFrom:'09:00',workTo:'18:00',presence:true,holidays:true,holFreq:'mid',topMarkers:'small',unhideAt:0,holOff:[],sleepAfter:'30',shareArrive:true,hearts:true,mouthFreq:'some'};
 const KEY='buddyCfg1';let st;
 try{st={...structuredClone(DEF),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){st=structuredClone(DEF)}
-if(!st.nmPik){st.nmPik=1;if(!st.name||st.name==='מיצי')st.name='פיקורו';try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}const hist=[];if(!st.gMigQ){st.gMigQ=1;if(st.gestures&&st.gestures.swipeD==='sleep')st.gestures.swipeD='quiet';try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}if(st.type==='hedgehog')st.type='cat';if(!st.fig)st.fig=window.BuddyFigure.preset(st.type);if(!st.fig.kind)st.fig={...window.BuddyFigure.preset(window.BuddyFigure.kindOf(st.fig)==='robot'?'robot1':window.BuddyFigure.kindOf(st.fig)),line:st.fig.line||'neon'};if(!window.BuddyLook.EYE_STYLES.some(e=>e[0]===st.eyeStyle))st.eyeStyle='soft';
+if(!st.nmPik){st.nmPik=1;if(!st.name||st.name==='מיצי')st.name='פיקורו';try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}const hist=[];if(!st.gMigQ){st.gMigQ=1;if(st.gestures&&st.gestures.swipeD==='sleep')st.gestures.swipeD='quiet';try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}if(!st.gMigN){st.gMigN=1;if(st.gestures&&st.gestures.swipeL==='messages')st.gestures.swipeL='news';try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}if(st.type==='hedgehog')st.type='cat';if(!st.fig)st.fig=window.BuddyFigure.preset(st.type);if(!st.fig.kind)st.fig={...window.BuddyFigure.preset(window.BuddyFigure.kindOf(st.fig)==='robot'?'robot1':window.BuddyFigure.kindOf(st.fig)),line:st.fig.line||'neon'};if(!window.BuddyLook.EYE_STYLES.some(e=>e[0]===st.eyeStyle))st.eyeStyle='soft';
 const TYPES=[['cat','חתול'],['dog','כלב'],['monkey','קוף'],['robot1','רובוט מרובע'],['robot2','רובוט עגול']];
 const EYECOLS=['#9ff3e1','#f4f4f4','#ffc46b','#ff9ecf','#79c8ff','#b6f27a','#c7a6ff','#ff7a6b'];const MAINCOLS=[...EYECOLS,'#5ce1e6','#3dd68c','#e6ff5c','#ffe14d','#ffa24d','#ff5c5c','#ff4d94','#e05cff','#9b6bff','#6b8cff','#4dd2ff','#7dffc0','#ffd6a5','#cfa6ff','#a8ffef','#ff8fab'];
 const EYECOLS2=['#2b2140','#111111','#79c8ff','#4a8f3c','#8b5a2b','#c7a6ff','#ff6fae','#ffd34d'];
@@ -938,8 +939,8 @@ $('quickList').addEventListener('input',e=>{const el=e.target,q=QK();if(el.datas
 $('quickList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.qrm!=null){QK().splice(+b.dataset.qrm,1);save();drawQuick();sums()}else if(b.id==='qadd'&&QK().length<6){QK().push(['💬','']);save();drawQuick();sums();$('quickList').querySelector(`[data-qt="${QK().length-1}"]`)?.focus()}});
 /* ---------- gestures on the device screen: st.gestures {gestureId: actionId} ---------- */
 const GESTS=[['tap','נגיעה אחת'],['dbl','2 הקשות'],['long','לחיצה ארוכה'],['swipeR','החלקה ימינה'],['swipeL','החלקה שמאלה'],['swipeU','החלקה למעלה'],['swipeD','החלקה למטה'],['two','2 אצבעות'],['three','3 אצבעות'],['circle','ציור עיגולים'],['shake','ניעור המעמד']];
-const GACTS=[['react','תגובה חמודה'],['power','התעצמות (רמות כוח)'],['clock','שעה ומזג אוויר'],['messages','הודעות אחרונות'],['send','שליחת הודעה'],['menu','התפריט הראשי'],['summary','סיכום היום'],['hearts','לבבות'],['kiss','נשיקה'],['hug','חיבוק'],['tickle','דגדוג'],['peekaboo','קוקו'],['dizzy','סחרחורת'],['sleep','שמיכה ושינה'],['quiet','מצב שקט (רק כותב)'],['focus','פוקוס'],['body','גוף מלא'],['dance','ריקוד'],['blob','עיניים נוזליות מסתובבות'],['snapshot','תמונת מצב!'],['none','כלום']];
-const GDEF={tap:'react',dbl:'kiss',long:'menu',swipeR:'clock',swipeL:'messages',swipeU:'summary',swipeD:'quiet',two:'hug',three:'peekaboo',circle:'dizzy',shake:'dizzy'};
+const GACTS=[['react','תגובה חמודה'],['power','התעצמות (רמות כוח)'],['clock','שעה ומזג אוויר'],['news','חדשות ynet'],['messages','הודעות אחרונות'],['send','שליחת הודעה'],['menu','התפריט הראשי'],['summary','סיכום היום'],['hearts','לבבות'],['kiss','נשיקה'],['hug','חיבוק'],['tickle','דגדוג'],['peekaboo','קוקו'],['dizzy','סחרחורת'],['sleep','שמיכה ושינה'],['quiet','מצב שקט (רק כותב)'],['focus','פוקוס'],['body','גוף מלא'],['dance','ריקוד'],['blob','עיניים נוזליות מסתובבות'],['snapshot','תמונת מצב!'],['none','כלום']];
+const GDEF={tap:'react',dbl:'kiss',long:'menu',swipeR:'clock',swipeL:'news',swipeU:'summary',swipeD:'quiet',two:'hug',three:'peekaboo',circle:'dizzy',shake:'dizzy'};
 function G(){if(!st.gestures||typeof st.gestures!=='object')st.gestures={...GDEF};for(const[k]of GESTS)if(!GACTS.some(a=>a[0]===st.gestures[k]))st.gestures[k]=GDEF[k];return st.gestures}
 function drawGest(){const box=$('gestList');if(!box)return;box.textContent='';const g=G();for(const[k,l]of GESTS){const r=document.createElement('div');r.className='it';const lb=document.createElement('label');lb.htmlFor='g-'+k;lb.textContent=l;
  if(k==='tap'){const sm=document.createElement('small');sm.textContent='כשהוא עסוק, נגיעה שנייה תוך 6 שניות תמיד קוראת לו הביתה.';lb.append(sm)}
