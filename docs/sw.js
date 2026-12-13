@@ -1,5 +1,5 @@
 // Desk buddy service worker. VERSION is replaced by build.sh on each deploy.
-const VERSION='17b837dbe37e';
+const VERSION='5a380b060af4';
 const CACHE='buddy-'+VERSION;
 const CORE=['./','index.html','sim.html','manifest.webmanifest','apple-touch-icon.png','icon-192.png',
   'look.js','figure.js','noodle-data.js','noodle.js','jelly.js','anim.js','anim-data.js','lottie_light_canvas.min.js','config.js','supabase.js','server.js','cloud.js','live.js','wide.js','home.html','buddy.html','buddy.webmanifest','screen.js','screenlink.js','qr.js','voice.js','radio.js'];
@@ -19,6 +19,7 @@ async function page(r){
 self.addEventListener('fetch',e=>{
   const r=e.request;if(r.method!=='GET')return;
   const u=new URL(r.url);
+  if(u.pathname.includes('/firmware/'))return; // the round device's firmware: always fresh from the network
   // Pages: network first so updates show up, cache when offline.
   if(r.mode==='navigate'){e.respondWith(page(r));return}
   // Same-origin files and Google fonts: cache first.
