@@ -29,7 +29,7 @@ const ROOT=[
   ['s-friends','👋','חברים וקבוצה','קבוצה, משחקים וביקורים'],
   ['s-conn','🔌','חיבורים','גוגל ויומנים, AI, ספוטיפיי, אלקסה, טלגרם'],
   ['s-mem','🧠','מה הוא זוכר','זיכרון, משימות, תזכורות ומסמכים'],
-  ['s-screens','📺','מסכים','להפוך אייפד, מחשב או מסך עגול לבאדי, מצב בית'],
+  ['s-screens','📺','מסכים','אייפד, מחשב, השעון, מסך עגול, מצב בית'],
   ['s-adv','⚙️','עוד','איפוס ומצב בדיקה']];
 
 function layout(){
@@ -43,6 +43,9 @@ function layout(){
     const b=el('button',null,'קישור להתקנה');b.type='button';b.id='lyRound';const url=location.origin+location.pathname.replace(/[^/]*$/,'')+'flash.html';
     b.onclick=async()=>{try{if(navigator.share){await navigator.share({title:'התקנת פיקורו',text:'פותחים את הקישור ב-Chrome במחשב:',url});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(url);b.textContent='הקישור הועתק'}catch(_){location.href=url}};
     it.append(lb,b);sc.append(it)}
+  /* watch (Gal 2026-12-13): the root list hides rows it doesn't know, so the watch entry lives here */
+  if(!$('lyWatchOpen')){const it=el('div','it'),lb=el('div','lb','פיקורו בשעון');lb.append(el('small',null,'לחבר את השעון עם הקוד שמופיע בו, או פרצוף שעון.'));
+    const b=el('button',null,'פתיחה');b.type='button';b.id='lyWatchOpen';b.onclick=()=>{location.href='watch.html'};it.append(lb,b);const o=$('lyScrOpen');const oi=o&&o.closest('.it');if(oi)oi.after(it);else sc.prepend(it)}
   const cc=$('cloudCard');if(cc){if(cc.parentNode!==scr)scr.append(cc);hide(item(cc,'לחבר מסך נוסף'))}
 
   /* look: + the full figure; stand colour was preview-only; night dim belongs with quiet */
