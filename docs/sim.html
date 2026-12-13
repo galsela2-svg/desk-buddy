@@ -238,16 +238,16 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=5034f615f38a"></script>
-<script src="figure.js?v=5034f615f38a"></script>
+<script src="look.js?v=bc57dad9dc6f"></script>
+<script src="figure.js?v=bc57dad9dc6f"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=5034f615f38a"></script>
-<script src="noodle-data.js?v=5034f615f38a"></script>
-<script src="jelly.js?v=5034f615f38a"></script>
-<script src="noodle.js?v=5034f615f38a"></script>
-<script src="news.js?v=5034f615f38a"></script>
-<script src="side.js?v=5034f615f38a"></script>
+<script src="anim.js?v=bc57dad9dc6f"></script>
+<script src="noodle-data.js?v=bc57dad9dc6f"></script>
+<script src="jelly.js?v=bc57dad9dc6f"></script>
+<script src="noodle.js?v=bc57dad9dc6f"></script>
+<script src="news.js?v=bc57dad9dc6f"></script>
+<script src="side.js?v=bc57dad9dc6f"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -542,12 +542,12 @@ function draw(){
  if(gc){const a=pulse?.45+.4*Math.sin(now/220):gc===glowFx.c&&glowFx.l>.03?.65*Math.min(1,glowFx.l):.5,g=X.createRadialGradient(M,M,170,M,M,M);g.addColorStop(0,`rgba(${gc},0)`);g.addColorStop(1,`rgba(${gc},${a})`);X.fillStyle=g;X.fillRect(0,0,S,S)}
  X.lineCap='round';
  if(now<focusEnd){const p=1-(focusEnd-now)/25000;X.lineWidth=8;X.strokeStyle='rgba(255,255,255,.08)';X.beginPath();X.arc(M,M,222,0,7);X.stroke();X.strokeStyle='#a98bff';X.beginPath();X.arc(M,M,222,-Math.PI/2,-Math.PI/2+p*2*Math.PI);X.stroke()}
- else if(showCal&&!fb&&!['picker','menu','mood','home','qpick','qto'].includes(mode)){X.lineWidth=7;
+ else if(showCal&&!fb&&!['picker','menu','mood','home','sched','qpick','qto'].includes(mode)){X.lineWidth=7;
   for(const[a,b]of MEET){X.strokeStyle=b<n?'rgba(120,200,255,.25)':'rgba(120,200,255,.8)';X.beginPath();X.arc(M,M,222,ang(a),ang(b));X.stroke()}
   const an=ang(n);X.fillStyle='#fff';X.beginPath();X.arc(M+Math.cos(an)*222,M+Math.sin(an)*222,5,0,7);X.fill()}
  if(mode==='five'){const p=Math.max(0,(fiveEnd-now)/6000);X.lineWidth=8;X.strokeStyle='#ffd34d';X.beginPath();X.arc(M,M,222,-Math.PI/2,-Math.PI/2+p*2*Math.PI);X.stroke()}
  drawAura();
- if(!['menu','mood','home','picker','snap','info','news','qpick','qto','msg'].includes(mode)&&!fb&&!robDemo)drawTops();
+ if(!['menu','mood','home','sched','picker','snap','info','news','qpick','qto','msg'].includes(mode)&&!fb&&!robDemo)drawTops();
  if(bday&&topBig('bday')){X.save();X.translate(M+gx*12+150,130+lay.y*.15);X.rotate(.4);X.scale(.6,.6);X.fillStyle='#ff6fae';X.beginPath();X.moveTo(0,-30);X.lineTo(-42,62);X.lineTo(42,62);X.fill();
   X.fillStyle='#ffd34d';for(let i=0;i<3;i++){X.beginPath();X.arc(-14+i*14,10+i*16,6,0,7);X.fill()}X.beginPath();X.arc(0,-32,11,0,7);X.fill();X.restore()}
  if(mode==='snap'&&snap&&snap.view!=null){}else if(poopKick)drawKick();else if(robDemo&&RB&&RB.ok)drawRobDemo();else if(fb&&!scene)drawFB();else if(scene&&scene!=='group')drawWorld(X,0);else if(runHome&&now-runHome.t0<2100)drawRunHome(now-runHome.t0);else if(bodyV&&bodyState(now-bodyV.t0)){const st=bodyState(now-bodyV.t0);drawBody(X,animal,M+st.x,M+120,st.s,eyeCol,st)}else{X=OX;X.clearRect(0,0,S,S);if(!(mode==='msg'&&msg&&msg.img)){if(!drawJellyEyes()){for(const[dx,dy,k]of BL.eyeLayout(eyeStyle))eye(dx,dy,k);drawBridge()}}X=Y;X.save();X.setTransform(1,0,0,1,0,0);if(night&&mode==='sleep')X.globalAlpha=.55;X.shadowColor=ecol||eyeCol;X.shadowBlur=26*(C.width/S);X.drawImage(O,0,0);X.shadowBlur=0;X.restore();drawBlush();drawMouth();drawSweat();drawHol();drawPoop();if(typeof nbDraw==='function')nbDraw()}
@@ -555,7 +555,7 @@ function draw(){
  if(fly){const p=flyPos();X.fillStyle='#fff';X.beginPath();X.arc(p[0],p[1],5,0,7);X.fill();X.fillStyle='rgba(255,255,255,.35)';const f=Math.sin(now/15)*4;X.beginPath();X.ellipse(p[0]-5,p[1]-4-f,6,3,.5,0,7);X.ellipse(p[0]+5,p[1]-4-f,6,3,-.5,0,7);X.fill()}
  if(mode==='notify'){drawEnvelope(M,M+120+Math.sin(now/260)*6,.9,`rgb(${msgRGB()})`,0);txt(msg&&msg.from?`מ${msg.from}`:'הודעה חדשה · הקש/י לפתיחה',M+190,18,`rgba(${msgRGB()},.95)`,260)}
  if(mode==='info')drawInfo();
- if(mode==='news')drawNews();if(mode==='home')drawHome();
+ if(mode==='news')drawNews();if(mode==='home')drawHome();if(mode==='sched')drawSched();else drawNext();
  drawRx();
   if(mode==='msg'&&msg)drawMsg(msg);
  if(mode==='snap'&&snap)drawSnap();
@@ -640,8 +640,8 @@ function update(dt){if(typeof nbUpdate==='function')nbUpdate(dt);
   if(MG.k<.35){EBR.x=cx;EBR.y=cy;EBR.vx=EBR.vy=0;EBR.att=true}else{const rk=P.rk*(EBR.att?1:2.2);EBR.vx+=((cx-EBR.x)*rk-EBR.vx*P.rd)*sd;EBR.vy+=((cy-EBR.y)*rk-EBR.vy*P.rd)*sd;EBR.x+=EBR.vx*sd;EBR.y+=EBR.vy*sd;
    const d=Math.hypot(EBR.x-cx,EBR.y-cy);if(EBR.att&&d>P.det)EBR.att=false;else if(!EBR.att&&d<26*lay.s){EBR.att=true;jvx+=(EBR.vx>0?1:-1)*3;oy-=3}}}
  oy+=-oy*Math.min(1,dt*7);shakeA*=Math.max(0,1-dt*2.5);
- const up=['qpick','qto'].includes(mode)?{y:0,s:.3}:mode==='info'?infoSpot():mode==='snap'?(snap&&snap.phase?{y:-150,s:.3}:{y:-70,s:.62}):mode==='notify'?{y:-40,s:.85}:mode==='picker'?{y:-150,s:.36}:mode==='home'&&HM.sel!=null?{y:-128,s:.34}:['menu','mood','home'].includes(mode)?{y:0,s:.3}:mode==='hist'?{x:-118,y:112,s:.34}:(mode==='msg'&&msg&&!msg.img)?{x:0,y:-150,s:.3}:['msg','invite','waiting','five','card'].includes(mode)?{y:-125,s:.46}:{y:0,s:1};
- if(['menu','mood','home'].includes(mode)&&mscan.a!=null&&up&&typeof up==='object'){up.x=(up.x||0)+Math.cos(mscan.a)*34;up.y=(up.y||0)+Math.sin(mscan.a)*34}
+ const up=['qpick','qto'].includes(mode)?{y:0,s:.3}:mode==='info'?infoSpot():mode==='snap'?(snap&&snap.phase?{y:-150,s:.3}:{y:-70,s:.62}):mode==='notify'?{y:-40,s:.85}:mode==='picker'?{y:-150,s:.36}:mode==='sched'?{y:-158,s:.28}:mode==='home'&&HM.sel!=null?{y:-128,s:.34}:['menu','mood','home','sched'].includes(mode)?{y:0,s:.3}:mode==='hist'?{x:-118,y:112,s:.34}:(mode==='msg'&&msg&&!msg.img)?{x:0,y:-150,s:.3}:['msg','invite','waiting','five','card'].includes(mode)?{y:-125,s:.46}:{y:0,s:1};
+ if(['menu','mood','home','sched'].includes(mode)&&mscan.a!=null&&up&&typeof up==='object'){up.x=(up.x||0)+Math.cos(mscan.a)*34;up.y=(up.y||0)+Math.sin(mscan.a)*34}
  if(runHome){const e=now-runHome.t0;if(e<1950)up.y=-20,up.s=.12;else if(e>2400){runHome=null;tmp('excited',1300);hop(30);toastS('הנה אני!',1500);emo.pant=1;glowSet('255,200,120',.9)}}
  if(robDemo){up.y=-20;up.s=.0001}
  if(bodyV){const e=now-bodyV.t0;if(e>9300||mode!=='idle')bodyV=null;else if(e<8600)up.y=-20,up.s=.12}
@@ -729,6 +729,7 @@ function snapHome(){stopAll();runHome=null;robDemo=null;busyT=0;lay.s=Math.max(l
 function tap(x,y){if(BLB){if(BLB.p==='hide'){toastS('מצאת אותי!',1400);setTimeout(()=>{tmp('excited',900);hop(22)},60)}BLB=null}if(poopKick)return;{const b=busyAny()&&!runHome;if(b&&now-lastBT<450){/* Gal: a double tap calls it home: it always runs toward you from far, then turns into eyes (never just pops back) */stopAll();callHome();toast=null;busyT=0;tapN=1;tapT=lastBT;lastBT=0;setTimeout(()=>toastS('טוב טוב, הגעתי!',1600),2500);return}if(b)lastBT=now}if(robDemo){robDemo=null;tmp('happy',600);return}if(Math.hypot(x-M,y-M)>70)ringOn('touch',{st:'dir',ang:Math.atan2(y-M,x-M),w:.32,u:now+600,a:.7});
  const d=Math.hypot(x-M,y-M);
  if(runHome)return;
+ if(mode==='idle'&&!fb&&!scene&&schedHit(x,y)){openSched();return}
  if(y<85&&Math.abs(x-M)<130&&['idle','focus'].includes(mode)&&!fb&&!scene&&topTap())return;
  if(faint){faintWake('הקשה');return}
  if(fb&&!FB[fb.k].morning&&fb.k!=='call'){busyTap();return}if(fb){fbTap();return}
@@ -743,7 +744,7 @@ function tap(x,y){if(BLB){if(BLB.p==='hide'){toastS('מצאת אותי!',1400);s
   msgRead();back();msg=null;envOpen=null;tmp('happy',900);say('סגרת את ההודעה והיא סומנה כנקראה. החלקה שמאלה מראה הודעות קודמות.');return}
  if(mode==='hist'){back();say('סגרת את ההיסטוריה.');return}
  if(mode==='info'){back();return}
- if(mode==='home'){homeTap(x,y);return}if(mode==='news'){newsTap();return}
+ if(mode==='sched'){back();return}if(mode==='idle'&&schedHit(x,y)){openSched();return}if(mode==='home'){homeTap(x,y);return}if(mode==='news'){newsTap();return}
  if(mode==='qpick'||mode==='qto'){qTap(x,y);return}
  if(mode==='idle'&&poopTap(x,y))return;
  if(mode==='idle'&&envTap(x,y))return;
@@ -935,7 +936,7 @@ function up(e){if(e)ptrs.delete(e.pointerId);clearTimeout(lp);
  if(!pd)return;if(pd.multi){pd=null;return}const dx=pd.lx-pd.x,dy=pd.ly-pd.y;if(edgePull(pd)){pd=null;return}
  if(mode==='news'&&!pd.long&&Math.hypot(dx,dy)>60&&now-pd.t<1000){if(Math.abs(dx)>Math.abs(dy)){if(dx>0){NW=null;back()}else newsStep(1)}else newsStep(dy<0?1:-1);pd=null;return}
  // Gal: swipes must always work: a swipe on the clock or history screen closes it and runs the swipe (1s allowed, phones lag)
- if(!petting&&!pd.long&&Math.abs(pd.ca)<1.4&&Math.hypot(dx,dy)>70&&now-pd.t<1000&&(mode==='info'||mode==='card'||mode==='hist'||mode==='home')&&(mode!=='hist'||Math.abs(dy)>Math.abs(dx))){back()}
+ if(!petting&&!pd.long&&Math.abs(pd.ca)<1.4&&Math.hypot(dx,dy)>70&&now-pd.t<1000&&(mode==='info'||mode==='card'||mode==='hist'||mode==='home'||mode==='sched')&&(mode!=='hist'||Math.abs(dy)>Math.abs(dx))){back()}
  if(!petting&&!pd.long&&Math.abs(pd.ca)<1.4&&Math.abs(dy)>70&&Math.abs(dx)<Math.abs(dy)*.6&&now-pd.t<1000&&(mode==='idle'||mode==='sleep'||mode==='focus')){pd=null;
   doG(dy<0?'swipeU':'swipeD');return}
  if(petting){petting=false;purr(false,2.2)}
@@ -1440,7 +1441,7 @@ function qTap(x,y){const L=mode==='qpick'?quickList():QTO,i=L.findIndex((_,j)=>{
  else{sentTop(`${qSel[0]} נשלח ל${to[1]} ✓`);hop(10);tmp('happy',800);say(`שלחת הודעה מוכנה <b>${qSel[0]} ${qSel[1]}</b> ל${to[1]}, ישר מהבאדי.`)}}
 function poopIn(from){if((mode==='msg'||mode==='snap')&&now-uT>600){alertQ.push(()=>poopIn(from));return}{const c=curLv();if(c>=2&&c<3.5)preempt()}ringOn('poop',{st:'flicker',c:'140,200,90',a:.55,prio:4});poop={from,t0:now};gzU=now+2500;gzx=-.6;gzy=.8;tmp('squeeze',1800);shakeA=4;setTimeout(()=>{toastS('איכס!! 🤢',1600);emo.grump=.8},700);say(`<b>${from}</b> השאיר/ה לך הפתעה 💩. הבאדי נגעל ומסתכל עליה. אחרי זמן מה מגיעים זבובים וריח. הקשה עליה מנקה.`)}
 function poopTick(){if(!poop||mode!=='idle'||fb||scene)return;if(now>gzU){gzU=now+600;gzx=.55;gzy=-.5}if(now>tmpU)tmp(Math.random()<.5?'skeptic':'worried',1200);if(now>poopGlance){poopGlance=now+R(7000,13000);if(now>busyU){gzU=now+1600;gzx=-.6;gzy=.8;tmp(Math.random()<.5?'skeptic':'worried',1300);if(Math.random()<.4)toastS(pick(['פווו... 🤢','מי ינקה את זה?','איכס','זה עדיין פה...']),1500)}}}
-function drawPoop(){if(!poop||['menu','mood','home','picker','snap','info','news','qpick','qto'].includes(mode)||(mode==='msg'&&msg&&msg.img)||robDemo)return;const e=now-poop.t0,x=M-88,y=M+162,b=Math.min(1,e/400);
+function drawPoop(){if(!poop||['menu','mood','home','sched','picker','snap','info','news','qpick','qto'].includes(mode)||(mode==='msg'&&msg&&msg.img)||robDemo)return;const e=now-poop.t0,x=M-88,y=M+162,b=Math.min(1,e/400);
  if(!AF('poop',x,y-4,70*b,e/1000)){X.save();X.font=`${46*b}px system-ui`;X.textAlign='center';X.textBaseline='middle';X.fillText('💩',x,y);X.restore()}txt(`מ${poop.from}`,y+42,18,'#e8d6c4',150,x);
  if(e>12000){X.strokeStyle='rgba(140,200,90,.55)';X.lineWidth=3;for(let i=0;i<3;i++){X.beginPath();for(let k=0;k<12;k++){const yy=y-26-k*4,xx=x-18+i*18+Math.sin(k*.8+now/250+i)*5;X.lineTo(xx,yy)}X.stroke()}}
  if(e>20000){X.fillStyle='#fff';for(let i=0;i<3;i++){const a=now/(300+i*70)+i*2,fx=x+Math.cos(a)*(34+i*8),fy=y-20+Math.sin(a*1.3)*16;X.beginPath();X.arc(fx,fy,3,0,7);X.fill();X.fillStyle='rgba(255,255,255,.4)';X.beginPath();X.ellipse(fx-3,fy-3,4,2,.5,0,7);X.ellipse(fx+3,fy-3,4,2,-.5,0,7);X.fill();X.fillStyle='#fff'}}}
@@ -2296,7 +2297,7 @@ const EPT=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()+d.getSec
 function inDur(m){m=Math.round(m);if(m<1)return'פחות מדקה';if(m===1)return'דקה';if(m<60)return m+' דקות';const h=Math.floor(m/60),r=m%60;return(h===1?'שעה':h===2?'שעתיים':h+' שעות')+(r?' ו-'+r+" דק'":'')}
 function angIn(a,a0,a1,tol){const N=x=>((x%(2*Math.PI))+2*Math.PI)%(2*Math.PI);const L=N(a1-a0)||2*Math.PI;return N(a-a0+tol)<=L+2*tol}
 function edgeItem(a){
- const calVis=showCal&&!fb&&now>=focusEnd&&!['picker','menu','mood','home','qpick','qto'].includes(mode);
+ const calVis=showCal&&!fb&&now>=focusEnd&&!['picker','menu','mood','home','sched','qpick','qto'].includes(mode);
  if(calVis){const n=nowMin(),rn=EPT();let best=null;
   for(const m of MEET){if(angIn(a,ang(m[0]),ang(m[1]),.1)){if(!best||Math.abs(m[0]-n)<Math.abs(best[0]-n))best=m}}
   if(best){const[s0,e0,t]=best,live=s0<=rn&&e0>rn,past=e0<=rn;
@@ -2354,6 +2355,30 @@ function homeTap(x,y){HM.last=now;const L=HM.devs;if(!L.length){back();return}
  const i=L.findIndex((_,j)=>{const[a,b]=homePos(j);return Math.hypot(x-a,y-b)<46});
  if(i<0){if(Math.hypot(x-M,y-M)<70)back();return}
  const g=L[i];if(g.on&&g.off){HM.sel=i;tmp('surprised',300);const[a,b]=homePos(i);lookAt(a,b)}else homeRun(g,g.on?'on':'off')}
+/* ---------- schedule (Gal 2026-12-13): next meeting in small letters at the top of the buddy; tap = today + tomorrow.
+   voice.js reads Google Calendar (BuddyVoice.sched, events to the end of tomorrow) and posts {k:'sched',ev}. ---------- */
+let SCHED=null,schedU=0;
+window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent===window)return;if(/^https?:$/.test(location.protocol)&&e.origin!==location.origin)return;const d=e.data;if(d&&d.buddy==='voice'&&d.k==='sched'&&Array.isArray(d.ev))SCHED=d.ev.filter(x=>x&&+x.s&&+x.e).map(x=>({s:+x.s,e:+x.e,t:String(x.t||'פגישה').slice(0,40)})).sort((a,b)=>a.s-b.s)});
+const hmT=ms=>{const d=new Date(ms);return d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')};
+const dayEnd=k=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+k);return+d};
+function schedNext(){if(!SCHED)return null;const n=Date.now();return SCHED.find(x=>x.e>n&&x.s<dayEnd(1))||null}
+function line1(t,y,size,col,maxW){X.font=`500 ${size}px Rubik,system-ui`;X.textAlign='center';X.textBaseline='middle';X.direction='rtl';X.fillStyle=col;let s=t;if(X.measureText(s).width>maxW){while(s.length>2&&X.measureText(s+'…').width>maxW)s=s.slice(0,-1);s+='…'}X.fillText(s,M,y)}
+function drawNext(){if(mode!=='idle'||fb||robDemo||scene||busyAny())return;const x=schedNext();if(!x)return;const n=Date.now(),live=x.s<=n;
+ const t=live?'עכשיו: '+x.t:'⁦'+hmT(x.s)+'⁩ '+x.t;X.save();X.globalAlpha=.82;line1(t,nextY(),15,live?'#ffc46b':'#9fd0ff',190);X.restore()}
+const nextY=()=>{try{return topItems().length&&!store.topOff?96:62}catch(_){return 62}};
+function schedHit(x,y){const ny=nextY();return!!schedNext()&&Math.abs(y-ny)<20&&Math.abs(x-M)<115}
+function openSched(){if(free())ret=mode;mode='sched';schedU=now+20000;tmp('focus',600);hop(6);say('<b>הלוז שלך</b>: היום ומחר. נגיעה או החלקה סוגרות.');
+ try{const V=window.parent!==window&&window.parent.BuddyVoice;if(V&&V.sched)V.sched(true)}catch(_){}}
+function drawSched(){if(now>schedU){back();return}
+ if(!SCHED){txt('היומן עוד לא מחובר',M-20,20,'#ddd',280);txt('מחברים בהגדרות של האפליקציה',M+14,15,'#999',260);return}
+ const n=Date.now(),T=SCHED.filter(x=>x.e>n&&x.s<dayEnd(1)),W=SCHED.filter(x=>x.s>=dayEnd(1)&&x.s<dayEnd(2));
+ const rows=[];const sec=(h,L,max)=>{rows.push({h});if(!L.length)rows.push({t:'אין פגישות',dim:1});L.slice(0,max).forEach(x=>rows.push({tm:x.s<=n?'עכשיו':hmT(x.s),t:x.t,now:x.s<=n}));if(L.length>max)rows.push({t:'ועוד '+(L.length-max),dim:1})};
+ sec('היום',T,4);sec('מחר',W,3);
+ const RH=27,R10=rows.slice(0,10),y0=Math.max(M-84,M+30-(R10.length-1)*RH/2);R10.forEach((r,i)=>{const y=y0+i*RH;
+  if(r.h){X.font='600 14px Rubik,system-ui';X.fillStyle='#9ff3e1';X.textAlign='center';X.textBaseline='middle';X.direction='rtl';X.fillText(r.h,M,y);return}
+  const half=Math.sqrt(Math.max(0,(M-18)**2-(y-M)**2)),maxW=Math.min(300,2*half-40);
+  if(r.dim){line1(r.t,y,15,'#888',maxW);return}
+  line1((r.now?'עכשיו':'⁦'+r.tm+'⁩')+'  '+r.t,y,17,r.now?'#ffc46b':'#eee',maxW)})}
 /* side mode hook (wide-screen thread, shared/side.js): spare width at the side = buddy hops right, info panel on its left */
 window.__simSide={wx:()=>RWX.d,city:()=>cityName,col:()=>eyeCol,ILT,lookAt,hop,openNews:()=>openNews(),idle:()=>mode==='idle'&&!busyAny()};
 if(EMBED){$('status')&&($('status').style.display='none')}
