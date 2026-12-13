@@ -5,7 +5,7 @@
    and the latest profile. API keys and logins are NOT synced: each screen enters its own in settings. */
 (function(){
 'use strict';
-const SYNC=['buddyCfg1','buddyMem1'];
+const SYNC=['buddyCfg1','buddyMem1','buddyRadioFav1'];
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 const rnd=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>(b%36).toString(36)).join('');
 let bid=LS.get('buddyId1');if(!bid){bid=rnd(10);LS.set('buddyId1',bid)}
