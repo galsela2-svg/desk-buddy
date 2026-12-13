@@ -29,11 +29,11 @@ body.side.arrived #sideP{visibility:visible;opacity:1;transform:none;transition:
 #sideP .ev{display:flex;gap:.5em;white-space:nowrap;overflow:hidden}
 #sideP .ev b{font-weight:600;direction:ltr;font-variant-numeric:tabular-nums;flex:none}
 #sideP .ev span{overflow:hidden;text-overflow:ellipsis}
-#sideP .ev.now b{color:var(--acc,#9ff3e1)}
+@media (min-height:431px){#sideP #spCal{grid-column:1/-1}}#sideP .sh{font-size:.72em;color:#c9c1d4;margin-top:.25em}#sideP .ev.now b{color:var(--acc,#9ff3e1)}
 #sideP .nw{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #sideP button.cd{all:unset;box-sizing:border-box;display:block;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:.55em .8em;cursor:pointer;min-width:0}
 #sideP button.cd:focus-visible{outline:2px solid var(--acc,#9ff3e1)}
-@media (max-height:430px){#sideP .h{display:none}#sideP .nw{-webkit-line-clamp:1}}
+@media (max-height:430px){#sideP .h{display:none}#sideP .nw{-webkit-line-clamp:1}#sideP:has(#spCal:not([hidden])) #spNews{display:none}}
 @media (prefers-reduced-motion:reduce){#sideP{transition:none}}
 `;
 let H=null,on=false,busy=false,timers=[];
@@ -43,7 +43,7 @@ function build(){
   const P=el('aside');P.id='sideP';P.setAttribute('aria-label','מידע של הבאדי');
   P.innerHTML='<div class="clk"><div class="t" id="spT"></div><div class="d" id="spD"></div><div class="h" id="spH"></div></div>'+
    '<div class="row"><div class="cd" id="spWx"><div class="k">מזג אוויר</div><div class="big" id="spWxT"></div><div class="s" id="spWxS"></div></div>'+
-   '<div class="cd" id="spCal" hidden><div class="k">ביומן היום</div><div id="spCalL"></div></div></div>'+
+   '<div class="cd" id="spCal" hidden><div class="k">הלוז שלך</div><div id="spCalL"></div></div></div>'+
    '<div class="cd" id="spMus" hidden><div class="k" id="spMusK">מנגן עכשיו</div><div class="s" id="spMusT" style="color:#f3eff7"></div></div>'+
    '<button class="cd" id="spNews" type="button" hidden aria-label="לפתוח את החדשות על הבאדי"><div class="k">ynet</div><div class="nw" id="spNewsT"></div></button>';
   document.body.append(P);
@@ -69,7 +69,7 @@ function fill(){
   else{$('spWxT').textContent='--°';$('spWxS').textContent='בודק מזג אוויר...'}
   // calendar: the app's voice module reads Google Calendar (only when Gal connected it)
   const V=(()=>{try{return window.parent!==window&&window.parent.BuddyVoice}catch(_){return null}})();
-  if(V&&V.cal&&Date.now()-calAt>5*6e4){calAt=Date.now();Promise.resolve(V.cal()).then(L=>{calEv=Array.isArray(L)?L:null;drawCal()},()=>{})}
+  if(V&&(V.sched||V.cal)&&Date.now()-calAt>5*6e4){calAt=Date.now();Promise.resolve(V.sched?V.sched():V.cal()).then(L=>{calEv=Array.isArray(L)?L:null;drawCal()},()=>{})}
   drawCal();
   // music (radio / Spotify), sent to the sim by the host page
   const m=window.__L2&&window.__L2.mus;
@@ -79,12 +79,15 @@ function fill(){
 }
 function drawCal(){
   const box=$('spCal');if(!calEv){box.hidden=true;return}
-  const n=Date.now(),end=new Date();end.setHours(23,59,59,999);
-  const up=calEv.filter(e=>e&&e.e>n&&e.s<=+end).sort((a,b)=>a.s-b.s).slice(0,2);
+  const n=Date.now(),de=k=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+k);return+d};
+  const T=calEv.filter(e=>e&&e.e>n&&e.s<de(1)).sort((a,b)=>a.s-b.s),W=calEv.filter(e=>e&&e.s>=de(1)&&e.s<de(2)).sort((a,b)=>a.s-b.s);
   const L=$('spCalL');L.textContent='';box.hidden=false;
-  if(!up.length){L.append(el('div','s','אין עוד פגישות היום'));return}
-  for(const e of up){const r=el('div','ev'+(e.s<=n?' now':''));r.append(el('b',null,e.s<=n?'עכשיו':hm(e.s)),el('span',null,e.t||'פגישה'));L.append(r)}
+  const sec=(h,A,max)=>{L.append(el('div','sh',h));if(!A.length){L.append(el('div','s','אין פגישות'));return}
+    for(const e of A.slice(0,max)){const r=el('div','ev'+(e.s<=n?' now':''));r.append(el('b',null,e.s<=n?'עכשיו':hm(e.s)),el('span',null,e.t||'פגישה'));L.append(r)}
+    if(A.length>max)L.append(el('div','s','ועוד '+(A.length-max)))};
+  sec('היום',T,3);sec('מחר',W,2);
 }
+
 function want(){const w=innerWidth,h=innerHeight||1,a=w/h,pw=w-Math.min(h*.94,w*.58);return on?(a>=LEAVE&&pw>=MINP*.9):(a>=ENTER&&pw>=MINP)}
 // the walk: FLIP from the old spot, a few little hops on the way, eyes looking where it goes
 function walk(toSide){
