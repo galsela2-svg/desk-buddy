@@ -238,15 +238,16 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=d2769db589a3"></script>
-<script src="figure.js?v=d2769db589a3"></script>
+<script src="look.js?v=30b48f6061f1"></script>
+<script src="figure.js?v=30b48f6061f1"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=d2769db589a3"></script>
-<script src="noodle-data.js?v=d2769db589a3"></script>
-<script src="jelly.js?v=d2769db589a3"></script>
-<script src="noodle.js?v=d2769db589a3"></script>
-<script src="news.js?v=d2769db589a3"></script>
+<script src="anim.js?v=30b48f6061f1"></script>
+<script src="noodle-data.js?v=30b48f6061f1"></script>
+<script src="jelly.js?v=30b48f6061f1"></script>
+<script src="noodle.js?v=30b48f6061f1"></script>
+<script src="news.js?v=30b48f6061f1"></script>
+<script src="side.js?v=30b48f6061f1"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -2285,6 +2286,8 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
  // cold days: an occasional proper shiver
  setInterval(()=>{if(wx==='cold'&&mode==='idle'&&!busyAny()&&Math.random()<.35){emo.tremble=1;shakeA=Math.max(shakeA,7);toastS(pick(['ברררר...','קר פה!']),1500)}},40000);
 })();
+/* side mode hook (wide-screen thread, shared/side.js): spare width at the side = buddy hops right, info panel on its left */
+window.__simSide={wx:()=>RWX.d,city:()=>cityName,col:()=>eyeCol,ILT,lookAt,hop,openNews:()=>openNews(),idle:()=>mode==='idle'&&!busyAny()};
 if(EMBED){$('status')&&($('status').style.display='none')}
 newPlan();drawCols();drawEars();drawTraits();drawStyles();syncBtns();requestAnimationFrame(loop);
 }
