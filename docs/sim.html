@@ -105,7 +105,7 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <li>ציור עיגולים באצבע: העיניים עוקבות ואז סחרחורת</li>
 <li>שתי אצבעות לחוצות: חיבוק שנשלח לשני</li>
 <li>שלוש אצבעות (כמו כף יד): מכסים לו את העיניים, ובהרמה "קוקו!"</li>
-<li>החלקה לצד: הודעות קודמות · למעלה: שעה ותקציר היום · למטה: שמיכה ושינה</li>
+<li>החלקה שמאלה: חדשות ynet · ימינה: שעה ומזג אוויר · למעלה: שעה ותקציר היום · למטה: שמיכה ושינה</li>
 <li>לחיצה ארוכה: תפריט · הקשה על שולי המסך: הפגישה הבאה</li>
 </ul></details>
 
@@ -238,15 +238,15 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=c6c94507eaa7"></script>
-<script src="figure.js?v=c6c94507eaa7"></script>
+<script src="look.js?v=d21fa0601f39"></script>
+<script src="figure.js?v=d21fa0601f39"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=c6c94507eaa7"></script>
-<script src="noodle-data.js?v=c6c94507eaa7"></script>
-<script src="jelly.js?v=c6c94507eaa7"></script>
-<script src="noodle.js?v=c6c94507eaa7"></script>
-<script src="news.js?v=c6c94507eaa7"></script>
+<script src="anim.js?v=d21fa0601f39"></script>
+<script src="noodle-data.js?v=d21fa0601f39"></script>
+<script src="jelly.js?v=d21fa0601f39"></script>
+<script src="noodle.js?v=d21fa0601f39"></script>
+<script src="news.js?v=d21fa0601f39"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -847,7 +847,7 @@ $('img').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;un
 
 /* ---------- gestures -> actions, set in the app (buddyCfg1.gestures) ---------- */
 const GDEF={tap:'react',dbl:'kiss',long:'menu',swipeR:'clock',swipeL:'news',swipeU:'summary',swipeD:'quiet',two:'hug',three:'peekaboo',circle:'dizzy',shake:'dizzy'};
-function gmap(g){let c=null;try{c=JSON.parse(localStorage.getItem('buddyCfg1')||'{}').gestures}catch(e){}return(c&&c[g])||GDEF[g]}
+function gmap(g){let c=null,o={};try{o=JSON.parse(localStorage.getItem('buddyCfg1')||'{}');c=o.gestures}catch(e){}if(g==='swipeL'&&c&&c[g]==='messages'&&!o.gMigN)return'news';/* Gal 2026-12-13: swipe right-to-left = ynet (old saved default 'messages' moves over) */return(c&&c[g])||GDEF[g]}
 /* Power-up (Gal 2026-12-09): eyes climb through the power levels (look.js pw0..pw6) with aura, sparks and shake */
 let PWR=null,pwLast=0;const PWC={pw0:'255,255,255',pw1:'255,210,63',pw2:'255,220,80',pw3:'255,225,110',pw4:'212,22,27',pw5:'226,70,76',pw6:'47,109,255'};
 const PWSEQ={full:[['pw0',600],['pw1',3200],['pw2',3200],['pw4',3400],['pw5',3200],['pw6',3800]],rage:[['pw1',1300],['pw2',1300],['pw4',1700]],gold:[['pw1',2200]],god:[['pw5',1000],['pw6',1800]]};
