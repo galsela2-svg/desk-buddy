@@ -48,6 +48,8 @@ function layout(){
   {const c2=item(look,'צבע שני');const l=c2&&c2.querySelector('.lb');if(l&&l.firstChild&&l.firstChild.nodeType===3)l.firstChild.textContent='צבע האישון'}
   {const g1=item(look,'זוהר סביב המסך');const l=g1&&g1.querySelector('.lb');if(l&&l.firstChild&&l.firstChild.nodeType===3)l.firstChild.textContent='טבעת כשמגיעה הודעה'}
   const snd=page('s-sound','צלילים ושקט'),sndCard=snd&&snd.querySelector('.card');
+  /* "סוג הקולות" (animal / chimes / beeps) was never wired to any sound, and "איך הוא מדבר" in voice already picks how he sounds */
+  hide(itemOf(document.querySelector('#s-sound [data-k="voice"]')));
   const dim=itemOf($('f-dim'));if(dim&&sndCard&&dim.parentNode!==sndCard)sndCard.append(dim);
 
   /* voice.js page: keep voice + hearing; brain and connections -> 'חיבורים'; documents and memory -> 'מה הוא זוכר' */
