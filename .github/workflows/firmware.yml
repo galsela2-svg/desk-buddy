@@ -1,0 +1,60 @@
+name: Pikoro firmware
+# Builds the round-screen firmware and commits the binaries to firmware/dist/ on the same branch.
+# build.sh then copies them to the site (docs/firmware/), where the flash page and the devices' updates read them.
+on:
+  push:
+    paths: ['firmware/src/**', 'firmware/platformio.ini', '.github/workflows/firmware.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: firmware-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-${{ hashFiles('firmware/platformio.ini') }}
+      - name: Build
+        id: build
+        run: |
+          pip install -q platformio
+          echo "FW_VERSION=$(date -u +%Y%m%d.%H%M)-$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
+          export FW_VERSION="$(date -u +%Y%m%d.%H%M)-$(git rev-parse --short HEAD)"
+          set +e
+          pio run -d firmware > build.log 2>&1
+          echo "ok=$?" >> "$GITHUB_OUTPUT"
+          tail -n 60 build.log
+      - name: Collect
+        run: |
+          mkdir -p firmware/dist
+          rm -f firmware/dist/build-log.txt
+          if [ "${{ steps.build.outputs.ok }}" = "0" ]; then
+            B=firmware/.pio/build/pikoro
+            cp $B/bootloader.bin $B/partitions.bin firmware/dist/
+            cp $B/firmware.bin firmware/dist/pikoro.bin
+            cp "$(find ~/.platformio/packages -name boot_app0.bin | head -n1)" firmware/dist/boot_app0.bin
+            printf '{"version":"%s","built":"%s"}\n' "$FW_VERSION" "$(date -u +%FT%TZ)" > firmware/dist/version.json
+            grep -E "RAM:|Flash:" build.log | tail -n 2 > firmware/dist/size.txt || true
+          else
+            grep -nE "error|Error|warning: unused" build.log | head -n 80 > firmware/dist/build-log.txt
+            echo "-----" >> firmware/dist/build-log.txt
+            tail -n 120 build.log >> firmware/dist/build-log.txt
+          fi
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add firmware/dist
+          git commit -m "Firmware build ${FW_VERSION} [skip ci]" || exit 0
+          for i in 1 2 3; do git pull --rebase -q origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}" && break; sleep 5; done
+      - name: Result
+        if: steps.build.outputs.ok != '0'
+        run: exit 1
