@@ -238,16 +238,16 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=30b48f6061f1"></script>
-<script src="figure.js?v=30b48f6061f1"></script>
+<script src="look.js?v=2c1829ac586b"></script>
+<script src="figure.js?v=2c1829ac586b"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=30b48f6061f1"></script>
-<script src="noodle-data.js?v=30b48f6061f1"></script>
-<script src="jelly.js?v=30b48f6061f1"></script>
-<script src="noodle.js?v=30b48f6061f1"></script>
-<script src="news.js?v=30b48f6061f1"></script>
-<script src="side.js?v=30b48f6061f1"></script>
+<script src="anim.js?v=2c1829ac586b"></script>
+<script src="noodle-data.js?v=2c1829ac586b"></script>
+<script src="jelly.js?v=2c1829ac586b"></script>
+<script src="noodle.js?v=2c1829ac586b"></script>
+<script src="news.js?v=2c1829ac586b"></script>
+<script src="side.js?v=2c1829ac586b"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -437,6 +437,8 @@ function txt(t,y,size,col='#fff',maxW=300,x=M){t=OG(t);X.font=`500 ${size}px Rub
 function btn(x,y,r,label,fill,size=22){label=OG(label);X.fillStyle=fill;X.beginPath();X.arc(x,y,r,0,7);X.fill();X.font=`500 ${size}px Rubik,system-ui`;X.fillStyle='#fff';X.textAlign='center';X.textBaseline='middle';X.direction='rtl';X.fillText(label,x,y+1)}
 const ang=m=>((m/60)%12)/12*Math.PI*2-Math.PI/2;
 const MEET=[[600,660,'פגישת צוות'],[810,840,'שיחה עם לקוח'],[960,1035,'סקירה שבועית']];
+/* Gal 2026-12-13: in the real app the ring shows only real meetings (voice.js sends them as 'meets' ev); the demo three stay in the stand-alone simulator */
+if(/[?&]embed=1/.test(location.search))MEET.length=0;
 const ringPos=(n,i,r=150)=>{const a=-Math.PI/2+i*2*Math.PI/n;return[M+Math.cos(a)*r,M+Math.sin(a)*r]};
 const MENU=[['🍽️','ארוחה?','lunch'],['🎯','פוקוס','focus'],['✋','כיף','five'],['📸','תמונת מצב!','snap'],['✉️','שליחה','send']]; // Gal: no 'חושב/ת עליך', no 'הודעות'
 const MOODS=[['😊','שמח/ה'],['😴','עייף/ה'],['🤯','עמוס/ה'],['🥰','מתגעגע/ת'],['🍕','רעב/ה']];
@@ -2276,7 +2278,7 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
   else if(k==='timer'){const tot=+d.total||+d.ms,t0=now-(tot-(+d.ms));ringOn('timer',{st:'progress',p:()=>(now-t0)/tot,c:'159,243,225',a:.9,prio:3,u:now+(+d.ms)})}
   else if(k==='timerOff'){ringOff('timer')}
   else if(k==='power'){powerUp(d.seq||'full')}
-  else if(k==='meets'){window.__meetTicks=Array.isArray(d.t)?d.t.slice(0,12):[]}
+  else if(k==='meets'){window.__meetTicks=Array.isArray(d.t)?d.t.slice(0,12):[];if(Array.isArray(d.ev)){MEET.length=0;for(const e of d.ev.slice(0,12))if(Array.isArray(e)&&e[1]>e[0])MEET.push([+e[0],+e[1],String(e[2]||'').slice(0,40)])}}
   else if(k==='sunrise'){const ms=+d.ms||6e5,t0=now;ringOn('sunrise',{st:'progress',p:()=>(now-t0)/ms,c:'255,170,80',a:.85,prio:3,u:now+ms+2000});setTimeout(()=>{try{wake('בוקר טוב!')}catch(_){}},ms)}
   else if(k==='night'){if(d.on){ringOn('night',{st:'breathe',c:'90,110,200',a:.35,prio:2,u:now+(+d.ms||18e5)});tmp('sleepy',4000)}else ringOff('night')}
   else if(k==='dnd'){window.__dnd=!!d.on;if(!d.on&&window.__dndQ&&window.__dndQ.length){const Q=window.__dndQ.splice(0);Q.forEach((m,i)=>setTimeout(()=>incoming(m),800+i*4500))}}

@@ -349,7 +349,7 @@ function presence(Q){if(/^(?:הגעתי|אני פה|אני כאן|הגעתי ל�
  return null}
 /* Clawd: mood and quiet follow the calendar (through the Google bridge) */
 let CAL={at:0,ev:[]},calSaid={};
-async function calEvents(force){if(!XC.gUrl)return null;if(!force&&Date.now()-CAL.at<5*6e4)return CAL.ev;try{const j=await gcall('events',{hours:24});if(j&&Array.isArray(j.events)){CAL={at:Date.now(),ev:j.events};try{const d0=new Date();d0.setHours(8,0,0,0);const span=(945-480)*6e4;sim('meets',{t:j.events.map(e=>(e.s-d0)/span).filter(x=>x>=0&&x<=1)})}catch(_){}return CAL.ev}}catch(e){}return CAL.at?CAL.ev:null}
+async function calEvents(force){if(!XC.gUrl)return null;if(!force&&Date.now()-CAL.at<5*6e4)return CAL.ev;try{const j=await gcall('events',{hours:24});if(j&&Array.isArray(j.events)){CAL={at:Date.now(),ev:j.events};try{const d0=new Date();d0.setHours(8,0,0,0);const span=(945-480)*6e4;sim('meets',{t:j.events.map(e=>(e.s-d0)/span).filter(x=>x>=0&&x<=1),ev:(()=>{const m0=new Date();m0.setHours(0,0,0,0);const dm=t=>Math.round((t-m0)/6e4);return j.events.filter(e=>!e.all&&dm(e.s)<1440&&dm(e.e)>0).map(e=>[Math.max(0,dm(e.s)),Math.min(1440,dm(e.e)),e.t||''])})()})}catch(_){}return CAL.ev}}catch(e){}return CAL.at?CAL.ev:null}
 const inMeeting=()=>{const n=Date.now();return(CAL.ev||[]).find(e=>e.s<=n&&e.e>n)};
 async function calTick(){const ev=await calEvents();if(!ev)return;const n=Date.now(),cur=inMeeting();
  if(cur&&!calSaid['in'+cur.s]){calSaid['in'+cur.s]=1;sim('mood',{mood:'focused'})}
