@@ -26,7 +26,7 @@ async function pull(){if(!on())return false;const s=S();
 const idle=()=>{const a=document.activeElement;return !(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))&&!document.querySelector('dialog[open]')};
 async function sync(){if(document.hidden)return;const ch=await pull();if(ch&&idle()){location.reload();return}await push()}
 async function makeCode(){if(!on())throw new Error('off');const s=S(),code=String(Math.floor(100000+Math.random()*900000));await push(true);
-  const r=await s.client.from('docs').upsert({grp:s.group,coll:'link',id:code,data:{bid,exp:Date.now()+10*6e4},at:Date.now(),created_by:s.uid,updated_at:new Date().toISOString()});
+  const r=await s.client.from('docs').upsert({grp:s.group,coll:'link',id:code,data:{bid,exp:Date.now()+10*6e4,home:(()=>{/* Gal 2026-12-13: smart-home buttons go along to the new screen, only inside this 10-minute pairing code */try{const c=JSON.parse(localStorage.getItem('buddyConn1')||'{}');return c.homeR&&c.homeR.length?{homeR:c.homeR,vmToken:c.vmToken||''}:null}catch(_){return null}})()},at:Date.now(),created_by:s.uid,updated_at:new Date().toISOString()});
   if(r.error)throw r.error;setTimeout(()=>{s.client.from('docs').delete().eq('grp',s.group).eq('coll','link').eq('id',code).then(()=>{},()=>{})},10*6e4);return s.group+'-'+code}
 async function useCode(txt){const m=String(txt||'').toUpperCase().replace(/\s/g,'').match(/^([A-Z0-9]+)-(\d{6})$/);if(!m)return'bad';
   const s=S();await s.ready;if(s.group!==m[1]){const ok=await s.join(m[1]);if(!ok)return'group'}
