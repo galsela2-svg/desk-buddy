@@ -52,7 +52,7 @@ async function owners(){
 /* settings: newest profile of this buddy (written by the phone's cloud.js) */
 async function pullProf(rows){
   const row=rows.find(x=>x.data&&x.data.dev!==uid);if(!row||row.at<=+(LS.get('buddyProfAt1')||0))return;
-  const sn=row.data.snap||{};for(const k of['buddyCfg1','buddyMem1'])if(sn[k]!=null)LS.set(k,sn[k]);
+  const sn=row.data.snap||{};for(const k of['buddyCfg1','buddyMem1','buddyRadioFav1'])if(sn[k]!=null)LS.set(k,sn[k]);
   LS.set('buddyProfAt1',String(row.at));
   try{const c=JSON.parse(sn.buddyCfg1||'{}');document.title=c.name||'פיקורו'}catch(e){}
   if(loaded){/* sim listens for this */try{frame().contentWindow.dispatchEvent(new StorageEvent('storage',{key:'buddyCfg1'}))}catch(e){}}}
