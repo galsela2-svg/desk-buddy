@@ -42,7 +42,8 @@ async function open(){
     if(v&&!/^[A-Z0-9]{4,12}$/.test(v)){$('#scrMineMsg').textContent='צריך 4 עד 12 ספרות או אותיות באנגלית';return}
     try{v?localStorage.setItem(MK,v):localStorage.removeItem(MK)}catch(_){}$('#scrMineMsg').textContent=v?'נשמר. זה הקוד שלך מעכשיו':'חזרנו לקוד מתחלף';open()};
   let code;try{code=await window.BuddyCloud.makeCode(mine())}catch(e){$('#scrQr').textContent='צריך חיבור לשרת כדי ליצור קוד';return}
-  const url=base()+'buddy.html#pair='+encodeURIComponent(code);
+  let vk='';try{vk=window.BuddyCloud.vaultKey()}catch(_){}
+  const url=base()+'buddy.html#pair='+encodeURIComponent(code)+(vk?'&k='+vk:''); /* the vault key travels only inside the QR / link, never to the server */
   try{const q=qrcode(0,'M');q.addData(url);q.make();$('#scrQr').innerHTML=q.createSvgTag({cellSize:6,margin:0,scalable:true});const s=$('#scrQr svg');if(s){s.style.width='100%';s.style.height='100%';s.setAttribute('role','img');s.setAttribute('aria-label','ריבוע לסריקה')}}
   catch(e){$('#scrQr').textContent=''}
   $('#scrCode').textContent=code;$('#scrExp').textContent=mine()?'החלק הראשון ('+code.split('-')[0]+') הוא של הקבוצה ולא משתנה. הקוד עובד 10 דקות מרגע שפותחים את המסך הזה':'הקוד עובד 10 דקות';

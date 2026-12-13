@@ -30,6 +30,18 @@ async function connect(){
   if(!session){const r=await sb.auth.signInAnonymously();if(r.error){st='השרת לא זמין';sb=null;return false}session=r.data.session}
   uid=session.user.id;return true}
 const nm=()=>{try{return JSON.parse(LS.get('buddyCfg1')||'{}').name||'פיקורו'}catch(e){return'פיקורו'}};
+/* ---------- vault: the phone's connections + keys, encrypted (see cloud.js). The phone is the only place to set them. ---------- */
+const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const ub64=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+async function codeKey(code,grp){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt:new TextEncoder().encode('buddy-vault:'+grp),iterations:150000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function vaultPull(){const k=LS.get('buddyVaultK1');if(!k||!P||!sb||!crypto.subtle)return false;
+  try{const r=await sb.from('docs').select('id,data,at').eq('grp',P.grp).eq('coll','vault').like('id',P.bid+'_%').order('at',{ascending:false}).limit(1);
+    const row=r.data&&r.data[0];if(!row||!row.data||row.at<=+(LS.get('buddyVaultAt1')||0))return false;
+    const key=await crypto.subtle.importKey('raw',ub64(k),'AES-GCM',false,['decrypt']);
+    const o=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(row.data.iv)},key,ub64(row.data.ct))));
+    let ch=false;for(const n of['buddyConn1','buddyVoice1'])if(o[n]!=null&&o[n]!==LS.get(n)){LS.set(n,o[n]);ch=true}
+    LS.set('buddyVaultAt1',String(row.at));return ch}catch(e){return false}}
 
 async function pair(code){
   let cs=String(code||'').toUpperCase().replace(/[\s‎‏]/g,'');if(/^[A-Z0-9]{4,12}$/.test(cs)&&LS.get('buddyLastGrp1'))cs=LS.get('buddyLastGrp1')+'-'+cs; /* a screen that was paired before remembers the group: typing only your own code is enough */
@@ -38,7 +50,7 @@ async function pair(code){
   const j=await sb.rpc('join_group',{g:m[1],my_name:'מסך באדי'});if(j.error)return'net';if(!j.data)return'group';
   const r=await sb.from('docs').select('data,created_by').eq('grp',m[1]).eq('coll','link').eq('id',m[2]).maybeSingle();
   const d=r.data&&r.data.data;if(!d||!d.bid||d.exp<Date.now())return'code';
-  P={grp:m[1],bid:d.bid,owner:r.data.created_by,at:Date.now()};LS.set('buddyLastGrp1',m[1]);if(d.home&&Array.isArray(d.home.homeR)){try{const c=JSON.parse(localStorage.getItem('buddyConn1')||'{}');c.homeR=d.home.homeR;if(d.home.vmToken)c.vmToken=d.home.vmToken;localStorage.setItem('buddyConn1',JSON.stringify(c))}catch(_){}}LS.set(PK,JSON.stringify(P));LS.set('buddyProfAt1','0');LS.set('buddyLiveSeen1',null);
+  P={grp:m[1],bid:d.bid,owner:r.data.created_by,at:Date.now()};LS.set('buddyLastGrp1',m[1]);if(d.kw&&!LS.get('buddyVaultK1')&&crypto.subtle){try{const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(d.kw.iv)},await codeKey(m[1]+'-'+m[2],m[1]),ub64(d.kw.ct));LS.set('buddyVaultK1',b64(raw))}catch(e){}}LS.set(PK,JSON.stringify(P));LS.set('buddyProfAt1','0');LS.set('buddyLiveSeen1',null);
   return'ok'}
 
 /* the owner = the phone that made the code, plus any other screen of the same buddy that is a real member */
@@ -132,6 +144,7 @@ async function start(){
   const ok=await sb.from('group_members').select('user_id').eq('grp',P.grp).eq('user_id',uid).maybeSingle();
   if(ok.error){setTimeout(start,15e3);return}
   if(!ok.data){P=null;LS.set(PK,null);showPair('המסך נותק מהבאדי. צריך קוד חדש מהטלפון.');return}
+  if(await vaultPull()){location.reload();return}setInterval(async()=>{if(!document.hidden&&await vaultPull())location.reload()},120e3);
   const rows=await owners();await pullProf(rows);await loadFriends();await refresh('live');await refresh('msgs');listen();
   st='הבאדי של '+(nameOf(OWNER)!=='חבר/ה'?nameOf(OWNER):'הבעלים')}
 
@@ -141,6 +154,7 @@ async function tryPair(code){$('pairMsg').textContent='מתחבר...';const r=aw
   const T={ok:'מחובר! עוד רגע הוא יתעורר.',bad:'הקוד צריך להיראות כמו ABC123-123456',group:'לא מצאתי את הקבוצה',code:'הקוד לא נכון או שפג תוקפו (10 דקות). אפשר לבקש קוד חדש בטלפון.',net:'אין חיבור לשרת כרגע. בודקים את האינטרנט ומנסים שוב.'};
   $('pairMsg').textContent=T[r]||'';if(r==='ok')setTimeout(()=>location.replace(location.pathname),900)}
 $('pairForm').addEventListener('submit',e=>{e.preventDefault();tryPair($('pairIn').value)});
+{const vk=location.hash.match(/[#&]k=([A-Za-z0-9_-]{20,})/);if(vk)LS.set('buddyVaultK1',vk[1]);}
 {const h=location.hash.match(/pair=([^&]+)/);if(h){history.replaceState(null,'',location.pathname);const c=decodeURIComponent(h[1]);if(!P||c)tryPair(c).then(()=>{})}}
 
 /* ---------- keep the screen on ---------- */
