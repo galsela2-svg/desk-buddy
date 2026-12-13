@@ -238,16 +238,16 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=2c1829ac586b"></script>
-<script src="figure.js?v=2c1829ac586b"></script>
+<script src="look.js?v=1d498139539e"></script>
+<script src="figure.js?v=1d498139539e"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=2c1829ac586b"></script>
-<script src="noodle-data.js?v=2c1829ac586b"></script>
-<script src="jelly.js?v=2c1829ac586b"></script>
-<script src="noodle.js?v=2c1829ac586b"></script>
-<script src="news.js?v=2c1829ac586b"></script>
-<script src="side.js?v=2c1829ac586b"></script>
+<script src="anim.js?v=1d498139539e"></script>
+<script src="noodle-data.js?v=1d498139539e"></script>
+<script src="jelly.js?v=1d498139539e"></script>
+<script src="noodle.js?v=1d498139539e"></script>
+<script src="news.js?v=1d498139539e"></script>
+<script src="side.js?v=1d498139539e"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -568,7 +568,8 @@ function draw(){
  if(mode==='invite'&&inv){txt(`🍽️ ארוחה ב-${hm(inv)}?`,M+30,32);btn(M+85,M+118,46,'כן','#2f9e63',24);btn(M-85,M+118,46,'שעה אחרת','#444',16)}
  if(mode==='five'){if(!AF('hi5',M,M+50,170,now/1000)){X.font='110px system-ui';X.textAlign='center';X.fillText('✋',M,M+60+Math.sin(now/120)*6)}txt('הקש/י מהר!',M+150,20,'#ffd34d')}
  if(mode==='waiting')txt('מחכה לתשובה…',M+80,28,'#ccc');
- if(mode==='card'&&card){txt(card.t,M+15,30,'#fff',300);if(card.s)txt(card.s,M+62,18,'#bbb',280);
+ if(mode==='card'&&card){const pk=card.pull?Math.pow(Math.max(0,1-(now-card.pull.t0)/320),2):0;if(pk){X.save();X.globalAlpha=1-pk*.8;X.translate(Math.cos(card.pull.a)*170*pk,Math.sin(card.pull.a)*170*pk)}
+  if(card.k){txt(card.k,M-38,15,card.kc||'#9ff3e1',240)}txt(card.t,M+15,30,'#fff',300);if(card.s)txt(card.s,M+62,18,'#bbb',280);if(card.s2)txt(card.s2,M+94,17,'#8fb3c9',280);if(pk)X.restore();
   if(card.cups!=null)for(let i=0;i<8;i++){X.fillStyle=i<cups?'#79c8ff':'#333';X.beginPath();X.arc(M-77+i*22,M+100,7,0,7);X.fill()}
   if(card.y){btn(M+80,M+150,40,card.y,'#2f9e63',18);btn(M-80,M+150,40,card.n||'אחר כך','#444',16)}}
  if(dream&&mode==='sleep'){const a=Math.min(1,(dream.u-now)/500,(now-dream.s)/500);X.globalAlpha=Math.max(0,a);X.fillStyle='rgba(255,255,255,.18)';[[M+50,M-50,7],[M+72,M-78,11]].forEach(([x,y,r])=>{X.beginPath();X.arc(x,y,r,0,7);X.fill()});X.beginPath();X.arc(M+112,M-124,44,0,7);X.fill();X.font='44px system-ui';X.textAlign='center';X.textBaseline='middle';X.fillText(dream.e,M+112,M-122);X.globalAlpha=1}
@@ -931,7 +932,7 @@ C.addEventListener('pointermove',e=>{if(!pd||pd.multi||ptrs.size>1||scene)return
 function up(e){if(e)ptrs.delete(e.pointerId);clearTimeout(lp);
  if(covered){if(ptrs.size===0){covered=false;tmp('surprised',500);hop(30);setTimeout(()=>tmp('happy',1300),500);toastS('קוקו!');voice();say('הרמת את היד: <b>קוקו!</b>')}pd=null;return}
  if(ptrs.size>0){clearTimeout(hugT);return}
- if(!pd)return;if(pd.multi){pd=null;return}const dx=pd.lx-pd.x,dy=pd.ly-pd.y;
+ if(!pd)return;if(pd.multi){pd=null;return}const dx=pd.lx-pd.x,dy=pd.ly-pd.y;if(edgePull(pd)){pd=null;return}
  if(mode==='news'&&!pd.long&&Math.hypot(dx,dy)>60&&now-pd.t<1000){if(Math.abs(dx)>Math.abs(dy)){if(dx>0){NW=null;back()}else newsStep(1)}else newsStep(dy<0?1:-1);pd=null;return}
  // Gal: swipes must always work: a swipe on the clock or history screen closes it and runs the swipe (1s allowed, phones lag)
  if(!petting&&!pd.long&&Math.abs(pd.ca)<1.4&&Math.hypot(dx,dy)>70&&now-pd.t<1000&&(mode==='info'||mode==='card'||mode==='hist')&&(mode!=='hist'||Math.abs(dy)>Math.abs(dx))){back()}
@@ -2288,6 +2289,40 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
  // cold days: an occasional proper shiver
  setInterval(()=>{if(wx==='cold'&&mode==='idle'&&!busyAny()&&Math.random()<.35){emo.tremble=1;shakeA=Math.max(shakeA,7);toastS(pick(['ברררר...','קר פה!']),1500)}},40000);
 })();
+/* ---------- pull info in from the ring (Gal 2026-12-13): swipe from an info mark on the rim toward the centre = details.
+   Meeting arc = the meeting; now-dot = time + what's next; whole-ring info (timer, music, alarm, do-not-disturb, quiet, night, poop).
+   Rings that only show feelings are not pullable; then the swipe works as before. ---------- */
+const EPT=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()+d.getSeconds()/60};
+function inDur(m){m=Math.round(m);if(m<1)return'פחות מדקה';if(m===1)return'דקה';if(m<60)return m+' דקות';const h=Math.floor(m/60),r=m%60;return(h===1?'שעה':h===2?'שעתיים':h+' שעות')+(r?' ו-'+r+" דק'":'')}
+function angIn(a,a0,a1,tol){const N=x=>((x%(2*Math.PI))+2*Math.PI)%(2*Math.PI);const L=N(a1-a0)||2*Math.PI;return N(a-a0+tol)<=L+2*tol}
+function edgeItem(a){
+ const calVis=showCal&&!fb&&now>=focusEnd&&!['picker','menu','mood','qpick','qto'].includes(mode);
+ if(calVis){const n=nowMin(),rn=EPT();let best=null;
+  for(const m of MEET){if(angIn(a,ang(m[0]),ang(m[1]),.1)){if(!best||Math.abs(m[0]-n)<Math.abs(best[0]-n))best=m}}
+  if(best){const[s0,e0,t]=best,live=s0<=rn&&e0>rn,past=e0<=rn;
+   return{a:(ang(s0)+ang(e0))/2,c:'120,200,255',k:'פגישה',t:t||'פגישה',s:inDur(e0-s0)+' · \u2066'+hm(s0)+'–'+hm(e0)+'\u2069',
+    s2:past?'כבר הסתיימה':live?'עכשיו. נגמרת בעוד '+inDur(e0-rn):'מתחילה בעוד '+inDur(s0-rn)}}
+  if(angIn(a,ang(n)-.14,ang(n)+.14,0)){const nx=MEET.find(m=>m[1]>EPT());
+   return{a:ang(n),c:'255,255,255',k:'עכשיו',t:ILT(),s:new Date().toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'long'}),s2:nx?'הבאה: '+hm(nx[0])+' '+(nx[2]||''):'אין עוד פגישות היום'}}}
+ const R=k=>RG[k]&&(!RG[k].u||now<RG[k].u)?RG[k]:null;
+ if(R('timer')){const o=R('timer');return{a,c:'159,243,225',k:'טיימר',t:'נשארו '+inDur((o.u-now)/6e4),s:'נגמר ב-'+hm(Math.round(EPT()+(o.u-now)/6e4))}}
+ if(R('sunrise')){const o=R('sunrise');return{a,c:'255,170,80',k:'השכמה עדינה',t:'מתעורר בעוד '+inDur((o.u-2000-now)/6e4),s:'הטבעת מתמלאת עד הבוקר'}}
+ const mus=window.__L2&&window.__L2.mus;if(mus)return{a,c:'30,215,96',k:mus.src==='radio'?'רדיו':'מנגן עכשיו',t:mus.title||'מוזיקה',s:mus.artist||'',s2:'נגיעה בעיגול הקטן למעלה עוצרת'};
+ if(window.__dnd){const q=(window.__dndQ||[]).length;return{a,c:'150,150,255',k:'לא להפריע',t:q?q+' הודעות מחכות':'אין הודעות שמחכות',s:'יגיעו מיד כשתסיים'}}
+ if(R('night'))return{a,c:'90,110,200',k:'מצב לילה',t:'הולך לישון בקרוב',s:'שקט ועמעום עד הבוקר'};
+ if(poop)return{a,c:'140,200,90',k:'מתנה מסריחה',t:'קקי מ'+(poop.from||'חבר'),s:'בועטים בו כדי לנקות'};
+ if(window.__qm)return{a,c:'150,150,255',k:'מצב שקט',t:'אני רק כותב, בלי קול',s:'אפשר לבטל באפליקציה'};
+ return null}
+function edgePull(p){if(!p||p.long||!['idle','sleep','focus'].includes(mode)||now-p.t>1100)return false;
+ const r0=Math.hypot(p.x-M,p.y-M),r1=Math.hypot(p.lx-M,p.ly-M),dx=p.lx-p.x,dy=p.ly-p.y,dl=Math.hypot(dx,dy);
+ if(r0<190||r0-r1<60||dl<60)return false;
+ const ux=(M-p.x)/r0,uy=(M-p.y)/r0;if((dx*ux+dy*uy)/dl<.75)return false; // mostly toward the centre
+ const a=Math.atan2(p.y-M,p.x-M),it=edgeItem(a);if(!it)return false;
+ if(mode==='sleep')wake('משכת מידע מהטבעת.');
+ showCard({k:it.k,kc:'rgb('+it.c+')',t:it.t,s:it.s,s2:it.s2,ms:7000,pull:{a:it.a,t0:now}});
+ ringOn('pull',{st:'dir',ang:it.a,w:.3,c:it.c,a:.95,u:now+700});lookAt(M+Math.cos(it.a)*150,M+Math.sin(it.a)*150);hop(6);
+ try{tone(520,880,.08,'sine',.04)}catch(_){}
+ say('<b>משכת מהטבעת</b>: '+it.k+'.');return true}
 /* side mode hook (wide-screen thread, shared/side.js): spare width at the side = buddy hops right, info panel on its left */
 window.__simSide={wx:()=>RWX.d,city:()=>cityName,col:()=>eyeCol,ILT,lookAt,hop,openNews:()=>openNews(),idle:()=>mode==='idle'&&!busyAny()};
 if(EMBED){$('status')&&($('status').style.display='none')}
