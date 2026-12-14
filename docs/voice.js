@@ -454,7 +454,8 @@ async function spPaste(v){v=String(v||'').trim();if(!v)return;const r=$('bvSpRes
 const spSb=()=>window.BuddyServer&&window.BuddyServer.client;
 async function spSrv(op,body){const sb=spSb();if(!sb)throw new Error('nosrv');await window.BuddyServer.ready;const r=await sb.functions.invoke('buddy',{body:{op,...(body||{})}});if(r.error)throw new Error('nosrv');return r.data||{}}
 async function spHandOver(){if(!SP.ref||SP.srv||!XC.spId||Date.now()-(spHandOver.t||0)<60000)return;spHandOver.t=Date.now();try{const j=await spSrv('spsave',{ref:SP.ref,cid:XC.spId});if(j.ok&&j.tok){SP.srv=1;SP.tok=j.tok;SP.exp=+j.exp||0;if(j.sc)SP.sc=j.sc;saveSP()}else console.warn('spotify handover',j)}catch(e){console.warn('spotify handover',e)}}
-async function sp(path,method='GET'){if(!SP.ref)throw new Error('nosp');if(Date.now()>SP.exp){if(SP.srv){const j=await spSrv('sptoken');if(!j.ok){if(j.err==='nosp'||j.err==='signin'){SP={tok:'',ref:'',exp:0,ver:''};saveSP();try{spBtn()}catch(_){}sim('music',{on:0})}throw new Error('nosp')}SP.tok=j.tok;SP.exp=+j.exp||0;saveSP()}else await spToken({grant_type:'refresh_token',refresh_token:SP.ref})}const r=await fetch('https://api.spotify.com/v1/me/player'+path,{method,headers:{Authorization:'Bearer '+SP.tok}});if(r.status===204||r.status===202)return null;if(r.status===403)throw new Error('premium');return r.headers.get('content-type')?.includes('json')?r.json():null}
+async function sp(path,method='GET'){await spTokOk();const r=await fetch('https://api.spotify.com/v1/me/player'+path,{method,headers:{Authorization:'Bearer '+SP.tok}});if(r.status===204||r.status===202)return null;if(r.status===403)throw new Error('premium');return r.headers.get('content-type')?.includes('json')?r.json():null}
+async function spTokOk(){if(!SP.ref)throw new Error('nosp');if(Date.now()>SP.exp){if(SP.srv){const j=await spSrv('sptoken');if(!j.ok){if(j.err==='nosp'||j.err==='signin'){SP={tok:'',ref:'',exp:0,ver:''};saveSP();try{spBtn()}catch(_){}sim('music',{on:0})}throw new Error('nosp')}SP.tok=j.tok;SP.exp=+j.exp||0;saveSP()}else await spToken({grant_type:'refresh_token',refresh_token:SP.ref})}}
 const BPMK='buddyBpm1';let BPM=load(BPMK,{});const spBpm=id=>BPM[id]||0;async function spBpmAsk(id,mi){try{const j=await gem('What is the tempo in BPM of the song "'+mi.title+'" by '+mi.artist+'? If unsure, estimate from its genre. Reply JSON {"bpm":number}.',null,60);const b=Math.round(+(j&&j.bpm));if(b>=50&&b<=210){BPM[id]=b;const ks=Object.keys(BPM);if(ks.length>300)delete BPM[ks[0]];try{localStorage.setItem(BPMK,JSON.stringify(BPM))}catch(_){}if(lastSong===id)sim('music',{...mi,bpm:b})}}catch(_){}}
 /* Gal 2026-12-14: Spotify plays on the phone's account only; the other Pikoro screens get now-playing through the group (live.js BuddyLiveMusic) */
 function spShare(mi,j){try{const left=j&&j.item&&j.item.duration_ms?Math.max(0,j.item.duration_ms-(j.progress_ms||0)):0;window.BuddyLiveMusic&&window.BuddyLiveMusic({...mi,until:mi.on?Date.now()+left+20000:0})}catch(e){}}
@@ -464,7 +465,7 @@ let lastSong='';async function spPoll(){if(SP.ref&&!SP.srv)spHandOver();if(!SP.r
 /* ---------- Spotify remote on the buddy (Gal 2026-12-13): big prev / play-pause / next + heart, song details below.
    voice.js keeps the state ('spr' to the sim) and does the actions the sim asks for ({buddy:'sp',k}). ---------- */
 let SPR={id:'',liked:{},pausedAt:0};
-async function spLib(method,id){if(Date.now()>SP.exp)await spToken({grant_type:'refresh_token',refresh_token:SP.ref});const u='spotify:track:'+id;
+async function spLib(method,id){await spTokOk();const u='spotify:track:'+id;
  let r=await fetch('https://api.spotify.com/v1/me/library'+(method==='GET'?'/contains':'')+'?uris='+encodeURIComponent(u),{method,headers:{Authorization:'Bearer '+SP.tok}});
  if(r.status===404||r.status===410)r=await fetch('https://api.spotify.com/v1/me/tracks'+(method==='GET'?'/contains':'')+'?ids='+id,{method,headers:{Authorization:'Bearer '+SP.tok}}); /* older API */
  if(r.status===401||r.status===403)throw new Error('scope');if(!r.ok)throw new Error('lib '+r.status);if(method!=='GET')return true;const a=await r.json().catch(()=>null);return!!(Array.isArray(a)&&a[0])}
@@ -473,7 +474,7 @@ function sprSend(j){const it=j&&j.item;if(!it||it.type&&it.type!=='track'){if(SP
  if(!playing&&Date.now()-SPR.pausedAt>15*6e4){if(SPR.id){SPR.id='';sim('spr',{off:1})}return} /* paused for long: back to the plain buddy */
  const id=it.id,nw=id!==SPR.id;SPR.id=id;const send=()=>sim('spr',{id,title:it.name||'',artist:(it.artists||[]).map(a=>a.name).join(', '),album:(it.album&&it.album.name)||'',playing,liked:SPR.liked[id]===undefined?-1:SPR.liked[id]?1:0});
  send();if(nw&&SPR.liked[id]===undefined)spLib('GET',id).then(v=>{SPR.liked[id]=v;if(SPR.id===id)send()},()=>{})}
-async function spAct(k){if(!SP.ref){sim('spr',{err:'nosp'});return}
+async function spAct(k){if(!SP.ref){if(window.BuddyScreen)return;/* buddy screens: screen.js sends the press to the server */sim('spr',{err:'nosp'});return}
  try{if(k==='next')await sp('/next','POST');else if(k==='prev')await sp('/previous','POST');
   else if(k==='toggle'){const j=await sp('/currently-playing');await sp(j&&j.is_playing?'/pause':'/play','PUT')}
   else if(k==='like'&&SPR.id){const id=SPR.id,v=!SPR.liked[id];await spLib(v?'PUT':'DELETE',id);SPR.liked[id]=v}

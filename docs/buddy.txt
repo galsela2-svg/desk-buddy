@@ -71,6 +71,33 @@ async function spTok(uid: string): Promise<Obj | null> {
   if (Number(s.exp) > Date.now() + 30e3 && s.tok) return s;
   return await spRefresh(uid, s);
 }
+/* saved-songs heart (Gal 2026-12-14: the heart on screens). Needs scope user-library-read/modify */
+const LIKED = new Map<string, number>();
+async function spLib(s: Obj, method: string, id: string): Promise<Response> {
+  const u = 'spotify:track:' + id;
+  let r = await fetch('https://api.spotify.com/v1/me/library' + (method === 'GET' ? '/contains' : '') + '?uris=' + encodeURIComponent(u), { method, headers: { Authorization: 'Bearer ' + s.tok } });
+  if (r.status === 404 || r.status === 410) r = await fetch('https://api.spotify.com/v1/me/tracks' + (method === 'GET' ? '/contains' : '') + '?ids=' + id, { method, headers: { Authorization: 'Bearer ' + s.tok } });
+  return r;
+}
+async function spHas(s: Obj, id: string): Promise<number> {
+  if (LIKED.has(id)) return LIKED.get(id)!;
+  const r = await spLib(s, 'GET', id);
+  if (!r.ok) return -1;
+  const a = await r.json().catch(() => null);
+  const v = Array.isArray(a) && a[0] ? 1 : 0;
+  LIKED.set(id, v);
+  return v;
+}
+async function spLike(s: Obj, id: string): Promise<Obj> {
+  if (!/^[A-Za-z0-9]{10,40}$/.test(id)) return { ok: false, err: 'nosong' };
+  const was = await spHas(s, id);
+  const v = was === 1 ? 0 : 1;
+  const r = await spLib(s, v ? 'PUT' : 'DELETE', id);
+  if (r.status === 401 || r.status === 403) return { ok: false, err: 'scope' };
+  if (!r.ok) return { ok: false, err: 'x' };
+  LIKED.set(id, v);
+  return { ok: true, liked: v };
+}
 const NOW = new Map<string, { at: number; v: Obj }>();
 async function spNow(owner: string): Promise<Obj> {
   const c = NOW.get(owner);
@@ -233,7 +260,9 @@ Deno.serve(async (req) => {
       case 'spnow': {
         const grp = clean(b.grp), owner = String(b.owner || uid);
         if (!(await member(grp, uid)) || !(await member(grp, owner))) return json({ ok: false, err: 'group' }, 403);
-        return json({ ok: true, ...(await spNow(owner)) });
+        const v = await spNow(owner);
+        if (v.on && v.id && b.liked) { const s = await spTok(owner); if (s) v.liked = await spHas(s, String(v.id)); }
+        return json({ ok: true, ...v });
       }
       case 'spctl': {
         // the Spotify remote on a buddy screen (Gal 2026-12-14). Only the owner or an invisible screen of the group
@@ -247,6 +276,7 @@ Deno.serve(async (req) => {
         if (k === 'next') path = '/next';
         else if (k === 'prev') path = '/previous';
         else if (k === 'toggle') { const n = await spNow(owner); path = n.on ? '/pause' : '/play'; method = 'PUT'; }
+        else if (k === 'like') return json(await spLike(s, String(b.id || '') || String((await spNow(owner)).id || '')));
         else return json({ ok: false, err: 'k' }, 400);
         const r = await fetch('https://api.spotify.com/v1/me/player' + path, { method, headers: { Authorization: 'Bearer ' + s.tok } });
         NOW.delete(owner);
