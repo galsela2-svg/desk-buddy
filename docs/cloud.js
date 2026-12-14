@@ -29,7 +29,7 @@ async function sync(){if(document.hidden)return;const ch=await pull();if(ch&&idl
    Connections + voice/AI keys (buddyConn1, buddyVoice1) go to this buddy's screens encrypted (AES-GCM, docs coll 'vault',
    id `${bid}_${uid}`). The key (buddyVaultK1) never reaches the server in clear: the pairing QR carries it in the link
    hash (&k=), and a typed code unwraps a copy that the 10-minute link doc holds, wrapped with a key derived from the code. */
-const VAULT=['buddyConn1','buddyVoice1'];
+const VAULT=['buddyConn1','buddyVoice1','buddySms1']; /* buddySms1 = SMS code link (pwa/otp.js) */
 const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const ub64=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 function vkRaw(){let k=LS.get('buddyVaultK1');if(!k){k=b64(crypto.getRandomValues(new Uint8Array(32)));LS.set('buddyVaultK1',k)}return k}

@@ -91,7 +91,7 @@ function ttsDev(text){if(!('speechSynthesis'in window))return false;try{speechSy
  u.onend=()=>{if(talkU>Date.now())sim('idle');talkU=0};speechSynthesis.speak(u);return true}catch(e){return false}}
 let talkU=0;
 function speak(text,o={}){text=noEmo(text);if(!text)return;const ms=Math.min(9000,1300+text.length*(V.style==='voice'?85:65));talkU=Date.now()+ms;
- sim('talk',{text,ms,ask:!!o.ask});bubble('b',text,o.ask);
+ sim('talk',{text,ms,ask:!!o.ask});bubble('b',text,o.ask||ynQ(text));
  if(V.style==='voice'){if(!tts(text))mumble(text,ms)}else if(V.style==='creature')mumble(text,ms);
  setTimeout(()=>{if(talkU&&Date.now()>=talkU-30){talkU=0;restartWake()}},ms+60)}
 
@@ -315,7 +315,7 @@ async function handle(q,via){q=String(q||'').trim();if(!q)return;if(talkU>Date.n
  if(!r&&V.key&&q.split(/\s+/).length>=9)r=await wt(aiTools(q));
  if(!r)r=local(q);if(r&&r.p){r={say:await r.p,mood:r.mood}}
  if(!r)r=await wt(aiTools(q));if(!r)r=await wt(ai(q));if(!r)r=await wt(aiBackup(q));if(!r&&late){r={say:pick(['לקח לי יותר מדי זמן לחשוב. ננסה שוב?','המוח שלי איטי כרגע. תשאל שוב עוד רגע?']),mood:'sad'};sim('tilt')}if(!r||!r.say){r=fallback();sim('tilt')}
- const bt=beats(r.say);r.say=bt.clean;MEM.log.push({q,a:r.say,at:Date.now()});saveM();speak(r.say);if(bt.B.length)playBeats(bt.B,r.say);else if(r.mood&&!r.quiet)sim('mood',{mood:r.mood})
+ const bt=beats(r.say);r.say=bt.clean;MEM.log.push({q,a:r.say,at:Date.now()});saveM();speak(r.say);if(!pendingAsk&&ynQ(r.say))askBar(r.say,1);else if(!pendingAsk)clearAsk();if(bt.B.length)playBeats(bt.B,r.say);else if(r.mood&&!r.quiet)sim('mood',{mood:r.mood})
  convo=via==='voice'&&V.convo!==false&&!/^(?:תודה|זהו|ביי|יאללה ביי|סיימנו|לילה טוב|די|שקט)/.test(q);if(convo){const t0=Date.now();const w=()=>{if(!convo||turn)return;const busy=talkU>Date.now()||wBusy||(window.speechSynthesis&&speechSynthesis.speaking);if(busy&&Date.now()-t0<15000)return setTimeout(w,250);setTimeout(()=>{if(convo&&!turn){convo=false;listen(null,1)}},350)};setTimeout(w,600)}return r.say}
 
 /* ---------- L3: ideas from open-source assistants ----------
@@ -542,9 +542,11 @@ function extras(Q){let m;
 /* ---------- follow-ups: reminders, open tasks, "how was it?" ---------- */
 function ask(text,yes,no,kind){pendingAsk={yes,no,kind,u:Date.now()+10*6e4};speak(text,{ask:kind!=='how'});sim('remind',{text,ms:6000});if(kind!=='how')askBar(text)}
 /* Gal 2026-12-13: yes/no questions get two big buttons on the buddy itself: ✓ = done, ✕ = stays on the list */
-let abT=0;function askBar(text){const L=$('live');if(!L)return;let b=$('bvAskBar');if(!b){b=document.createElement('div');b.id='bvAskBar';b.className='bv-askbar';b.innerHTML='<div class="bv-askbtns"><button type="button" class="bv-no" aria-label="עוד לא">✕</button><button type="button" class="bv-yes" aria-label="כן, בוצע">✓</button></div>';L.appendChild(b);
-  b.querySelector('.bv-yes').onclick=()=>{try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}handle('כן')};b.querySelector('.bv-no').onclick=()=>{try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}handle('עוד לא')}}
- b.classList.add('on');clearTimeout(abT);abT=setTimeout(clearAsk,10*6e4)}
+let abT=0;function askBar(text,gen){const L=$('live')||document.body;if(!L)return;let b=$('bvAskBar');if(!b){b=document.createElement('div');b.id='bvAskBar';b.className='bv-askbar'+(L===document.body?' bv-askfix':'');b.innerHTML='<div class="bv-askbtns"><button type="button" class="bv-no" aria-label="עוד לא">✕</button><button type="button" class="bv-yes" aria-label="כן, בוצע">✓</button></div>';L.appendChild(b);
+  b.querySelector('.bv-yes').onclick=()=>{try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}clearAsk();handle('כן')};b.querySelector('.bv-no').onclick=()=>{try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}const t=pendingAsk?'עוד לא':'לא';clearAsk();handle(t)}}
+ b.classList.add('on');clearTimeout(abT);abT=setTimeout(clearAsk,gen?2*6e4:10*6e4)}
+/* Gal 2026-12-14: any yes/no question the buddy asks (also from the brain or Gemini) gets the ✓/✕ buttons */
+function ynQ(t){const x=String(t||'').trim();if(!/\?\s*$/.test(x))return false;const last=(x.split(/(?<=[.!])\s+/).pop()||'').trim();if(last.replace(/[,.…]/g,' ').split(/\s+/).slice(0,4).some(w=>/^(?:ו|ש)?(?:מה|מי|מתי|איפה|איך|למה|כמה|איזה|איזו|אילו|לאן|מאיפה|מאיזה|באיזה|באיזו|לאיזה|לאיזו|ממה|מהו|מהי)$/.test(w)))return false;if(/\s(?:או)\s/.test(last)&&!/כן או|או לא|או עוד לא/.test(last))return false;return true}
 function answerAsk(q){const a=pendingAsk;pendingAsk=null;clearAsk();if(!a||Date.now()>a.u)return null;
  if(/^(?:כן|בטח|עשיתי|סיימתי|יופי|כן כן|ברור|בוצע|גמרתי|טיפלתי|נעשה|✓|וי)/.test(q)){a.yes&&a.yes();if(a.kind==='task')setTimeout(()=>sim('victory'),900);return{say:pick(['יששש! אני גאה בך.',g('אלוף','אלופה')+'! מחקתי.']),mood:'excited'}}
  if(/^(?:לא|עוד לא|עדיין לא|אחר כך|אחכ|✕|איקס)/.test(q)){a.no&&a.no();return{say:pick(['בסדר, אני אחכה. בשקט. כמעט.','אוקיי, אשאל שוב אחר כך.']),mood:'neutral'}}
@@ -606,7 +608,7 @@ const CSS=`
 .bv-b{max-width:85%;padding:8px 12px;border-radius:16px;font-size:16px;line-height:1.4;background:var(--card2,#221F29);align-self:flex-start}
 .bv-b.bv-me{align-self:flex-end;background:var(--priS,rgba(130,112,255,.17));color:var(--priT,#BDB2FF)}
 .bv-b.bv-sys{align-self:center;background:none;color:var(--dim,#A9A1B5);font-size:14px}
-.bv-b .bv-ans{display:flex;gap:8px;margin-top:8px}.bv-b .bv-ans .bv-yes,.bv-b .bv-ans .bv-no{width:44px;min-width:44px;padding:0;font-size:20px;font-weight:700;display:grid;place-items:center}.bv-yes{background:#1f8a4c!important;color:#fff!important;border:0!important}.bv-no{background:#b3364a!important;color:#fff!important;border:0!important}.bv-askbar{position:absolute;inset-inline:6%;bottom:3%;z-index:7;display:flex;flex-direction:column;align-items:center;gap:10px;opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .3s,transform .3s}.bv-askbar.on{opacity:1;transform:none;pointer-events:auto}.bv-askq{background:rgba(27,27,36,.9);border:1px solid rgba(255,255,255,.14);color:#fff;border-radius:16px;padding:6px 12px;font-size:15px;text-align:center;max-width:100%}.bv-askbtns{display:flex;gap:28px}.bv-askbtns button{all:unset;box-sizing:border-box;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:30px;font-weight:700;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.4)}.bv-b .bv-ans button{min-height:38px;padding:4px 14px;border-radius:20px;font-size:15px}
+.bv-b .bv-ans{display:flex;gap:8px;margin-top:8px}.bv-b .bv-ans .bv-yes,.bv-b .bv-ans .bv-no{width:44px;min-width:44px;padding:0;font-size:20px;font-weight:700;display:grid;place-items:center}.bv-yes{background:#1f8a4c!important;color:#fff!important;border:0!important}.bv-no{background:#b3364a!important;color:#fff!important;border:0!important}.bv-askbar{position:absolute;inset-inline:6%;bottom:3%;z-index:7;display:flex;flex-direction:column;align-items:center;gap:10px;opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .3s,transform .3s}.bv-askfix{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 4%);inset-inline:0;z-index:50}.bv-askbar.on{opacity:1;transform:none;pointer-events:auto}.bv-askq{background:rgba(27,27,36,.9);border:1px solid rgba(255,255,255,.14);color:#fff;border-radius:16px;padding:6px 12px;font-size:15px;text-align:center;max-width:100%}.bv-askbtns{display:flex;gap:28px}.bv-askbtns button{all:unset;box-sizing:border-box;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:30px;font-weight:700;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.4)}.bv-b .bv-ans button{min-height:38px;padding:4px 14px;border-radius:20px;font-size:15px}
 .bv-live{color:var(--dim,#A9A1B5);font-size:15px;min-height:1.4em;padding:0 2px}
 .bv-row{display:flex;gap:8px;align-items:center;padding:6px 0 12px}
 .bv-row input{flex:1;min-width:0;font:inherit;font-size:16px;min-height:46px;border-radius:14px;border:1px solid var(--line,#2D2935);background:var(--bg,#0E0D12);color:var(--ink,#fff);padding:0 12px}

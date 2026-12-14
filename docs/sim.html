@@ -238,16 +238,16 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=7050c9609144"></script>
-<script src="figure.js?v=7050c9609144"></script>
+<script src="look.js?v=4d34a07262f9"></script>
+<script src="figure.js?v=4d34a07262f9"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=7050c9609144"></script>
-<script src="noodle-data.js?v=7050c9609144"></script>
-<script src="jelly.js?v=7050c9609144"></script>
-<script src="noodle.js?v=7050c9609144"></script>
-<script src="news.js?v=7050c9609144"></script>
-<script src="side.js?v=7050c9609144"></script>
+<script src="anim.js?v=4d34a07262f9"></script>
+<script src="noodle-data.js?v=4d34a07262f9"></script>
+<script src="jelly.js?v=4d34a07262f9"></script>
+<script src="noodle.js?v=4d34a07262f9"></script>
+<script src="news.js?v=4d34a07262f9"></script>
+<script src="side.js?v=4d34a07262f9"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -543,12 +543,12 @@ function draw(){
  if(gc){const a=pulse?.45+.4*Math.sin(now/220):gc===glowFx.c&&glowFx.l>.03?.65*Math.min(1,glowFx.l):.5,g=X.createRadialGradient(M,M,170,M,M,M);g.addColorStop(0,`rgba(${gc},0)`);g.addColorStop(1,`rgba(${gc},${a})`);X.fillStyle=g;X.fillRect(0,0,S,S)}
  X.lineCap='round';
  if(now<focusEnd){const p=1-(focusEnd-now)/25000;X.lineWidth=8;X.strokeStyle='rgba(255,255,255,.08)';X.beginPath();X.arc(M,M,222,0,7);X.stroke();X.strokeStyle='#a98bff';X.beginPath();X.arc(M,M,222,-Math.PI/2,-Math.PI/2+p*2*Math.PI);X.stroke()}
- else if(showCal&&!fb&&!['picker','menu','mood','home','sched','qpick','qto','remote'].includes(mode)){X.lineWidth=7;
+ else if(showCal&&!fb&&!['picker','menu','mood','home','sched','qpick','qto','remote','otp'].includes(mode)){X.lineWidth=7;
   for(const[a,b,,cc]of MEET){X.strokeStyle=b<clkMin()?`rgba(${cc||'120,200,255'},.25)`:`rgba(${cc||'120,200,255'},.8)`;X.beginPath();X.arc(M,M,222,ang(a),ang(b));X.stroke()}
   const an=ang(clkMin());X.fillStyle='#fff';X.beginPath();X.arc(M+Math.cos(an)*222,M+Math.sin(an)*222,5,0,7);X.fill()}
  if(mode==='five'){const p=Math.max(0,(fiveEnd-now)/6000);X.lineWidth=8;X.strokeStyle='#ffd34d';X.beginPath();X.arc(M,M,222,-Math.PI/2,-Math.PI/2+p*2*Math.PI);X.stroke()}
  drawAura();
- if(!['menu','mood','home','sched','picker','snap','info','news','qpick','qto','msg','remote'].includes(mode)&&!fb&&!robDemo)drawTops();
+ if(!['menu','mood','home','sched','picker','snap','info','news','otp','qpick','qto','msg','remote'].includes(mode)&&!fb&&!robDemo)drawTops();
  if(bday&&topBig('bday')){X.save();X.translate(M+gx*12+150,130+lay.y*.15);X.rotate(.4);X.scale(.6,.6);X.fillStyle='#ff6fae';X.beginPath();X.moveTo(0,-30);X.lineTo(-42,62);X.lineTo(42,62);X.fill();
   X.fillStyle='#ffd34d';for(let i=0;i<3;i++){X.beginPath();X.arc(-14+i*14,10+i*16,6,0,7);X.fill()}X.beginPath();X.arc(0,-32,11,0,7);X.fill();X.restore()}
  if(mode==='snap'&&snap&&snap.view!=null){}else if(poopKick)drawKick();else if(robDemo&&RB&&RB.ok)drawRobDemo();else if(fb&&!scene)drawFB();else if(scene&&scene!=='group')drawWorld(X,0);else if(runHome&&now-runHome.t0<2100)drawRunHome(now-runHome.t0);else if(bodyV&&bodyState(now-bodyV.t0)){const st=bodyState(now-bodyV.t0);drawBody(X,animal,M+st.x,M+120,st.s,eyeCol,st)}else{X=OX;X.clearRect(0,0,S,S);if(!(mode==='msg'&&msg&&msg.img)){if(!drawJellyEyes()){for(const[dx,dy,k]of BL.eyeLayout(eyeStyle))eye(dx,dy,k);drawBridge()}}X=Y;X.save();X.setTransform(1,0,0,1,0,0);if(night&&mode==='sleep')X.globalAlpha=.55;X.shadowColor=ecol||eyeCol;X.shadowBlur=26*(C.width/S);X.drawImage(O,0,0);X.shadowBlur=0;X.restore();drawBlush();drawMouth();drawSweat();drawHol();drawPoop();if(typeof nbDraw==='function')nbDraw()}
@@ -556,7 +556,7 @@ function draw(){
  if(fly){const p=flyPos();X.fillStyle='#fff';X.beginPath();X.arc(p[0],p[1],5,0,7);X.fill();X.fillStyle='rgba(255,255,255,.35)';const f=Math.sin(now/15)*4;X.beginPath();X.ellipse(p[0]-5,p[1]-4-f,6,3,.5,0,7);X.ellipse(p[0]+5,p[1]-4-f,6,3,-.5,0,7);X.fill()}
  if(mode==='notify'){drawEnvelope(M,M+120+Math.sin(now/260)*6,.9,`rgb(${msgRGB()})`,0);txt(msg&&msg.from?`מ${msg.from}`:'הודעה חדשה · הקש/י לפתיחה',M+190,18,`rgba(${msgRGB()},.95)`,260)}
  if(mode==='info')drawInfo();
- if(mode==='news')drawNews();if(mode==='home')drawHome();if(mode==='remote')drawRemote();if(mode==='sched')drawSched();else drawNext();
+ if(mode==='news')drawNews();if(mode==='otp')drawOtp();if(mode==='home')drawHome();if(mode==='remote')drawRemote();if(mode==='sched')drawSched();else drawNext();
  drawRx();
   if(mode==='msg'&&msg)drawMsg(msg);
  if(mode==='snap'&&snap)drawSnap();
@@ -652,7 +652,7 @@ function update(dt){if(typeof nbUpdate==='function')nbUpdate(dt);
  if(BLB){const q=(now-BLB.t0)/BLB.d,bad=BLB.p==='msg'?mode!=='msg':(BLB.p==='tour'||BLB.p==='hugclock')?mode!=='info':mode!=='idle';if(q>=1||bad||busyAny()||poop)BLB=null;else{const r=BPRE[BLB.p].path(q,{x:up.x||0,y:up.y||0,s:up.s||1},BLB);up.x=r.x;up.y=r.y;up.s=r.s;
   if(BLB.p==='ring'&&r.ra!=null)ringOn('blob',{st:'dir',ang:r.ra,w:.34,u:now+260,a:.85,prio:6});if(BLB.p==='msg'&&q>.3&&q<.5)ringOn('blob',{st:'dir',ang:BLB.ang,w:.4,u:now+300,a:.9,prio:6})}}
  {const L=Math.min(1,emo.laugh);if(L>.05&&!faint&&!layO){up.y=(up.y||0)-48*L;up.s=(up.s||1)*(1-.06*L);if(L>.3){tgy=-.9*L;tgx=Math.sin(now/260)*.25*L}}}
- rdUp(up);newsUp(up);
+ rdUp(up);newsUp(up);otpUp(up);
  {const k=Math.min(1,dt*(mode==='info'&&!BLB?4.5:12));lay.y+=(up.y-lay.y)*k;lay.s+=(up.s-lay.s)*k;lay.x+=((up.x||0)-lay.x)*k}
  parts=parts.filter(p=>(p.l-=dt)>0);for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt}
  if(mode==='sleep'&&now-lastDream>7000){lastDream=now;const D={cat:['🐟','🦋','🧶','❤️'],dog:['🦴','🎾','🐿️','❤️'],monkey:['🍌','🌴','🐒','❤️'],robot:['⚡','🔋','⚙️','❤️']}[animal];dream={e:pick(D),s:now,u:now+3500}}
@@ -746,7 +746,7 @@ function tap(x,y){if(BLB){if(BLB.p==='hide'){toastS('מצאת אותי!',1400);s
  if(mode==='hist'){back();say('סגרת את ההיסטוריה.');return}
  if(mode==='info'){back();return}
  if(mode==='remote'){rmTap(x,y);return}if(mode==='idle'&&SPR&&SPR.playing&&RMH.hid===SPR.id&&rmPref()!=='off'){RMH.hid='';RMH.det=null;return}
- if(mode==='sched'){back();return}if(mode==='idle'&&schedHit(x,y)){openSched();return}if(mode==='home'){homeTap(x,y);return}if(mode==='news'){newsTap();return}
+ if(mode==='sched'){back();return}if(mode==='idle'&&schedHit(x,y)){openSched();return}if(mode==='home'){homeTap(x,y);return}if(mode==='news'){newsTap();return}if(mode==='otp'){otpTap();return}
  if(mode==='qpick'||mode==='qto'){qTap(x,y);return}
  if(mode==='idle'&&poopTap(x,y))return;
  if(mode==='idle'&&envTap(x,y))return;
@@ -938,7 +938,7 @@ function up(e){if(e)ptrs.delete(e.pointerId);clearTimeout(lp);
  if(!pd)return;if(pd.multi){pd=null;return}const dx=pd.lx-pd.x,dy=pd.ly-pd.y;if(edgePull(pd)){pd=null;return}
  if(mode==='news'&&!pd.long&&Math.hypot(dx,dy)>60&&now-pd.t<1000){if(Math.abs(dx)>Math.abs(dy)){if(dx>0){NW=null;back()}else newsStep(1)}else newsStep(dy<0?1:-1);pd=null;return}
  // Gal: swipes must always work: a swipe on the clock or history screen closes it and runs the swipe (1s allowed, phones lag)
- if(!petting&&!pd.long&&Math.abs(pd.ca)<1.4&&Math.hypot(dx,dy)>70&&now-pd.t<1000&&(mode==='info'||mode==='card'||mode==='hist'||mode==='home'||mode==='sched'||mode==='remote')&&(mode!=='hist'||Math.abs(dy)>Math.abs(dx))){if(mode==='remote'&&SPR)RMH.hid=SPR.id;back()}
+ if(!petting&&!pd.long&&Math.abs(pd.ca)<1.4&&Math.hypot(dx,dy)>70&&now-pd.t<1000&&(mode==='info'||mode==='card'||mode==='hist'||mode==='home'||mode==='sched'||mode==='remote'||mode==='otp')&&(mode!=='hist'||Math.abs(dy)>Math.abs(dx))){if(mode==='remote'&&SPR)RMH.hid=SPR.id;back()}
  if(!petting&&!pd.long&&Math.abs(pd.ca)<1.4&&Math.abs(dy)>70&&Math.abs(dx)<Math.abs(dy)*.6&&now-pd.t<1000&&(mode==='idle'||mode==='sleep'||mode==='focus')){pd=null;
   doG(dy<0?'swipeU':'swipeD');return}
  if(petting){petting=false;purr(false,2.2)}
@@ -1267,7 +1267,9 @@ function morningBig(){if(dayRun&&plan)return simT>=0&&simT<plan.arrive+10;return
 function topBig(k){if(store.topOff)return false;const tk2=todayKey();if(store.topHide&&store.topHide[k]===tk2)return false;return morningBig()||!!(topSeen[k]&&now-topSeen[k]<6000)}
 let HEARD=null;
 /* what the owner said or typed, small and quiet at the top, so they know it was understood (not part of the buddy's answer) */
-function heardY(){const TL=store.topOff?[]:topItems(),nb=TL.filter(i=>topBig(i.key)).length,tb=tomBdText()?20:0;return (nb?64+nb*32+8:(TL.length?58:34))+tb}
+/* Gal 2026-12-14: one stack at the top, nothing on top of anything: marks, tomorrow's birthday, next meeting, what you said */
+function bdY(){const TL=topItems(),nb=TL.filter(i=>topBig(i.key)).length;return nb?64+nb*32-6:(TL.length?52:50)}
+function heardY(){if(tomBdText())return nextY()+26;const TL=store.topOff?[]:topItems(),nb=TL.filter(i=>topBig(i.key)).length;return nb?64+nb*32+8:(TL.length?58:34)}
 function drawHeard(){if(!HEARD)return;const age=now-HEARD.at;if(age>14000){HEARD=null;return}const a=Math.min(1,age/300,(14000-age)/800);
  X.save();X.globalAlpha=a;X.font='400 13px Rubik,system-ui';X.direction='rtl';let t=HEARD.t.replace(/\s+/g,' ');const mw=200;if(X.measureText(t).width>mw){while(t.length>3&&X.measureText(t+'…').width>mw)t=t.slice(0,-1);t+='…'}
  t='״'+t+'״';const tw=X.measureText(t).width,w=tw+44,y=heardY();X.fillStyle='rgba(255,255,255,.08)';X.beginPath();X.roundRect(M-w/2,y-11,w,22,11);X.fill();
@@ -1276,9 +1278,9 @@ function drawHeard(){if(!HEARD)return;const age=now-HEARD.at;if(age>14000){HEARD
 /* Gal 2026-12-14: a day before a birthday, small text at the top: "מחר יום הולדת ל..." */
 function tomBdText(){if(!FBDT.length||store.topOff||(store.topHide&&store.topHide.fbdt===todayKey()))return'';const nm=FBDT.length>2?FBDT.length+' אנשים':FBDT.map(b=>b.n+(b.heb?' (עברי)':'')).join(' ול');return'מחר יום הולדת ל'+nm}
 function drawTomBd(y){const t=tomBdText();if(!t)return;X.save();X.globalAlpha=.8;txt(t,y,14,'#ffb36b',250);X.restore()}
-function drawTops(){drawHeard();drawFoodTop();if(drawSentTop())return;if(store.topOff)return;const L=topItems();if(!L.length){drawTomBd(34);return}const big=L.filter(i=>topBig(i.key));
- if(big.length){big.forEach((i,n)=>txt(i.full,64+n*32,25,i.col,300));drawTomBd(64+big.length*32-6);topDecor(M,30+0,1.1);if(topAsk&&now-topAsk<5000)txt('הקש/י להסתרה',62+big.length*32,14,'#888',260);return}
- drawTomBd(52);X.save();X.globalAlpha=.75;const w=L.length*24;L.forEach((i,n)=>{X.font='17px system-ui';X.textAlign='center';X.textBaseline='middle';X.fillText(i.icon,M-w/2+12+n*24,30)});
+function drawTops(){drawHeard();drawFoodTop();if(drawSentTop())return;if(store.topOff)return;const L=topItems();if(!L.length){drawTomBd(bdY());return}const big=L.filter(i=>topBig(i.key));
+ if(big.length){big.forEach((i,n)=>txt(i.full,64+n*32,25,i.col,300));drawTomBd(bdY());topDecor(M,30+0,1.1);if(topAsk&&now-topAsk<5000)txt('הקש/י להסתרה',62+big.length*32,14,'#888',260);return}
+ drawTomBd(bdY());X.save();X.globalAlpha=.75;const w=L.length*24;L.forEach((i,n)=>{X.font='17px system-ui';X.textAlign='center';X.textBaseline='middle';X.fillText(i.icon,M-w/2+12+n*24,30)});
  topDecor(M+w/2+30,36,1);X.restore()}
 function topDecor(bx,by,z){X.save();X.translate(bx,by);X.scale(z,z);X.translate(-bx,-by);if(holId(curHol())==='mem'){X.strokeStyle='rgba(220,220,220,.7)';X.lineWidth=1.5;X.strokeRect(bx-4,by-8,8,9);X.fillStyle='#ffc66b';X.beginPath();X.ellipse(bx,by-11,1.6,3.2*(1+.15*Math.sin(now/120)),0,0,7);X.fill()}
  if(holId(curHol())==='chan'){const c=chanN();X.strokeStyle='rgba(255,216,138,.7)';X.lineWidth=1.5;X.beginPath();X.moveTo(bx-18,by);X.lineTo(bx+18,by);X.stroke();for(let i=0;i<9;i++){const x=bx-16+i*4,sh=i===4,ci=i<4?i:i-1;if(sh||ci>=8-c){X.fillStyle='#ffc23d';X.beginPath();X.ellipse(x,by-(sh?9:6),1.3,2.6,0,0,7);X.fill()}}}
@@ -1352,6 +1354,40 @@ function reopen(v){if(free())ret=mode;msg=v.m;envOpen=v;v.lastOpen=now;mode='msg
 /* ---------- swipe right-to-left: ynet headlines (Gal 2026-12-13). Current headline in the middle, the next one faded below as a teaser.
    Swipe up = next, swipe down = previous, swipe left-to-right = back to the main screen. The small eyes read each headline line by line.
    Data: shared/news.js ---------- */
+/* SMS code on the screen (Gal 2026-12-14: "every SMS from StoreNext, the number big on Pikoro").
+   The host page (pwa/live.js, pwa/screen.js) posts {buddy:'in',k:'otp',code}. The eyes shrink to the top and look down at
+   the code, which stands big in the middle in groups of 3. Tap = copy, a second tap closes; any swipe closes; 3 minutes max. */
+let OTP=null;const OTPMS=180000;
+function openOtp(d){const code=String(d.code||'').replace(/\D/g,'').slice(0,10);if(code.length<3)return;
+ if(mode==='sleep'){mode='idle';ret='idle';present=true}
+ if(free())ret=mode;else if(mode!=='otp')try{back()}catch(_){mode='idle'}
+ if(busyAny())try{snapHome()}catch(_){}
+ mode='otp';OTP={code,src:String(d.src||'').slice(0,24),t0:now,u:now+OTPMS,cp:0};uT=now;
+ tmp('surprised',380);hop(16);setTimeout(()=>tmp('focus',1400),380);
+ ringOn('otp',{st:'breathe',c:'255,211,77',a:.9,per:1500,prio:8,u:now+9000});
+ try{tone(880,1320,.09,'sine',.05);tone(1320,1760,.12,'sine',.045,.12)}catch(_){}syncBtns()}
+function otpTxt(c){return c.length===6?c.slice(0,3)+' '+c.slice(3):c.length===8?c.slice(0,4)+' '+c.slice(4):c}
+function otpClose(){OTP=null;ringOff('otp');if(mode==='otp'){back();tmp('happy',900);hop(6)}}
+function otpTap(){if(!OTP)return;if(OTP.cp){otpClose();return}
+ const c=OTP.code;let ok=false;
+ try{const a=document.createElement('textarea');a.value=c;a.setAttribute('readonly','');a.style.cssText='position:fixed;left:-99px;opacity:0';document.body.append(a);a.select();a.setSelectionRange(0,99);ok=document.execCommand('copy');a.remove()}catch(_){}
+ try{navigator.clipboard&&navigator.clipboard.writeText(c).then(()=>{},()=>{})}catch(_){}
+ OTP.cp=now;OTP.u=Math.max(OTP.u,now+20000);tmp('happy',900);hop(8);try{tone(990,1480,.07,'sine',.04)}catch(_){}}
+function otpUp(up){if(!OTP)return;if(mode!=='otp'){OTP=null;ringOff('otp');return}if(now>OTP.u){otpClose();return}
+ BLB=null;up.s=.3;up.x=0;up.y=-150+Math.sin(now/650)*3;
+ /* reads the digits from right to left once, then keeps a calm eye on them */
+ const e=now-OTP.t0,q=Math.max(0,Math.min(1,(e-500)/1600));gzx=e<2300?(1-2*q)*.8:Math.sin(now/1700)*.25;gzy=1.1;gzU=now+120}
+function drawOtp(){if(!OTP)return;const e=now-OTP.t0,ez=1-Math.pow(1-Math.min(1,e/420),3),left=Math.max(0,OTP.u-now);
+ X.save();X.textAlign='center';X.textBaseline='middle';X.direction='rtl';
+ X.font='500 18px Rubik,system-ui';X.fillStyle='rgba(255,211,77,.9)';X.fillText(OTP.src?'קוד מ-'+OTP.src:'קוד אימות',M,M-58);
+ X.direction='ltr';X.translate(M,M+16);X.scale(.7+.3*ez,.7+.3*ez);X.globalAlpha=ez;
+ const t=otpTxt(OTP.code);let f=86;X.font=`700 ${f}px Rubik,system-ui`;while(X.measureText(t).width>330&&f>40){f-=4;X.font=`700 ${f}px Rubik,system-ui`}
+ X.shadowColor='rgba(255,211,77,.35)';X.shadowBlur=18;X.fillStyle='#fff';X.fillText(t,0,0);X.restore();
+ X.save();X.textAlign='center';X.textBaseline='middle';X.direction='rtl';X.font='400 16px Rubik,system-ui';X.fillStyle=OTP.cp?'#b6f27a':'#9a94a6';
+ X.fillText(OTP.cp?'הועתק. הקשה נוספת סוגרת':'הקשה מעתיקה',M,M+92);X.restore();
+ /* time left: a thin arc that shrinks along the rim */
+ const p=left/OTPMS;X.save();X.lineCap='round';X.lineWidth=5;X.strokeStyle='rgba(255,255,255,.08)';X.beginPath();X.arc(M,M,222,0,7);X.stroke();
+ X.strokeStyle='rgba(255,211,77,.75)';X.beginPath();X.arc(M,M,222,-Math.PI/2,-Math.PI/2+Math.min(1,p)*2*Math.PI);X.stroke();X.restore()}
 let NW=null;const NWF=27,NWH=36,NWW=318,NWY=M-6,NWMAX=4,NTF=20,NTH=26,NTY=M+136;
 function nwWrap(t,f,w,max,wt){X.save();X.font=`${wt||600} ${f}px Rubik,system-ui`;const L=[];let c='';for(const x of String(t).split(/\s+/).filter(Boolean)){const tt=c?c+' '+x:x;if(X.measureText(tt).width>w&&c){L.push(c);c=x}else c=tt}if(c)L.push(c);X.restore();
  if(L.length>max){L.length=max;L[max-1]=L[max-1].replace(/\s*\S*$/,'')+'…'}return L}
@@ -1448,7 +1484,7 @@ function qTap(x,y){const L=mode==='qpick'?quickList():QTO,i=L.findIndex((_,j)=>{
  else{sentTop(`${qSel[0]} נשלח ל${to[1]} ✓`);hop(10);tmp('happy',800);say(`שלחת הודעה מוכנה <b>${qSel[0]} ${qSel[1]}</b> ל${to[1]}, ישר מהבאדי.`)}}
 function poopIn(from){if((mode==='msg'||mode==='snap')&&now-uT>600){alertQ.push(()=>poopIn(from));return}{const c=curLv();if(c>=2&&c<3.5)preempt()}ringOn('poop',{st:'flicker',c:'140,200,90',a:.55,prio:4});poop={from,t0:now};gzU=now+2500;gzx=-.6;gzy=.8;tmp('squeeze',1800);shakeA=4;setTimeout(()=>{toastS('איכס!! 🤢',1600);emo.grump=.8},700);say(`<b>${from}</b> השאיר/ה לך הפתעה 💩. הבאדי נגעל ומסתכל עליה. אחרי זמן מה מגיעים זבובים וריח. הקשה עליה מנקה.`)}
 function poopTick(){if(!poop||mode!=='idle'||fb||scene)return;if(now>gzU){gzU=now+600;gzx=.55;gzy=-.5}if(now>tmpU)tmp(Math.random()<.5?'skeptic':'worried',1200);if(now>poopGlance){poopGlance=now+R(7000,13000);if(now>busyU){gzU=now+1600;gzx=-.6;gzy=.8;tmp(Math.random()<.5?'skeptic':'worried',1300);if(Math.random()<.4)toastS(pick(['פווו... 🤢','מי ינקה את זה?','איכס','זה עדיין פה...']),1500)}}}
-function drawPoop(){if(!poop||['menu','mood','home','sched','picker','snap','info','news','qpick','qto'].includes(mode)||(mode==='msg'&&msg&&msg.img)||robDemo)return;const e=now-poop.t0,x=M-88,y=M+162,b=Math.min(1,e/400);
+function drawPoop(){if(!poop||['menu','mood','home','sched','picker','snap','info','news','otp','qpick','qto'].includes(mode)||(mode==='msg'&&msg&&msg.img)||robDemo)return;const e=now-poop.t0,x=M-88,y=M+162,b=Math.min(1,e/400);
  if(!AF('poop',x,y-4,70*b,e/1000)){X.save();X.font=`${46*b}px system-ui`;X.textAlign='center';X.textBaseline='middle';X.fillText('💩',x,y);X.restore()}txt(`מ${poop.from}`,y+42,18,'#e8d6c4',150,x);
  if(e>12000){X.strokeStyle='rgba(140,200,90,.55)';X.lineWidth=3;for(let i=0;i<3;i++){X.beginPath();for(let k=0;k<12;k++){const yy=y-26-k*4,xx=x-18+i*18+Math.sin(k*.8+now/250+i)*5;X.lineTo(xx,yy)}X.stroke()}}
  if(e>20000){X.fillStyle='#fff';for(let i=0;i<3;i++){const a=now/(300+i*70)+i*2,fx=x+Math.cos(a)*(34+i*8),fy=y-20+Math.sin(a*1.3)*16;X.beginPath();X.arc(fx,fy,3,0,7);X.fill();X.fillStyle='rgba(255,255,255,.4)';X.beginPath();X.ellipse(fx-3,fy-3,4,2,.5,0,7);X.ellipse(fx+3,fy-3,4,2,-.5,0,7);X.fill();X.fillStyle='#fff'}}}
@@ -2059,6 +2095,7 @@ applyCfg();window.addEventListener('storage',e=>{if(!e.key||e.key==='buddyCfg1')
 window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent===window)return;if(/^https?:$/.test(location.protocol)&&e.origin!==location.origin)return;const d=e.data;if(!d||d.buddy!=='in')return;
  const fr=d.from==='f'?'f':'p',nm=String(d.name||NAME[fr]||'חבר/ה').slice(0,24);
  if(d.k==='names'){if(d.p)NAME.p=String(d.p).slice(0,24);if(d.f)NAME.f=String(d.f).slice(0,24);window.__real=!!d.real;return}
+ if(d.k==='otp'){openOtp(d);return} /* SMS code (pwa/otp.js) */
  NAME[fr]=nm;uT=now;try{unlock&&unlock()}catch(_){}
  const ready=()=>{if(busyAny())snapHome();if(mode==='sleep')wake('<b>'+nm+'</b> העיר/ה אותו.');else if(mode!=='idle'&&mode!=='focus'){try{back()}catch(_){mode='idle'}}present=true};
  const k=d.k;
@@ -2474,7 +2511,7 @@ const schedMsg=()=>SCHERR==='nocal'?'היומן לא מחובר':'לא הצלח�
 function drawNext(){if(mode!=='idle'||fb||robDemo||scene||busyAny())return;const x=schedNext();
  if(!x){if(!SCHED&&!SCHERR)return;X.save();X.globalAlpha=.6;line1(SCHED?'אין עוד פגישות היום':schedMsg(),nextY(),14,'#9ab',190);X.restore();return}const n=Date.now(),live=x.s<=n;
  const t=live?'עכשיו: '+x.t:'⁦'+hmT(x.s)+'⁩ '+x.t;X.save();X.globalAlpha=.82;const w=line1(t,nextY(),15,live?'#ffc46b':(x.c||'#9fd0ff'),180);calDot(x.c,nextY(),w,4);X.restore()}
-/* Gal 2026-12-14: next meeting goes below the top marks and the tomorrow-birthday line, never on them */const nextY=()=>{try{if(store.topOff)return 62;const TL=topItems(),nb=TL.filter(i=>topBig(i.key)).length;if(nb)return 64+nb*32+(tomBdText()?22:0)+6;return TL.length?96:62}catch(_){return 62}};
+/* Gal 2026-12-14: next meeting goes below the top marks and the tomorrow-birthday line, never on them */const nextY=()=>{try{if(store.topOff)return 62;if(tomBdText())return bdY()+24;const TL=topItems(),nb=TL.filter(i=>topBig(i.key)).length;if(nb)return 64+nb*32+6;return TL.length?96:62}catch(_){return 62}};
 function schedHit(x,y){const ny=nextY();return!!(SCHED||SCHERR)&&Math.abs(y-ny)<20&&Math.abs(x-M)<115}
 function openSched(){if(free())ret=mode;mode='sched';schedU=now+20000;tmp('focus',600);hop(6);say('<b>הלוז שלך</b>: היום ומחר. נגיעה או החלקה סוגרות.');
  try{const V=window.parent!==window&&window.parent.BuddyVoice;if(V&&V.sched)V.sched(true)}catch(_){}}

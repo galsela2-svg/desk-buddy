@@ -40,7 +40,7 @@ async function vaultPull(){const k=LS.get('buddyVaultK1');if(!k||!P||!sb||!crypt
     const row=r.data&&r.data[0];if(!row||!row.data||row.at<=+(LS.get('buddyVaultAt1')||0))return false;
     const key=await crypto.subtle.importKey('raw',ub64(k),'AES-GCM',false,['decrypt']);
     const o=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(row.data.iv)},key,ub64(row.data.ct))));
-    let ch=false;for(const n of['buddyConn1','buddyVoice1'])if(o[n]!=null&&o[n]!==LS.get(n)){LS.set(n,o[n]);ch=true}
+    let ch=false;for(const n of['buddyConn1','buddyVoice1','buddySms1'])if(o[n]!=null&&o[n]!==LS.get(n)){LS.set(n,o[n]);ch=true}
     LS.set('buddyVaultAt1',String(row.at));return ch}catch(e){return false}}
 
 async function pair(code){
@@ -129,6 +129,7 @@ async function refresh(c){try{
   if(!c||c==='members'||c==='look')await loadFriends();
   if(!c||c==='prof')pullProf(await owners());
   if(!c||c==='music')await pullMusic();
+  if((!c||c==='otp')&&window.BuddyOtp&&window.BuddyOtp.on){const r=await sb.from('docs').select('id,data').eq('grp',P.grp).eq('coll','otp');for(const x of(r.data||[]))if(OWN.has(x.id)){const o=await window.BuddyOtp.open(x.data);if(o)post({k:'otp',code:o.code,src:o.from})}} /* SMS codes, pwa/otp.js */
   if(c==='brain'&&window.BuddyBrain)window.BuddyBrain.kick();
 }catch(e){console.warn('screen',e)}}
 
