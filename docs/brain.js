@@ -9,6 +9,8 @@
 'use strict';
 let H=null,timer=0,seenN=0,last=null,evN=0,EV=[],lastTap=0,busy=false;
 const isApp=()=>!!(H&&H.app);
+/* how this device shows on the server's screen */
+const label=()=>{const u=navigator.userAgent;const t=/iPad|Macintosh.*Mobile/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)?'אייפד':/iPhone/.test(u)?'אייפון':/Android/.test(u)?'אנדרואיד':/Mac/.test(u)?'מק':/Windows/.test(u)?'מחשב':'דפדפן';return(isApp()?'אפליקציה':'מסך באדי')+' · '+t};
 const frame=()=>{const f=H&&H.frame();return f&&f.contentWindow?f:null};
 function post(o){const f=frame();if(!f)return;try{f.contentWindow.postMessage({buddy:'in',k:'brain',...o},location.origin)}catch(e){}}
 async function poll(){if(!H||busy)return;const own=H.owner(),me=H.me();if(!own||!me)return;busy=true;
@@ -26,13 +28,13 @@ async function poll(){if(!H||busy)return;const own=H.owner(),me=H.me();if(!own||
 async function send(ev,o){if(!H)return;const own=H.owner(),me=H.me();if(!own||!me)return;
   const now=Date.now();if(ev==='tap'){if(now-lastTap<2500)return;lastTap=now}
   EV.push({n:++evN+now,k:ev,at:now,...(o||{})});EV=EV.slice(-12);
-  try{await H.put(own+'_'+me,{owner:own,dev:me,at:now,ev:EV})}catch(e){}
+  try{await H.put(own+'_'+me,{owner:own,dev:me,label:label(),at:now,ev:EV})}catch(e){}
   setTimeout(poll,1500)}
 addEventListener('message',e=>{const f=frame();if(!f||e.source!==f.contentWindow)return;const d=e.data;if(!d||d.buddy!=='out'||d.k!=='brain')return;
   const o={};if(d.what)o.what=String(d.what).slice(0,12);if(d.end)o.end=+d.end||0;send(String(d.ev||'').slice(0,12),o)});
 window.BuddyBrain={alive:false,at:0,
   /* host = {app:bool, frame:()=>iframe, owner:()=>uid, me:()=>uid, list:async owner=>[{id,data,at}], put:async (id,obj)=>{}} */
-  attach(host){H=host;clearInterval(timer);timer=setInterval(()=>{if(!document.hidden)poll()},2500);setTimeout(poll,800)},
+  attach(host){H=host;setTimeout(()=>send('hello'),3000);clearInterval(timer);timer=setInterval(()=>{if(!document.hidden)poll()},2500);setTimeout(poll,800)},
   kick:()=>setTimeout(poll,200),
   /* a question or request: the brain thinks (Gemini + all connections), this screen says the answer and does its part */
   async ask(q){if(!H||!window.BuddyBrain.alive||!H.get||!H.set)return null;const own=H.owner(),me=H.me();if(!own||!me)return null;
@@ -41,7 +43,7 @@ window.BuddyBrain={alive:false,at:0,
     const vk=localStorage.getItem('buddyVaultK1');if(!vk||!crypto.subtle)return null;
     let sig='';try{const k=await crypto.subtle.importKey('raw',Uint8Array.from(atob(vk.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)),{name:'HMAC',hash:'SHA-256'},false,['sign']);
       sig=btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign('HMAC',k,new TextEncoder().encode(id+'|'+q))))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}catch(e){return null}
-    await H.set('brainask',own+'_'+me,{owner:own,dev:me,id,q,sig,at:Date.now()});
+    await H.set('brainask',own+'_'+me,{owner:own,dev:me,label:label(),id,q,sig,at:Date.now()});
     const t0=Date.now();while(Date.now()-t0<20e3){await new Promise(z=>setTimeout(z,700));
       let d=null;try{d=await H.get('brainans','ans_'+own+'_'+me)}catch(e){}
       if(d&&d.id===id){if(d.none)return null;

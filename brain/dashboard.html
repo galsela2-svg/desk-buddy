@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>המוח של פיקורו</title>
+<style>
+  /* AMOLED black (saves battery on the server phone), no animations: this page stays open all day */
+  :root{--bg:#000;--card:#0f0e13;--line:#211f29;--tx:#efedf3;--mut:#8e889c;--ok:#5fe0a0;--warn:#ffc35a;--bad:#ff6b6b;--acc:#7fe3ff}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+  body{padding:max(12px,env(safe-area-inset-top)) 12px max(16px,env(safe-area-inset-bottom));transition:opacity 2s}
+  #wrap{max-width:1100px;margin:0 auto;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));align-items:start}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+  .card h2{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--mut);letter-spacing:.02em}
+  .wide{grid-column:1/-1}
+  #top{display:flex;align-items:center;gap:14px}
+  #dot{width:18px;height:18px;border-radius:50%;background:var(--mut);flex:none}
+  #dot.ok{background:var(--ok);box-shadow:0 0 14px rgba(95,224,160,.5)}#dot.warn{background:var(--warn)}#dot.bad{background:var(--bad)}
+  #title{font-size:22px;font-weight:700}
+  #sub{color:var(--mut);font-size:14px}
+  #clock{margin-inline-start:auto;font-size:34px;font-weight:300;font-variant-numeric:tabular-nums;direction:ltr}
+  .row{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--line)}
+  .row:last-child{border-bottom:0}
+  .row .v{font-variant-numeric:tabular-nums;color:var(--tx);direction:ltr;text-align:left}
+  .k{color:var(--mut)}
+  .bar{height:8px;border-radius:4px;background:#1d1b24;overflow:hidden;margin:4px 0 8px}
+  .bar i{display:block;height:100%;background:var(--acc);border-radius:4px}
+  .bar i.warn{background:var(--warn)}.bar i.bad{background:var(--bad)}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{padding:4px 10px;border-radius:999px;border:1px solid var(--line);font-size:13px;color:var(--mut)}
+  .chip.on{color:var(--tx);border-color:#2f5d47;background:#0f2219}
+  .chip.off{opacity:.6}
+  .msg{padding:6px 0;border-bottom:1px solid var(--line)}.msg:last-child{border-bottom:0}
+  .q{color:var(--mut);font-size:13px}.a{margin-top:2px}
+  .t{color:var(--mut);font-size:12px;font-variant-numeric:tabular-nums}
+  ul{margin:0;padding:0 18px 0 0}li{margin:2px 0}
+  .empty{color:var(--mut);font-size:13px}
+  #log{font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;color:#b7b1c4;direction:ltr;text-align:left;white-space:pre-wrap;word-break:break-word;max-height:220px;overflow:auto}
+  details summary{cursor:pointer;color:var(--mut);font-size:13px}
+  #err{display:none;color:var(--bad);margin-top:6px;font-size:13px}
+  #foot{grid-column:1/-1;color:var(--mut);font-size:12px;text-align:center;padding:4px}
+  @media (max-width:420px){#clock{font-size:26px}#title{font-size:19px}}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div class="card wide">
+    <div id="top"><div id="dot"></div><div><div id="title">מתחבר למוח...</div><div id="sub"></div></div><div id="clock"></div></div>
+    <div id="err"></div>
+  </div>
+  <div class="card"><h2>הטלפון שמריץ אותו</h2><div id="sys"></div></div>
+  <div class="card"><h2>חיבורים</h2><div class="chips" id="conn"></div><h2 style="margin-top:12px">מסכים שמדברים איתו</h2><div id="screens"></div></div>
+  <div class="card"><h2>שיחות אחרונות</h2><div id="talk"></div></div>
+  <div class="card"><h2>מה הוא זוכר</h2><div id="mem"></div></div>
+  <div class="card"><h2>מה הוא עשה עכשיו</h2><div id="acts"></div></div>
+  <div class="card wide"><details><summary>יומן המוח</summary><div id="log"></div></details></div>
+  <div id="foot"></div>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+const MB=b=>b==null?'?':b>=1e9?(b/1e9).toFixed(1)+' GB':Math.round(b/1e6)+' MB';
+const ago=ms=>{if(!ms)return'אף פעם';const s=Math.max(0,(Date.now()-ms)/1000);return s<60?'עכשיו':s<3600?'לפני '+Math.round(s/60)+' דק׳':s<86400?'לפני '+Math.round(s/3600)+' שע׳':'לפני '+Math.round(s/86400)+' ימים'};
+const hm=ms=>{const d=new Date(ms);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const dur=s=>s<3600?Math.round(s/60)+' דק׳':s<86400?Math.floor(s/3600)+' שע׳ '+Math.round(s%3600/60)+' דק׳':Math.floor(s/86400)+' ימים '+Math.floor(s%86400/3600)+' שע׳';
+const MODE={awake:'ער',sleep:'ישן',focus:'בפוקוס'};
+const ACT={habit:'הרגל קטן',scene:'משחק',mood:'בוקר טוב',echo:'נגיעה ממסך אחר',mode:'שינוי מצב',nap:'תנומה',lunch:'רמז לארוחה',home:'סוף יום',thought:'מחשבה',fb:'תנועת גוף',joint:'משחק משותף',visit:'ביקור',stretch:'מתיחה',back:'מתרחק'};
+const WHAT={idle:'התעורר',sleep:'נרדם',focus:'פוקוס',tap:'הקשה',pet:'ליטוף',stayOut:'הולך לבקר',stayIn:'חבר בא לבקר'};
+function bar(frac){const p=Math.round(Math.max(0,Math.min(1,frac))*100);return`<div class="bar"><i class="${p>90?'bad':p>75?'warn':''}" style="width:${p}%"></i></div>`}
+function row(k,v){return`<div class="row"><span class="k">${esc(k)}</span><span class="v">${v}</span></div>`}
+function render(s){
+  const b=(s.buddies||[])[0]||{},Y=s.sys||{};
+  const fresh=b.beat&&Date.now()-b.beat<60e3;
+  $('dot').className=b.err?'bad':fresh?'ok':'warn';
+  $('title').textContent=(b.name||'פיקורו')+(fresh?' חי ונושם':' לא מעדכן');
+  $('sub').textContent=(MODE[b.mode]||'')+(b.mode==='focus'&&b.end?' עד '+hm(b.end):'')+' · דופק אחרון '+ago(b.beat)+' · רץ '+dur(Y.uptime||0);
+  $('err').style.display=b.err?'block':'none';$('err').textContent=b.err?'תקלה: '+b.err:'';
+  /* the phone */
+  let h='';
+  if(Y.mem_total){const used=Y.mem_total-(Y.mem_avail||0);h+=row('זיכרון (RAM)',MB(used)+' / '+MB(Y.mem_total))+bar(used/Y.mem_total)}
+  if(Y.rss)h+=row('המוח עצמו',MB(Y.rss));
+  if(Y.disk)h+=row('אחסון פנוי',MB(Y.disk.free)+' / '+MB(Y.disk.total))+bar(1-Y.disk.free/Y.disk.total);
+  if(Y.battery&&Y.battery.pct!=null)h+=row('סוללה',Y.battery.pct+'%'+(Y.battery.charging?' ⚡':'')+(Y.battery.temp?' · '+Math.round(Y.battery.temp)+'°':''));
+  if(Y.load!=null)h+=row('עומס מעבד',Y.load.toFixed(2));
+  h+=row('assistant-server (8765)',Y.assistant?'<span style="color:var(--ok)">רץ</span>':'<span style="color:var(--bad)">לא עונה</span>');
+  $('sys').innerHTML=h;
+  /* connections + screens */
+  $('conn').innerHTML=(b.conn||[]).map(c=>`<span class="chip ${c.on?'on':'off'}">${esc(c.n)}${c.on?'':' · לא מחובר'}</span>`).join('')+(b.gblocked&&b.gblocked.length?`<span class="chip" style="color:var(--warn)">ג׳מיני במכסה: ${esc(b.gblocked.join(', '))}</span>`:'')+(b.vault?'':'<span class="chip" style="color:var(--warn)">אין מפתח לחיבורים: לצמד מחדש</span>');
+  const sc=b.screens||[];
+  $('screens').innerHTML=sc.length?sc.map(x=>row(x.label||'מסך',`<span class="t">${esc(ago(x.last))}</span>`)).join(''):'<div class="empty">עוד אף מסך לא דיבר איתו. לפתוח את האפליקציה.</div>';
+  /* talk */
+  const T=(b.talk||[]).slice().reverse();
+  $('talk').innerHTML=T.length?T.map(l=>`<div class="msg"><div class="q">${esc(l.q)} <span class="t">· ${esc(hm(l.at))}</span></div><div class="a">${esc(l.a)}</div></div>`).join(''):'<div class="empty">עוד לא שאלו אותו כלום היום.</div>';
+  /* memory */
+  const M=b.mem||{};let m='';
+  const facts=[...(M.phone_facts||[]),...(M.facts||[])];
+  m+=facts.length?'<ul>'+facts.slice(-10).reverse().map(f=>`<li>${esc(f)}</li>`).join('')+'</ul>':'<div class="empty">עוד לא זוכר עובדות.</div>';
+  const L=Object.entries(M.lists||{}).filter(([,v])=>v&&v.length);
+  if(L.length)m+='<h2 style="margin-top:10px">רשימות</h2>'+L.map(([k,v])=>row(k,`<span style="direction:rtl">${esc(v.slice(-6).join(', '))}</span>`)).join('');
+  const P=Object.entries(M.people||{});if(P.length)m+='<h2 style="margin-top:10px">אנשים</h2>'+P.slice(0,8).map(([k,v])=>row(k,`<span style="direction:rtl">${esc((v||[]).join('; '))}</span>`)).join('');
+  if((M.tasks||[]).length)m+='<h2 style="margin-top:10px">משימות פתוחות</h2><ul>'+M.tasks.map(t=>`<li>${esc(t)}</li>`).join('')+'</ul>';
+  $('mem').innerHTML=m;
+  /* acts */
+  const A=(b.acts||[]).slice().reverse();
+  $('acts').innerHTML=A.length?A.map(a=>row((ACT[a.do]||a.do)+(a.what?' · '+(WHAT[a.what]||a.what):''),`<span class="t">${esc(hm(a.at))}</span>`)).join(''):'<div class="empty">עוד שקט.</div>';
+  /* log */
+  const lg=$('log'),atEnd=lg.scrollTop+lg.clientHeight>=lg.scrollHeight-8;lg.textContent=(s.log||[]).join('\n');if(atEnd)lg.scrollTop=lg.scrollHeight;
+  $('foot').textContent='גרסה '+(s.ver||'?')+' · מתעדכן כל 5 שניות כשהמסך דולק';
+}
+let fails=0;
+async function tick(){if(document.hidden)return;try{const r=await fetch('/state',{cache:'no-store'});render(await r.json());fails=0}catch(e){if(++fails>=2){$('dot').className='bad';$('title').textContent='המוח לא עונה';$('sub').textContent='ב-Termux: cd ~/pikoro-brain ואז bash start.sh'}}}
+function clock(){const d=new Date();$('clock').textContent=hm(+d);
+  /* AMOLED care: shift a few pixels every minute and dim at night, so nothing burns into the screen */
+  const n=d.getMinutes();document.body.style.transform=`translate(${(n%5)-2}px,${(Math.floor(n/5)%5)-2}px)`;
+  const h=d.getHours();document.body.style.opacity=(h>=22||h<6)?'.35':'1'}
+let wl=null;async function keepOn(){try{if('wakeLock'in navigator&&!document.hidden&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){keepOn();tick()}});addEventListener('pointerdown',keepOn,{passive:true});
+setInterval(tick,5000);setInterval(clock,30000);clock();tick();keepOn();
+</script>
+</body>
+</html>
