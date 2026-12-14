@@ -8,7 +8,13 @@
 //   Spotify's "currently playing" covers the whole account: phone app, computer, car, speaker.
 // Own group code (Gal 2026-12-14): mkgroup makes a group with a code you pick; recode renames your current group
 //   (members, data, watch links and screens move along); where tells an old code's new name.
-// Storage: group 'buddy-private' (service role only, no members): coll 'sp' id uid, coll 'fwd' id OLDCODE.
+// SMS codes on the buddy (Gal 2026-12-14: "every SMS from StoreNext, show the number big on Pikoro"):
+//   the phone app asks for a personal link once (smskey). An iPhone Shortcuts automation ("when I get a message from
+//   StoreNext") POSTs the message to  .../functions/v1/buddy?sms=TOKEN . We pull the code out of the text and write it,
+//   encrypted with a key made from TOKEN, to docs coll 'otp' id <owner uid> in the owner's groups. Only the owner's own
+//   screens hold TOKEN (vault 'buddySms1'), so friends in the group can't read it. smsoff turns the link off.
+// Storage: group 'buddy-private' (service role only, no members): coll 'sp' id uid, coll 'fwd' id OLDCODE,
+//   coll 'sms' id sha256(TOKEN) {uid}, coll 'smsu' id uid {h}.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
@@ -16,7 +22,7 @@ const PRIV = 'buddy-private';
 const cors = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
 };
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 type Obj = Record<string, unknown>;
@@ -139,9 +145,70 @@ async function where(g: string) {
   return json({ ok: true, code: c === clean(g) ? null : c });
 }
 
+/* ---------- SMS codes ---------- */
+const PRIVATE_GROUPS = new Set([PRIV, 'tg-links', 'wa-links', 'watch-links']);
+const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+const sha = async (t: string) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
+const b64 = (b: ArrayBuffer | Uint8Array) => btoa(String.fromCharCode(...new Uint8Array(b as ArrayBuffer))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+async function smsKey(uid: string) {
+  const old = await get(PRIV, 'smsu', uid);
+  if (old && old.h) await admin.from('docs').delete().eq('grp', PRIV).eq('coll', 'sms').eq('id', String(old.h));
+  const tok = b64(crypto.getRandomValues(new Uint8Array(24)));
+  const h = await sha(tok);
+  await put(PRIV, 'sms', h, { uid });
+  await put(PRIV, 'smsu', uid, { h });
+  return tok;
+}
+async function smsOff(uid: string) {
+  const old = await get(PRIV, 'smsu', uid);
+  if (old && old.h) await admin.from('docs').delete().eq('grp', PRIV).eq('coll', 'sms').eq('id', String(old.h));
+  await admin.from('docs').delete().eq('grp', PRIV).eq('coll', 'smsu').eq('id', uid);
+}
+/* the code in a message: digits right after a "code" word first, else the first 4-8 digit number */
+function findCode(t: string) {
+  const s = t.replace(/[\u200e\u200f\u202a-\u202e]/g, '');
+  const m = s.match(/(?:קוד|code|סיסמ|password|pin)[^\d]{0,40}?(\d(?:[ -]?\d){3,7})(?!\d)/i) || s.match(/(?<!\d)(\d{4,8})(?!\d)/);
+  return m ? m[1].replace(/\D/g, '') : '';
+}
+async function smsText(req: Request, u: URL) {
+  if (u.searchParams.get('m')) return u.searchParams.get('m')!;
+  const raw = await req.text().catch(() => '');
+  if (!raw) return '';
+  try {
+    const j = JSON.parse(raw);
+    if (typeof j === 'string') return j;
+    if (j && typeof j === 'object') return String(j.m ?? j.text ?? j.message ?? j.body ?? j.content ?? Object.values(j).join(' '));
+  } catch { /* not JSON */ }
+  if (/^[\w%.-]+=/.test(raw)) { const f = new URLSearchParams(raw); return f.get('m') || f.get('text') || [...f.values()].join(' '); }
+  return raw;
+}
+async function smsIn(req: Request, u: URL) {
+  const tok = String(u.searchParams.get('sms') || '');
+  const link = tok.length >= 20 ? await get(PRIV, 'sms', await sha(tok)) : null;
+  if (!link) return json({ ok: false, err: 'link' }, 404);
+  const text = (await smsText(req, u)).slice(0, 600);
+  const code = findCode(text);
+  if (!code) return json({ ok: false, err: 'nocode' });
+  const from = String(u.searchParams.get('from') || '').slice(0, 30);
+  const key = await crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', new TextEncoder().encode('pikoro-sms:' + tok)), 'AES-GCM', false, ['encrypt']);
+  const at = Date.now(), iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify({ code, from, at })));
+  const uid = String(link.uid);
+  const gm = await admin.from('group_members').select('grp').eq('user_id', uid);
+  let n = 0;
+  for (const g of gm.data || []) {
+    if (PRIVATE_GROUPS.has(g.grp)) continue;
+    await put(g.grp, 'otp', uid, { iv: b64(iv), ct: b64(ct), at });
+    n++;
+  }
+  return json({ ok: n > 0, groups: n });
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   try {
+    const url = new URL(req.url);
+    if (url.searchParams.has('sms')) { await priv(); return await smsIn(req, url); }
     const jwt = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
     const u = jwt ? await admin.auth.getUser(jwt) : null;
     const uid = u && u.data && u.data.user && u.data.user.id;
@@ -171,6 +238,8 @@ Deno.serve(async (req) => {
       case 'mkgroup': return await mkgroup(uid, b);
       case 'recode': return await recode(uid, b);
       case 'where': return await where(String(b.g || ''));
+      case 'smskey': return json({ ok: true, tok: await smsKey(uid) });
+      case 'smsoff': await smsOff(uid); return json({ ok: true });
     }
     return json({ ok: false, err: 'op' }, 400);
   } catch (e) {

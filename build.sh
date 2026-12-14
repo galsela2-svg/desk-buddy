@@ -14,7 +14,7 @@ cp "$SRC/shared/google-bridge.gs" docs/google-bridge.txt
 cp server/notify/index.ts docs/notify.txt; cp server/telegram/index.ts docs/telegram.txt; cp server/reminders.sql docs/reminders.txt; cp server/watch/index.ts docs/watch.txt; cp server/buddy/index.ts docs/buddy.txt
 cp pwa/home.html docs/home.html
 cp pwa/buddy.html pwa/buddy.webmanifest pwa/screen.js pwa/screenlink.js pwa/watchlink.js pwa/watch.html pwa/pikoro.wp2app pwa/qr.js docs/
-cp pwa/*.png pwa/manifest.webmanifest pwa/supabase.js pwa/server.js pwa/cloud.js pwa/brain.js pwa/live.js pwa/wide.js pwa/settings-layout.js pwa/config.js docs/
+cp pwa/*.png pwa/manifest.webmanifest pwa/supabase.js pwa/server.js pwa/cloud.js pwa/brain.js pwa/otp.js pwa/live.js pwa/wide.js pwa/settings-layout.js pwa/config.js docs/
 cp pwa/flash.html docs/flash.html; cp -r pwa/ewt docs/ewt
 # Round-screen firmware (built by .github/workflows/firmware.yml into firmware/dist/): flash page manifest + update file
 if [ -f firmware/dist/pikoro.bin ]; then
@@ -44,17 +44,17 @@ sed "s/__VERSION__/$VER/" pwa/sw.js > docs/sw.js
 python3 - "$VER" <<'PY'
 import sys,re
 head=open('pwa/head.html').read()+open('pwa/splash-links.html').read()
-srv='<script src="config.js"></script>\n<script src="supabase.js"></script>\n<script src="server.js"></script>\n<script src="cloud.js"></script>\n<script src="brain.js"></script>\n<script src="live.js"></script>\n'
+srv='<script src="config.js"></script>\n<script src="supabase.js"></script>\n<script src="server.js"></script>\n<script src="cloud.js"></script>\n<script src="brain.js"></script>\n<script src="otp.js"></script>\n<script src="live.js"></script>\n'
 for p in ('docs/index.html','docs/sim.html','docs/home.html','docs/buddy.html'):
     if p.endswith('buddy.html'):
         s=open(p,encoding='utf-8').read()
-        for js in ('brain.js','screen.js','voice.js','radio.js','news.js'):s=s.replace('src="'+js+'"','src="'+js+'?v='+sys.argv[1]+'"')
+        for js in ('brain.js','otp.js','screen.js','voice.js','radio.js','news.js'):s=s.replace('src="'+js+'"','src="'+js+'?v='+sys.argv[1]+'"')
         open(p,'w',encoding='utf-8').write(s);continue
     s=open(p,encoding='utf-8').read()
     extra=head+(srv if not p.endswith('sim.html') else '')+('<script src="wide.js"></script>\n<script src="qr.js"></script>\n<script src="screenlink.js"></script>\n<script src="watchlink.js"></script>\n<script src="settings-layout.js"></script>\n' if p.endswith('index.html') else '')
     s=re.sub(r'(</title>)',lambda m:m.group(1)+'\n'+extra,s,count=1)
     s=s.replace('src="voice.js"','src="voice.js?v='+sys.argv[1]+'"').replace('src="radio.js"','src="radio.js?v='+sys.argv[1]+'"').replace('src="news.js"','src="news.js?v='+sys.argv[1]+'"').replace('src="side.js"','src="side.js?v='+sys.argv[1]+'"')  # bust HTTP/SW cache for the voice module
-    for js in ('look.js','figure.js','noodle.js','noodle-data.js','jelly.js','anim.js','cloud.js','server.js','brain.js','live.js','wide.js','screenlink.js','watchlink.js','settings-layout.js'):
+    for js in ('look.js','figure.js','noodle.js','noodle-data.js','jelly.js','anim.js','cloud.js','server.js','brain.js','otp.js','live.js','wide.js','screenlink.js','watchlink.js','settings-layout.js'):
         s=s.replace('src="'+js+'"','src="'+js+'?v='+sys.argv[1]+'"')
     s=s.replace('content="width=device-width, initial-scale=1"','content="width=device-width, initial-scale=1, viewport-fit=cover"',1)
     if 'theme-color' not in s: s=s.replace('</title>','</title>\n<meta name="theme-color" content="#0E0D12">',1)
