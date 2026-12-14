@@ -238,16 +238,16 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=1517e956117c"></script>
-<script src="figure.js?v=1517e956117c"></script>
+<script src="look.js?v=2de580797012"></script>
+<script src="figure.js?v=2de580797012"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=1517e956117c"></script>
-<script src="noodle-data.js?v=1517e956117c"></script>
-<script src="jelly.js?v=1517e956117c"></script>
-<script src="noodle.js?v=1517e956117c"></script>
-<script src="news.js?v=1517e956117c"></script>
-<script src="side.js?v=1517e956117c"></script>
+<script src="anim.js?v=2de580797012"></script>
+<script src="noodle-data.js?v=2de580797012"></script>
+<script src="jelly.js?v=2de580797012"></script>
+<script src="noodle.js?v=2de580797012"></script>
+<script src="news.js?v=2de580797012"></script>
+<script src="side.js?v=2de580797012"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -2303,7 +2303,7 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
   else if(k==='night'){if(d.on){ringOn('night',{st:'breathe',c:'90,110,200',a:.35,prio:2,u:now+(+d.ms||18e5)});tmp('sleepy',4000)}else ringOff('night')}
   else if(k==='dnd'){window.__dnd=!!d.on;if(!d.on&&window.__dndQ&&window.__dndQ.length){const Q=window.__dndQ.splice(0);Q.forEach((m,i)=>setTimeout(()=>incoming(m),800+i*4500))}}
   else if(k==='radioTune'){/* radio (radio.js): turning the dial, ears perk, amber static on the rim */try{if(mode==='sleep')mode='idle';ringOn('tune',{st:'electric',c:'255,176,64',k:.7,prio:4,u:now+1100});tmp('surprised',500);setTimeout(()=>{try{tmp('glee',900);hop(d.sw?10:16)}catch(_){}},550);gzx=.55;gzy=-.45;gzU=now+900;tone(900,1500,.06,'sine',.025)}catch(_){}}
-  else if(k==='music'){if(d.on){const nw=!L2.mus||L2.mus.title!==d.title;const o=L2.mus;L2.mus={src:d.src==='radio'?'radio':'',talk:d.talk?1:0,title:String(d.title||'').slice(0,40),artist:String(d.artist||'').slice(0,40),bpm:(+d.bpm>=50&&+d.bpm<=210)?+d.bpm:(nw?0:(o&&o.bpm)),t0:nw?now:(o?o.t0:now),ph:nw?null:o&&o.ph,nx:nw?0:o&&o.nx};if(nw&&mode==='idle'){tmp('glee',1200);hop(14)}}else L2.mus=null}});
+  else if(k==='music'){if(d.on){const nw=!L2.mus||L2.mus.title!==String(d.title||'').slice(0,40);const o=L2.mus;L2.mus={src:d.src==='radio'?'radio':'',talk:d.talk?1:0,title:String(d.title||'').slice(0,40),artist:String(d.artist||'').slice(0,40),bpm:(+d.bpm>=50&&+d.bpm<=210)?+d.bpm:(nw?0:(o&&o.bpm)),t0:nw?now:(o?o.t0:now),ph:nw?null:o&&o.ph,nx:nw?0:o&&o.nx};if(nw&&mode==='idle'){tmp('glee',1200);hop(14)}}else L2.mus=null}});
  window.__l2=k=>{({drum:()=>HAB.drum(),bubble:()=>HAB.bubble(),shy:()=>{L2.shy={t0:now};tmp('glee',3000)},vic:()=>{L2.vic={t0:now};tmp('glee',2400)},dream:()=>{L2.day=['food','hug','visit'];mode='sleep';lastDream=0}})[k]()};
  // cold days: an occasional proper shiver
  setInterval(()=>{if(wx==='cold'&&mode==='idle'&&!busyAny()&&Math.random()<.35){emo.tremble=1;shakeA=Math.max(shakeA,7);toastS(pick(['ברררר...','קר פה!']),1500)}},40000);
@@ -2383,7 +2383,7 @@ let SPR=null;const RMH={hid:'',det:null,p:null};
 const rmPref=()=>{try{const v=(JSON.parse(localStorage.getItem('buddyCfg1')||'{}')||{}).spRemote;return v==='buttons'||v==='off'?v:'full'}catch(_){return'full'}};
 const rmDet=()=>RMH.det!=null?RMH.det:rmPref()==='full';
 const rmWant=()=>!!(SPR&&rmPref()!=='off'&&RMH.hid!==SPR.id);
-setInterval(()=>{try{if(mode==='remote'&&!rmWant()){back();return}if(mode==='idle'&&rmWant()&&!busyAny()&&!fb&&!stay&&!scene&&!poop){mode='remote';RMH.t0=now;tmp('glee',900);hop(10)}}catch(_){}},400);
+setInterval(()=>{try{if(mode==='remote'&&!rmWant()){back();return}/* Gal 2026-12-14: music playing wakes him up, so the song shows */if(mode==='sleep'&&rmWant()&&SPR.playing&&!busyAny()&&!stay){wake('המוזיקה <b>העירה</b> אותו.');return}if(mode==='idle'&&rmWant()&&!busyAny()&&!fb&&!stay&&!scene&&!poop){mode='remote';RMH.t0=now;tmp('glee',900);hop(10)}}catch(_){}},400);
 window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent===window)return;if(/^https?:$/.test(location.protocol)&&e.origin!==location.origin)return;const d=e.data;if(!d||d.buddy!=='voice'||d.k!=='spr')return;
  if(d.err){toastS(d.err==='premium'?'כפתורי השליטה עובדים רק עם ספוטיפיי פרימיום':d.err==='scope'?'בשביל הלב מחברים מחדש את ספוטיפיי בהגדרות':d.err==='nosp'?'ספוטיפיי לא מחובר':'ספוטיפיי לא ענה, נסה שוב',2600);tmp('sad',900);return}
  if(d.off){SPR=null;return}
