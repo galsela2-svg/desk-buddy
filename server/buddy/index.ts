@@ -235,6 +235,24 @@ Deno.serve(async (req) => {
         if (!(await member(grp, uid)) || !(await member(grp, owner))) return json({ ok: false, err: 'group' }, 403);
         return json({ ok: true, ...(await spNow(owner)) });
       }
+      case 'spctl': {
+        // the Spotify remote on a buddy screen (Gal 2026-12-14). Only the owner or an invisible screen of the group
+        // (screens have no 'members' doc) may press play/pause/next/prev on the owner's Spotify.
+        const grp = clean(b.grp), owner = String(b.owner || uid), k = String(b.k || '');
+        if (!(await member(grp, uid)) || !(await member(grp, owner))) return json({ ok: false, err: 'group' }, 403);
+        if (uid !== owner && (await get(grp, 'members', uid))) return json({ ok: false, err: 'owner' }, 403);
+        const s = await spTok(owner);
+        if (!s) return json({ ok: false, err: 'nosp' });
+        let path = '', method = 'POST';
+        if (k === 'next') path = '/next';
+        else if (k === 'prev') path = '/previous';
+        else if (k === 'toggle') { const n = await spNow(owner); path = n.on ? '/pause' : '/play'; method = 'PUT'; }
+        else return json({ ok: false, err: 'k' }, 400);
+        const r = await fetch('https://api.spotify.com/v1/me/player' + path, { method, headers: { Authorization: 'Bearer ' + s.tok } });
+        NOW.delete(owner);
+        if (r.status === 403) return json({ ok: false, err: 'premium' });
+        return json({ ok: r.status < 300 });
+      }
       case 'mkgroup': return await mkgroup(uid, b);
       case 'recode': return await recode(uid, b);
       case 'where': return await where(String(b.g || ''));
