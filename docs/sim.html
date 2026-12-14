@@ -238,16 +238,16 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=53b5a5498053"></script>
-<script src="figure.js?v=53b5a5498053"></script>
+<script src="look.js?v=070053ec0d34"></script>
+<script src="figure.js?v=070053ec0d34"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=53b5a5498053"></script>
-<script src="noodle-data.js?v=53b5a5498053"></script>
-<script src="jelly.js?v=53b5a5498053"></script>
-<script src="noodle.js?v=53b5a5498053"></script>
-<script src="news.js?v=53b5a5498053"></script>
-<script src="side.js?v=53b5a5498053"></script>
+<script src="anim.js?v=070053ec0d34"></script>
+<script src="noodle-data.js?v=070053ec0d34"></script>
+<script src="jelly.js?v=070053ec0d34"></script>
+<script src="noodle.js?v=070053ec0d34"></script>
+<script src="news.js?v=070053ec0d34"></script>
+<script src="side.js?v=070053ec0d34"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -2436,7 +2436,7 @@ const schedMsg=()=>SCHERR==='nocal'?'היומן לא מחובר':'לא הצלח�
 function drawNext(){if(mode!=='idle'||fb||robDemo||scene||busyAny())return;const x=schedNext();
  if(!x){if(!SCHED&&!SCHERR)return;X.save();X.globalAlpha=.6;line1(SCHED?'אין עוד פגישות היום':schedMsg(),nextY(),14,'#9ab',190);X.restore();return}const n=Date.now(),live=x.s<=n;
  const t=live?'עכשיו: '+x.t:'⁦'+hmT(x.s)+'⁩ '+x.t;X.save();X.globalAlpha=.82;const w=line1(t,nextY(),15,live?'#ffc46b':(x.c||'#9fd0ff'),180);calDot(x.c,nextY(),w,4);X.restore()}
-const nextY=()=>{try{return topItems().length&&!store.topOff?96:62}catch(_){return 62}};
+/* Gal 2026-12-14: next meeting goes below the top marks and the tomorrow-birthday line, never on them */const nextY=()=>{try{if(store.topOff)return 62;const TL=topItems(),nb=TL.filter(i=>topBig(i.key)).length;if(nb)return 64+nb*32+(tomBdText()?22:0)+6;return TL.length?96:62}catch(_){return 62}};
 function schedHit(x,y){const ny=nextY();return!!(SCHED||SCHERR)&&Math.abs(y-ny)<20&&Math.abs(x-M)<115}
 function openSched(){if(free())ret=mode;mode='sched';schedU=now+20000;tmp('focus',600);hop(6);say('<b>הלוז שלך</b>: היום ומחר. נגיעה או החלקה סוגרות.');
  try{const V=window.parent!==window&&window.parent.BuddyVoice;if(V&&V.sched)V.sched(true)}catch(_){}}
