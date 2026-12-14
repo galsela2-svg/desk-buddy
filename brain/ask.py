@@ -370,6 +370,6 @@ class Thinker:
         if not out:
             return None
         out['say'] = no_emo(out['say'])
-        self.smem['log'] = (self.smem['log'] + [{'q': q, 'a': out['say'], 'at': int(time.time() * 1000)}])[-20:]
+        self.smem['log'] = (self.smem['log'] + [{'q': q, 'a': out['say'], 'at': int(time.time() * 1000)}])[-60:]
         out['dev'] = self.dev
         return out

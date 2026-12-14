@@ -340,6 +340,12 @@ class Buddy:
         a.update({k: v for k, v in o.items() if v is not None})
         self.acts = (self.acts + [a])[-10:]
         self.history.append({'at': a['at'], 'do': do, 'what': o.get('what') or o.get('txt') or ''})
+        hrs = self.m.setdefault('hours', {})
+        today = datetime.date.today().isoformat()
+        if hrs.get('d') != today:
+            hrs.clear()
+            hrs.update({'d': today, 'n': [0] * 24})
+        hrs['n'][datetime.datetime.now().hour] += 1
         self.dirty = True
         return a
 
@@ -561,6 +567,8 @@ class Buddy:
                 'beat': int(self.beat_ok * 1000), 'err': self.err, 'vault': bool(self.vk), 'conn': conn, 'gblocked': blocked,
                 'screens': sorted(({'label': v.get('label'), 'last': v.get('last'), 'me': k == self.owner} for k, v in self.screens.items()), key=lambda x: -(x['last'] or 0)),
                 'talk': sm['log'][-6:], 'acts': list(self.history)[-12:],
+                'hours': (self.m.get('hours') or {}).get('n') if (self.m.get('hours') or {}).get('d') == datetime.date.today().isoformat() else [0] * 24,
+                'talks_today': sum(1 for l in sm['log'] if datetime.date.fromtimestamp((l.get('at') or 0) / 1000) == datetime.date.today()),
                 'mem': {'facts': sm['facts'][-15:], 'phone_facts': [f.get('t') for f in (pm.get('facts') or []) if isinstance(f, dict) and not f.get('ask')][-15:],
                         'lists': {k: list((pm.get('lists') or {}).get(k) or []) + [x for x in sm['lists'].get(k, []) if x not in ((pm.get('lists') or {}).get(k) or [])]
                                   for k in set(pm.get('lists') or {}) | set(sm['lists'])},
