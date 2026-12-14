@@ -19,7 +19,7 @@ const frame=()=>$('simFrame');
 let loaded=false,q=[];
 function post(o){q.push(o);flush()}
 function flush(){const f=frame();if(!loaded||!f.contentWindow)return;for(const o of q.splice(0)){try{f.contentWindow.postMessage({buddy:'in',...o},location.origin)}catch(e){}}}
-frame().addEventListener('load',()=>{if(frame().src==='about:blank')return;loaded=true;setTimeout(()=>{names();flush()},800)});
+frame().addEventListener('load',()=>{if(frame().src==='about:blank')return;loaded=true;musKey='';setTimeout(()=>{names();flush();if(sb&&P&&OWNER)pullMusic().catch(()=>{})},800)});
 function showBuddy(){const f=frame();if(f.src.indexOf('sim.html')<0)f.src='sim.html?embed=1&ns=scr'+(window.__simV?'&v='+window.__simV:'')}
 
 /* ---------- server ---------- */
@@ -111,12 +111,18 @@ function onMsgs(rows){const now=Date.now();
       default:if(m.text)post({...base,k:'msg',t:m.text});
     }
   }saveSeen()}
+/* now playing on the owner's phone (live.js BuddyLiveMusic); kept until the song should end */
+let musKey='',musT=0;
+async function pullMusic(){const r=await sb.from('docs').select('data').eq('grp',P.grp).eq('coll','music').eq('id',OWNER).maybeSingle();const d=r.data&&r.data.data;musShow(d)}
+function musShow(d){const on=!!(d&&d.on&&Date.now()<(+d.until||0));const k=on?d.title+'|'+d.artist:'';clearTimeout(musT);if(on)musT=setTimeout(()=>musShow(null),Math.min(36e5,(+d.until)-Date.now()));const f=frame();if(!loaded||!f||!f.contentWindow||k===musKey)return;musKey=k;
+  try{f.contentWindow.postMessage(on?{buddy:'voice',k:'music',on:1,title:d.title,artist:d.artist,bpm:d.bpm||0}:{buddy:'voice',k:'music',on:0},location.origin)}catch(e){}}
 async function fetchColl(c){const r=await sb.from('docs').select('id,data,at').eq('grp',P.grp).eq('coll',c).order('at',{ascending:false}).limit(30);return r.error?null:r.data}
 async function refresh(c){try{
   if(!c||c==='live'){const r=await fetchColl('live');if(r)onLive(r)}
   if(!c||c==='msgs'){const r=await fetchColl('msgs');if(r)onMsgs(r)}
   if(!c||c==='members'||c==='look')await loadFriends();
   if(!c||c==='prof')pullProf(await owners());
+  if(!c||c==='music')await pullMusic();
 }catch(e){console.warn('screen',e)}}
 
 /* ---------- out: what the buddy does here goes out as the owner ---------- */

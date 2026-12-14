@@ -27,6 +27,8 @@ const LOOK={};window.__looks=LOOK;
 function myLook(){let c={};try{c=JSON.parse(localStorage.getItem('buddyCfg1')||'{}')||{}}catch(e){}
   const hx=v=>/^#[0-9a-f]{6}$/i.test(v||'')?v:'';return{eye:hx(c.eye)||'#7fe3ff',ring:hx(c.msgRing)||hx(c.eye)||'#ffd34d',st:String(c.eyeStyle||'soft').slice(0,20),shape:String(c.blobShape||'classic').slice(0,20)}}
 let lastLook='';
+/* Gal 2026-12-14: now playing on the phone's Spotify -> docs 'music/<me>' so the buddy screens show it too (screen.js) */
+window.BuddyLiveMusic=m=>{if(!DB||!ME||!REAL)return;const t=s=>String(s||'').slice(0,60);DB.doc('music/'+ME).set({on:m&&m.on?1:0,title:t(m&&m.title),artist:t(m&&m.artist),bpm:+(m&&m.bpm)||0,until:+(m&&m.until)||0,at:Date.now()}).catch(()=>{})};
 function pubLook(){if(!DB||!ME)return;const L=myLook(),k=JSON.stringify(L);if(k===lastLook)return;lastLook=k;DB.doc('look/'+ME).set({...L,at:Date.now()}).catch(()=>{lastLook=''})}
 function lookOf(uid){const L=LOOK[uid]||{};return{c:L.ring||'',body:L.eye||'',shape:L.shape||''}}
 
