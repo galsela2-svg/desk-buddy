@@ -264,6 +264,15 @@ Deno.serve(async (req) => {
         if (v.on && v.id && b.liked) { const s = await spTok(owner); if (s) v.liked = await spHas(s, String(v.id)); }
         return json({ ok: true, ...v });
       }
+      case 'sptokfor': {
+        // fast path for buddy screens (Gal 2026-12-14: buttons were slow): the owner's short-lived access token, so the
+        // screen talks to Spotify directly. Same rule as spctl: only the owner or an invisible screen of the group.
+        const grp = clean(b.grp), owner = String(b.owner || uid);
+        if (!(await member(grp, uid)) || !(await member(grp, owner))) return json({ ok: false, err: 'group' }, 403);
+        if (uid !== owner && (await get(grp, 'members', uid))) return json({ ok: false, err: 'owner' }, 403);
+        const s = await spTok(owner);
+        return s ? json({ ok: true, tok: s.tok, exp: s.exp }) : json({ ok: false, err: 'nosp' });
+      }
       case 'spctl': {
         // the Spotify remote on a buddy screen (Gal 2026-12-14). Only the owner or an invisible screen of the group
         // (screens have no 'members' doc) may press play/pause/next/prev on the owner's Spotify.
