@@ -238,16 +238,16 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=7050c9609144"></script>
-<script src="figure.js?v=7050c9609144"></script>
+<script src="look.js?v=67777932606b"></script>
+<script src="figure.js?v=67777932606b"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=7050c9609144"></script>
-<script src="noodle-data.js?v=7050c9609144"></script>
-<script src="jelly.js?v=7050c9609144"></script>
-<script src="noodle.js?v=7050c9609144"></script>
-<script src="news.js?v=7050c9609144"></script>
-<script src="side.js?v=7050c9609144"></script>
+<script src="anim.js?v=67777932606b"></script>
+<script src="noodle-data.js?v=67777932606b"></script>
+<script src="jelly.js?v=67777932606b"></script>
+<script src="noodle.js?v=67777932606b"></script>
+<script src="news.js?v=67777932606b"></script>
+<script src="side.js?v=67777932606b"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -1267,7 +1267,9 @@ function morningBig(){if(dayRun&&plan)return simT>=0&&simT<plan.arrive+10;return
 function topBig(k){if(store.topOff)return false;const tk2=todayKey();if(store.topHide&&store.topHide[k]===tk2)return false;return morningBig()||!!(topSeen[k]&&now-topSeen[k]<6000)}
 let HEARD=null;
 /* what the owner said or typed, small and quiet at the top, so they know it was understood (not part of the buddy's answer) */
-function heardY(){const TL=store.topOff?[]:topItems(),nb=TL.filter(i=>topBig(i.key)).length,tb=tomBdText()?20:0;return (nb?64+nb*32+8:(TL.length?58:34))+tb}
+/* Gal 2026-12-14: one stack at the top, nothing on top of anything: marks, tomorrow's birthday, next meeting, what you said */
+function bdY(){const TL=topItems(),nb=TL.filter(i=>topBig(i.key)).length;return nb?64+nb*32-6:(TL.length?52:50)}
+function heardY(){if(tomBdText())return nextY()+26;const TL=store.topOff?[]:topItems(),nb=TL.filter(i=>topBig(i.key)).length;return nb?64+nb*32+8:(TL.length?58:34)}
 function drawHeard(){if(!HEARD)return;const age=now-HEARD.at;if(age>14000){HEARD=null;return}const a=Math.min(1,age/300,(14000-age)/800);
  X.save();X.globalAlpha=a;X.font='400 13px Rubik,system-ui';X.direction='rtl';let t=HEARD.t.replace(/\s+/g,' ');const mw=200;if(X.measureText(t).width>mw){while(t.length>3&&X.measureText(t+'…').width>mw)t=t.slice(0,-1);t+='…'}
  t='״'+t+'״';const tw=X.measureText(t).width,w=tw+44,y=heardY();X.fillStyle='rgba(255,255,255,.08)';X.beginPath();X.roundRect(M-w/2,y-11,w,22,11);X.fill();
@@ -1276,9 +1278,9 @@ function drawHeard(){if(!HEARD)return;const age=now-HEARD.at;if(age>14000){HEARD
 /* Gal 2026-12-14: a day before a birthday, small text at the top: "מחר יום הולדת ל..." */
 function tomBdText(){if(!FBDT.length||store.topOff||(store.topHide&&store.topHide.fbdt===todayKey()))return'';const nm=FBDT.length>2?FBDT.length+' אנשים':FBDT.map(b=>b.n+(b.heb?' (עברי)':'')).join(' ול');return'מחר יום הולדת ל'+nm}
 function drawTomBd(y){const t=tomBdText();if(!t)return;X.save();X.globalAlpha=.8;txt(t,y,14,'#ffb36b',250);X.restore()}
-function drawTops(){drawHeard();drawFoodTop();if(drawSentTop())return;if(store.topOff)return;const L=topItems();if(!L.length){drawTomBd(34);return}const big=L.filter(i=>topBig(i.key));
- if(big.length){big.forEach((i,n)=>txt(i.full,64+n*32,25,i.col,300));drawTomBd(64+big.length*32-6);topDecor(M,30+0,1.1);if(topAsk&&now-topAsk<5000)txt('הקש/י להסתרה',62+big.length*32,14,'#888',260);return}
- drawTomBd(52);X.save();X.globalAlpha=.75;const w=L.length*24;L.forEach((i,n)=>{X.font='17px system-ui';X.textAlign='center';X.textBaseline='middle';X.fillText(i.icon,M-w/2+12+n*24,30)});
+function drawTops(){drawHeard();drawFoodTop();if(drawSentTop())return;if(store.topOff)return;const L=topItems();if(!L.length){drawTomBd(bdY());return}const big=L.filter(i=>topBig(i.key));
+ if(big.length){big.forEach((i,n)=>txt(i.full,64+n*32,25,i.col,300));drawTomBd(bdY());topDecor(M,30+0,1.1);if(topAsk&&now-topAsk<5000)txt('הקש/י להסתרה',62+big.length*32,14,'#888',260);return}
+ drawTomBd(bdY());X.save();X.globalAlpha=.75;const w=L.length*24;L.forEach((i,n)=>{X.font='17px system-ui';X.textAlign='center';X.textBaseline='middle';X.fillText(i.icon,M-w/2+12+n*24,30)});
  topDecor(M+w/2+30,36,1);X.restore()}
 function topDecor(bx,by,z){X.save();X.translate(bx,by);X.scale(z,z);X.translate(-bx,-by);if(holId(curHol())==='mem'){X.strokeStyle='rgba(220,220,220,.7)';X.lineWidth=1.5;X.strokeRect(bx-4,by-8,8,9);X.fillStyle='#ffc66b';X.beginPath();X.ellipse(bx,by-11,1.6,3.2*(1+.15*Math.sin(now/120)),0,0,7);X.fill()}
  if(holId(curHol())==='chan'){const c=chanN();X.strokeStyle='rgba(255,216,138,.7)';X.lineWidth=1.5;X.beginPath();X.moveTo(bx-18,by);X.lineTo(bx+18,by);X.stroke();for(let i=0;i<9;i++){const x=bx-16+i*4,sh=i===4,ci=i<4?i:i-1;if(sh||ci>=8-c){X.fillStyle='#ffc23d';X.beginPath();X.ellipse(x,by-(sh?9:6),1.3,2.6,0,0,7);X.fill()}}}
@@ -2474,7 +2476,7 @@ const schedMsg=()=>SCHERR==='nocal'?'היומן לא מחובר':'לא הצלח�
 function drawNext(){if(mode!=='idle'||fb||robDemo||scene||busyAny())return;const x=schedNext();
  if(!x){if(!SCHED&&!SCHERR)return;X.save();X.globalAlpha=.6;line1(SCHED?'אין עוד פגישות היום':schedMsg(),nextY(),14,'#9ab',190);X.restore();return}const n=Date.now(),live=x.s<=n;
  const t=live?'עכשיו: '+x.t:'⁦'+hmT(x.s)+'⁩ '+x.t;X.save();X.globalAlpha=.82;const w=line1(t,nextY(),15,live?'#ffc46b':(x.c||'#9fd0ff'),180);calDot(x.c,nextY(),w,4);X.restore()}
-/* Gal 2026-12-14: next meeting goes below the top marks and the tomorrow-birthday line, never on them */const nextY=()=>{try{if(store.topOff)return 62;const TL=topItems(),nb=TL.filter(i=>topBig(i.key)).length;if(nb)return 64+nb*32+(tomBdText()?22:0)+6;return TL.length?96:62}catch(_){return 62}};
+/* Gal 2026-12-14: next meeting goes below the top marks and the tomorrow-birthday line, never on them */const nextY=()=>{try{if(store.topOff)return 62;if(tomBdText())return bdY()+24;const TL=topItems(),nb=TL.filter(i=>topBig(i.key)).length;if(nb)return 64+nb*32+6;return TL.length?96:62}catch(_){return 62}};
 function schedHit(x,y){const ny=nextY();return!!(SCHED||SCHERR)&&Math.abs(y-ny)<20&&Math.abs(x-M)<115}
 function openSched(){if(free())ret=mode;mode='sched';schedU=now+20000;tmp('focus',600);hop(6);say('<b>הלוז שלך</b>: היום ומחר. נגיעה או החלקה סוגרות.');
  try{const V=window.parent!==window&&window.parent.BuddyVoice;if(V&&V.sched)V.sched(true)}catch(_){}}
