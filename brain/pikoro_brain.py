@@ -28,6 +28,8 @@ import base64, datetime, hashlib, hmac, io, json, os, random, sys, threading, ti
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import aesgcm  # noqa: E402
 from ask import Thinker  # noqa: E402
+import collections  # noqa: E402
+import dashboard  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, 'data')
@@ -38,7 +40,12 @@ VER = (open(os.path.join(HERE, 'version.txt')).read().strip() if os.path.exists(
 
 
 def log(*a):
-    print(time.strftime('%Y-%m-%d %H:%M:%S'), *a, flush=True)
+    line = ' '.join(str(x) for x in a)
+    print(time.strftime('%Y-%m-%d %H:%M:%S'), line, flush=True)
+    try:
+        dashboard.note(time.strftime('%H:%M:%S ') + line)
+    except Exception:
+        pass
 
 
 def env(name):
@@ -319,6 +326,10 @@ class Buddy:
         self.think = Thinker(self, log)
         self.asking = False
         self.m.setdefault('asked', {})
+        self.screens = {}  # dev -> {label, last, what} for the server's screen
+        self.history = collections.deque(maxlen=20)
+        self.beat_ok = 0
+        self.err = None
 
     # ---- out
     def act(self, do, **o):
@@ -328,6 +339,7 @@ class Buddy:
             a['go'] = a['at'] + 3500  # screens poll every 2.5 s: all of them start it together, 3.5 s from now
         a.update({k: v for k, v in o.items() if v is not None})
         self.acts = (self.acts + [a])[-10:]
+        self.history.append({'at': a['at'], 'do': do, 'what': o.get('what') or o.get('txt') or ''})
         self.dirty = True
         return a
 
@@ -341,6 +353,7 @@ class Buddy:
         if p and p.get('date') == datetime.date.today().isoformat():
             d['day'] = {'face': p['face']}
         self.sb.put(self.grp, 'brain', self.owner + '_' + self.sb.uid, d)
+        self.beat_ok = time.time()
         self.dirty = False
         self.t_beat = time.time()
 
@@ -353,6 +366,9 @@ class Buddy:
             dev = d.get('dev') or r['created_by']
             if r['created_by'] != dev:
                 continue
+            if time.time() * 1000 - (d.get('at') or 0) < 86400000:
+                sc = self.screens.setdefault(dev, {})
+                sc.update({'label': d.get('label') or ('הטלפון' if dev == self.owner else 'מסך'), 'last': max(sc.get('last', 0), d.get('at') or 0)})
             seen = self.m['seen'].get(dev, 0)
             for e in sorted(d.get('ev') or [], key=lambda e: e.get('n', 0)):
                 n = e.get('n', 0)
@@ -366,6 +382,8 @@ class Buddy:
 
     def on_input(self, dev, e):
         k = e.get('k')
+        if k == 'hello':
+            return
         self.last_dev, self.last_dev_t = dev, time.time()
         self.arrive_check()
         if k in ('tap', 'pet'):
@@ -500,6 +518,8 @@ class Buddy:
             if not rid or self.m['asked'].get(dev) == rid or time.time() * 1000 - (d.get('at') or 0) > 30000:
                 continue
             self.m['asked'][dev] = rid
+            sc = self.screens.setdefault(dev, {})
+            sc.update({'label': d.get('label') or sc.get('label') or 'מסך', 'last': d.get('at') or 0})
             q = str(d.get('q') or '')[:600]
             want = b64u(hmac.new(ub64(self.vk), (rid + '|' + q).encode(), hashlib.sha256).digest()) if self.vk else None
             if not want or not hmac.compare_digest(want, str(d.get('sig') or '')):
@@ -530,6 +550,22 @@ class Buddy:
             log('answer failed:', str(e)[:200])
         finally:
             self.asking = False
+
+    def state(self):
+        p, sm, pm = self.prof, self.think.smem, self.pmem
+        V, X = self.voice, self.conn
+        conn = [{'n': n, 'on': bool(ok)} for n, ok in (('Gemini', V.get('key')), ('Groq', V.get('groqKey')), ('OpenRouter', V.get('orKey')),
+                                                       ('יומן ומיילים', X.get('gUrl')), ('בית חכם', X.get('homeR')), ('ספוטיפיי', X.get('spId')))]
+        blocked = [m for m, t in (self.m.get('gq') or {}).items() if t > time.time()]
+        return {'name': p.get('name') or 'פיקורו', 'owner': p.get('ownerName') or '', 'mode': self.m['mode'], 'end': self.m.get('end') or 0,
+                'beat': int(self.beat_ok * 1000), 'err': self.err, 'vault': bool(self.vk), 'conn': conn, 'gblocked': blocked,
+                'screens': sorted(({'label': v.get('label'), 'last': v.get('last'), 'me': k == self.owner} for k, v in self.screens.items()), key=lambda x: -(x['last'] or 0)),
+                'talk': sm['log'][-6:], 'acts': list(self.history)[-12:],
+                'mem': {'facts': sm['facts'][-15:], 'phone_facts': [f.get('t') for f in (pm.get('facts') or []) if isinstance(f, dict) and not f.get('ask')][-15:],
+                        'lists': {k: list((pm.get('lists') or {}).get(k) or []) + [x for x in sm['lists'].get(k, []) if x not in ((pm.get('lists') or {}).get(k) or [])]
+                                  for k in set(pm.get('lists') or {}) | set(sm['lists'])},
+                        'people': {k: (v.get('facts') or [])[-3:] for k, v in list((pm.get('people') or {}).items()) + list(sm['people'].items())},
+                        'tasks': [t.get('t') for t in (pm.get('tasks') or []) if isinstance(t, dict) and not t.get('done')][:10]}}
 
     def tick(self):
         t = time.time()
@@ -588,14 +624,19 @@ def run():
     log('Pikoro brain', VER, 'starting,', len(st['buddies']), 'buddy(s)')
     st.setdefault('mem', {})
     buddies = [Buddy(sb, b, st['mem'].setdefault(b['owner'], {})) for b in st['buddies']]
+    dashboard.start(lambda: {'ver': VER, 'now': int(time.time() * 1000), 'device': st['auth'].get('uid'), 'buddies': [b.state() for b in buddies]})
+    log('screen: open http://localhost:%d in Chrome on this phone' % dashboard.PORT)
     t_save = t_upd = time.time()
     backoff = 0
     while True:
         try:
             for b in buddies:
                 b.tick()
+                b.err = None
             backoff = 0
         except Exception as e:
+            for b in buddies:
+                b.err = str(e)[:200]
             backoff = min(60, backoff * 2 or 5)
             log('error:', str(e)[:300], '- retry in', backoff, 's')
             time.sleep(backoff)
