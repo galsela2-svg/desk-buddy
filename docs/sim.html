@@ -238,16 +238,16 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=32f0112fd964"></script>
-<script src="figure.js?v=32f0112fd964"></script>
+<script src="look.js?v=53b5a5498053"></script>
+<script src="figure.js?v=53b5a5498053"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=32f0112fd964"></script>
-<script src="noodle-data.js?v=32f0112fd964"></script>
-<script src="jelly.js?v=32f0112fd964"></script>
-<script src="noodle.js?v=32f0112fd964"></script>
-<script src="news.js?v=32f0112fd964"></script>
-<script src="side.js?v=32f0112fd964"></script>
+<script src="anim.js?v=53b5a5498053"></script>
+<script src="noodle-data.js?v=53b5a5498053"></script>
+<script src="jelly.js?v=53b5a5498053"></script>
+<script src="noodle.js?v=53b5a5498053"></script>
+<script src="news.js?v=53b5a5498053"></script>
+<script src="side.js?v=53b5a5498053"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -524,7 +524,7 @@ const _rs1=ringStyle;ringStyle=function(o){const t=(now-o.t0)/1000,c=o.c||accRGB
    edgeArc(a0,an,c,A*.2,5);edgeArc(an,a1,c,A*.85,7);edgeArc(a1-.012,a1+.012,c,A*.9,11);edgeArc(an-.03,an+.03,c,A*(.45+.25*Math.sin(t*3)),12);break}
   default:_rs1(o)}};
 function hsl2(h){const f=n=>{const k=(n+h/30)%12,a=.342;return Math.round(255*(.62-a*Math.max(-1,Math.min(k-3,9-k,1))))};return f(0)+','+f(8)+','+f(4)}
-const _ra1=ringAmbient;ringAmbient=function(){const r=_ra1();if(!r){const mus=window.__L2&&window.__L2.mus;if(mus&&mode==='idle')return mus.src==='radio'?(mus.talk?{st:'wave',c:'255,176,64',amp:2.5,a:.45}:{st:'beat',calm:1,c:'255,176,64',a:.5}):{st:'beat',calm:1,a:.55};
+const _ra1=ringAmbient;ringAmbient=function(){const r=_ra1();if(!r){const mus=window.__L2&&window.__L2.mus;if(mus&&(mode==='idle'||mode==='remote'))return mus.src==='radio'?(mus.talk?{st:'wave',c:'255,176,64',amp:2.5,a:.45}:{st:'beat',calm:1,c:'255,176,64',a:.5}):{st:'beat',calm:1,a:.55};
   const rn=EPT();if(mode==='idle'&&rn>=420&&rn<945)return{st:'day',a:.6};return null}
  if(r.st==='flicker'&&r.c==='255,59,48')return{...r,st:'electric',k:1+emo.grump};
  if(r.st==='drop')return{...r,st:'drip'};
@@ -745,7 +745,7 @@ function tap(x,y){if(BLB){if(BLB.p==='hide'){toastS('מצאת אותי!',1400);s
   msgRead();back();msg=null;envOpen=null;tmp('happy',900);say('סגרת את ההודעה והיא סומנה כנקראה. החלקה שמאלה מראה הודעות קודמות.');return}
  if(mode==='hist'){back();say('סגרת את ההיסטוריה.');return}
  if(mode==='info'){back();return}
- if(mode==='remote'){rmTap(x,y);return}if(mode==='idle'&&SPR&&RMH.hid===SPR.id&&y>M+150&&Math.abs(x-M)<150){RMH.hid='';return}
+ if(mode==='remote'){rmTap(x,y);return}if(mode==='idle'&&SPR&&SPR.playing&&RMH.hid===SPR.id&&rmPref()!=='off'){RMH.hid='';RMH.det=null;return}
  if(mode==='sched'){back();return}if(mode==='idle'&&schedHit(x,y)){openSched();return}if(mode==='home'){homeTap(x,y);return}if(mode==='news'){newsTap();return}
  if(mode==='qpick'||mode==='qto'){qTap(x,y);return}
  if(mode==='idle'&&poopTap(x,y))return;
@@ -2167,7 +2167,7 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
  window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent===window)return;if(/^https?:$/.test(location.protocol)&&e.origin!==location.origin)return;const d=e.data;if(!d||d.buddy!=='voice')return;
   uT=now;try{unlock&&unlock()}catch(_){}const k=d.k;
   /* background data (calendar, birthdays, music, weather) must not close an open screen like the smart-home ring (fix 2026-12-13) */
-  if(k!=='idle'&&k!=='mood'&&!['sched','meets','bdays','music','wx','dnd'].includes(k)){if(busyAny())snapHome();if(mode==='sleep')wake('קול <b>העיר</b> אותו.');else if(mode!=='idle'&&mode!=='focus'&&mode!=='msg'){try{back()}catch(_){mode='idle'}}present=true}
+  if(k!=='idle'&&k!=='mood'&&!['sched','meets','bdays','music','wx','dnd','spr','spt'].includes(k)){if(busyAny())snapHome();if(mode==='sleep')wake('קול <b>העיר</b> אותו.');else if(mode!=='idle'&&mode!=='focus'&&mode!=='msg'){try{back()}catch(_){mode='idle'}}present=true}
   if(k==='perk'){perk();return}
   if(k==='quiet'){window.__qm=!!d.on;if(d.silent)return;if(d.on){tmp('sleepy',600);setTimeout(()=>tmp('mischief',900),600);ringOn('quiet',{st:'once',c:'150,150,255',u:now+1200,prio:6});toastS('מצב שקט. מעכשיו אני רק כותב.',2400)}else{tmp('excited',900);hop(18);ringOn('quiet',{st:'once',c:'255,211,77',u:now+1200,prio:6});toastS('חזרתי לדבר!',2000)}return}
   if(k==='nod'){FX.pulse=1;oy=Math.max(oy,9);setTimeout(()=>{oy=Math.max(oy,7)},300);return}
@@ -2388,7 +2388,7 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
  if(d.err){toastS(d.err==='premium'?'כפתורי השליטה עובדים רק עם ספוטיפיי פרימיום':d.err==='scope'?'בשביל הלב מחברים מחדש את ספוטיפיי בהגדרות':d.err==='nosp'?'ספוטיפיי לא מחובר':'ספוטיפיי לא ענה, נסה שוב',2600);tmp('sad',900);return}
  if(d.off){SPR=null;return}
  const nw=!SPR||SPR.id!==d.id;SPR={id:String(d.id||''),title:String(d.title||'').slice(0,60),artist:String(d.artist||'').slice(0,60),playing:!!d.playing,liked:+d.liked};if(nw){RMH.det=null}});
-/* Gal 2026-12-14: bigger buttons, softer look */const rmY=()=>rmDet()?M-8:M+8,RMB={prev:()=>[M-148,rmY(),52],toggle:()=>[M,rmY(),74],next:()=>[M+148,rmY(),52],like:()=>[M,rmDet()?M+180:M+130,30],close:()=>[M+136,M-134,20]};
+/* Gal 2026-12-14: bigger buttons, softer look */const rmY=()=>M-8,RMB={prev:()=>[M-148,rmY(),52],toggle:()=>[M,rmY(),74],next:()=>[M+148,rmY(),52],like:()=>[M,M+180,30],close:()=>[M+136,M-134,20]};
 function rmPress(k){RMH.p={k,t:now}}
 function rmIcon(k,x,y,r,col){const c=X;c.save();c.translate(x,y);c.fillStyle=col;c.strokeStyle=col;c.lineJoin='round';c.lineCap='round';const u=r/40;
  c.lineWidth=4*u;const tri=(dx,dir)=>{c.beginPath();c.moveTo(dx-9*u*dir,-11*u);c.lineTo(dx+10*u*dir,0);c.lineTo(dx-9*u*dir,11*u);c.closePath();c.fill();c.stroke()};
@@ -2413,7 +2413,8 @@ function rmTap(x,y){const hit=k=>{const[bx,by,r]=RMB[k]();return Math.hypot(x-bx
   if(k==='next'||k==='prev'){gzx=k==='next'?.7:-.7;gzy=0;gzU=now+600;hop(6)}
   try{tone(k==='like'?880:620,k==='like'?1320:760,.06,'sine',.04)}catch(_){}
   toHost({buddy:'sp',k});if(window.parent===window)say('בסימולטור הכפתור רק מדגים. באפליקציה הוא שולט בספוטיפיי.');return}
- if(y>rmY()+80&&y<M+150){RMH.det=!rmDet();return}}
+ /* Gal 2026-12-14: tap (not on a button) = hide the song name, tap again = hide the buttons; a tap on the buddy brings them back */
+ if(Math.abs(x-M)<200&&Math.abs(y-M)<200){if(rmDet())RMH.det=false;else{RMH.hid=SPR?SPR.id:'';back()}return}}
 /* ---------- schedule (Gal 2026-12-13): next meeting in small letters at the top of the buddy; tap = today + tomorrow.
    voice.js reads Google Calendar (BuddyVoice.sched, events to the end of tomorrow) and posts {k:'sched',ev}. ---------- */
 let SCHED=null,schedU=0,SCHERR='';
