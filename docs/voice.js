@@ -472,14 +472,14 @@ async function spLib(method,id){await spTokOk();const u='spotify:track:'+id;
 function sprSend(j){const it=j&&j.item;if(!it||it.type&&it.type!=='track'){if(SPR.id){SPR.id='';sim('spr',{off:1})}return}
  const playing=!!j.is_playing;if(playing)SPR.pausedAt=0;else if(!SPR.pausedAt)SPR.pausedAt=Date.now();
  if(!playing&&Date.now()-SPR.pausedAt>15*6e4){if(SPR.id){SPR.id='';sim('spr',{off:1})}return} /* paused for long: back to the plain buddy */
- const id=it.id,nw=id!==SPR.id;SPR.id=id;const send=()=>sim('spr',{id,title:it.name||'',artist:(it.artists||[]).map(a=>a.name).join(', '),album:(it.album&&it.album.name)||'',playing,liked:SPR.liked[id]===undefined?-1:SPR.liked[id]?1:0});
+ const id=it.id,nw=id!==SPR.id;SPR.id=id;SPR.pl=playing;const send=()=>sim('spr',{id,title:it.name||'',artist:(it.artists||[]).map(a=>a.name).join(', '),album:(it.album&&it.album.name)||'',playing,liked:SPR.liked[id]===undefined?-1:SPR.liked[id]?1:0});
  send();if(nw&&SPR.liked[id]===undefined)spLib('GET',id).then(v=>{SPR.liked[id]=v;if(SPR.id===id)send()},()=>{})}
 async function spAct(k){if(!SP.ref){if(window.BuddyScreen)return;/* buddy screens: screen.js sends the press to the server */sim('spr',{err:'nosp'});return}
  try{if(k==='next')await sp('/next','POST');else if(k==='prev')await sp('/previous','POST');
-  else if(k==='toggle'){const j=await sp('/currently-playing');await sp(j&&j.is_playing?'/pause':'/play','PUT')}
+  else if(k==='toggle'){/* Gal 2026-12-14: faster, use the state we already know */let pl=SPR.pl;if(pl==null){const j=await sp('/currently-playing');pl=!!(j&&j.is_playing)}await sp(pl?'/pause':'/play','PUT');SPR.pl=!pl}
   else if(k==='like'&&SPR.id){const id=SPR.id,v=!SPR.liked[id];await spLib(v?'PUT':'DELETE',id);SPR.liked[id]=v}
  }catch(e){sim('spr',{err:e.message==='premium'?'premium':e.message==='scope'?'scope':'fail'})}
- setTimeout(spPoll,k==='like'?100:700);setTimeout(spPoll,2500)}
+ if(k!=='like'){setTimeout(spPoll,250);setTimeout(spPoll,900)}else setTimeout(spPoll,100);setTimeout(spPoll,2500)}
 window.addEventListener('message',e=>{const f=$('simFrame');if(!f||e.source!==f.contentWindow)return;const d=e.data;if(d&&d.buddy==='sp'&&['next','prev','toggle','like'].includes(d.k))spAct(d.k)});
 setInterval(spPoll,5000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(spPoll,300)});addEventListener('pageshow',()=>setTimeout(spPoll,300));
 /* Gal: keep the Spotify login alive by itself. Each refresh gets a fresh refresh token, so refresh at least once a day when the app opens. */

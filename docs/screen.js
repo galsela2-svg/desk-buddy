@@ -115,16 +115,43 @@ function onMsgs(rows){const now=Date.now();
 let musKey='',musT=0;
 /* Spotify from anywhere (Gal 2026-12-14): the "buddy" function asks Spotify what the owner's account plays, on any device */
 let spSrvOff=0;
-async function spNowPoll(){if(document.hidden||!sb||!P||!OWNER||Date.now()<spSrvOff)return;try{const r=await sb.functions.invoke('buddy',{body:{op:'spnow',grp:P.grp,owner:OWNER,liked:1}});
+/* Gal 2026-12-14: buttons were slow. Fast path: the screen gets the owner's short-lived Spotify token from the "buddy"
+   function (op sptokfor) and talks to Spotify directly; the function's spnow/spctl stay as the fallback. */
+const ST={tok:'',exp:0,no:0,pl:null,liked:{}};
+async function stTok(){if(ST.tok&&Date.now()<ST.exp-30000)return ST.tok;if(Date.now()<ST.no)return'';try{const r=await sb.functions.invoke('buddy',{body:{op:'sptokfor',grp:P.grp,owner:OWNER}});
+  if(r.data&&r.data.ok&&r.data.tok){ST.tok=r.data.tok;ST.exp=+r.data.exp||Date.now()+30*6e4;return ST.tok}}catch(_){}ST.no=Date.now()+5*6e4;return''}
+async function stApi(path,method='GET'){const t=await stTok();if(!t)throw new Error('notok');const r=await fetch('https://api.spotify.com/v1/me'+path,{method,headers:{Authorization:'Bearer '+t}});
+  if(r.status===401){ST.tok='';throw new Error('notok')}if(r.status===403)throw new Error(path.includes('library')||path.includes('tracks')?'scope':'premium');if(!r.ok&&r.status!==204&&r.status!==202)throw new Error('x');
+  return r.status===200&&(r.headers.get('content-type')||'').includes('json')?r.json():null}
+async function stLib(m,id){const u=encodeURIComponent('spotify:track:'+id);try{return await stApi((m==='GET'?'/library/contains':'/library')+'?uris='+u,m)}catch(e){if(e.message!=='x')throw e;return await stApi((m==='GET'?'/tracks/contains':'/tracks')+'?ids='+id,m)}}
+async function stLiked(id){if(id in ST.liked)return ST.liked[id];try{const a=await stLib('GET',id);ST.liked[id]=Array.isArray(a)&&a[0]?1:0}catch(e){ST.liked[id]=-1}return ST.liked[id]}
+let stPaused=0;
+function sprPost(d){const f=frame();if(loaded&&f&&f.contentWindow){try{f.contentWindow.postMessage(d,location.origin)}catch(e){}}}
+async function spNowPoll(){if(document.hidden||!sb||!P||!OWNER)return;
+  if(await stTok()){try{const j=await stApi('/player/currently-playing');const it=j&&j.item;
+    if(!it||it.type&&it.type!=='track'){ST.pl=null;musShow({on:0});sprPost({buddy:'voice',k:'spr',off:1});return}
+    const pl=!!j.is_playing,id=it.id||'',title=String(it.name||''),artist=(it.artists||[]).map(a=>a.name).join(', ');ST.pl=pl;
+    if(pl)stPaused=0;else if(!stPaused)stPaused=Date.now();
+    musShow(pl?{on:1,title,artist,bpm:0,until:Date.now()+Math.max(0,(+it.duration_ms||0)-(+j.progress_ms||0))+8000}:{on:0});
+    if(!pl&&Date.now()-stPaused>15*6e4){sprPost({buddy:'voice',k:'spr',off:1});return}
+    const send=()=>sprPost({buddy:'voice',k:'spr',id,title,artist,album:'',playing:pl,liked:id in ST.liked?ST.liked[id]:-1});send();if(!(id in ST.liked))stLiked(id).then(send);return}catch(e){if(e.message!=='notok')return}}
+  if(Date.now()<spSrvOff)return;try{const r=await sb.functions.invoke('buddy',{body:{op:'spnow',grp:P.grp,owner:OWNER,liked:1}});
   if(r.error||!r.data||!r.data.ok){if(r.error)spSrvOff=Date.now()+3e5;return}const d=r.data;if(d.none)return;
   musShow(d.on?{on:1,title:d.title,artist:d.artist,bpm:0,until:Date.now()+Math.max(0,(d.dur||0)-(d.prog||0))+8000}:{on:0});
   /* the Spotify remote on this screen too (Gal 2026-12-14): same 'spr' state the phone app gives its buddy */
-  const f=frame();if(loaded&&f&&f.contentWindow){try{f.contentWindow.postMessage(d.on&&d.id?{buddy:'voice',k:'spr',id:d.id,title:d.title,artist:d.artist,album:'',playing:true,liked:d.liked===1||d.liked===0?d.liked:-1}:{buddy:'voice',k:'spr',off:1},location.origin)}catch(e){}}}catch(e){}}
-/* remote buttons on this screen -> the "buddy" function controls the owner's Spotify */
+  sprPost(d.on&&d.id?{buddy:'voice',k:'spr',id:d.id,title:d.title,artist:d.artist,album:'',playing:true,liked:d.liked===1||d.liked===0?d.liked:-1}:{buddy:'voice',k:'spr',off:1})}catch(e){}}
+/* remote buttons on this screen: straight to Spotify when we have the token, else through the "buddy" function */
+async function stAct(k){if(!(await stTok()))return false;
+  if(k==='next')await stApi('/player/next','POST');else if(k==='prev')await stApi('/player/previous','POST');
+  else if(k==='toggle'){let pl=ST.pl;if(pl==null){const j=await stApi('/player/currently-playing');pl=!!(j&&j.is_playing)}await stApi(pl?'/player/pause':'/player/play','PUT');ST.pl=!pl}
+  else if(k==='like'){const j=await stApi('/player/currently-playing');const id=j&&j.item&&j.item.id;if(!id)return true;const was=await stLiked(id),v=was===1?0:1;await stLib(v?'PUT':'DELETE',id);ST.liked[id]=v}
+  return true}
 addEventListener('message',async e=>{const f=frame();if(!f||e.source!==f.contentWindow)return;const d=e.data;if(!d||d.buddy!=='sp'||!sb||!P||!OWNER)return;
-  if(!['toggle','next','prev','like'].includes(d.k))return;try{const r=await sb.functions.invoke('buddy',{body:{op:'spctl',grp:P.grp,owner:OWNER,k:d.k}});
-  if(r.error||!r.data||!r.data.ok){const err=(r.data&&r.data.err)||'x';f.contentWindow.postMessage({buddy:'voice',k:'spr',err:['premium','scope'].includes(err)?err:'x'},location.origin)}}catch(_){}
-  setTimeout(spNowPoll,700);setTimeout(spNowPoll,2500)});
+  if(!['toggle','next','prev','like'].includes(d.k))return;
+  let done=false;try{done=await stAct(d.k)}catch(er){if(er.message!=='notok'){sprPost({buddy:'voice',k:'spr',err:['premium','scope'].includes(er.message)?er.message:'x'});done=true}}
+  if(!done){try{const r=await sb.functions.invoke('buddy',{body:{op:'spctl',grp:P.grp,owner:OWNER,k:d.k}});
+    if(r.error||!r.data||!r.data.ok){const err=(r.data&&r.data.err)||'x';sprPost({buddy:'voice',k:'spr',err:['premium','scope'].includes(err)?err:'x'})}}catch(_){}}
+  if(d.k!=='like'){setTimeout(spNowPoll,250);setTimeout(spNowPoll,900)}setTimeout(spNowPoll,2500)});
 setInterval(spNowPoll,5000);setTimeout(spNowPoll,2500);
 async function pullMusic(){const r=await sb.from('docs').select('data').eq('grp',P.grp).eq('coll','music').eq('id',OWNER).maybeSingle();const d=r.data&&r.data.data;musShow(d)}
 function musShow(d){const on=!!(d&&d.on&&Date.now()<(+d.until||0));const k=on?d.title+'|'+d.artist:'';clearTimeout(musT);if(on)musT=setTimeout(()=>musShow(null),Math.min(36e5,(+d.until)-Date.now()));const f=frame();if(!loaded||!f||!f.contentWindow||k===musKey)return;musKey=k;
