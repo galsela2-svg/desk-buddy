@@ -113,6 +113,12 @@ function onMsgs(rows){const now=Date.now();
   }saveSeen()}
 /* now playing on the owner's phone (live.js BuddyLiveMusic); kept until the song should end */
 let musKey='',musT=0;
+/* Spotify from anywhere (Gal 2026-12-14): the "buddy" function asks Spotify what the owner's account plays, on any device */
+let spSrvOff=0;
+async function spNowPoll(){if(document.hidden||!sb||!P||!OWNER||Date.now()<spSrvOff)return;try{const r=await sb.functions.invoke('buddy',{body:{op:'spnow',grp:P.grp,owner:OWNER}});
+  if(r.error||!r.data||!r.data.ok){if(r.error)spSrvOff=Date.now()+3e5;return}const d=r.data;if(d.none)return;
+  musShow(d.on?{on:1,title:d.title,artist:d.artist,bpm:0,until:Date.now()+Math.max(0,(d.dur||0)-(d.prog||0))+8000}:{on:0})}catch(e){}}
+setInterval(spNowPoll,5000);setTimeout(spNowPoll,2500);
 async function pullMusic(){const r=await sb.from('docs').select('data').eq('grp',P.grp).eq('coll','music').eq('id',OWNER).maybeSingle();const d=r.data&&r.data.data;musShow(d)}
 function musShow(d){const on=!!(d&&d.on&&Date.now()<(+d.until||0));const k=on?d.title+'|'+d.artist:'';clearTimeout(musT);if(on)musT=setTimeout(()=>musShow(null),Math.min(36e5,(+d.until)-Date.now()));const f=frame();if(!loaded||!f||!f.contentWindow||k===musKey)return;musKey=k;
   try{f.contentWindow.postMessage(on?{buddy:'voice',k:'music',on:1,title:d.title,artist:d.artist,bpm:d.bpm||0}:{buddy:'voice',k:'music',on:0},location.origin)}catch(e){}}
@@ -150,7 +156,8 @@ async function start(){
   if(!await connect()){setTimeout(start,15e3);return}
   const ok=await sb.from('group_members').select('user_id').eq('grp',P.grp).eq('user_id',uid).maybeSingle();
   if(ok.error){setTimeout(start,15e3);return}
-  if(!ok.data){P=null;LS.set(PK,null);showPair('המסך נותק מהבאדי. צריך קוד חדש מהטלפון.');return}
+  if(!ok.data){/* the group got a new code (Gal 2026-12-14): follow it */try{const w=await sb.functions.invoke('buddy',{body:{op:'where',g:P.grp}});const nc=w.data&&w.data.code;if(nc){P.grp=nc;LS.set(PK,JSON.stringify(P));LS.set('buddyLastGrp1',nc);location.reload();return}}catch(e){}
+    P=null;LS.set(PK,null);showPair('המסך נותק מהבאדי. צריך קוד חדש מהטלפון.');return}
   if(await vaultPull()){location.reload();return}setInterval(async()=>{if(!document.hidden&&await vaultPull())location.reload()},120e3);
   const rows=await owners();await pullProf(rows);await loadFriends();await refresh('live');await refresh('msgs');listen();
   st='הבאדי של '+(nameOf(OWNER)!=='חבר/ה'?nameOf(OWNER):'הבעלים')}

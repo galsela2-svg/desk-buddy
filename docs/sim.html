@@ -112,7 +112,7 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 
 
 <section><h2>משחקים ביחד (קורה לבד מדי פעם, בכל המסכים באותו רגע)</h2>
-<div class="chips"><button data-s="run">בורחים יחד</button><button data-s="visit">ביקור</button><button data-s="tag">תופסת</button><button data-s="ball">מסירות</button><button data-s="dance">ריקוד</button><button data-s="plot">סוד</button><button data-s="stayOut">הולך לבקר</button><button data-s="stayIn">מישהו בא לבקר</button></div></section>
+<div class="chips"><button data-s="run">בורחים יחד</button><button data-s="visit">ביקור</button><button data-s="tag">תופסת</button><button data-s="ball">מסירות</button><button data-s="dance">ריקוד</button><button data-s="stayOut">הולך לבקר</button><button data-s="stayIn">מישהו בא לבקר</button></div></section>
 
 <section><h2>הודעה לכמה אנשים בבת אחת</h2>
 <div class="chips"><button data-g="p" class="on">בן/בת הזוג</button><button data-g="f" class="on">חבר/ה</button></div>
@@ -238,16 +238,16 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=929fb2858b72"></script>
-<script src="figure.js?v=929fb2858b72"></script>
+<script src="look.js?v=1517e956117c"></script>
+<script src="figure.js?v=1517e956117c"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=929fb2858b72"></script>
-<script src="noodle-data.js?v=929fb2858b72"></script>
-<script src="jelly.js?v=929fb2858b72"></script>
-<script src="noodle.js?v=929fb2858b72"></script>
-<script src="news.js?v=929fb2858b72"></script>
-<script src="side.js?v=929fb2858b72"></script>
+<script src="anim.js?v=1517e956117c"></script>
+<script src="noodle-data.js?v=1517e956117c"></script>
+<script src="jelly.js?v=1517e956117c"></script>
+<script src="noodle.js?v=1517e956117c"></script>
+<script src="news.js?v=1517e956117c"></script>
+<script src="side.js?v=1517e956117c"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -1494,7 +1494,7 @@ function makePlan(){const md=pick(MOODS_D),ev=[],used=new Set();const add=(m,o)=
  return{date:new Date().toLocaleDateString('he-IL'),mood:md.n,face:md.f,energy:md.e,greeting:pick(md.g),quirk:pick(QUIRKS),dream:pick(THOUGHTS)[0],events:ev}}
 /* ---------- Gemini plan JSON (shape from shared/daily-plan-prompt.md) -> sim events ---------- */
 const GWHAT={coffee_feet_up:['fb','coffee'],newspaper:['fb','paper'],toilet_phone:['fb','toilet'],stretch:['fb','stretch'],dance:['fb','dance'],glass_press:['habit','glass'],knock:['habit','knock'],peek_edge:['habit','peek'],escape_push:['habit','escape'],wipe:['habit','wipe']};
-const GSCENE={tag:'tag',ball:'ball',runaway:'run',wave:'dance',whisper:'plot',visit_party:'visit'};
+const GSCENE={tag:'tag',ball:'ball',runaway:'run',wave:'dance',whisper:'dance',visit_party:'visit'};
 const GMOOD={mischief:['שובב במיוחד','mischief'],happy:['שמח ומלא אנרגיה','happy'],curious:['סקרן','surprised'],chill:['רגוע ונינוח','neutral'],proud:['גאה בעצמו','excited']};
 const hm2m=t=>{const[h,m]=String(t).split(':').map(Number);return h*60+(m||0)};
 function planFromJSON(j,me='me'){const b=j.buddies[me],ev=[],md=GMOOD[b.mood]||GMOOD.happy;
@@ -1683,7 +1683,7 @@ const SC={
   at(4600,()=>{ex(A.me,'happy',1400);ex(A.p,'happy',1400);hopA('me',22);hopA('p',22);at(300,()=>{hopA('me',18);hopA('p',18)})});
   at(6200,()=>{go(A.me,{x:0,s:1},1000);go(A.p,{x:1,s:1},1000);look('me',0);look('p',0)})}]};
 function startScene(k){if(!gate(3,'scene:'+(k||'auto'))){nextScene=now+R(12000,20000);return}if(scene)endScene();if(mode!=='idle'||!present||petting){say('הם משחקים רק כשהבאדי שלך פנוי ואת/ה ליד השולחן.');return}
- k=k||pick(Object.keys(SC));A.me.col=eyeCol;A.me.gx=gx;A.me.gy=gy;scene=k;nextScene=now+R(40000,75000);const[,d,f]=SC[k];f();at(d,()=>{endScene();tmp('happy',900)})}
+ if(k==='plot')k=null;/* Gal 2026-12-14: no whispered secrets between buddies */k=k||pick(Object.keys(SC).filter(x=>x!=='plot'));A.me.col=eyeCol;A.me.gx=gx;A.me.gy=gy;scene=k;nextScene=now+R(40000,75000);const[,d,f]=SC[k];f();at(d,()=>{endScene();tmp('happy',900)})}
 function setStyle(id){eyeStyle=id;A.me.st=id;store.st=id;save();document.querySelectorAll('[data-st]').forEach(b=>b.classList.toggle('on',b.dataset.st===id));say(`סגנון עיניים: <b>${(BL.EYE_STYLES.find(x=>x[0]===id)||[,''])[1]}</b>`)}
 function drawStyles(){const G=BL.GROUPS;$('styles').innerHTML=Object.keys(G).map(g=>`<div class="grp">${G[g]}</div><div class="sty">`+BL.EYE_STYLES.filter(x=>x[2]===g).map(([id,l])=>`<button data-st="${id}" class="${id===eyeStyle?'on':''}"><canvas width="144" height="92" data-pv="${id}"></canvas>${l}</button>`).join('')+'</div>').join('');
  document.querySelectorAll('[data-pv]').forEach(cv=>{const c=cv.getContext('2d'),id=cv.dataset.pv,L=BL.layout(id),k=.34;c.fillStyle='#000';c.fillRect(0,0,144,92);for(const[dx,dy,kk]of BL.eyeLayout(id))BL.drawEye(c,id,72+dx*k,46+dy*k,96*k*L.w*kk,118*k*L.h*kk,34*k,{col:eyeCol,side:dx<0?-1:1,t:1})})}
