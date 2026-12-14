@@ -8,11 +8,21 @@
 <style>
   /* Gal 2026-12-14: tiles, a number + a picture in each, no scrolling, tap a tile for the details, red when something is off,
      several layouts that change every few minutes so nothing burns into the AMOLED screen. Light: no animations. */
-  :root{--bg:#000;--card:#0d0c11;--line:#1f1d27;--tx:#efedf3;--mut:#8a849a;--ok:#5fe0a0;--warn:#ffc35a;--bad:#ff5b5b;--acc:#7fe3ff;--g:clamp(5px,1.3vmin,10px)}
+  :root{--bg:#000;--card:#0d0c11;--line:#1f1d27;--tx:#efedf3;--mut:#8a849a;--ok:#5fe0a0;--warn:#ffc35a;--bad:#ff5b5b;--acc:#7fe3ff;--acc2:#ffc35a;--g:clamp(5px,1.3vmin,10px)}
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-tap-highlight-color:transparent;user-select:none}
   body{padding:max(var(--g),env(safe-area-inset-top)) var(--g) max(var(--g),env(safe-area-inset-bottom));transition:opacity 3s}
-  #grid{height:100%;display:grid;gap:var(--g);grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(7,1fr)}
+  #zones{height:100%;display:flex;flex-direction:column;gap:var(--g)}
+  #zones.land{flex-direction:row}
+  .zone{display:flex;flex-direction:column;min-height:0;min-width:0;gap:calc(var(--g)*.6)}
+  .zh{display:flex;align-items:center;gap:8px;font-size:clamp(11px,2.4vmin,15px);font-weight:700;letter-spacing:.03em;color:var(--acc);padding:0 4px}
+  .zh .zs{margin-inline-start:auto;font-weight:500;color:var(--mut)}
+  .zh .zs.bad{color:var(--bad)}
+  .zh i{width:9px;height:9px;border-radius:2px;background:var(--acc);display:inline-block}
+  #zS .zh{color:var(--acc2)}#zS .zh i{background:var(--acc2)}
+  .zg{flex:1;min-height:0;display:grid;gap:var(--g)}
+  #zS{--acc:var(--acc2)}
+  #zS .tile{background:#0b0d10}
   .tile{position:relative;background:var(--card);border:1px solid var(--line);border-radius:clamp(10px,2.4vmin,18px);padding:clamp(6px,1.6vmin,12px);overflow:hidden;display:flex;flex-direction:column;min-width:0;min-height:0;cursor:pointer}
   .tile.bad{border-color:var(--bad);background:#1a0909}
   .tile.bad .num,.tile.bad .lbl{color:var(--bad)}
@@ -47,20 +57,17 @@
 </style>
 </head>
 <body>
-<div id="grid">
-  <div class="tile" id="t-pik" data-k="pik"></div>
-  <div class="tile" id="t-clk" data-k="clk"></div>
-  <div class="tile" id="t-ram" data-k="ram"></div>
-  <div class="tile" id="t-brn" data-k="brn"></div>
-  <div class="tile" id="t-dsk" data-k="dsk"></div>
-  <div class="tile" id="t-bat" data-k="bat"></div>
-  <div class="tile" id="t-con" data-k="con"></div>
-  <div class="tile" id="t-scr" data-k="scr"></div>
-  <div class="tile" id="t-tlk" data-k="tlk"></div>
-  <div class="tile" id="t-mem" data-k="mem"></div>
-  <div class="tile" id="t-act" data-k="act"></div>
-  <div class="tile" id="t-srv" data-k="srv"></div>
-  <div class="tile" id="t-log" data-k="log"></div>
+<div id="zones">
+  <section class="zone" id="zP"><div class="zh"><i></i>פיקורו<span class="zs" id="sumP"></span></div>
+    <div class="zg" id="gP">
+      <div class="tile" id="t-pik" data-k="pik"></div><div class="tile" id="t-clk" data-k="clk"></div><div class="tile" id="t-tlk" data-k="tlk"></div>
+      <div class="tile" id="t-mem" data-k="mem"></div><div class="tile" id="t-act" data-k="act"></div><div class="tile" id="t-scr" data-k="scr"></div>
+      <div class="tile" id="t-con" data-k="con"></div></div></section>
+  <section class="zone" id="zS"><div class="zh"><i></i>השרת בטלפון<span class="zs" id="sumS"></span></div>
+    <div class="zg" id="gS">
+      <div class="tile" id="t-ram" data-k="ram"></div><div class="tile" id="t-brn" data-k="brn"></div><div class="tile" id="t-srv" data-k="srv"></div>
+      <div class="tile" id="t-dsk" data-k="dsk"></div><div class="tile" id="t-bat" data-k="bat"></div><div class="tile" id="t-cpu" data-k="cpu"></div>
+      <div class="tile" id="t-net" data-k="net"></div><div class="tile" id="t-log" data-k="log"></div></div></section>
 </div>
 <div id="sheet" role="dialog"><h1 id="stitle"></h1><div id="sbody"></div><button id="close" type="button">סגירה</button></div>
 <script>
@@ -109,7 +116,13 @@ function render(s){S=s;const b=(s.buddies||[])[0]||{},Y=s.sys||{},H=s.hist||{};
     T('mem',`<div class="lbl">מה הוא זוכר</div><div class="vis" style="flex-direction:column;align-items:stretch;justify-content:space-evenly">${bar(f,'עובדות')}${bar(l,'רשימות')}${bar(p,'אנשים')}${bar(tk,'משימות')}</div>`)}
   {const n=b.hours||[],tot=n.reduce((a,c)=>a+c,0),la=(b.acts||[]).slice(-1)[0];
     T('act',`<div class="split"><div class="txt"><div class="lbl">מה הוא עשה היום</div><div class="num">${tot}<small>פעולות</small></div><div class="sub">${la?esc((ACT[la.do]||la.do)+' · '+hm(la.at)):'עוד שקט'}</div></div><div class="vis" style="flex:2;aspect-ratio:auto">${bars(n)}</div></div>`)}
-  T('srv',`<div class="lbl">שרת הבית</div><div class="vis">${Y.assistant?`<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="22" fill="var(--ok)" opacity=".9"/></svg>`:`<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="22" fill="var(--bad)"/></svg>`}</div><div class="sub">${Y.assistant?'רץ':'לא עונה'}</div>`,Y.assistant===false);
+  {const A=Y.aproc||{};T('srv',`<div class="split"><div class="txt"><div class="lbl">שרת הבית</div><div class="num">${Y.assistant?'רץ':'נפל'}${Y.a_ms!=null?`<small>${Y.a_ms} ms</small>`:''}</div><div class="sub">${A.rss?esc(MB(A.rss))+' · ':''}${A.since?'עובד '+esc(dur(Date.now()/1000-A.since)):'פורט 8765'}</div></div><div class="vis" style="flex:1.2;aspect-ratio:auto">${spark(H.arss,Y.assistant===false)}</div></div>`,Y.assistant===false)}
+  {const bad=Y.cpu!=null&&Y.cpu>40;T('cpu',`<div class="lbl">מעבד (המוח)</div><div class="num">${Y.cpu!=null?Y.cpu.toFixed(1)+'%':'?'}</div><div class="vis">${spark(H.cpu,bad)}</div><div class="sub">${Y.phone_up?'הטלפון דלוק '+esc(dur(Y.phone_up)):''}</div>`,bad)}
+  {const bad=(Y.net_fail||0)>5||(Y.net_ms||0)>2500;T('net',`<div class="lbl">חיבור לענן</div><div class="num">${Y.net_ms!=null?Y.net_ms:'?'}<small>ms</small></div><div class="vis">${spark(H.net,bad)}</div><div class="sub">${Y.net_fail?Y.net_fail+' נפילות בשעה':'יציב'}</div>`,bad)}
+  /* zone summaries */
+  {const z=id=>[...$(id).querySelectorAll('.tile.bad')].length;const nP=z('gP'),nS=z('gS');
+   $('sumP').textContent=nP?nP+' חריגות':(MODE[b.mode]||'')+' · '+((b.screens||[]).filter(x=>Date.now()-(x.last||0)<30*60e3).length)+' מסכים פעילים';$('sumP').className='zs'+(nP?' bad':'');
+   $('sumS').textContent=nS?nS+' חריגות':'הכל תקין';$('sumS').className='zs'+(nS?' bad':'')}
   {const L=s.log||[],last=L[L.length-1]||'',bad=/error|failed|refused|תקלה/i.test(L.slice(-5).join(' '));T('log',`<div class="lbl">יומן המוח</div><div class="line1">${esc(last)}</div>`,bad)}
   if(SH)openSheet(SH)}
 function clock(){const d=new Date(),D=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];T('clk',`<div class="lbl">יום ${D[d.getDay()]} · ${d.getDate()}/${d.getMonth()+1}</div><div class="vis"><div class="num">${hm(+d)}</div></div>`)}
@@ -120,7 +133,9 @@ let SH=null,shT=0;
 function openSheet(k){SH=k;clearTimeout(shT);shT=setTimeout(closeSheet,60e3);const s=S||{},b=(s.buddies||[])[0]||{},Y=s.sys||{},M=b.mem||{};let t='',h='';
   if(k==='pik'){t=b.name||'פיקורו';h=row('מצב',esc(MODE[b.mode]||''))+(b.mode==='focus'&&b.end?row('פוקוס עד',hm(b.end)):'')+row('דופק אחרון',esc(ago(b.beat)))+row('רץ כבר',esc(dur(Y.uptime||0)))+row('גרסה',esc(s.ver||''))+(b.err?`<h3>תקלה</h3><div style="color:var(--bad)">${esc(b.err)}</div>`:'')}
   else if(k==='clk'){t='שעה';h=row('עכשיו',new Date().toLocaleString('he-IL'))}
-  else if(k==='ram'||k==='brn'||k==='dsk'||k==='bat'||k==='srv'){t='הטלפון שמריץ אותו';
+  else if(k==='ram'||k==='brn'||k==='dsk'||k==='bat'||k==='srv'||k==='cpu'||k==='net'){t='השרת בטלפון';const A=Y.aproc||{};
+    h+='<h3>assistant-server</h3>'+row('מצב',Y.assistant?'רץ':'<span style="color:var(--bad)">לא עונה</span>')+(Y.a_ms!=null?row('זמן תגובה',Y.a_ms+' ms'):'')+(A.rss?row('זיכרון',MB(A.rss)):'')+(A.since?row('עובד כבר',dur(Date.now()/1000-A.since)):'')+(A.last?`<pre>${esc(A.last)}</pre>`:'');
+    h+='<h3>המוח של פיקורו</h3>'+(Y.cpu!=null?row('מעבד',Y.cpu.toFixed(1)+'%'):'')+(Y.net_ms!=null?row('זמן תגובה מהענן',Y.net_ms+' ms'):'')+row('נפילות חיבור בשעה האחרונה',String(Y.net_fail||0))+'<h3>הטלפון</h3>'+(Y.phone_up?row('דלוק כבר',dur(Y.phone_up)):'');
     if(Y.mem_total)h+=row('זיכרון בשימוש',MB(Y.mem_total-(Y.mem_avail||0))+' / '+MB(Y.mem_total));if(Y.rss)h+=row('המוח עצמו',MB(Y.rss));
     if(Y.disk)h+=row('אחסון פנוי',MB(Y.disk.free)+' / '+MB(Y.disk.total));if(Y.battery)h+=row('סוללה',(Y.battery.pct??'?')+'%'+(Y.battery.charging?' · נטען':'')+(Y.battery.temp?' · '+Math.round(Y.battery.temp)+'°':''));
     if(Y.load!=null)h+=row('עומס מעבד',Y.load.toFixed(2));h+=row('assistant-server (8765)',Y.assistant?'רץ':'<span style="color:var(--bad)">לא עונה</span>')}
@@ -135,26 +150,30 @@ function openSheet(k){SH=k;clearTimeout(shT);shT=setTimeout(closeSheet,60e3);con
   else if(k==='log'){t='יומן המוח';h=`<pre>${esc((s.log||[]).slice().reverse().join('\n'))}</pre>`}
   $('stitle').textContent=t;$('sbody').innerHTML=h;$('sheet').classList.add('on')}
 function closeSheet(){SH=null;$('sheet').classList.remove('on')}
-$('grid').addEventListener('click',e=>{const el=e.target.closest('.tile');if(el)openSheet(el.dataset.k)});
+$('zones').addEventListener('click',e=>{const el=e.target.closest('.tile');if(el)openSheet(el.dataset.k)});
 $('close').onclick=closeSheet;$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
 
-/* ---------- layouts that take turns (against burn-in): every 10 minutes another arrangement, mirrored and recoloured ---------- */
-const PORT=[
- ['pik pik clk clk','pik pik ram ram','act act act act','tlk tlk mem mem','con con scr scr','bat dsk brn srv','log log log log'],
- ['clk clk pik pik','ram ram pik pik','mem mem tlk tlk','act act act act','scr scr con con','srv brn dsk bat','log log log log'],
- ['pik pik con con','pik pik scr scr','clk clk ram ram','tlk tlk mem mem','bat brn dsk srv','act act act act','log log log log'],
- ['act act act act','clk clk pik pik','ram ram pik pik','con con tlk tlk','scr scr mem mem','dsk bat srv brn','log log log log']];
-const LAND=[
- ['pik pik clk clk ram ram','pik pik tlk tlk mem mem','act act act con scr scr','bat dsk brn srv log log'],
- ['clk clk pik pik con con','ram ram pik pik scr scr','tlk tlk act act act act','mem mem bat dsk srv brn','log log log log log log'],
- ['act act act pik pik clk','tlk tlk mem pik pik ram','con con scr scr brn ram','log log log bat dsk srv']];
-const HUES=['#7fe3ff','#b49cff','#7ff0b4','#ffb37f'];
-function layout(){const land=innerWidth>innerHeight*1.15,L=land?LAND:PORT,slot=Math.floor(Date.now()/6e5),v=L[slot%L.length],mir=Math.floor(slot/L.length)%2===1;
-  const rows=v.map(r=>{const c=r.split(' ');return'"'+(mir?c.reverse():c).join(' ')+'"'});const g=$('grid');
-  g.style.gridTemplateAreas=rows.join(' ');g.style.gridTemplateColumns=`repeat(${v[0].split(' ').length},1fr)`;g.style.gridTemplateRows=v.map(r=>/^(log ?)+$/.test(r)?'.55fr':'1fr').join(' ');
+/* ---------- layouts that take turns (Gal: tiles must really move, not only recolour) ----------
+   every 5 minutes: the two areas swap places, each area picks another arrangement, and every other time it is mirrored */
+const LP=[['pik pik clk clk','pik pik tlk tlk','act act act act','mem mem scr con'],
+          ['clk clk pik pik','tlk tlk pik pik','con scr mem mem','act act act act'],
+          ['act act act act','pik pik mem mem','pik pik tlk tlk','scr con clk clk'],
+          ['tlk tlk clk clk','mem mem pik pik','con scr pik pik','act act act act'],
+          ['mem mem act act','pik pik act act','pik pik clk clk','tlk tlk scr con']];
+const LS=[['ram ram srv srv','brn dsk bat cpu','net log log log'],
+          ['srv srv ram ram','cpu bat dsk brn','log log log net'],
+          ['log log log net','ram ram brn dsk','srv srv cpu bat'],
+          ['dsk bat ram ram','net cpu srv srv','brn log log log'],
+          ['cpu net brn dsk','ram ram bat srv','log log log srv']];
+const HUES=[['#7fe3ff','#ffc35a'],['#b49cff','#7ff0b4'],['#7ff0b4','#ff9f7f'],['#ffb37f','#7fe3ff']];
+function areas(v,mir){return v.map(r=>{const c=r.split(' ');return'"'+(mir?c.reverse():c).join(' ')+'"'}).join(' ')}
+function layout(){const land=innerWidth>innerHeight*1.15,slot=Math.floor(Date.now()/3e5),Z=$('zones');
+  const vp=LP[slot%LP.length],vs=LS[(slot*3+2)%LS.length],mir=Math.floor(slot/2)%2===1,swap=slot%2===1;
+  Z.classList.toggle('land',land);$('zP').style.order=swap?2:1;$('zS').style.order=swap?1:2;
+  $('zP').style.flex=land?'1.15 1 0':'4 1 0';$('zS').style.flex=land?'1 1 0':'3 1 0';
+  for(const[g,v,m]of[['gP',vp,mir],['gS',vs,!mir]]){const el=$(g);el.style.gridTemplateAreas=areas(v,m);el.style.gridTemplateColumns='repeat(4,1fr)';el.style.gridTemplateRows=`repeat(${v.length},1fr)`}
   document.querySelectorAll('.tile').forEach(t=>{t.style.gridArea=t.dataset.k});
-  document.documentElement.style.setProperty('--acc',HUES[slot%HUES.length]);
-  /* + a few pixels of shift every minute, and dim at night */
+  const hu=HUES[slot%HUES.length];document.documentElement.style.setProperty('--acc',hu[0]);document.documentElement.style.setProperty('--acc2',hu[1]);
   const n=new Date().getMinutes();document.body.style.transform=`translate(${(n%5)-2}px,${(Math.floor(n/5)%5)-2}px)`;
   const h=new Date().getHours();document.body.style.opacity=(h>=22||h<6)?'.35':'1';LAST={};if(S)render(S)}
 

@@ -90,11 +90,17 @@ class Supa:
             h['Prefer'] = prefer
         data = json.dumps(body).encode() if body is not None else None
         req = urllib.request.Request(self.url + path, data=data, method=method, headers=h)
+        t0 = time.time()
         try:
             with urllib.request.urlopen(req, timeout=20) as r:
                 raw = r.read()
+                dashboard.net(round((time.time() - t0) * 1000), True)
                 return r.status, (json.loads(raw) if raw else None)
-        except urllib.error.HTTPError as e:
+        except urllib.error.URLError as e:
+            if not isinstance(e, urllib.error.HTTPError):
+                dashboard.net(round((time.time() - t0) * 1000), False)
+                raise
+            dashboard.net(round((time.time() - t0) * 1000), e.code < 500)
             raw = e.read()
             try:
                 return e.code, json.loads(raw)
