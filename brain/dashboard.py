@@ -68,6 +68,7 @@ def _assistant_up():
     if time.time() - _sys.get('a_at', 0) < 60:
         return _sys.get('a')
     _sys['a_at'] = time.time()
+    t0 = time.time()
     try:
         urllib.request.urlopen('http://127.0.0.1:8765/', timeout=2).read(64)
         _sys['a'] = True
@@ -75,6 +76,7 @@ def _assistant_up():
         _sys['a'] = True
     except Exception:
         _sys['a'] = False
+    _sys['a_ms'] = round((time.time() - t0) * 1000) if _sys['a'] else None
     return _sys['a']
 
 
@@ -89,11 +91,86 @@ def system():
         load = float(open('/proc/loadavg').read().split()[0])
     except Exception:
         load = None
-    return {'mem_total': m.get('MemTotal'), 'mem_avail': m.get('MemAvailable'), 'rss': _rss(), 'disk': disk, 'load': load,
+    try:
+        up = int(float(open('/proc/uptime').read().split()[0]))
+    except Exception:
+        up = None
+    ms = sorted(NET['ms'])
+    return {'phone_up': up, 'net_ms': ms[len(ms) // 2] if ms else None, 'net_fail': sum(1 for t in NET['fail'] if time.time() - t < 3600),
+            'cpu': _cpu['pct'], 'a_ms': _sys.get('a_ms'), 'aproc': _assistant_proc(),
+            'mem_total': m.get('MemTotal'), 'mem_avail': m.get('MemAvailable'), 'rss': _rss(), 'disk': disk, 'load': load,
             'battery': _battery(), 'assistant': _assistant_up(), 'uptime': int(time.time() - STARTED)}
 
 
-HIST = {'ram': collections.deque(maxlen=120), 'rss': collections.deque(maxlen=120)}  # one sample a minute = 2 hours
+HIST = {k: collections.deque(maxlen=120) for k in ('ram', 'rss', 'cpu', 'net', 'arss')}  # one sample a minute = 2 hours
+NET = {'ms': collections.deque(maxlen=60), 'fail': collections.deque(maxlen=200)}
+
+
+def net(ms, ok):
+    """Every call to Supabase reports how long it took (pikoro_brain.Supa)."""
+    NET['ms'].append(ms)
+    if not ok:
+        NET['fail'].append(time.time())
+
+
+def _cpu_ticks():
+    try:
+        f = open('/proc/self/stat').read().rsplit(')', 1)[1].split()
+        return int(f[11]) + int(f[12])
+    except Exception:
+        return None
+
+
+_cpu = {'t': time.time(), 'k': _cpu_ticks(), 'pct': None}
+
+
+def _cpu_pct():
+    k, t = _cpu_ticks(), time.time()
+    if k is not None and _cpu['k'] is not None and t > _cpu['t']:
+        _cpu['pct'] = round(100.0 * (k - _cpu['k']) / os.sysconf('SC_CLK_TCK') / (t - _cpu['t']), 1)
+    _cpu['t'], _cpu['k'] = t, k
+    return _cpu['pct']
+
+
+def _assistant_proc():
+    """Gal's assistant-server (python server.py in ~/assistant-server): its memory, how long it runs, its last log line."""
+    if time.time() - _sys.get('p_at', 0) < 60:
+        return _sys.get('p')
+    _sys['p_at'] = time.time()
+    out = {}
+    try:
+        for pid in os.listdir('/proc'):
+            if not pid.isdigit():
+                continue
+            try:
+                cmd = open('/proc/%s/cmdline' % pid, 'rb').read().replace(b'\0', b' ').decode('utf-8', 'replace')
+            except Exception:
+                continue
+            if 'server.py' in cmd and 'pikoro' not in cmd:
+                try:
+                    cwd = os.readlink('/proc/%s/cwd' % pid)
+                except Exception:
+                    cwd = ''
+                if 'assistant' not in cwd + cmd:
+                    continue
+                for line in open('/proc/%s/status' % pid):
+                    if line.startswith('VmRSS:'):
+                        out['rss'] = int(line.split()[1]) * 1024
+                out['since'] = int(os.stat('/proc/%s' % pid).st_ctime)
+                out['pid'] = int(pid)
+                break
+    except Exception:
+        pass
+    try:
+        lp = os.path.expanduser('~/assistant-server/data/server.log')
+        with open(lp, 'rb') as f:
+            f.seek(max(0, os.path.getsize(lp) - 600))
+            lines = [l for l in f.read().decode('utf-8', 'replace').splitlines() if l.strip()]
+        out['last'] = lines[-1][-160:] if lines else ''
+    except Exception:
+        pass
+    _sys['p'] = out
+    return out
 
 
 def _sampler():
@@ -105,6 +182,14 @@ def _sampler():
             r = _rss()
             if r:
                 HIST['rss'].append(round(r / 1e6, 1))
+            c = _cpu_pct()
+            if c is not None:
+                HIST['cpu'].append(c)
+            if NET['ms']:
+                HIST['net'].append(round(sorted(NET['ms'])[len(NET['ms']) // 2]))
+            a = _assistant_proc() or {}
+            if a.get('rss'):
+                HIST['arss'].append(round(a['rss'] / 1e6, 1))
         except Exception:
             pass
         time.sleep(60)
