@@ -129,6 +129,7 @@ async function refresh(c){try{
   if(!c||c==='members'||c==='look')await loadFriends();
   if(!c||c==='prof')pullProf(await owners());
   if(!c||c==='music')await pullMusic();
+  if(c==='brain'&&window.BuddyBrain)window.BuddyBrain.kick();
 }catch(e){console.warn('screen',e)}}
 
 /* ---------- out: what the buddy does here goes out as the owner ---------- */
@@ -160,6 +161,10 @@ async function start(){
     P=null;LS.set(PK,null);showPair('המסך נותק מהבאדי. צריך קוד חדש מהטלפון.');return}
   if(await vaultPull()){location.reload();return}setInterval(async()=>{if(!document.hidden&&await vaultPull())location.reload()},120e3);
   const rows=await owners();await pullProf(rows);await loadFriends();await refresh('live');await refresh('msgs');listen();
+  if(window.BuddyBrain)window.BuddyBrain.attach({app:false,frame,owner:()=>OWNER,me:()=>uid,
+    list:async own=>{const r=await sb.from('docs').select('id,data,at').eq('grp',P.grp).eq('coll','brain').like('id',own+'_%');return r.data||[]},
+    put:(id,obj)=>put('brainin',id,{...obj,at:obj.at}),set:(c,id,obj)=>put(c,id,obj),
+    get:async(c,id)=>{const r=await sb.from('docs').select('data').eq('grp',P.grp).eq('coll',c).eq('id',id).maybeSingle();return r.data&&r.data.data}});
   st='הבאדי של '+(nameOf(OWNER)!=='חבר/ה'?nameOf(OWNER):'הבעלים')}
 
 /* ---------- pairing screen ---------- */
@@ -180,7 +185,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});w
 let awT=0;function awake(){document.body.classList.add('awake');clearTimeout(awT);awT=setTimeout(()=>document.body.classList.remove('awake'),5000)}
 addEventListener('message',e=>{if(e.source===frame().contentWindow)awake()});
 frame().addEventListener('load',()=>{try{const w=frame().contentWindow;w.addEventListener('pointerdown',()=>{awake();wake()},{passive:true})}catch(e){}});
-$('menuBtn').onclick=()=>{$('menuSt').textContent=P?(st||'מתחבר...')+(friends.length?' · '+friends.length+' חברים בקבוצה':''):'עוד לא מחובר';$('mTip').hidden=true;$('mUnpair').hidden=!P;$('menuSheet').hidden=false};
+$('menuBtn').onclick=()=>{$('menuSt').textContent=P?(st||'מתחבר...')+(friends.length?' · '+friends.length+' חברים בקבוצה':'')+(window.BuddyBrain&&window.BuddyBrain.alive?' · המוח בשרת מחובר':''):'עוד לא מחובר';$('mTip').hidden=true;$('mUnpair').hidden=!P;$('menuSheet').hidden=false};
 $('mClose').onclick=()=>{$('menuSheet').hidden=true};
 $('mFull').onclick=()=>{const d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;if(f){try{f.call(d)}catch(e){}$('menuSheet').hidden=true}else{$('mTip').hidden=false;$('mTip').textContent='באייפד: שיתוף ← הוסף למסך הבית. פותחים מהאייקון והוא במסך מלא.'}};
 $('mInstall').onclick=()=>{$('mTip').hidden=false;$('mTip').textContent='אייפד/אייפון: ב-Safari, כפתור השיתוף ← "הוסף למסך הבית". אנדרואיד/מחשב: תפריט הדפדפן ← "התקנה". כדי שהמסך לא ייכבה: הגדרות ← תצוגה ובהירות ← נעילה אוטומטית ← אף פעם.'};

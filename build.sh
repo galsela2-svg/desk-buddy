@@ -14,7 +14,7 @@ cp "$SRC/shared/google-bridge.gs" docs/google-bridge.txt
 cp server/notify/index.ts docs/notify.txt; cp server/telegram/index.ts docs/telegram.txt; cp server/reminders.sql docs/reminders.txt; cp server/watch/index.ts docs/watch.txt; cp server/buddy/index.ts docs/buddy.txt
 cp pwa/home.html docs/home.html
 cp pwa/buddy.html pwa/buddy.webmanifest pwa/screen.js pwa/screenlink.js pwa/watchlink.js pwa/watch.html pwa/pikoro.wp2app pwa/qr.js docs/
-cp pwa/*.png pwa/manifest.webmanifest pwa/supabase.js pwa/server.js pwa/cloud.js pwa/live.js pwa/wide.js pwa/settings-layout.js pwa/config.js docs/
+cp pwa/*.png pwa/manifest.webmanifest pwa/supabase.js pwa/server.js pwa/cloud.js pwa/brain.js pwa/live.js pwa/wide.js pwa/settings-layout.js pwa/config.js docs/
 cp pwa/flash.html docs/flash.html; cp -r pwa/ewt docs/ewt
 # Round-screen firmware (built by .github/workflows/firmware.yml into firmware/dist/): flash page manifest + update file
 if [ -f firmware/dist/pikoro.bin ]; then
@@ -25,23 +25,36 @@ if [ -f firmware/dist/pikoro.bin ]; then
  "builds":[{"chipFamily":"ESP32-S3","parts":[{"path":"bootloader.bin","offset":0},{"path":"partitions.bin","offset":32768},{"path":"boot_app0.bin","offset":57344},{"path":"pikoro.bin","offset":65536}]}]}
 JSON
 fi
+# Pikoro's brain (brain/, runs on Gal's server): plan data from the buddy itself, zipped for Termux, updates itself from brain-version.txt
+node tools/brain_data.js "$SRC/simulator/index.html" brain/plan_data.json
+python3 - "$SRC" <<'PY2'
+import sys,re,json,zipfile,hashlib,os
+c=open('pwa/config.js').read();cfg={'url':re.search(r"url:'([^']+)'",c).group(1),'key':re.search(r"key:'([^']+)'",c).group(1),'site':'https://galsela2-svg.github.io/desk-buddy/'}
+files={'pikoro_brain.py':open('brain/pikoro_brain.py','rb').read(),'ask.py':open('brain/ask.py','rb').read(),'aesgcm.py':open('brain/aesgcm.py','rb').read(),'plan_data.json':open('brain/plan_data.json','rb').read(),'start.sh':open('brain/start.sh','rb').read(),'stop.sh':open('brain/stop.sh','rb').read(),
+ 'README.md':open('brain/README.md','rb').read(),'SOUL.md':open(os.path.join(sys.argv[1],'shared/SOUL.md'),'rb').read(),'config.json':json.dumps(cfg).encode()}
+v=hashlib.sha256(b''.join(files[k] for k in sorted(files))).hexdigest()[:10];files['version.txt']=v.encode()
+with zipfile.ZipFile('docs/brain.zip','w',zipfile.ZIP_DEFLATED) as z:
+  for k in sorted(files):
+    zi=zipfile.ZipInfo(k,(2020,1,1,0,0,0));zi.external_attr=0o755<<16 if k.endswith('.sh') else 0o644<<16;zi.compress_type=zipfile.ZIP_DEFLATED;z.writestr(zi,files[k])
+open('docs/brain-version.txt','w').write(v+'\n');print('brain',v)
+PY2
 VER=$(cat docs/*.html docs/*.js | sha256sum | cut -c1-12)
 sed "s/__VERSION__/$VER/" pwa/sw.js > docs/sw.js
 # Inject the install tags right after <title> in both pages.
 python3 - "$VER" <<'PY'
 import sys,re
 head=open('pwa/head.html').read()+open('pwa/splash-links.html').read()
-srv='<script src="config.js"></script>\n<script src="supabase.js"></script>\n<script src="server.js"></script>\n<script src="cloud.js"></script>\n<script src="live.js"></script>\n'
+srv='<script src="config.js"></script>\n<script src="supabase.js"></script>\n<script src="server.js"></script>\n<script src="cloud.js"></script>\n<script src="brain.js"></script>\n<script src="live.js"></script>\n'
 for p in ('docs/index.html','docs/sim.html','docs/home.html','docs/buddy.html'):
     if p.endswith('buddy.html'):
         s=open(p,encoding='utf-8').read()
-        for js in ('screen.js','voice.js','radio.js','news.js'):s=s.replace('src="'+js+'"','src="'+js+'?v='+sys.argv[1]+'"')
+        for js in ('brain.js','screen.js','voice.js','radio.js','news.js'):s=s.replace('src="'+js+'"','src="'+js+'?v='+sys.argv[1]+'"')
         open(p,'w',encoding='utf-8').write(s);continue
     s=open(p,encoding='utf-8').read()
     extra=head+(srv if not p.endswith('sim.html') else '')+('<script src="wide.js"></script>\n<script src="qr.js"></script>\n<script src="screenlink.js"></script>\n<script src="watchlink.js"></script>\n<script src="settings-layout.js"></script>\n' if p.endswith('index.html') else '')
     s=re.sub(r'(</title>)',lambda m:m.group(1)+'\n'+extra,s,count=1)
     s=s.replace('src="voice.js"','src="voice.js?v='+sys.argv[1]+'"').replace('src="radio.js"','src="radio.js?v='+sys.argv[1]+'"').replace('src="news.js"','src="news.js?v='+sys.argv[1]+'"').replace('src="side.js"','src="side.js?v='+sys.argv[1]+'"')  # bust HTTP/SW cache for the voice module
-    for js in ('look.js','figure.js','noodle.js','noodle-data.js','jelly.js','anim.js','cloud.js','server.js','live.js','wide.js','screenlink.js','watchlink.js','settings-layout.js'):
+    for js in ('look.js','figure.js','noodle.js','noodle-data.js','jelly.js','anim.js','cloud.js','server.js','brain.js','live.js','wide.js','screenlink.js','watchlink.js','settings-layout.js'):
         s=s.replace('src="'+js+'"','src="'+js+'?v='+sys.argv[1]+'"')
     s=s.replace('content="width=device-width, initial-scale=1"','content="width=device-width, initial-scale=1, viewport-fit=cover"',1)
     if 'theme-color' not in s: s=s.replace('</title>','</title>\n<meta name="theme-color" content="#0E0D12">',1)
