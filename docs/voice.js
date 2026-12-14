@@ -306,6 +306,9 @@ let convo=false;
 async function handle(q,via){q=String(q||'').trim();if(!q)return;if(talkU>Date.now())hush();bubble('me',q);sim('heard',{text:q});sim('think');try{learn(q)}catch(e){}
  let r=null;if(pendingAsk){r=answerAsk(q);}
  if(!r){const pr=promiseCheck(q);if(pr)r={say:pick([`רשמתי. מחר ב-10 אשאל אם ${pr.split(' ')[0].replace(/^א/,'')} יצא לפועל.`,`סגור. מחר בבוקר אני בודק איתך: ${pr}.`]).replace(/אם \S+ יצא לפועל/,'איך הלך'),mood:'focus'}}
+ /* Gal 2026-12-14: the server is Pikoro's brain. When it is up, every question and request goes there (pwa/brain.js);
+    it thinks with all the connections and sends back what to say + what only this screen does (radio, timer, reminder...) */
+ if(!r&&window.BuddyBrain&&window.BuddyBrain.alive){sim('think');r=await window.BuddyBrain.ask(q).catch(()=>null)}
  /* radio (radio.js) */ if(!r&&window.BuddyRadio){try{r=window.BuddyRadio.handle(q)}catch(e){}}
  if(!r&&homeMatch(normVerb(q))&&q.split(/\s+/).length<=8){const hm=homeMatch(normVerb(q)),hr=await homeCmd(hm.say);r=hr&&hr.ok?{say:pick(['בוצע! ','סגור, ','עשיתי. '])+hm.say.replace(/^ת(דליק|כבה)/,(m,v)=>v==='דליק'?'הדלקתי':'כיביתי')+'.',mood:'happy'}:{say:'ניסיתי, אבל הבית לא ענה לי. אולי הקישור בהגדרות לא נכון?',mood:'sad'}}
  const DL=Date.now()+9000,TO='__t';let late=false;const wt=async p=>{if(late)return null;const ms=DL-Date.now();if(ms<=0){late=true;return null}const x=await Promise.race([p,new Promise(z=>setTimeout(()=>z(TO),ms))]);if(x===TO){late=true;return null}return x};
@@ -771,6 +774,7 @@ async function runTool(n,a){a=a||{};try{switch(n){
  case'buddy_action':doAct(a.act);return{ok:1}
  case'web_search':{const r=await ai(a.query);return{answer:r&&r.say}}
  }}catch(e){return{ok:0,error:String(e&&e.message||e).slice(0,120)}}return{ok:0,error:'unknown tool'}}
+window.__buddyRunTool=runTool; /* the server brain asks this screen to do the screen things (pwa/brain.js) */
 const peopleCtx=q=>{const P=MEM.people||{};const ks=Object.keys(P).filter(k=>q.includes(k));return ks.length?'\nמה שאתה יודע על אנשים שהוזכרו: '+ks.map(k=>`${k}: ${P[k].facts.slice(-6).join('; ')}${P[k].bd?' (יום הולדת '+P[k].bd+')':''}`).join(' | '):''};
 async function aiTools(q,img){if(!V.key)return null;const sys=SYS(q)+`\nעכשיו: ${nowTxt()}. יש לך כלים. כשמבקשים ממך לעשות משהו, השתמש בכלים (אפשר כמה ברצף) ואל תמציא שעשית. אחרי הכלים ענה בקצרה בעברית מה עשית.`+peopleCtx(q)+'\nבסוף החזר JSON בלבד: {"say":"...","mood":"happy|love|mischief|surprised|sad|focus|sleepy|neutral"}';
  const C=[...MEM.log.slice(-4).flatMap(l=>[{role:'user',parts:[{text:l.q}]},{role:'model',parts:[{text:JSON.stringify({say:l.a})}]}]),{role:'user',parts:[...(img?[{inlineData:img}]:[]),{text:q}]}];

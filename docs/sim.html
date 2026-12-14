@@ -238,16 +238,16 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=7e7960ce8207"></script>
-<script src="figure.js?v=7e7960ce8207"></script>
+<script src="look.js?v=7050c9609144"></script>
+<script src="figure.js?v=7050c9609144"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=7e7960ce8207"></script>
-<script src="noodle-data.js?v=7e7960ce8207"></script>
-<script src="jelly.js?v=7e7960ce8207"></script>
-<script src="noodle.js?v=7e7960ce8207"></script>
-<script src="news.js?v=7e7960ce8207"></script>
-<script src="side.js?v=7e7960ce8207"></script>
+<script src="anim.js?v=7050c9609144"></script>
+<script src="noodle-data.js?v=7050c9609144"></script>
+<script src="jelly.js?v=7050c9609144"></script>
+<script src="noodle.js?v=7050c9609144"></script>
+<script src="news.js?v=7050c9609144"></script>
+<script src="side.js?v=7050c9609144"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -664,8 +664,8 @@ function update(dt){if(typeof nbUpdate==='function')nbUpdate(dt);
  if(!present&&mode==='idle'&&now-awaySince>45000){mode='sleep';say('אף אחד לא חזר כבר הרבה זמן, אז <b>נרדמתי</b>. התקרב/י כדי להעיר אותי.');syncBtns()}
  if(scene&&mode!=='idle'){endScene()}
  if(alertQ.length&&curLv()<4){alertQ.shift()()}
- if(dayRun){}else if(!scene&&!BLB&&present&&mode==='idle'&&!petting&&!fly&&now>nextScene&&now>busyU&&!covered){startScene();return}
- if(!dayRun&&!scene&&present&&mode==='idle'&&!petting&&!fly&&!BLB&&!LEAK&&now>nextHabit&&now>busyU)habit()}
+ if(dayRun||(window.__brainOn&&Date.now()<window.__brainOn)){}else if(!scene&&!BLB&&present&&mode==='idle'&&!petting&&!fly&&now>nextScene&&now>busyU&&!covered){startScene();return}
+ if(!dayRun&&!(window.__brainOn&&Date.now()<window.__brainOn)&&!scene&&present&&mode==='idle'&&!petting&&!fly&&!BLB&&!LEAK&&now>nextHabit&&now>busyU)habit()}
 function loop(t){const dt=Math.min(.05,(t-now)/1000||0);now=t;update(dt);updWorld();planTick();draw();drawMini();requestAnimationFrame(loop)}
 
 const HAB={
@@ -2100,6 +2100,44 @@ window.__dlv=()=>{const c=DLV.cur;if(!c)return;const e=now-c.t0,BN=RB,H=140,s=H*
 const LIVE={quiet:0,out(o){if(!window.__real||LIVE.quiet||window.parent===window)return;try{window.parent.postMessage({buddy:'out',...o},/^https?:$/.test(location.protocol)?location.origin:'*')}catch(_){}}};
 /* watch mirror (watch thread, Gal 2026-12-13): what the buddy is doing now goes to the group as coll 'state', so the watch app shows the same Pikoro */
 setInterval(()=>{const f=(now<tmpU&&tmpE)||spec||'',k=mode+'|'+f;if(k===LIVE.st&&Date.now()-(LIVE.stT||0)<5*60e3)return;LIVE.st=k;LIVE.stT=Date.now();LIVE.out({k:'state',mode,face:f})},15000);
+/* one Pikoro, many screens (brain thread, Gal 2026-12-14: "all of Pikoro on the server, every screen a projection of it").
+   When the brain (brain/pikoro_brain.py on Gal's server) is alive, the host page (pwa/brain.js) posts {buddy:'in',k:'brain',...}.
+   Then this screen stops choosing on its own: habits, scenes, the daily plan, sleep/wake and focus come from the brain,
+   with the same random seed on every screen, so they all do the same thing at the same time. Blinks, eye moves and direct
+   reactions to a touch stay local (instant). What the owner does here (touch, pet, sleep, wake, focus) goes to the brain,
+   which passes it on to the other screens. No brain for 2 minutes = the buddy lives on its own again, like before. */
+const BRAIN={on:()=>!!window.__brainOn&&Date.now()<window.__brainOn,applying:0,last:'',seen:0,
+ out(ev,o){if(BRAIN.applying||window.parent===window)return;try{window.parent.postMessage({buddy:'out',k:'brain',ev,...(o||{})},/^https?:$/.test(location.protocol)?location.origin:'*')}catch(_){}},
+ seeded(seed,f){let a=(seed>>>0)||1;const r0=Math.random;Math.random=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};BRAIN.applying++;try{f()}catch(e){console.warn('brain act',e)}finally{Math.random=r0;BRAIN.applying--}},
+ free:()=>!scene&&present&&mode==='idle'&&!petting&&!fly&&!BLB&&!LEAK&&now>busyU&&!covered,
+ modeNow:()=>mode==='sleep'?'sleep':focusEnd?'focus':'awake',
+ log:[],act(a){BRAIN.log.push([Date.now(),a.do+':'+(a.what||'')]);if(BRAIN.log.length>30)BRAIN.log.shift();const lead=!!a.lead;if(!lead)LIVE.quiet++;try{BRAIN.seeded(a.seed,()=>BRAIN.run(a))}finally{if(!lead)LIVE.quiet--}BRAIN.last=BRAIN.modeNow()},
+ run(a){const d=a.do,w=a.what;uT=a.idle?Math.min(uT,now-100000):Math.max(uT,now-60000); /* 'nobody touched any screen for 90 s' comes from the brain, so every screen picks the same habit */
+  if(d==='mode'){if(w==='sleep'){if(mode!=='sleep'){if(focusEnd)toggleFocus();if(mode!=='idle')try{back()}catch(_){mode='idle'}mode='sleep';ret='idle';syncBtns()}}
+   else if(w==='focus'){if(mode==='sleep')wake('');const left=(+a.end||0)-Date.now();if(left>1000){if(!focusEnd)toggleFocus();focusEnd=now+left}}
+   else{if(focusEnd)toggleFocus();if(mode==='sleep')wake('')}return}
+  if(d==='echo'){if(mode==='sleep')return;if(w==='pet'){tmp('happy',1600);smile('grin',2200);emo.blush=Math.max(emo.blush||0,.6)}else{tmp('surprised',260);setTimeout(()=>tmp('happy',900),260);hop(12)}return}
+  if(d==='habit'&&!a.plan){if(BRAIN.free())habit(w||undefined);return}
+  if(d==='scene'){if(BRAIN.free())startScene(w||undefined);return}
+  /* the day plan (same shape as the simulator's runEvent) */
+  const lv=(d==='joint'||d==='visit')?3:2;if(d!=='mood'&&(mode!=='idle'||!present||petting||covered||curLv()>=lv))return;
+  const line=()=>{if(a.line)setTimeout(()=>toastS(a.line,2200),800)};
+  const T={mood(){tmp(a.face||'happy',2500);smile('grin',3500);if(a.greeting)showCard({t:a.greeting,s:'',ms:4500})},
+   habit(){HAB[w]&&HAB[w]();line()},fb(){fbGo(w);line()},thought(){thought={e:a.emoji||'',u:now+4000};if(a.txt)toastS(a.txt,3500)},
+   nap(){mode='sleep';ret='idle';syncBtns()},joint(){startScene(w)},visit(){startScene(w)},home(){ACT.home()},stretch(){ACT.stretch()},back(){stepBack()},
+   lunch(){if(curHol()&&curHol().k==='fast')return;tmp('mischief',1500);toastS(a.line||'הבטן מקרקרת...',2500)}};
+  T[d]&&T[d]()}};
+window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent===window)return;if(/^https?:$/.test(location.protocol)&&e.origin!==location.origin)return;const d=e.data;if(!d||d.buddy!=='in'||d.k!=='brain')return;
+ window.__brainOn=d.on?Date.now()+120e3:0;if(!d.on)return;
+ if(d.mode&&!d.acts&&d.mode+'|'+(d.end||0)!==BRAIN.bm){BRAIN.bm=d.mode+'|'+(d.end||0);const s=d.mode;if(s!==BRAIN.modeNow()&&now-(BRAIN.outT||-1e9)>10000)BRAIN.act({do:'mode',what:s==='awake'?'idle':s,end:d.end,lead:1})} /* only when the brain's mode changes, so a screen asleep alone at night stays asleep */
+ for(const a of(d.acts||[]))if(a&&+a.n>BRAIN.seen){BRAIN.seen=+a.n;BRAIN.act(a)}});
+window.__brainDbg=()=>({on:BRAIN.on(),mode:BRAIN.modeNow(),present,log:BRAIN.log.slice(-8)});
+/* the owner's own changes here go to the brain: touch, pet (sim tap/petting), sleep/wake/focus from any button, voice or menu */
+{const _t=tap;tap=function(x,y){BRAIN.out('tap');return _t(x,y)}}
+setInterval(()=>{if(petting&&!BRAIN.applying&&now-(BRAIN.petT||0)>4000){BRAIN.petT=now;BRAIN.out('pet')}
+ const s=BRAIN.modeNow();if(s===BRAIN.last)return;const was=BRAIN.last;BRAIN.last=s;if(!was)return;const n=nowMin();
+ if(!present||(s==='sleep'&&(n>=1320||n<360)))return; /* falling asleep alone (nobody here / night) stays on this screen */
+ BRAIN.outT=now;BRAIN.out('mode',{what:s,end:focusEnd?Date.now()+(focusEnd-now):0})},500);
 {const _ss=startScene;startScene=function(k){_ss(k);if(stay&&scene&&(k==='stayOut'||k==='stayIn'))LIVE.out(stay.guest==='me'?{k:'visit',to:stay.host}:{k:'invite',to:stay.guest})};
  const _sh=sendHearts;sendHearts=function(){_sh();LIVE.out({k:'heart'})};
  const _hg=sendHug;sendHug=function(to){_hg(to);LIVE.out({k:'hug',to})};const _pt=sendPat;sendPat=function(to){_pt(to);LIVE.out({k:'pat',to})};

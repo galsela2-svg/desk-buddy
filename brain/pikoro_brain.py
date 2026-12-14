@@ -1,0 +1,632 @@
+#!/usr/bin/env python3
+"""Pikoro's brain: one Pikoro, every screen a projection of it (Gal 2026-12-14).
+
+Runs on Gal's server (the old Android, Termux), next to assistant-server. Python standard library only.
+It talks only outward, to the same Supabase the screens already use, so office screens, the wife's buddy,
+the round ESP32 screens and the watch need no Tailscale and no open port at home.
+
+What it decides (and every screen then shows the same):
+  - when Pikoro does a habit or plays a scene, with one random seed for all screens
+  - the day plan: one of the 30 built-in plans (like the simulator), from arrival until 15:45, Sunday-Thursday;
+    with GEMINI_KEY in .env, Gemini writes the morning greeting and the day's thoughts (one call a day, free tier)
+  - sleep / awake / focus: what the owner does on one screen reaches all the others
+  - touches: a pet or a tap on one screen makes the others react too
+If the brain stops, the screens notice within 2 minutes and live on their own again, like before.
+
+Docs it writes (Supabase table docs, the buddy's group):  coll 'brain', id '<owner>_<brain uid>'
+  {v, at, ver, mode:'awake'|'sleep'|'focus', end, day:{mood,face}, acts:[{n,at,do,what,seed,dev,lead,...}]}
+Docs it reads:  coll 'brainin', id '<owner>_<device uid>'  {owner, dev, at, ev:[{n,k,at,what,end}]}   (pwa/brain.js)
+                coll 'prof' (the phone's settings: name, owner name, owner gender)
+
+Usage:
+  python pikoro_brain.py pair ABC123-123456     # code from the app: Settings > מסכים > להפוך מסך לבאדי
+  python pikoro_brain.py                        # run (start.sh runs it in the background)
+  python pikoro_brain.py status
+"""
+import base64, datetime, hashlib, hmac, io, json, os, random, sys, threading, time, urllib.error, urllib.parse, urllib.request, zipfile
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import aesgcm  # noqa: E402
+from ask import Thinker  # noqa: E402
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+DATA = os.path.join(HERE, 'data')
+STATE_F = os.path.join(DATA, 'brain.json')
+CFG = json.load(open(os.path.join(HERE, 'config.json'), encoding='utf-8'))
+PD = json.load(open(os.path.join(HERE, 'plan_data.json'), encoding='utf-8'))
+VER = (open(os.path.join(HERE, 'version.txt')).read().strip() if os.path.exists(os.path.join(HERE, 'version.txt')) else 'dev')
+
+
+def log(*a):
+    print(time.strftime('%Y-%m-%d %H:%M:%S'), *a, flush=True)
+
+
+def env(name):
+    if os.environ.get(name):
+        return os.environ[name]
+    for p in (os.path.join(HERE, '.env'), os.path.expanduser('~/assistant-server/.env')):  # also the home server's keys
+        if not os.path.exists(p):
+            continue
+        for line in open(p, encoding='utf-8'):
+            k, _, v = line.strip().partition('=')
+            if k.strip() in (name, 'export ' + name) and v.strip():
+                return v.strip().strip('"').strip("'")
+    return ''
+
+
+def load_state():
+    try:
+        return json.load(open(STATE_F, encoding='utf-8'))
+    except Exception:
+        return {'auth': {}, 'buddies': []}
+
+
+def save_state(st):
+    os.makedirs(DATA, exist_ok=True)
+    tmp = STATE_F + '.tmp'
+    json.dump(st, open(tmp, 'w', encoding='utf-8'), ensure_ascii=False)
+    os.replace(tmp, STATE_F)
+
+
+# ---------------------------------------------------------------- Supabase (REST, no SDK)
+class Supa:
+    def __init__(self, st):
+        self.st = st
+        self.url = CFG['url'].rstrip('/')
+        self.key = CFG['key']
+
+    def _http(self, method, path, body=None, token=True, prefer=None):
+        h = {'apikey': self.key, 'Content-Type': 'application/json'}
+        if token:
+            h['Authorization'] = 'Bearer ' + self.token()
+        if prefer:
+            h['Prefer'] = prefer
+        data = json.dumps(body).encode() if body is not None else None
+        req = urllib.request.Request(self.url + path, data=data, method=method, headers=h)
+        try:
+            with urllib.request.urlopen(req, timeout=20) as r:
+                raw = r.read()
+                return r.status, (json.loads(raw) if raw else None)
+        except urllib.error.HTTPError as e:
+            raw = e.read()
+            try:
+                return e.code, json.loads(raw)
+            except Exception:
+                return e.code, raw.decode('utf-8', 'replace')[:300]
+
+    def token(self):
+        a = self.st['auth']
+        if a.get('access') and a.get('exp', 0) - 120 > time.time():
+            return a['access']
+        if a.get('refresh'):
+            s, j = self._http('POST', '/auth/v1/token?grant_type=refresh_token', {'refresh_token': a['refresh']}, token=False)
+            if s == 200 and isinstance(j, dict) and j.get('access_token'):
+                self._keep(j)
+                return a['access']
+            log('token refresh failed', s, j)
+            if s not in (400, 401, 403):
+                raise IOError('auth server unreachable')
+        s, j = self._http('POST', '/auth/v1/signup', {'data': {}}, token=False)
+        if s != 200 or not isinstance(j, dict) or not j.get('access_token'):
+            raise IOError('anonymous sign-in failed: %s %s' % (s, j))
+        self._keep(j)
+        log('signed in as a new device', self.st['auth']['uid'])
+        return self.st['auth']['access']
+
+    def _keep(self, j):
+        self.st['auth'] = {'access': j['access_token'], 'refresh': j['refresh_token'],
+                           'exp': time.time() + int(j.get('expires_in') or 3600), 'uid': j['user']['id']}
+        save_state(self.st)
+
+    @property
+    def uid(self):
+        self.token()
+        return self.st['auth']['uid']
+
+    def rpc(self, fn, args):
+        return self._http('POST', '/rest/v1/rpc/' + fn, args)
+
+    def select(self, grp, coll, id_eq=None, id_like=None, extra=''):
+        q = {'select': 'id,data,at,created_by', 'grp': 'eq.' + grp, 'coll': 'eq.' + coll}
+        if id_eq:
+            q['id'] = 'eq.' + id_eq
+        if id_like:
+            q['id'] = 'like.' + id_like
+        s, j = self._http('GET', '/rest/v1/docs?' + urllib.parse.urlencode(q) + extra)
+        if s != 200 or not isinstance(j, list):
+            raise IOError('select %s: %s %s' % (coll, s, j))
+        return j
+
+    def put(self, grp, coll, id_, data):
+        at = int(data.get('at') or time.time() * 1000)
+        row = {'grp': grp, 'coll': coll, 'id': id_, 'data': data, 'at': at, 'created_by': self.uid,
+               'updated_at': datetime.datetime.now(datetime.timezone.utc).isoformat()}
+        s, j = self._http('POST', '/rest/v1/docs', row, prefer='resolution=merge-duplicates,return=minimal')
+        if s not in (200, 201, 204):
+            raise IOError('put %s: %s %s' % (coll, s, j))
+
+
+def b64u(b):
+    return base64.urlsafe_b64encode(b).decode().rstrip('=')
+
+
+def ub64(t):
+    return base64.urlsafe_b64decode(t + '=' * (-len(t) % 4))
+
+
+# ---------------------------------------------------------------- pairing (same code as a buddy screen, pwa/screen.js)
+def pair(code):
+    st = load_state()
+    sb = Supa(st)
+    cs = code.upper().replace(' ', '')
+    if '-' not in cs:
+        sys.exit('The code looks like ABC123-123456 (from the app: Settings > מסכים > להפוך מסך לבאדי)')
+    g, c = cs.split('-', 1)
+    s, ok = sb.rpc('join_group', {'g': g, 'my_name': 'המוח של פיקורו'})
+    if s != 200 or not ok:
+        sys.exit('Could not join group %s (%s %s)' % (g, s, ok))
+    rows = sb.select(g, 'link', id_eq=c)
+    d = rows and rows[0].get('data')
+    if not d or not d.get('bid') or d.get('exp', 0) < time.time() * 1000:
+        sys.exit('The code is wrong or expired (10 minutes). Ask the app for a new one.')
+    owner = rows[0]['created_by']
+    nb = {'grp': g, 'bid': d['bid'], 'owner': owner}
+    if d.get('kw'):  # the phone's vault key, wrapped with a key made from this code (pwa/cloud.js makeCode)
+        try:
+            ck = hashlib.pbkdf2_hmac('sha256', (g + '-' + c).encode(), ('buddy-vault:' + g).encode(), 150000, 32)
+            nb['vk'] = b64u(aesgcm.decrypt(ck, ub64(d['kw']['iv']), ub64(d['kw']['ct'])))
+            print('Got the key to the phone\'s connections (Gemini, Google, home...)')
+        except Exception as e:
+            print('Could not open the connections key:', e)
+    else:
+        print('Note: this code has no connections key. Make a new code in the app to give the brain the connections.')
+    st['buddies'] = [b for b in st['buddies'] if b['owner'] != owner] + [nb]
+    save_state(st)
+    print('Paired. This brain now runs the buddy of', owner, 'in group', g)
+    print('Start it with:  bash start.sh')
+
+
+# ---------------------------------------------------------------- the day plan (port of the simulator's makePlanFromDays)
+def hm(m):
+    return '%02d:%02d' % (m // 60, m % 60)
+
+
+def make_plan(arr, recent):
+    days = PD['DAYS']
+    idx = random.randrange(len(days))
+    for _ in range(50):
+        if idx not in recent:
+            break
+        idx = random.randrange(len(days))
+    name, face, quirk, W = days[idx]
+    md = next((m for m in PD['MOODS_D'] if m['f'] == face), PD['MOODS_D'][0])
+    ev, used = [], []
+
+    def add(m, o):
+        m = int(round(m / 5.0) * 5)
+        if any(abs(u - m) < 10 for u in used):
+            return False
+        used.append(m)
+        ev.append(dict(at=m, **o))
+        return True
+
+    R = random.uniform
+    add(arr, {'do': 'mood', 'txt': 'arrived'})
+    if random.random() < .75:
+        add(arr + R(15, 70), {'do': 'fb', 'what': random.choice(PD['MORNING'])})
+    add(945, {'do': 'home'})
+    add(690 if W.get('lunchEarly') else R(735, 765), {'do': 'lunch'})
+    pool = [k for k, n in W.items() if k != 'lunchEarly' for _ in range(n)]
+    joints = [j for j in PD['JN'] if j != 'plot']  # Gal 2026-12-14: no whispered secrets between buddies
+    last, count, tries = '', 12 + random.randrange(5), 0
+    while count > 0 and tries < 300 and pool:
+        tries += 1
+        k = random.choice(pool)
+        if k == last:
+            continue
+        t = R(arr + 10, 935)
+        if k == 'nap':
+            t = R(780, 870)
+        if k in ('joint', 'visit'):
+            t = R(600, 900)
+        if k == 'nap':
+            o = {'do': 'nap', 'min': 20}
+        elif k == 'joint':
+            o = {'do': 'joint', 'what': random.choice(joints)}
+        elif k == 'visit':
+            o = {'do': 'visit', 'what': random.choice(['stayOut', 'stayIn'])}
+        elif k == 'thought':
+            e, txt = random.choice(PD['THOUGHTS'])
+            o = {'do': 'thought', 'emoji': e, 'txt': txt}
+        elif k == 'stretch':
+            o = {'do': 'stretch'}
+        elif k == 'back':
+            g = random.choice(['back', 'dance', 'stretch', 'shrug', 'cheer'])
+            o = {'do': 'back'} if g == 'back' else {'do': 'fb', 'what': g}
+        else:
+            o = {'do': 'habit', 'what': k}
+        if add(t, o):
+            count -= 1
+            last = k
+    ev.sort(key=lambda e: e['at'])
+    return {'date': datetime.date.today().isoformat(), 'src': 'built-in %d/30' % (idx + 1), 'idx': idx, 'mood': name,
+            'face': face, 'greeting': random.choice(md['g']), 'quirk': quirk, 'arrive': arr, 'events': ev}
+
+
+def gemini_touch(plan, prof):
+    """One call a day: Gemini writes the greeting and the day's thoughts in Pikoro's voice. Any failure = keep built-in."""
+    key = env('GEMINI_KEY')
+    if not key:
+        return plan
+    soul = ''
+    sp = os.path.join(HERE, 'SOUL.md')
+    if os.path.exists(sp):
+        soul = open(sp, encoding='utf-8').read()
+    g = prof.get('ownerG') or 'm'
+    soul = soul.replace('{name}', prof.get('name') or 'פיקורו').replace('{owner}', prof.get('ownerName') or 'גל') \
+               .replace('{owner_g}', g).replace('{kind}', 'בלוב')
+    n_th = sum(1 for e in plan['events'] if e['do'] == 'thought')
+    prompt = ('היום %s. האופי של היום: %s (%s). החזר JSON בלבד: {"greeting": "שורת בוקר קצרה לבעלים", '
+              '"thoughts": [%d מחשבות קצרות, כל אחת עד 8 מילים, בלי אימוג\'י]}. לשון %s, בלי צורות כפולות.') % (
+        plan['date'], plan['mood'], plan['quirk'], max(n_th, 2), 'נקבה' if g == 'f' else 'זכר')
+    body = {'systemInstruction': {'parts': [{'text': soul}]}, 'contents': [{'role': 'user', 'parts': [{'text': prompt}]}],
+            'generationConfig': {'responseMimeType': 'application/json', 'temperature': 1.0}}
+    for model in ('gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest'):
+        try:
+            req = urllib.request.Request(
+                'https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent' % model,
+                data=json.dumps(body).encode(), headers={'Content-Type': 'application/json', 'x-goog-api-key': key})
+            with urllib.request.urlopen(req, timeout=40) as r:
+                j = json.loads(r.read())
+            out = json.loads(j['candidates'][0]['content']['parts'][0]['text'])
+            if isinstance(out.get('greeting'), str) and out['greeting'].strip():
+                plan['greeting'] = out['greeting'].strip()[:90]
+            th = [t.strip()[:60] for t in out.get('thoughts') or [] if isinstance(t, str) and t.strip()]
+            for e in plan['events']:
+                if e['do'] == 'thought' and th:
+                    e['txt'] = th.pop(0)
+            plan['src'] += ' + Gemini (%s)' % model
+            log('Gemini wrote today\'s lines with', model)
+            return plan
+        except Exception as e:
+            log('Gemini', model, 'failed:', str(e)[:200])
+    return plan
+
+
+# ---------------------------------------------------------------- one buddy's brain
+class Buddy:
+    def __init__(self, sb, cfg, mem):
+        self.sb, self.grp, self.owner = sb, cfg['grp'], cfg['owner']
+        self.m = mem  # persisted part of this buddy's state (in brain.json)
+        self.m.setdefault('mode', 'awake')
+        self.m.setdefault('end', 0)
+        self.m.setdefault('seen', {})
+        self.m.setdefault('recent', [])
+        self.acts = []
+        self.n = int(time.time() * 1000)
+        self.next_habit = time.time() + random.uniform(8, 16)
+        self.next_scene = time.time() + random.uniform(40, 75)
+        self.t_in = self.t_prof = self.t_beat = 0
+        self.dirty = True
+        self.prof = {}
+        self.last_dev, self.last_dev_t = None, 0
+        self.wake_at = 0
+        self.vk = cfg.get('vk')
+        self.bid = cfg['bid']
+        self.conn, self.voice, self.pmem = {}, {}, {}
+        self.t_vault = self.t_ask = 0
+        self.vault_at = 0
+        self.think = Thinker(self, log)
+        self.asking = False
+        self.m.setdefault('asked', {})
+
+    # ---- out
+    def act(self, do, **o):
+        self.n = max(self.n + 1, int(time.time() * 1000))
+        a = {'n': self.n, 'at': int(time.time() * 1000), 'do': do, 'seed': random.getrandbits(31) or 1}
+        if do not in ('echo', 'mode'):
+            a['go'] = a['at'] + 3500  # screens poll every 2.5 s: all of them start it together, 3.5 s from now
+        a.update({k: v for k, v in o.items() if v is not None})
+        self.acts = (self.acts + [a])[-10:]
+        self.dirty = True
+        return a
+
+    def lead(self):
+        return self.last_dev if self.last_dev and time.time() - self.last_dev_t < 600 else None
+
+    def beat(self):
+        d = {'v': 1, 'at': int(time.time() * 1000), 'ver': VER, 'mode': self.m['mode'], 'end': int(self.m.get('end') or 0),
+             'acts': [a for a in self.acts if time.time() * 1000 - a['at'] < 30000]}
+        p = self.m.get('plan')
+        if p and p.get('date') == datetime.date.today().isoformat():
+            d['day'] = {'face': p['face']}
+        self.sb.put(self.grp, 'brain', self.owner + '_' + self.sb.uid, d)
+        self.dirty = False
+        self.t_beat = time.time()
+
+    # ---- in
+    def read_inputs(self):
+        rows = self.sb.select(self.grp, 'brainin', id_like=self.owner + '_*')
+        now_ms = time.time() * 1000
+        for r in rows:
+            d = r.get('data') or {}
+            dev = d.get('dev') or r['created_by']
+            if r['created_by'] != dev:
+                continue
+            seen = self.m['seen'].get(dev, 0)
+            for e in sorted(d.get('ev') or [], key=lambda e: e.get('n', 0)):
+                n = e.get('n', 0)
+                if n <= seen:
+                    continue
+                seen = n
+                if now_ms - (e.get('at') or 0) > 60000:
+                    continue
+                self.on_input(dev, e)
+            self.m['seen'][dev] = seen
+
+    def on_input(self, dev, e):
+        k = e.get('k')
+        self.last_dev, self.last_dev_t = dev, time.time()
+        self.arrive_check()
+        if k in ('tap', 'pet'):
+            self.act('echo', what=k, dev=dev)
+        elif k == 'mode':
+            w = e.get('what')
+            if w not in ('awake', 'sleep', 'focus'):
+                return
+            end = int(e.get('end') or 0) if w == 'focus' else 0
+            if w == self.m['mode'] and end == self.m.get('end'):
+                return
+            self.m['mode'], self.m['end'] = w, end
+            self.act('mode', what='idle' if w == 'awake' else w, end=end or None, dev=dev)
+            log('mode ->', w, 'from', dev[:8])
+            if w == 'awake':
+                self.next_habit = time.time() + random.uniform(6, 12)
+
+    # ---- the day
+    def arrive_check(self):
+        """The first touch of a workday (Sunday-Thursday, from 06:00) is the arrival: today's plan starts now."""
+        now = datetime.datetime.now()
+        if now.weekday() in (4, 5):  # Friday, Saturday
+            return
+        p = self.m.get('plan')
+        if p and p.get('date') == now.date().isoformat():
+            return
+        nm = now.hour * 60 + now.minute
+        if nm < 360 or nm > 900:
+            return
+        self.start_day(nm)
+
+    def start_day(self, arr):
+        plan = make_plan(arr, self.m['recent'])
+        self.m['recent'] = ([plan['idx']] + self.m['recent'])[:7]
+        plan = gemini_touch(plan, self.prof)
+        for e in plan['events']:
+            if e['do'] == 'mood':
+                e['face'], e['greeting'] = plan['face'], plan['greeting']
+        self.m['plan'] = plan
+        log('day plan:', plan['src'], plan['mood'], '| arrival', hm(arr), '|', len(plan['events']), 'events')
+
+    def run_plan(self):
+        now = datetime.datetime.now()
+        p = self.m.get('plan')
+        if not p or p.get('date') != now.date().isoformat():
+            # no touch yet today: by 09:05 the day starts anyway
+            if now.weekday() not in (4, 5) and 545 <= now.hour * 60 + now.minute <= 900:
+                self.start_day(now.hour * 60 + now.minute)
+            return
+        nm = now.hour * 60 + now.minute
+        for e in p['events']:
+            if e.get('done') or e['at'] > nm:
+                continue
+            e['done'] = 1
+            if nm - e['at'] > 30:
+                continue
+            if self.m['mode'] != 'awake' and e['do'] != 'mood':
+                continue
+            o = {k: v for k, v in e.items() if k not in ('at', 'done', 'do')}
+            self.act(e['do'], plan=1, lead=self.lead(), **o)
+            log('plan', hm(e['at']), e['do'], e.get('what') or e.get('txt') or '')
+            if e['do'] == 'nap':
+                self.wake_at = time.time() + 60 * int(e.get('min') or 20)
+            break
+
+    def life(self):
+        t = time.time()
+        if self.wake_at and t > self.wake_at:
+            self.wake_at = 0
+            self.act('mode', what='idle')
+        if self.m['mode'] == 'focus' and self.m.get('end') and t * 1000 > self.m['end']:
+            self.m['mode'], self.m['end'] = 'awake', 0
+            self.dirty = True
+        if self.m['mode'] != 'awake' or self.wake_at:
+            return
+        now = datetime.datetime.now()
+        nm = now.hour * 60 + now.minute
+        if nm >= 1320 or nm < 360:  # night: the screens sleep by the clock, no habits
+            return
+        if t > self.next_habit:
+            self.next_habit = t + random.uniform(12, 26)
+            self.act('habit', idle=1 if t - self.last_dev_t > 90 else None)
+        if t > self.next_scene:
+            self.next_scene = t + random.uniform(40, 75)
+            self.act('scene', lead=self.lead())
+
+    def pull_prof(self):
+        rows = self.sb.select(self.grp, 'prof', id_like='*')
+        rows = [r for r in rows if (r.get('data') or {}).get('snap')]
+        rows.sort(key=lambda r: r['at'], reverse=True)
+        for r in rows:
+            if r['created_by'] == self.owner or (r.get('data') or {}).get('dev') == self.owner:
+                try:
+                    c = json.loads(r['data']['snap'].get('buddyCfg1') or '{}')
+                    self.prof = {k: c.get(k) for k in ('name', 'ownerName', 'ownerG', 'city', 'homeAt')}
+                except Exception:
+                    pass
+                try:
+                    self.pmem = json.loads(r['data']['snap'].get('buddyMem1') or '{}') or {}
+                except Exception:
+                    pass
+                return
+
+    # ---- connections: the phone app's encrypted vault (pwa/cloud.js), opened with the key from pairing
+    def pull_vault(self):
+        if not self.vk:
+            return
+        rows = self.sb.select(self.grp, 'vault', id_like=self.bid + '_*')
+        rows.sort(key=lambda r: r['at'] or 0, reverse=True)
+        if not rows or (rows[0]['at'] or 0) <= self.vault_at:
+            return
+        d = rows[0]['data']
+        o = json.loads(aesgcm.decrypt(ub64(self.vk), ub64(d['iv']), ub64(d['ct'])).decode())
+        self.conn = json.loads(o.get('buddyConn1') or '{}') or {}
+        self.voice = json.loads(o.get('buddyVoice1') or '{}') or {}
+        self.vault_at = rows[0]['at'] or 0
+        have = [n for n, ok in (('Gemini', self.voice.get('key')), ('Google', self.conn.get('gUrl')), ('home', self.conn.get('homeR')),
+                                ('Groq', self.voice.get('groqKey')), ('OpenRouter', self.voice.get('orKey'))) if ok]
+        log('connections from the phone:', ', '.join(have) or 'none yet')
+        if self.voice.get('key') and not env('GEMINI_KEY'):
+            os.environ['GEMINI_KEY'] = self.voice['key']  # the daily plan uses the same key
+
+    # ---- questions and requests from any screen: Pikoro thinks here, the screen only does the screen things
+    def read_asks(self):
+        if self.asking:
+            return
+        rows = self.sb.select(self.grp, 'brainask', id_like=self.owner + '_*')
+        for r in rows:
+            d = r.get('data') or {}
+            dev = r['created_by']
+            rid = str(d.get('id') or '')
+            if not rid or self.m['asked'].get(dev) == rid or time.time() * 1000 - (d.get('at') or 0) > 30000:
+                continue
+            self.m['asked'][dev] = rid
+            q = str(d.get('q') or '')[:600]
+            want = b64u(hmac.new(ub64(self.vk), (rid + '|' + q).encode(), hashlib.sha256).digest()) if self.vk else None
+            if not want or not hmac.compare_digest(want, str(d.get('sig') or '')):
+                log('ignored a request that is not signed with this buddy\'s key, from', dev[:8])
+                try:
+                    self.sb.put(self.grp, 'brainans', 'ans_' + self.owner + '_' + dev, {'id': rid, 'at': int(time.time() * 1000), 'none': 1})
+                except Exception:
+                    pass
+                continue
+            self.last_dev, self.last_dev_t = dev, time.time()
+            self.asking = True
+            threading.Thread(target=self.answer, args=(dev, rid, q, d.get('img')), daemon=True).start()
+            return
+
+    def answer(self, dev, rid, q, img):
+        try:
+            log('asked:', q[:80])
+            V = self.voice
+            o = self.think.ask(q, img if isinstance(img, dict) else None) if V.get('key') or V.get('groqKey') or V.get('orKey') else None
+            d = {'id': rid, 'at': int(time.time() * 1000)}
+            if o:
+                d.update({'say': o['say'], 'mood': o.get('mood'), 'dev': o.get('dev') or []})
+                log('said:', o['say'][:80], '| screen does:', [x['name'] for x in o.get('dev') or []])
+            else:
+                d['none'] = 1  # the screen answers by itself (no key / all models failed)
+            self.sb.put(self.grp, 'brainans', 'ans_' + self.owner + '_' + dev, d)
+        except Exception as e:
+            log('answer failed:', str(e)[:200])
+        finally:
+            self.asking = False
+
+    def tick(self):
+        t = time.time()
+        if t - self.t_prof > 300:
+            self.t_prof = t
+            try:
+                self.pull_prof()
+            except Exception as e:
+                log('prof', e)
+        if t - self.t_vault > 120:
+            self.t_vault = t
+            try:
+                self.pull_vault()
+            except Exception as e:
+                log('vault', e)
+        if t - self.t_ask > 1:
+            self.t_ask = t
+            self.read_asks()
+        if t - self.t_in > 2.5:
+            self.t_in = t
+            self.read_inputs()
+        self.run_plan()
+        self.life()
+        if self.dirty or t - self.t_beat > 20:
+            self.beat()
+
+
+# ---------------------------------------------------------------- self update (the site has the newest brain)
+def check_update():
+    site = CFG.get('site')
+    if not site:
+        return False
+    try:
+        with urllib.request.urlopen(site + 'brain-version.txt?t=%d' % time.time(), timeout=20) as r:
+            v = r.read().decode().strip()
+        if not v or v == VER:
+            return False
+        with urllib.request.urlopen(site + 'brain.zip?v=' + v, timeout=60) as r:
+            z = zipfile.ZipFile(io.BytesIO(r.read()))
+        for n in z.namelist():
+            if '/' in n or n.startswith('.') or n in ('.env',):
+                continue
+            open(os.path.join(HERE, n), 'wb').write(z.read(n))
+        log('updated from', VER, 'to', v, '- restarting')
+        return True
+    except Exception as e:
+        log('update check failed:', str(e)[:200])
+        return False
+
+
+def run():
+    st = load_state()
+    if not st['buddies']:
+        sys.exit('Not paired yet:  python pikoro_brain.py pair ABC123-123456')
+    sb = Supa(st)
+    log('Pikoro brain', VER, 'starting,', len(st['buddies']), 'buddy(s)')
+    st.setdefault('mem', {})
+    buddies = [Buddy(sb, b, st['mem'].setdefault(b['owner'], {})) for b in st['buddies']]
+    t_save = t_upd = time.time()
+    backoff = 0
+    while True:
+        try:
+            for b in buddies:
+                b.tick()
+            backoff = 0
+        except Exception as e:
+            backoff = min(60, backoff * 2 or 5)
+            log('error:', str(e)[:300], '- retry in', backoff, 's')
+            time.sleep(backoff)
+        if time.time() - t_save > 30:
+            t_save = time.time()
+            save_state(st)
+        if time.time() - t_upd > 3 * 3600:
+            t_upd = time.time()
+            if check_update():
+                save_state(st)
+                os.execv(sys.executable, [sys.executable] + sys.argv)
+        time.sleep(1)
+
+
+def status():
+    st = load_state()
+    print('version', VER)
+    print('device', st.get('auth', {}).get('uid'))
+    for b in st['buddies']:
+        m = st.get('mem', {}).get(b['owner'], {})
+        p = m.get('plan') or {}
+        print('buddy of', b['owner'], 'group', b['grp'], '| mode', m.get('mode'), '| plan', p.get('date'), p.get('src'), p.get('mood'))
+
+
+if __name__ == '__main__':
+    a = sys.argv[1:]
+    if a[:1] == ['pair'] and len(a) > 1:
+        pair(a[1])
+    elif a[:1] == ['status']:
+        status()
+    elif a[:1] == ['update']:
+        print('updated' if check_update() else 'no update')
+    else:
+        run()

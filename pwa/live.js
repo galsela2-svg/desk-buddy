@@ -89,6 +89,10 @@ async function start(){
   setInterval(foodCheck,30e3);
   setInterval(names,30e3);
   DB.collection('look').onSnapshot(s=>{for(const d of s.docs){const v=d.data();if(v)LOOK[d.id]=v}try{App().renderFriends()}catch(e){}},()=>{});
+  /* one Pikoro on every screen: the brain on Gal's server (pwa/brain.js) */
+  if(window.BuddyBrain)window.BuddyBrain.attach({app:true,frame:()=>document.getElementById('simFrame'),owner:()=>ME,me:()=>ME,
+    list:async own=>{const s=await DB.collection('brain').get();return s.docs.filter(d=>d.id.startsWith(own+'_')).map(d=>{const v=d.data()||{};return{id:d.id,data:v,at:+v.at||0}})},
+    put:(id,obj)=>DB.doc('brainin/'+id).set(obj),set:(c,id,obj)=>DB.doc(c+'/'+id).set(obj),get:async(c,id)=>{const d=await DB.doc(c+'/'+id).get();return d.exists?d.data():null}});
   pubLook();setInterval(pubLook,5e3);addEventListener('storage',e=>{if(e.key==='buddyCfg1')pubLook()});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
