@@ -117,7 +117,14 @@ let musKey='',musT=0;
 let spSrvOff=0;
 async function spNowPoll(){if(document.hidden||!sb||!P||!OWNER||Date.now()<spSrvOff)return;try{const r=await sb.functions.invoke('buddy',{body:{op:'spnow',grp:P.grp,owner:OWNER}});
   if(r.error||!r.data||!r.data.ok){if(r.error)spSrvOff=Date.now()+3e5;return}const d=r.data;if(d.none)return;
-  musShow(d.on?{on:1,title:d.title,artist:d.artist,bpm:0,until:Date.now()+Math.max(0,(d.dur||0)-(d.prog||0))+8000}:{on:0})}catch(e){}}
+  musShow(d.on?{on:1,title:d.title,artist:d.artist,bpm:0,until:Date.now()+Math.max(0,(d.dur||0)-(d.prog||0))+8000}:{on:0});
+  /* the Spotify remote on this screen too (Gal 2026-12-14): same 'spr' state the phone app gives its buddy */
+  const f=frame();if(loaded&&f&&f.contentWindow){try{f.contentWindow.postMessage(d.on&&d.id?{buddy:'voice',k:'spr',id:d.id,title:d.title,artist:d.artist,album:'',playing:true,liked:-1}:{buddy:'voice',k:'spr',off:1},location.origin)}catch(e){}}}catch(e){}}
+/* remote buttons on this screen -> the "buddy" function controls the owner's Spotify */
+addEventListener('message',async e=>{const f=frame();if(!f||e.source!==f.contentWindow)return;const d=e.data;if(!d||d.buddy!=='sp'||!sb||!P||!OWNER)return;
+  if(!['toggle','next','prev'].includes(d.k))return;try{const r=await sb.functions.invoke('buddy',{body:{op:'spctl',grp:P.grp,owner:OWNER,k:d.k}});
+  if(r.error||!r.data||!r.data.ok){const err=(r.data&&r.data.err)||'x';f.contentWindow.postMessage({buddy:'voice',k:'spr',err:err==='premium'?'premium':'x'},location.origin)}}catch(_){}
+  setTimeout(spNowPoll,700);setTimeout(spNowPoll,2500)});
 setInterval(spNowPoll,5000);setTimeout(spNowPoll,2500);
 async function pullMusic(){const r=await sb.from('docs').select('data').eq('grp',P.grp).eq('coll','music').eq('id',OWNER).maybeSingle();const d=r.data&&r.data.data;musShow(d)}
 function musShow(d){const on=!!(d&&d.on&&Date.now()<(+d.until||0));const k=on?d.title+'|'+d.artist:'';clearTimeout(musT);if(on)musT=setTimeout(()=>musShow(null),Math.min(36e5,(+d.until)-Date.now()));const f=frame();if(!loaded||!f||!f.contentWindow||k===musKey)return;musKey=k;

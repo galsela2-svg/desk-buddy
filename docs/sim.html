@@ -238,16 +238,16 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=0318425f48df"></script>
-<script src="figure.js?v=0318425f48df"></script>
+<script src="look.js?v=e68fd3c210c0"></script>
+<script src="figure.js?v=e68fd3c210c0"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=0318425f48df"></script>
-<script src="noodle-data.js?v=0318425f48df"></script>
-<script src="jelly.js?v=0318425f48df"></script>
-<script src="noodle.js?v=0318425f48df"></script>
-<script src="news.js?v=0318425f48df"></script>
-<script src="side.js?v=0318425f48df"></script>
+<script src="anim.js?v=e68fd3c210c0"></script>
+<script src="noodle-data.js?v=e68fd3c210c0"></script>
+<script src="jelly.js?v=e68fd3c210c0"></script>
+<script src="noodle.js?v=e68fd3c210c0"></script>
+<script src="news.js?v=e68fd3c210c0"></script>
+<script src="side.js?v=e68fd3c210c0"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -745,7 +745,7 @@ function tap(x,y){if(BLB){if(BLB.p==='hide'){toastS('מצאת אותי!',1400);s
   msgRead();back();msg=null;envOpen=null;tmp('happy',900);say('סגרת את ההודעה והיא סומנה כנקראה. החלקה שמאלה מראה הודעות קודמות.');return}
  if(mode==='hist'){back();say('סגרת את ההיסטוריה.');return}
  if(mode==='info'){back();return}
- if(mode==='remote'){rmTap(x,y);return}if(mode==='idle'&&SPR&&SPR.playing&&RMH.hid===SPR.id&&rmPref()!=='off'){RMH.hid='';RMH.det=null;return}
+ if(mode==='remote'){rmTap(x,y);return}if(mode==='idle'&&SPR&&SPR.playing&&(RMH.hid===SPR.id||y>M+140)){/* Gal 2026-12-14: tap on the song = big buttons */RMH.hid='';RMH.det=null;if(rmPref()==='off')RMH.force=SPR.id;if(!busyAny()){mode='remote';RMH.t0=now}return}
  if(mode==='sched'){back();return}if(mode==='idle'&&schedHit(x,y)){openSched();return}if(mode==='home'){homeTap(x,y);return}if(mode==='news'){newsTap();return}if(mode==='otp'){otpTap();return}
  if(mode==='qpick'||mode==='qto'){qTap(x,y);return}
  if(mode==='idle'&&poopTap(x,y))return;
@@ -1269,7 +1269,7 @@ let HEARD=null;
 /* what the owner said or typed, small and quiet at the top, so they know it was understood (not part of the buddy's answer) */
 /* Gal 2026-12-14: one stack at the top, nothing on top of anything: marks, tomorrow's birthday, next meeting, what you said */
 function bdY(){const TL=topItems(),nb=TL.filter(i=>topBig(i.key)).length;return nb?64+nb*32-6:(TL.length?52:50)}
-function heardY(){if(tomBdText())return nextY()+26;const TL=store.topOff?[]:topItems(),nb=TL.filter(i=>topBig(i.key)).length;return nb?64+nb*32+8:(TL.length?58:34)}
+function heardY(){if(tomBdText())return nextY()+30;const TL=store.topOff?[]:topItems(),nb=TL.filter(i=>topBig(i.key)).length;return nb?64+nb*32+8:(TL.length?58:34)}
 function drawHeard(){if(!HEARD)return;const age=now-HEARD.at;if(age>14000){HEARD=null;return}const a=Math.min(1,age/300,(14000-age)/800);
  X.save();X.globalAlpha=a;X.font='400 13px Rubik,system-ui';X.direction='rtl';let t=HEARD.t.replace(/\s+/g,' ');const mw=200;if(X.measureText(t).width>mw){while(t.length>3&&X.measureText(t+'…').width>mw)t=t.slice(0,-1);t+='…'}
  t='״'+t+'״';const tw=X.measureText(t).width,w=tw+44,y=heardY();X.fillStyle='rgba(255,255,255,.08)';X.beginPath();X.roundRect(M-w/2,y-11,w,22,11);X.fill();
@@ -1986,7 +1986,7 @@ function onAngry(){if(!BLB&&now-lastAngB>40000&&Math.random()<.5){lastAngB=now;s
 {const t0=tap;tap=function(x,y){const d=Math.hypot(x-M,y-M);
  if((WAND||FOG||SQU||MIR2||CATCH)&&mode==='idle'){if(now-(KNK.lt||0)<450){WAND=null;FOG=null;SQU=null;MIR2=null;CATCH=null;BLB=null;busyU=0;tmp('happy',900);hop(14);toastS('הנה אני!',1200);KNK.lt=0;return}KNK.lt=now;toastS(pick(['רגע! אני באמצע!','שניה...']),1200);return}
  if(['fract','frface','frto'].includes(mode)){frTap(x,y);return}
- if(mode==='idle'&&!busyAny()&&!BLB&&!poop&&!PUD&&d>178&&y>90){knockIn(x,y);return}
+ if(mode==='idle'&&!busyAny()&&!BLB&&!poop&&!PUD&&d>178&&y>90&&!(SPR&&SPR.playing&&y>M+140)){knockIn(x,y);return}
  const wasIdle=mode==='idle'&&!busyAny();t0(x,y);
  if(wasIdle&&mode==='idle'&&d>60&&d<185&&!FP&&now-lastFP>40000&&Math.random()<.3){lastFP=now;addFP(x,y)}}}
 /* long-press menu actions, also used from the 'לחבר' ring (Gal 2026-12-13: short main menu) */
@@ -2457,7 +2457,7 @@ function homeTap(x,y){HM.last=now;const L=HM.devs;if(!L.length){back();return}
 let SPR=null;const RMH={hid:'',det:null,p:null};
 const rmPref=()=>{try{const v=(JSON.parse(localStorage.getItem('buddyCfg1')||'{}')||{}).spRemote;return v==='buttons'||v==='off'?v:'full'}catch(_){return'full'}};
 const rmDet=()=>RMH.det!=null?RMH.det:rmPref()==='full';
-const rmWant=()=>!!(SPR&&rmPref()!=='off'&&RMH.hid!==SPR.id);
+const rmWant=()=>!!(SPR&&(rmPref()!=='off'||RMH.force===SPR.id)&&RMH.hid!==SPR.id);
 setInterval(()=>{try{if(mode==='remote'&&!rmWant()){back();return}/* Gal 2026-12-14: music playing wakes him up, so the song shows */if(mode==='sleep'&&rmWant()&&SPR.playing&&!busyAny()&&!stay){wake('המוזיקה <b>העירה</b> אותו.');return}if(mode==='idle'&&rmWant()&&!busyAny()&&!fb&&!stay&&!scene&&!poop){mode='remote';RMH.t0=now;tmp('glee',900);hop(10)}}catch(_){}},400);
 window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent===window)return;if(/^https?:$/.test(location.protocol)&&e.origin!==location.origin)return;const d=e.data;if(!d||d.buddy!=='voice'||d.k!=='spr')return;
  if(d.err){toastS(d.err==='premium'?'כפתורי השליטה עובדים רק עם ספוטיפיי פרימיום':d.err==='scope'?'בשביל הלב מחברים מחדש את ספוטיפיי בהגדרות':d.err==='nosp'?'ספוטיפיי לא מחובר':'ספוטיפיי לא ענה, נסה שוב',2600);tmp('sad',900);return}
@@ -2511,7 +2511,7 @@ const schedMsg=()=>SCHERR==='nocal'?'היומן לא מחובר':'לא הצלח�
 function drawNext(){if(mode!=='idle'||fb||robDemo||scene||busyAny())return;const x=schedNext();
  if(!x){if(!SCHED&&!SCHERR)return;X.save();X.globalAlpha=.6;line1(SCHED?'אין עוד פגישות היום':schedMsg(),nextY(),14,'#9ab',190);X.restore();return}const n=Date.now(),live=x.s<=n;
  const t=live?'עכשיו: '+x.t:'⁦'+hmT(x.s)+'⁩ '+x.t;X.save();X.globalAlpha=.82;const w=line1(t,nextY(),15,live?'#ffc46b':(x.c||'#9fd0ff'),180);calDot(x.c,nextY(),w,4);X.restore()}
-/* Gal 2026-12-14: next meeting goes below the top marks and the tomorrow-birthday line, never on them */const nextY=()=>{try{if(store.topOff)return 62;if(tomBdText())return bdY()+24;const TL=topItems(),nb=TL.filter(i=>topBig(i.key)).length;if(nb)return 64+nb*32+6;return TL.length?96:62}catch(_){return 62}};
+/* Gal 2026-12-14: next meeting goes below the top marks and the tomorrow-birthday line, never on them */const nextY=()=>{try{if(store.topOff)return 62;if(tomBdText())return bdY()+40;const TL=topItems(),nb=TL.filter(i=>topBig(i.key)).length;if(nb)return 64+nb*32+6;return TL.length?96:62}catch(_){return 62}};
 function schedHit(x,y){const ny=nextY();return!!(SCHED||SCHERR)&&Math.abs(y-ny)<20&&Math.abs(x-M)<115}
 function openSched(){if(free())ret=mode;mode='sched';schedU=now+20000;tmp('focus',600);hop(6);say('<b>הלוז שלך</b>: היום ומחר. נגיעה או החלקה סוגרות.');
  try{const V=window.parent!==window&&window.parent.BuddyVoice;if(V&&V.sched)V.sched(true)}catch(_){}}
