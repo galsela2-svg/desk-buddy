@@ -11,7 +11,7 @@ cp "$SRC/simulator/index.html" docs/sim.html
 for f in look.js figure.js noodle-data.js noodle.js jelly.js anim.js anim-data.js lottie_light_canvas.min.js voice.js radio.js news.js side.js; do cp "$SRC/shared/$f" docs/; done
 cp "$SRC"/shared/icons/*.png docs/icons/
 cp "$SRC/shared/google-bridge.gs" docs/google-bridge.txt
-cp server/notify/index.ts docs/notify.txt; cp server/telegram/index.ts docs/telegram.txt; cp server/reminders.sql docs/reminders.txt; cp server/watch/index.ts docs/watch.txt
+cp server/notify/index.ts docs/notify.txt; cp server/telegram/index.ts docs/telegram.txt; cp server/reminders.sql docs/reminders.txt; cp server/watch/index.ts docs/watch.txt; cp server/buddy/index.ts docs/buddy.txt
 cp pwa/home.html docs/home.html
 cp pwa/buddy.html pwa/buddy.webmanifest pwa/screen.js pwa/screenlink.js pwa/watchlink.js pwa/watch.html pwa/pikoro.wp2app pwa/qr.js docs/
 cp pwa/*.png pwa/manifest.webmanifest pwa/supabase.js pwa/server.js pwa/cloud.js pwa/live.js pwa/wide.js pwa/settings-layout.js pwa/config.js docs/

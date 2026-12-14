@@ -24,7 +24,11 @@ const ready=(async()=>{
     if(join){u.searchParams.delete('join');history.replaceState(history.state,'',u.pathname+u.search+u.hash);
       const r=await sb.rpc('join_group',{g:join,my_name:myName()});if(!r.error&&r.data){grp=join;LS.set(GKEY,grp);sessionStorage.setItem('buddyJustJoined','1')}}
     if(!grp)grp=LS.get(GKEY);
-    if(grp){const r=await sb.from('group_members').select('user_id').eq('grp',grp).eq('user_id',uid).maybeSingle();if(r.error||!r.data)grp=null}
+    if(grp){const chk=g=>sb.from('group_members').select('user_id').eq('grp',g).eq('user_id',uid).maybeSingle();const r=await chk(grp);
+      if(r.error)grp=null;
+      else if(!r.data){/* the group got a new code (Gal 2026-12-14, "buddy" function recode): follow it instead of making a new group */
+        let nc=null;try{const w=await sb.functions.invoke('buddy',{body:{op:'where',g:grp}});nc=w.data&&w.data.code}catch(e){}
+        if(nc&&(await chk(nc)).data){grp=nc;LS.set(GKEY,grp)}else grp=null}}
     if(!grp){const r=await sb.rpc('create_group',{my_name:myName()});if(r.error)throw r.error;grp=r.data;LS.set(GKEY,grp)}
     await sb.from('group_members').update({name:myName()}).eq('grp',grp).eq('user_id',uid);
     listen();state='on';emit();
@@ -114,6 +118,10 @@ window.BuddyServer={ready,get group(){return grp},get uid(){return uid},get clie
   switchTo:g=>{LS.set(GKEY,g);location.reload()},
   newGroup:async name=>{await ready;if(!sb)return null;const r=await sb.rpc('create_group',{my_name:myName()});if(r.error)return null;const g=r.data;
     if(name){await sb.from('docs').upsert({grp:g,coll:'meta',id:'gname_'+uid,data:{name:String(name).slice(0,40),at:Date.now()},at:Date.now(),created_by:uid,updated_at:new Date().toISOString()})}return g},
+  /* own group code (Gal 2026-12-14): 4-12 English letters or digits, through the "buddy" function */
+  newGroupCode:async(code,name)=>{await ready;if(!sb)return{err:'srv'};const r=await sb.functions.invoke('buddy',{body:{op:'mkgroup',code,name:myName()}});const d=r.data||{};if(!d.ok)return{err:d.err||(r.error?'srv':'x')};
+    if(name)await sb.from('docs').upsert({grp:d.code,coll:'meta',id:'gname_'+uid,data:{name:String(name).slice(0,40),at:Date.now()},at:Date.now(),created_by:uid,updated_at:new Date().toISOString()});return{code:d.code}},
+  recode:async code=>{await ready;if(!sb||!grp)return{err:'srv'};const r=await sb.functions.invoke('buddy',{body:{op:'recode',from:grp,code}});const d=r.data||{};if(!d.ok)return{err:d.err||(r.error?'srv':'x')};return{code:d.code}},
   leave:async g=>{await ready;if(!sb)return false;const r=await sb.from('group_members').delete().eq('grp',g).eq('user_id',uid);return!r.error}};
 
 /* ---- "my friends group" card ---- */
@@ -125,7 +133,13 @@ function card(){
   lb.style.fontSize='20px';
   const cd=el('div','it');const cdl=el('div','lb','קוד הקבוצה');cdl.append(el('small','','מי שמקליד את הקוד הזה נכנס לקבוצה'));
   const cdr=el('div');cdr.style.cssText='display:flex;gap:8px;align-items:center';const cdv=el('b','','…');cdv.style.cssText='direction:ltr;font-size:22px;letter-spacing:.12em;font-family:ui-monospace,Menlo,monospace;user-select:all;-webkit-user-select:all';
-  const cdb=el('button','','העתקה');cdb.type='button';cdr.append(cdv,cdb);cd.append(cdl,cdr);
+  const cdb=el('button','','העתקה');cdb.type='button';const cdc=el('button','','שינוי');cdc.type='button';cdr.append(cdv,cdb,cdc);
+  /* Gal 2026-12-14: pick the group's code yourself */
+  const ERR={code:'הקוד צריך להיות 4 עד 12 אותיות באנגלית או ספרות.',taken:'הקוד הזה כבר תפוס. נסו קוד אחר.',group:'אפשר לשנות רק קבוצה שאתה בה.',srv:'השרת עוד לא מוכן לזה (צריך להעלות את הפונקציה buddy).'};
+  const askCode=(q,def)=>{const v=prompt(q,def||'');return v===null?null:v.trim().toUpperCase().replace(/[^A-Z0-9]/g,'')};
+  cdc.onclick=async()=>{await ready;if(!grp)return;const c=askCode('הקוד החדש של הקבוצה (4 עד 12 אותיות באנגלית או ספרות). כל החברים והמסכים עוברים אליו לבד.',grp);if(c===null||c===grp)return;
+    if(!/^[A-Z0-9]{4,12}$/.test(c)){toast(ERR.code);return}cdc.disabled=true;const r=await window.BuddyServer.recode(c);cdc.disabled=false;
+    if(r.code){LS.set(GKEY,r.code);toast('הקוד שונה ל-'+r.code);setTimeout(()=>location.reload(),900)}else toast(ERR[r.err]||('לא הצלחתי ('+r.err+')'))};cd.append(cdl,cdr);
   cdb.onclick=async()=>{await ready;if(!grp)return;try{await navigator.clipboard.writeText(grp);toast('הקוד הועתק')}catch(e){prompt('הקוד:',grp)}};
   const list=el('div','it');list.style.flexWrap='wrap';list.style.gap='8px';
   const inv=el('div','it');const il=el('div','lb','להזמין חבר');il.append(el('small','','שולחים לו קישור. הוא פותח אותו ב-Safari ושומר את האפליקציה במסך הבית.'));
@@ -147,7 +161,7 @@ function card(){
     G.forEach((g,i)=>{const b=el('button','',g.name||('קבוצה '+(i+1)));b.type='button';b.style.cssText='border-radius:14px;padding:8px 14px;font-size:14px;border:1px solid '+(g.active?'var(--hot,#a98bff)':'var(--line)')+';background:'+(g.active?'var(--card2)':'transparent')+';color:var(--ink)';
       if(g.active)b.append(el('span','',' ✓'));else b.onclick=()=>window.BuddyServer.switchTo(g.code);glist.append(b)});
     const nb2=el('button','','+ קבוצה חדשה');nb2.type='button';nb2.style.cssText='border-radius:14px;padding:8px 14px;font-size:14px;border:1px dashed var(--line);background:transparent;color:var(--ink)';
-    nb2.onclick=async()=>{const n=prompt('איך לקרוא לקבוצה החדשה?','');if(n===null)return;nb2.disabled=true;const g=await window.BuddyServer.newGroup(n.trim());if(g)window.BuddyServer.switchTo(g);else{nb2.disabled=false;toast('לא הצלחתי ליצור קבוצה')}};glist.append(nb2);
+    nb2.onclick=async()=>{const n=prompt('איך לקרוא לקבוצה החדשה?','');if(n===null)return;const c=askCode('קוד לקבוצה (4 עד 12 אותיות באנגלית או ספרות). משאירים ריק לקוד אקראי.','');if(c===null)return;if(c&&!/^[A-Z0-9]{4,12}$/.test(c)){toast(ERR.code);return}nb2.disabled=true;let g=null;if(c){const r=await window.BuddyServer.newGroupCode(c,n.trim());if(!r.code){nb2.disabled=false;toast(ERR[r.err]||('לא הצלחתי ('+r.err+')'));return}g=r.code}else g=await window.BuddyServer.newGroup(n.trim());if(g)window.BuddyServer.switchTo(g);else{nb2.disabled=false;toast('לא הצלחתי ליצור קבוצה')}};glist.append(nb2);
     if(G.length>1){const lv=el('button','','יציאה מהקבוצה הזו');lv.type='button';lv.style.cssText='border-radius:14px;padding:8px 14px;font-size:14px;border:0;background:transparent;color:#ff6b6b';
       lv.onclick=async()=>{if(!confirm('לצאת מהקבוצה הזו? אפשר לחזור רק עם קוד הזמנה.'))return;const other=G.find(g=>!g.active);if(await window.BuddyServer.leave(grp))window.BuddyServer.switchTo(other.code)};glist.append(lv)}}
   function drawPush(){nb.hidden=true;
