@@ -93,7 +93,25 @@ def system():
             'battery': _battery(), 'assistant': _assistant_up(), 'uptime': int(time.time() - STARTED)}
 
 
+HIST = {'ram': collections.deque(maxlen=120), 'rss': collections.deque(maxlen=120)}  # one sample a minute = 2 hours
+
+
+def _sampler():
+    while True:
+        try:
+            m = _meminfo()
+            if m.get('MemTotal'):
+                HIST['ram'].append(round(100 * (m['MemTotal'] - m.get('MemAvailable', 0)) / m['MemTotal'], 1))
+            r = _rss()
+            if r:
+                HIST['rss'].append(round(r / 1e6, 1))
+        except Exception:
+            pass
+        time.sleep(60)
+
+
 def start(get_state):
+    threading.Thread(target=_sampler, daemon=True).start()
     page = open(os.path.join(HERE, 'dashboard.html'), 'rb').read()
 
     class H(BaseHTTPRequestHandler):
@@ -114,6 +132,7 @@ def start(get_state):
                     s = get_state()
                     s['sys'] = system()
                     s['log'] = list(LOG)[-30:]
+                    s['hist'] = {k: list(v) for k, v in HIST.items()}
                     return self._send(200, json.dumps(s, ensure_ascii=False).encode(), 'application/json; charset=utf-8')
                 except Exception as e:
                     return self._send(500, json.dumps({'err': str(e)}).encode(), 'application/json')
