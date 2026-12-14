@@ -885,7 +885,10 @@ function calDraw(){const L=$('bvCalL');if(!L)return;L.textContent='';const A=XC.
 let SCH={at:0,ev:null};async function calSched(force){if(!XC.gUrl){sim('sched',{err:'nocal'});return null}if(!force&&Date.now()-SCH.at<5*6e4){if(SCH.ev)sim('sched',{ev:SCH.ev});return SCH.ev}
  try{const e2=new Date();e2.setHours(0,0,0,0);e2.setDate(e2.getDate()+2);const j=await gcall('events',{hours:Math.ceil((e2-Date.now())/36e5)});if(j&&Array.isArray(j.events)){SCH={at:Date.now(),ev:j.events};sim('sched',{ev:j.events})}else if(!SCH.ev)sim('sched',{err:(j&&j.error)||'fail'})}catch(e){if(!SCH.ev)sim('sched',{err:String(e&&e.message||'fail')})}return SCH.at?SCH.ev:null}
 /* buddy screen on the same phone: borrow the app's calendar link (memory only, not saved) */{const A=appConn();if(!XC.gUrl&&A.gUrl){XC.gUrl=A.gUrl;XC.gKey=A.gKey||'';if(Array.isArray(A.cals))XC.cals=A.cals}}
-setTimeout(()=>calSched(),5000);setTimeout(()=>calSched(),15000);setInterval(()=>calSched(),5*6e4);
+setTimeout(()=>calSched(),5000);setTimeout(()=>calSched(),15000);
+/* Gal 2026-12-14: a meeting just added in Google Calendar must show up fast. Re-read every 90 s, and right away when the app/screen comes back to the front */
+setInterval(()=>{calSched(true);calEvents(true)},90000);
+{const calBack=()=>{if(document.hidden||Date.now()-SCH.at<20000)return;calSched(true);calEvents(true)};document.addEventListener('visibilitychange',calBack);addEventListener('pageshow',calBack);addEventListener('focus',calBack)}
 /* ---------- birthdays from Google Calendar (Gal 2026-12-13): every event whose title has a balloon (🎈) is a birthday.
    "🎈לורן" = birthday, "עברי לאורי 🎈" = Hebrew-date birthday. Read through the bridge op 'range' (no bridge update needed),
    refreshed twice a day, kept in buddyBdays1. On the day: balloon marker on the buddy + one spoken reminder. ---------- */
