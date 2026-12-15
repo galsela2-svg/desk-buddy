@@ -50,5 +50,6 @@ for mode in ('month', 'agenda', 'tasks', 'week', 'today'):
     cv = eink.render(m, mode)
     open(os.path.join(out, 'eink-%s%s.png' % (mode, '' if days == 7 else '-%d' % days)), 'wb').write(cv.png())
     b = cv.bmp()
+    open(os.path.join(out, '%s.bmp' % mode), 'wb').write(b)
     assert len(b) == 48062, len(b)
     print(mode, 'ok')
