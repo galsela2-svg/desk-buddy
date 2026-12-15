@@ -43,7 +43,7 @@ for e in ev:
     e.setdefault('all', False)
     e.setdefault('bd', False)
 tasks = ['להתקשר לחברת הביטוח', 'לשלוח הצעת מחיר ללקוח', 'לקנות מתנה לדנה', 'להזמין תור למוסך', 'לסיים את המצגת לרבעון הבא כולל הנתונים של נובמבר', 'לחדש דרכון']
-m = eink.Model(now, ev, tasks, {'mx': 19, 'mn': 11, 'rain': 60, 'kind': 'rain'}, [(1, 'המשפחה'), (2, 'יומן משותף')], False)
+m = eink.Model(now, ev, tasks, {'mx': 19, 'mn': 11, 'rain': 60, 'kind': 'rain'}, [(1, 'המשפחה'), (2, 'יומן משותף')], 80)
 days = int(os.environ.get('DAYS') or 7)
 m.days = days
 for mode in ('month', 'agenda', 'tasks', 'week', 'today'):
