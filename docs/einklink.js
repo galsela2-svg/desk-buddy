@@ -1,6 +1,6 @@
 /* E-ink calendar settings (Gal 2026-12-15): the TRMNL 7.5" panel on the desk shows Gal's Google Calendar.
    Pikoro's brain draws it (brain/eink.py) and the Supabase function "eink" hands it to the panel.
-   Everything here is saved in localStorage 'buddyEink1' {devs:[{id,rk}], mode, mine:[cal ids], hide:[cal ids], every, night},
+   Everything here is saved in localStorage 'buddyEink1' {devs:[{id,rk}], mode, mine:[cal ids], hide:[cal ids], every, night, gray},
    which goes to the brain inside the encrypted vault (cloud.js), so the panel's render key never sits on the server in clear.
    Opened from Settings > מסכים > לוח שנה E-Ink (settings-layout.js). */
 (function(){
@@ -12,7 +12,7 @@ let C=load();
 let fastUntil=0;
 const save=()=>{C.at=Date.now();try{localStorage.setItem(K,JSON.stringify(C))}catch(e){}try{window.BuddyCloud&&window.BuddyCloud.vault&&window.BuddyCloud.vault(true)}catch(e){}
   /* the look settings (no keys) also go plain to docs 'einkcfg', which the brain reads every few seconds, so a new mode shows at once */
-  try{const s=window.BuddyServer;if(s&&s.client&&s.group&&s.uid){const d={};for(const k of['mode','days','mine','hide','names','every','night','at'])if(C[k]!=null)d[k]=C[k];
+  try{const s=window.BuddyServer;if(s&&s.client&&s.group&&s.uid){const d={};for(const k of['mode','days','mine','hide','names','every','night','gray','at'])if(C[k]!=null)d[k]=C[k];
     s.client.from('docs').upsert({grp:s.group,coll:'einkcfg',id:s.uid,data:d,at:Date.now(),created_by:s.uid,updated_at:new Date().toISOString()}).then(()=>{},()=>{})}}catch(e){}
   fastUntil=Date.now()+9e4;if(sheet&&!sheet.hidden){const m=sheet.querySelector('#einkPeekMsg');if(m)m.textContent='מצייר מחדש...';clearTimeout(pollT);pollT=setTimeout(peek,4000)}};
 const S=()=>window.BuddyServer;
@@ -78,7 +78,10 @@ function build(){
   <h3>תצוגה</h3><div class="modes" id="einkModes" role="group" aria-label="תצוגה"></div>
   <h3 id="einkDaysH">אילו ימים בלוח</h3><div class="box"><div class="seg" id="einkDays" role="group" aria-labelledby="einkDaysH" style="width:100%"></div>
    <p style="margin:8px 0 0">בלי שישי ושבת, החודש והשבוע מראים רק ימי עבודה, ויש יותר מקום לכל יום.</p></div>
-  <h3>אילו יומנים</h3><div class="box"><p>"שלי" מלא בשחור, "אחר" במסגרת. מה שמוסתר לא מופיע בכלל. לוחצים על שם כדי לשנות אותו.</p><div id="einkCals"></div><div id="einkCalMsg" class="msg"></div></div>
+  <h3>צבעים</h3><div class="box">
+   <div class="row"><label class="t" for="einkGray">גווני אפור</label><input type="checkbox" id="einkGray" style="width:24px;height:24px"></div>
+   <p style="margin:8px 0 0">כבוי: שחור ולבן בלבד, הכי חד. דלוק: יומנים של אחרים באפור בהיר, ימים שעברו באפור כהה. הלוח מתרענן קצת יותר לאט.</p></div>
+  <h3>אילו יומנים</h3><div class="box"><p>"שלי" מלא בשחור, "אחר" במסגרת (או באפור, כשגווני אפור דלוקים). מה שמוסתר לא מופיע בכלל. לוחצים על שם כדי לשנות אותו.</p><div id="einkCals"></div><div id="einkCalMsg" class="msg"></div></div>
   <h3>רענון וסוללה</h3><div class="box">
    <div class="row"><label class="t" for="einkEvery">בודק שינויים כל</label><select id="einkEvery"><option value="5">5 דקות</option><option value="10">10 דקות</option><option value="15">רבע שעה</option><option value="30">חצי שעה</option><option value="60">שעה</option></select></div>
    <div class="row"><label class="t" for="einkNight">ישן בלילה (22:00 עד 06:00)</label><input type="checkbox" id="einkNight" style="width:24px;height:24px"></div>
@@ -104,10 +107,11 @@ function build(){
   for(const[v,t]of[[5,'ראשון עד חמישי'],[6,'ראשון עד שישי'],[7,'כל השבוע']]){const b=el('button',null,t);b.type='button';b.dataset.days=v;b.style.flex='1';b.onclick=()=>{C.days=v;save();drawDays();drawModes()};dg.append(b)}
   $('#einkEvery').onchange=e=>{C.every=+e.target.value;save()};
   $('#einkNight').onchange=e=>{C.night=e.target.checked?1:0;save()};
+  $('#einkGray').onchange=e=>{C.gray=e.target.checked?1:0;save();drawModes()};
 }
 function drawDays(){for(const b of sheet.querySelectorAll('#einkDays button'))b.setAttribute('aria-pressed',String(+(C.days||7)===+b.dataset.days))}
 function drawModes(){const d=+(C.days||7);for(const b of sheet.querySelectorAll('.mode'))b.setAttribute('aria-pressed',String((C.mode||'agenda')===b.dataset.mode));
-  for(const i of sheet.querySelectorAll('.mode img'))i.src=base+'eink/prev-'+i.dataset.mode+(d===7?'':'-'+d)+'.png' /* the example matches the days picked */}
+  for(const i of sheet.querySelectorAll('.mode img'))i.src=base+'eink/prev-'+i.dataset.mode+(d===7?'':'-'+d)+(C.gray?'-g':'')+'.png' /* the example matches the days picked */}
 const ago=t=>{if(!t)return'עוד לא';const m=Math.round((Date.now()-t)/6e4);return m<1?'עכשיו':m<60?'לפני '+m+' דק׳':m<1440?'לפני '+Math.round(m/60)+' שע׳':'לפני '+Math.round(m/1440)+' ימים'};
 const pct=v=>v?Math.max(0,Math.min(100,Math.round((v-3.3)/(4.15-3.3)*100))):null;
 async function drawDevs(){const box=sheet.querySelector('#einkDevs');box.textContent='';const L=C.devs||[];
@@ -136,8 +140,10 @@ async function peek(){const cv=sheet.querySelector('#einkPeek'),m=sheet.querySel
   const d=(C.devs||[])[0]||await simDev();
   if(!d){cv.hidden=true;m.textContent='המוח של פיקורו עוד לא צייר. אחרי שהוא מתעדכן (עד 3 שעות) התמונה מופיעה כאן לבד, גם בלי לוח.';return}
   try{const j=await call({op:'peek',dev:d.id,rk:d.rk});if(!j.img){cv.hidden=true;m.textContent='המוח של פיקורו עוד לא צייר. זה לוקח עד כמה דקות.';return}
-    const b=Uint8Array.from(atob(j.img),c=>c.charCodeAt(0)),off=b[10]|b[11]<<8,x=cv.getContext('2d'),im=x.createImageData(800,480);
-    for(let y=0;y<480;y++){const row=off+(479-y)*100;for(let i=0;i<800;i++){const v=(b[row+(i>>3)]>>(7-(i&7)))&1?255:0,p=(y*800+i)*4;im.data[p]=im.data[p+1]=im.data[p+2]=v;im.data[p+3]=255}}
+    const b=Uint8Array.from(atob(j.img),c=>c.charCodeAt(0)),off=b[10]|b[11]<<8,x=cv.getContext('2d');let im;
+    if(b[0]===0x89){const bm=await createImageBitmap(new Blob([b],{type:'image/png'}));x.drawImage(bm,0,0);im=x.getImageData(0,0,800,480)} /* gray mode: 2-bit PNG */
+    else{im=x.createImageData(800,480);
+    for(let y=0;y<480;y++){const row=off+(479-y)*100;for(let i=0;i<800;i++){const v=(b[row+(i>>3)]>>(7-(i&7)))&1?255:0,p=(y*800+i)*4;im.data[p]=im.data[p+1]=im.data[p+2]=v;im.data[p+3]=255}}}
     x.putImageData(im,0,0);lastImg=im;cv.hidden=false;if(j.at>lastAt&&lastAt)fastUntil=0;lastAt=j.at;m.textContent=(Date.now()<fastUntil?'מצייר מחדש... ':'')+((C.devs||[]).length?'':'סימולטור · ')+'צויר '+ago(j.at)}
   catch(e){m.textContent='לא הצלחתי להביא את התמונה: '+String(e.message).slice(0,60)}}
 async function cals(){const box=sheet.querySelector('#einkCals'),msg=sheet.querySelector('#einkCalMsg');box.textContent='';msg.textContent='';
@@ -158,7 +164,7 @@ async function cals(){const box=sheet.querySelector('#einkCals'),msg=sheet.query
     r.append(dot,nm,sg);box.append(r)}}
   draw()}
 function open(){if(!sheet)build();C=load();if(!C.mode){C.mode='agenda';save()} /* the brain draws the simulator once there are settings */const $=s=>sheet.querySelector(s);
-  $('#einkEvery').value=String(C.every||15);$('#einkNight').checked=C.night!==0;$('#einkHow').open=!(C.devs||[]).length;
+  $('#einkEvery').value=String(C.every||15);$('#einkNight').checked=C.night!==0;$('#einkGray').checked=!!C.gray;$('#einkHow').open=!(C.devs||[]).length;
   sheet.hidden=false;sheet.scrollTop=0;$('#einkPeekMsg').textContent='טוען את התמונה...';drawModes();drawDays();drawDevs();cals();$('#einkClose').focus()}
 function close(){sheet.hidden=true;clearTimeout(pollT)}
 window.BuddyEink={open};

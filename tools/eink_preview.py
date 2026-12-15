@@ -46,9 +46,13 @@ tasks = ['להתקשר לחברת הביטוח', 'לשלוח הצעת מחיר �
 m = eink.Model(now, ev, tasks, {'mx': 19, 'mn': 11, 'rain': 60, 'kind': 'rain'}, [(1, 'המשפחה'), (2, 'יומן משותף')], 80)
 days = int(os.environ.get('DAYS') or 7)
 m.days = days
+gray = bool(os.environ.get('GRAY'))
 for mode in ('month', 'agenda', 'tasks', 'week', 'today'):
-    cv = eink.render(m, mode)
-    open(os.path.join(out, 'eink-%s%s.png' % (mode, '' if days == 7 else '-%d' % days)), 'wb').write(cv.png())
+    cv = eink.render(m, mode, gray)
+    open(os.path.join(out, 'eink-%s%s%s.png' % (mode, '' if days == 7 else '-%d' % days, '-g' if gray else '')), 'wb').write(cv.png())
+    if gray:
+        open(os.path.join(out, '%s-g.png' % mode), 'wb').write(cv.png2())
+        continue
     b = cv.bmp()
     open(os.path.join(out, '%s.bmp' % mode), 'wb').write(b)
     assert len(b) == 48062, len(b)
