@@ -45,7 +45,7 @@ const css=`#einkSheet{position:fixed;inset:0;z-index:2147483000;background:#0b0a
 #einkSheet canvas{width:100%;border-radius:10px;background:#fff;display:block}
 #einkSheet ol{margin:0;padding-inline-start:22px;font-size:15px;line-height:1.7}#einkSheet code{direction:ltr;unicode-bidi:embed;font-size:13px;word-break:break-all}
 #einkFullV{position:fixed;inset:0;z-index:2147483001;background:#000;display:flex;align-items:center;justify-content:center}
-#einkFullV canvas{background:#fff;image-rendering:pixelated;flex:none}
+#einkFullV canvas{background:#fff;flex:none}
 #einkFullV button{position:fixed;top:max(12px,env(safe-area-inset-top));left:12px;font:inherit;font-size:16px;min-height:44px;border-radius:14px;padding:8px 16px;border:0;background:rgba(40,38,48,.85);color:#fff}
 #einkSheet .msg{min-height:20px;font-size:14px;color:#ffd34d;margin-top:6px}`;
 function build(){
@@ -93,15 +93,16 @@ function build(){
     catch(err){m.textContent=String(err.message)==='code'?'לא מצאתי את הקוד. בודקים שהוא בדיוק כמו על הלוח':'לא הצלחתי: '+String(err.message).slice(0,80)}};
   const grid=$('#einkModes');
   for(const[id,t,d]of MODES){const b=el('button','mode');b.type='button';b.dataset.mode=id;
-    const pic=id==='auto'?el('div','auto','A'):el('img');if(id!=='auto'){pic.src=base+'eink/prev-'+id+'.png';pic.alt='';pic.loading='lazy'}
+    const pic=id==='auto'?el('div','auto','A'):el('img');if(id!=='auto'){pic.dataset.mode=id;pic.alt='';pic.loading='lazy'}
     b.append(pic,el('b',null,t),el('small',null,d));b.onclick=()=>{C.mode=id;save();drawModes()};grid.append(b)}
   const dg=$('#einkDays');
-  for(const[v,t]of[[5,'ראשון עד חמישי'],[6,'ראשון עד שישי'],[7,'כל השבוע']]){const b=el('button',null,t);b.type='button';b.dataset.days=v;b.style.flex='1';b.onclick=()=>{C.days=v;save();drawDays()};dg.append(b)}
+  for(const[v,t]of[[5,'ראשון עד חמישי'],[6,'ראשון עד שישי'],[7,'כל השבוע']]){const b=el('button',null,t);b.type='button';b.dataset.days=v;b.style.flex='1';b.onclick=()=>{C.days=v;save();drawDays();drawModes()};dg.append(b)}
   $('#einkEvery').onchange=e=>{C.every=+e.target.value;save()};
   $('#einkNight').onchange=e=>{C.night=e.target.checked?1:0;save()};
 }
 function drawDays(){for(const b of sheet.querySelectorAll('#einkDays button'))b.setAttribute('aria-pressed',String(+(C.days||7)===+b.dataset.days))}
-function drawModes(){for(const b of sheet.querySelectorAll('.mode'))b.setAttribute('aria-pressed',String((C.mode||'agenda')===b.dataset.mode))}
+function drawModes(){const d=+(C.days||7);for(const b of sheet.querySelectorAll('.mode'))b.setAttribute('aria-pressed',String((C.mode||'agenda')===b.dataset.mode));
+  for(const i of sheet.querySelectorAll('.mode img'))i.src=base+'eink/prev-'+i.dataset.mode+(d===7?'':'-'+d)+'.png' /* the example matches the days picked */}
 const ago=t=>{if(!t)return'עוד לא';const m=Math.round((Date.now()-t)/6e4);return m<1?'עכשיו':m<60?'לפני '+m+' דק׳':m<1440?'לפני '+Math.round(m/60)+' שע׳':'לפני '+Math.round(m/1440)+' ימים'};
 const pct=v=>v?Math.max(0,Math.min(100,Math.round((v-3.3)/(4.15-3.3)*100))):null;
 async function drawDevs(){const box=sheet.querySelector('#einkDevs');box.textContent='';const L=C.devs||[];
