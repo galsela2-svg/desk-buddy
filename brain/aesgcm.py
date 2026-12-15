@@ -91,3 +91,19 @@ def decrypt(key, iv, data):
     if t != tag:
         raise ValueError('bad tag (wrong key?)')
     return bytes(out)
+
+
+def encrypt(key, iv, pt):
+    """AES-GCM encrypt, returns ciphertext + 16-byte tag (WebCrypto layout)."""
+    rk = _expand(key)
+    H = int.from_bytes(_enc_block(rk, bytes(16)), 'big')
+    j0 = iv + b'\x00\x00\x00\x01'
+    ct = bytearray()
+    for i in range(0, len(pt), 16):
+        ks = _enc_block(rk, iv + (2 + i // 16).to_bytes(4, 'big'))
+        ct += bytes(a ^ b for a, b in zip(pt[i:i + 16], ks))
+    g = 0
+    for i in range(0, len(ct), 16):
+        g = _gmul(g ^ int.from_bytes(bytes(ct[i:i + 16]).ljust(16, b'\0'), 'big'), H)
+    g = _gmul(g ^ (len(ct) * 8), H)
+    return bytes(ct) + (g ^ int.from_bytes(_enc_block(rk, j0), 'big')).to_bytes(16, 'big')

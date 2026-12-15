@@ -44,6 +44,9 @@ const css=`#einkSheet{position:fixed;inset:0;z-index:2147483000;background:#0b0a
 #einkSheet input,#einkSheet select{font:inherit;font-size:18px;padding:10px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:#1e1b25;color:#fff}
 #einkSheet canvas{width:100%;border-radius:10px;background:#fff;display:block}
 #einkSheet ol{margin:0;padding-inline-start:22px;font-size:15px;line-height:1.7}#einkSheet code{direction:ltr;unicode-bidi:embed;font-size:13px;word-break:break-all}
+#einkFullV{position:fixed;inset:0;z-index:2147483001;background:#000;display:flex;align-items:center;justify-content:center}
+#einkFullV canvas{background:#fff;image-rendering:pixelated}
+#einkFullV button{position:fixed;top:max(12px,env(safe-area-inset-top));left:12px;font:inherit;font-size:16px;min-height:44px;border-radius:14px;padding:8px 16px;border:0;background:rgba(40,38,48,.85);color:#fff}
 #einkSheet .msg{min-height:20px;font-size:14px;color:#ffd34d;margin-top:6px}`;
 function build(){
   const st=el('style');st.textContent=css;document.head.append(st);
@@ -65,7 +68,8 @@ function build(){
     <li>חוזרים, בוחרים Wi-Fi, את הרשת של המשרד ואת הסיסמה שלה.</li>
     <li>אחרי דקה מופיע על הלוח קוד של 6 ספרות. מקלידים אותו כאן למעלה.</li></ol></details>
   </div>
-  <h3>מה מוצג עכשיו</h3><div class="box"><canvas id="einkPeek" width="800" height="480" aria-label="התמונה שעל הלוח"></canvas><div id="einkPeekMsg" class="dim" style="margin-top:6px"></div></div>
+  <h3>מה מוצג עכשיו</h3><div class="box"><canvas id="einkPeek" width="800" height="480" role="img" aria-label="התמונה שעל הלוח" style="cursor:zoom-in"></canvas>
+   <div style="display:flex;align-items:center;gap:10px;margin-top:8px"><div id="einkPeekMsg" class="dim" style="flex:1;margin:0"></div><button type="button" id="einkFull">מסך מלא</button></div></div>
   <h3>תצוגה</h3><div class="modes" id="einkModes" role="group" aria-label="תצוגה"></div>
   <h3 id="einkDaysH">אילו ימים בלוח</h3><div class="box"><div class="seg" id="einkDays" role="group" aria-labelledby="einkDaysH" style="width:100%"></div>
    <p style="margin:8px 0 0">בלי שישי ושבת, החודש והשבוע מראים רק ימי עבודה, ויש יותר מקום לכל יום.</p></div>
@@ -78,6 +82,7 @@ function build(){
   document.body.append(sheet);
   const $=s=>sheet.querySelector(s);
   $('#einkClose').onclick=close;
+  $('#einkFull').onclick=fullView;$('#einkPeek').onclick=fullView;
   addEventListener('keydown',e=>{if(e.key==='Escape'&&!sheet.hidden)close()});
   $('#einkUrl').textContent=SERVER();
   $('#einkCopy').onclick=async()=>{try{await navigator.clipboard.writeText(SERVER());$('#einkCopy').textContent='הועתק ✓'}catch(e){prompt('הכתובת:',SERVER())}};
@@ -110,12 +115,24 @@ async function drawDevs(){const box=sheet.querySelector('#einkDevs');box.textCon
       try{await call({op:'unlink',dev:d.id,rk:d.rk})}catch(e){}C.devs=(C.devs||[]).filter(x=>x.id!==d.id);save();drawDevs()};
     r.append(t,u);box.append(r)}
   peek()}
-async function peek(){const cv=sheet.querySelector('#einkPeek'),m=sheet.querySelector('#einkPeekMsg'),d=(C.devs||[])[0];
-  if(!d){cv.hidden=true;m.textContent='כשיהיה לוח מחובר, תראו כאן בדיוק מה מוצג עליו.';return}
+/* the simulator panel: the brain draws for it even with no real panel; its id + key come encrypted with the vault key */
+const ub64=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+async function simDev(){try{const s=S();await s.ready;const r=await s.client.from('docs').select('data').eq('grp',s.group).eq('coll','einksim').eq('id',s.uid).maybeSingle();const d=r.data&&r.data.data;if(!d)return null;
+  const k=await crypto.subtle.importKey('raw',ub64(window.BuddyCloud.vaultKey()),'AES-GCM',false,['decrypt']);
+  const o=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(d.iv)},k,ub64(d.ct))));return{id:o.dev,rk:o.rk}}catch(e){return null}}
+let lastImg=null,pollT=0;
+function fullView(){if(!lastImg)return;const v=el('div');v.id='einkFullV';v.setAttribute('role','dialog');v.setAttribute('aria-label','הלוח במסך מלא');
+  const cv=el('canvas');cv.width=800;cv.height=480;cv.getContext('2d').putImageData(lastImg,0,0);const b=el('button',null,'סגירה');b.type='button';
+  const fit=()=>{const W=innerWidth,H=innerHeight,rot=H>W;const s=rot?Math.min(H/800,W/480):Math.min(W/800,H/480);cv.style.width=800*s+'px';cv.style.height=480*s+'px';cv.style.transform=rot?'rotate(90deg)':''};
+  const done=()=>{removeEventListener('resize',fit);v.remove();try{document.fullscreenElement&&document.exitFullscreen()}catch(_){}};
+  b.onclick=done;v.onclick=e=>{if(e.target===v)done()};v.append(cv,b);document.body.append(v);fit();addEventListener('resize',fit);try{v.requestFullscreen&&v.requestFullscreen().catch(()=>{})}catch(_){}b.focus()}
+async function peek(){const cv=sheet.querySelector('#einkPeek'),m=sheet.querySelector('#einkPeekMsg');clearTimeout(pollT);if(sheet.hidden)return;pollT=setTimeout(peek,20000);
+  const d=(C.devs||[])[0]||await simDev();
+  if(!d){cv.hidden=true;m.textContent='המוח של פיקורו עוד לא צייר. אחרי שהוא מתעדכן (עד 3 שעות) התמונה מופיעה כאן לבד, גם בלי לוח.';return}
   try{const j=await call({op:'peek',dev:d.id,rk:d.rk});if(!j.img){cv.hidden=true;m.textContent='המוח של פיקורו עוד לא צייר. זה לוקח עד כמה דקות.';return}
     const b=Uint8Array.from(atob(j.img),c=>c.charCodeAt(0)),off=b[10]|b[11]<<8,x=cv.getContext('2d'),im=x.createImageData(800,480);
     for(let y=0;y<480;y++){const row=off+(479-y)*100;for(let i=0;i<800;i++){const v=(b[row+(i>>3)]>>(7-(i&7)))&1?255:0,p=(y*800+i)*4;im.data[p]=im.data[p+1]=im.data[p+2]=v;im.data[p+3]=255}}
-    x.putImageData(im,0,0);cv.hidden=false;m.textContent='צויר '+ago(j.at)}
+    x.putImageData(im,0,0);lastImg=im;cv.hidden=false;m.textContent=((C.devs||[]).length?'':'סימולטור · ')+'צויר '+ago(j.at)}
   catch(e){m.textContent='לא הצלחתי להביא את התמונה: '+String(e.message).slice(0,60)}}
 async function cals(){const box=sheet.querySelector('#einkCals'),msg=sheet.querySelector('#einkCalMsg');box.textContent='';msg.textContent='';
   let X={};try{X=JSON.parse(localStorage.getItem('buddyConn1')||'{}')||{}}catch(e){}
@@ -131,9 +148,9 @@ async function cals(){const box=sheet.querySelector('#einkCals'),msg=sheet.query
     for(const[v,t]of[['mine','שלי'],['other','אחר'],['hide','להסתיר']]){const b=el('button',null,t);b.type='button';b.setAttribute('aria-pressed',String(k===v));b.onclick=()=>set(c.id,v);sg.append(b)}
     r.append(dot,el('span','t',c.n+(c.def?' (ראשי)':'')),sg);box.append(r)}}
   draw()}
-function open(){if(!sheet)build();C=load();const $=s=>sheet.querySelector(s);
+function open(){if(!sheet)build();C=load();if(!C.mode){C.mode='agenda';save()} /* the brain draws the simulator once there are settings */const $=s=>sheet.querySelector(s);
   $('#einkEvery').value=String(C.every||15);$('#einkNight').checked=C.night!==0;$('#einkHow').open=!(C.devs||[]).length;
   drawModes();drawDays();drawDevs();cals();sheet.hidden=false;sheet.scrollTop=0;$('#einkClose').focus()}
-function close(){sheet.hidden=true}
+function close(){sheet.hidden=true;clearTimeout(pollT)}
 window.BuddyEink={open};
 })();

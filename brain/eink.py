@@ -17,7 +17,7 @@ Gal's own calendars are solid black with white text; other calendars (the wife's
 outlined with stripes, or dashed, and the legend at the bottom names them.
 The picture only changes when something on it changes (no clock on it), so the panel redraws rarely.
 """
-import base64, datetime, hashlib, json, os, struct, threading, time, urllib.parse, urllib.request, zlib
+import aesgcm, base64, datetime, hashlib, json, os, struct, threading, time, urllib.parse, urllib.request, zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 W, H = 800, 480
@@ -307,24 +307,29 @@ def wx_icon(cv, x, y, kind, s=26):
             cv.line(int(x + s * (0.3 + i * 0.2)), int(top + s * 0.72), int(x + s * (0.25 + i * 0.2)), int(top + s * 0.95), 2)
 
 
-def battery_low(cv, x, y):
-    cv.frame(x, y, 22, 11)
-    cv.rect(x + 22, y + 3, 2, 5)
-    cv.rect(x + 2, y + 2, 4, 7)
+def battery(cv, x, y, pct):
+    """Battery icon + percent, left-aligned at x. Returns the width used."""
+    cv.frame(x, y, 30, 15, 2)
+    cv.rect(x + 30, y + 4, 3, 7)
+    cv.rect(x + 3, y + 3, max(1, round(24 * pct / 100)), 9)
+    w = 38 + cv.text(x + 38, y - 2, '%d%%' % pct, 'b17', align='l')
+    if pct <= 15:
+        w += 8 + cv.text(x + w + 8, y - 2, 'להטעין', 'b17', align='l')
+    return w
 
 
 # ---------------------------------------------------------------- the data
 class Model:
     """Everything the picture needs. Times are local (the server runs in Israel)."""
 
-    def __init__(self, now, events=(), tasks=(), weather=None, cals=(), low_bat=False, end_of_day='15:45', days=7):
+    def __init__(self, now, events=(), tasks=(), weather=None, cals=(), bat=None, end_of_day='15:45', days=7):
         self.now = now
         self.today = now.date()
         self.events = sorted(events, key=lambda e: (not e.get('all'), e['s']))
         self.tasks = [clean(t) for t in tasks if clean(t)]
         self.weather = weather
         self.cals = list(cals)  # [(style, name)] for the legend
-        self.low_bat = low_bat
+        self.bat = bat  # panel battery 0-100 (in steps of 10), None = unknown
         self.eod = end_of_day
         self.days = days if days in (5, 6, 7) else 7  # 5 = Sunday-Thursday, 6 = Sunday-Friday
 
@@ -358,6 +363,8 @@ def header(cv, m, title, sub=''):
     if sub:
         cv.text(W - 14 - tw - 16, 17, sub, 'r17')
     x = 14
+    if m.bat is not None:
+        x += battery(cv, x, 18, m.bat) + 18
     w = m.weather
     if w:
         wx_icon(cv, x, 10, w.get('kind', 'sun'), 28)
@@ -381,9 +388,6 @@ def footer(cv, m):
         balloon(cv, x - 13, y + 3, 13)
         x -= 18
         x -= cv.text(x, y + 2, 'יום הולדת', 'r15') + 18
-    if m.low_bat:
-        battery_low(cv, 12, y + 4)
-        cv.text(42, y + 2, 'להטעין', 'b15', align='l')
 
 
 def event_line(cv, x_r, y, w, e, m, f='r13', fb='b13', h=16, day=None, notime=False):
@@ -686,6 +690,8 @@ def draw_today(cv, m):
     nw = cv.width(str(d.day), 'b64')
     cv.text(xr - nw - 14, 18, 'יום ' + DAYS[(d.weekday() + 1) % 7], 'b30')
     cv.text(xr - nw - 14, 54, '%s %d' % (MONTHS[d.month - 1], d.year), 'r20')
+    if m.bat is not None:
+        battery(cv, 410, 74, m.bat)
     if m.weather:
         w = m.weather
         wx_icon(cv, 410, 18, w.get('kind', 'sun'), 40)
@@ -831,9 +837,9 @@ class Job:
 
     def tick(self):
         c = self.cfg()
-        devs = [d for d in c.get('devs') or [] if isinstance(d, dict) and d.get('id') and d.get('rk')]
-        if not devs or self.busy:
+        if not c or self.busy:
             return
+        devs = [d for d in c.get('devs') or [] if isinstance(d, dict) and d.get('id') and d.get('rk')]
         every = max(5, int(c.get('every') or 15)) * 60
         key = json.dumps({k: v for k, v in c.items() if k != 'at'}, sort_keys=True)
         now = datetime.datetime.now()
@@ -845,6 +851,35 @@ class Job:
         self.last_key = key
         self.t_last = time.time()
         threading.Thread(target=self.run, args=(c, devs), daemon=True).start()
+
+    # ---- the simulator panel (Gal 2026-12-15: see on the phone, full screen, what the panel shows, even with no panel)
+    def sim(self):
+        """A virtual panel the brain links to itself, so the app's preview always has a picture.
+        Its id and render key go to the app encrypted with the vault key (docs coll 'einksim', id = owner)."""
+        m = self.b.m
+        today = datetime.date.today().isoformat()
+        if m.get('einksim') and m['einksim'].get('pub') == today:  # re-published daily (old docs are cleaned after 30 days)
+            return m['einksim']
+        if not self.b.vk:
+            return None
+        sb, url = self.b.sb, self.b.sb.url + '/functions/v1/eink'
+        sim = m.get('einksim')
+        if not sim:
+            mac = '5E:' + ':'.join('%02X' % b for b in os.urandom(5))
+            req = urllib.request.Request(url + '/api/setup', headers={'ID': mac, 'FW-Version': 'sim'})
+            with urllib.request.urlopen(req, timeout=20) as r:
+                code = json.loads(r.read()).get('friendly_id')
+            s, j = sb._http('POST', '/functions/v1/eink', {'op': 'link', 'code': code, 'grp': self.b.grp})
+            if s != 200 or not isinstance(j, dict) or not j.get('ok'):
+                raise IOError('sim link: %s %s' % (s, j))
+            sim = m['einksim'] = {'id': j['dev'], 'rk': j['rk']}
+            self.log('eink: made the simulator panel', j['dev'])
+        iv = os.urandom(12)
+        ct = aesgcm.encrypt(base64.urlsafe_b64decode(self.b.vk + '=' * (-len(self.b.vk) % 4)), iv, json.dumps({'dev': sim['id'], 'rk': sim['rk']}).encode())
+        b64u = lambda b: base64.urlsafe_b64encode(b).decode().rstrip('=')
+        sb.put(self.b.grp, 'einksim', self.b.owner, {'iv': b64u(iv), 'ct': b64u(ct), 'at': None})
+        sim['pub'] = today
+        return sim
 
     # ---- data
     def gcall(self, op, **o):
@@ -917,8 +952,11 @@ class Job:
         except Exception as e:
             self.log('eink: weather:', str(e)[:120])
         legend = [(st[x['id']], clean(x.get('n') or 'יומן')) for x in show if st.get(x['id'])]
-        low = any(v and v < 3.55 for v in self.bat.values())
-        return Model(now, evs, tasks, wx, legend, low, self.b.prof.get('homeAt') or '15:45', int(c.get('days') or 7))
+        vs = [v for v in self.bat.values() if v]
+        bat = None
+        if vs:  # Li-ion 3.3 V empty .. 4.15 V full, rounded to 10% so the picture doesn't change for every millivolt
+            bat = max(0, min(100, int(round((min(vs) - 3.3) / 0.85 * 10)) * 10))
+        return Model(now, evs, tasks, wx, legend, bat, self.b.prof.get('homeAt') or '15:45', int(c.get('days') or 7))
 
     # ---- out
     def run(self, c, devs):
@@ -927,17 +965,26 @@ class Job:
             cv = render(m, c.get('mode') or 'agenda')
             bmp = cv.bmp()
             h = hashlib.sha1(bmp).hexdigest()[:12]
-            for d in devs:
+            targets = list(devs)
+            try:
+                sm = self.sim()
+                if sm:
+                    targets.append({'id': sm['id'], 'rk': sm['rk'], 'sim': 1})
+            except Exception as e:
+                self.log('eink: simulator:', str(e)[:160])
+            for d in targets:
                 body = {'op': 'img', 'dev': d['id'], 'rk': d['rk'], 'img': base64.b64encode(bmp).decode(), 'h': h,
                         'every': max(5, int(c.get('every') or 15)), 'night': 1 if c.get('night', 1) else 0}
                 s, j = self.b.sb._http('POST', '/functions/v1/eink', body)
                 if s != 200 or not isinstance(j, dict) or not j.get('ok'):
                     self.log('eink: upload failed', s, str(j)[:160])
+                    if d.get('sim') and isinstance(j, dict) and j.get('error') == 'not yours':
+                        self.b.m.pop('einksim', None)  # unlinked: make a new one next time
                     continue
-                if j.get('bat'):
+                if j.get('bat') and not d.get('sim'):
                     self.bat[d['id']] = float(j['bat'])
             self.err = None
-            self.log('eink: drew', pick_mode(c.get('mode') or 'agenda', m.now, m.eod), len(m.events), 'events', len(m.tasks), 'tasks ->', len(devs), 'panel(s)')
+            self.log('eink: drew', pick_mode(c.get('mode') or 'agenda', m.now, m.eod), len(m.events), 'events', len(m.tasks), 'tasks ->', len(targets), 'panel(s)')
         except Exception as e:
             self.err = str(e)[:200]
             self.log('eink: failed:', self.err)
