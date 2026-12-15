@@ -9,7 +9,12 @@ const K='buddyEink1';
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const load=()=>{try{return JSON.parse(localStorage.getItem(K)||'{}')||{}}catch(e){return{}}};
 let C=load();
-const save=()=>{C.at=Date.now();try{localStorage.setItem(K,JSON.stringify(C))}catch(e){}try{window.BuddyCloud&&window.BuddyCloud.vault&&window.BuddyCloud.vault(true)}catch(e){}};
+let fastUntil=0;
+const save=()=>{C.at=Date.now();try{localStorage.setItem(K,JSON.stringify(C))}catch(e){}try{window.BuddyCloud&&window.BuddyCloud.vault&&window.BuddyCloud.vault(true)}catch(e){}
+  /* the look settings (no keys) also go plain to docs 'einkcfg', which the brain reads every few seconds, so a new mode shows at once */
+  try{const s=window.BuddyServer;if(s&&s.client&&s.group&&s.uid){const d={};for(const k of['mode','days','mine','hide','names','every','night','at'])if(C[k]!=null)d[k]=C[k];
+    s.client.from('docs').upsert({grp:s.group,coll:'einkcfg',id:s.uid,data:d,at:Date.now(),created_by:s.uid,updated_at:new Date().toISOString()}).then(()=>{},()=>{})}}catch(e){}
+  fastUntil=Date.now()+9e4;if(sheet&&!sheet.hidden){const m=sheet.querySelector('#einkPeekMsg');if(m)m.textContent='מצייר מחדש...';clearTimeout(pollT);pollT=setTimeout(peek,4000)}};
 const S=()=>window.BuddyServer;
 const SERVER=()=>((window.BUDDY_SERVER||{}).url||'').replace(/\/+$/,'')+'/functions/v1/eink';
 const call=async body=>{const s=S();if(!s)throw new Error('אין חיבור לשרת');await s.ready;const r=await s.client.functions.invoke('eink',{body});
@@ -73,7 +78,7 @@ function build(){
   <h3>תצוגה</h3><div class="modes" id="einkModes" role="group" aria-label="תצוגה"></div>
   <h3 id="einkDaysH">אילו ימים בלוח</h3><div class="box"><div class="seg" id="einkDays" role="group" aria-labelledby="einkDaysH" style="width:100%"></div>
    <p style="margin:8px 0 0">בלי שישי ושבת, החודש והשבוע מראים רק ימי עבודה, ויש יותר מקום לכל יום.</p></div>
-  <h3>אילו יומנים</h3><div class="box"><p>"שלי" מלא בשחור, "אחר" במסגרת. מה שמוסתר לא מופיע בכלל.</p><div id="einkCals"></div><div id="einkCalMsg" class="msg"></div></div>
+  <h3>אילו יומנים</h3><div class="box"><p>"שלי" מלא בשחור, "אחר" במסגרת. מה שמוסתר לא מופיע בכלל. לוחצים על שם כדי לשנות אותו.</p><div id="einkCals"></div><div id="einkCalMsg" class="msg"></div></div>
   <h3>רענון וסוללה</h3><div class="box">
    <div class="row"><label class="t" for="einkEvery">בודק שינויים כל</label><select id="einkEvery"><option value="5">5 דקות</option><option value="10">10 דקות</option><option value="15">רבע שעה</option><option value="30">חצי שעה</option><option value="60">שעה</option></select></div>
    <div class="row"><label class="t" for="einkNight">ישן בלילה (22:00 עד 06:00)</label><input type="checkbox" id="einkNight" style="width:24px;height:24px"></div>
@@ -121,19 +126,19 @@ const ub64=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.c
 async function simDev(){try{const s=S();await s.ready;const r=await s.client.from('docs').select('data').eq('grp',s.group).eq('coll','einksim').eq('id',s.uid).maybeSingle();const d=r.data&&r.data.data;if(!d)return null;
   const k=await crypto.subtle.importKey('raw',ub64(window.BuddyCloud.vaultKey()),'AES-GCM',false,['decrypt']);
   const o=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(d.iv)},k,ub64(d.ct))));return{id:o.dev,rk:o.rk}}catch(e){return null}}
-let lastImg=null,pollT=0;
+let lastImg=null,pollT=0,lastAt=0;
 function fullView(){if(!lastImg){sheet.querySelector('#einkPeekMsg').textContent='עוד אין תמונה להציג';return}const v=el('div');v.id='einkFullV';v.setAttribute('role','dialog');v.setAttribute('aria-label','הלוח במסך מלא');
   const cv=el('canvas');cv.width=800;cv.height=480;cv.getContext('2d').putImageData(lastImg,0,0);const b=el('button',null,'סגירה');b.type='button';
   const fit=()=>{const W=innerWidth,H=innerHeight,rot=H>W;const s=rot?Math.min(H/800,W/480):Math.min(W/800,H/480);cv.style.width=800*s+'px';cv.style.height=480*s+'px';cv.style.transform=rot?'rotate(90deg)':''};
   const done=()=>{removeEventListener('resize',fit);v.remove();try{document.fullscreenElement&&document.exitFullscreen()}catch(_){}};
   b.onclick=done;v.onclick=e=>{if(e.target===v)done()};v.append(cv,b);document.body.append(v);fit();addEventListener('resize',fit);try{v.requestFullscreen&&v.requestFullscreen().catch(()=>{})}catch(_){}b.focus()}
-async function peek(){const cv=sheet.querySelector('#einkPeek'),m=sheet.querySelector('#einkPeekMsg');clearTimeout(pollT);if(sheet.hidden)return;pollT=setTimeout(peek,20000);
+async function peek(){const cv=sheet.querySelector('#einkPeek'),m=sheet.querySelector('#einkPeekMsg');clearTimeout(pollT);if(sheet.hidden)return;pollT=setTimeout(peek,Date.now()<fastUntil?4000:20000);
   const d=(C.devs||[])[0]||await simDev();
   if(!d){cv.hidden=true;m.textContent='המוח של פיקורו עוד לא צייר. אחרי שהוא מתעדכן (עד 3 שעות) התמונה מופיעה כאן לבד, גם בלי לוח.';return}
   try{const j=await call({op:'peek',dev:d.id,rk:d.rk});if(!j.img){cv.hidden=true;m.textContent='המוח של פיקורו עוד לא צייר. זה לוקח עד כמה דקות.';return}
     const b=Uint8Array.from(atob(j.img),c=>c.charCodeAt(0)),off=b[10]|b[11]<<8,x=cv.getContext('2d'),im=x.createImageData(800,480);
     for(let y=0;y<480;y++){const row=off+(479-y)*100;for(let i=0;i<800;i++){const v=(b[row+(i>>3)]>>(7-(i&7)))&1?255:0,p=(y*800+i)*4;im.data[p]=im.data[p+1]=im.data[p+2]=v;im.data[p+3]=255}}
-    x.putImageData(im,0,0);lastImg=im;cv.hidden=false;m.textContent=((C.devs||[]).length?'':'סימולטור · ')+'צויר '+ago(j.at)}
+    x.putImageData(im,0,0);lastImg=im;cv.hidden=false;if(j.at>lastAt&&lastAt)fastUntil=0;lastAt=j.at;m.textContent=(Date.now()<fastUntil?'מצייר מחדש... ':'')+((C.devs||[]).length?'':'סימולטור · ')+'צויר '+ago(j.at)}
   catch(e){m.textContent='לא הצלחתי להביא את התמונה: '+String(e.message).slice(0,60)}}
 async function cals(){const box=sheet.querySelector('#einkCals'),msg=sheet.querySelector('#einkCalMsg');box.textContent='';msg.textContent='';
   let X={};try{X=JSON.parse(localStorage.getItem('buddyConn1')||'{}')||{}}catch(e){}
@@ -147,7 +152,10 @@ async function cals(){const box=sheet.querySelector('#einkCals'),msg=sheet.query
   function draw(){box.textContent='';for(const c of L){const r=el('div','row');const dot=el('span');dot.style.cssText='width:14px;height:14px;border-radius:50%;flex:none;background:'+(c.c||'#78c8ff');
     const k=hide().includes(c.id)?'hide':mine().includes(c.id)?'mine':'other';const sg=el('div','seg');sg.setAttribute('role','group');sg.setAttribute('aria-label',c.n);
     for(const[v,t]of[['mine','שלי'],['other','אחר'],['hide','להסתיר']]){const b=el('button',null,t);b.type='button';b.setAttribute('aria-pressed',String(k===v));b.onclick=()=>set(c.id,v);sg.append(b)}
-    r.append(dot,el('span','t',c.n+(c.def?' (ראשי)':'')),sg);box.append(r)}}
+    const nm=el('button','t',((C.names||{})[c.id]||c.n)+(c.def?' (ראשי)':'')+' ✎');nm.type='button';nm.setAttribute('aria-label','שינוי השם של '+((C.names||{})[c.id]||c.n));
+    nm.style.cssText='border:0;background:none;padding:0;text-align:start;min-height:44px;font-size:15px';
+    nm.onclick=()=>{const v=prompt('איך לקרוא ליומן הזה על הלוח?',(C.names||{})[c.id]||c.n);if(v===null)return;C.names=C.names||{};const t=v.trim().slice(0,30);if(t&&t!==c.n)C.names[c.id]=t;else delete C.names[c.id];save();draw()};
+    r.append(dot,nm,sg);box.append(r)}}
   draw()}
 function open(){if(!sheet)build();C=load();if(!C.mode){C.mode='agenda';save()} /* the brain draws the simulator once there are settings */const $=s=>sheet.querySelector(s);
   $('#einkEvery').value=String(C.every||15);$('#einkNight').checked=C.night!==0;$('#einkHow').open=!(C.devs||[]).length;
