@@ -105,7 +105,7 @@ function drawModes(){for(const b of sheet.querySelectorAll('.mode'))b.setAttribu
 const ago=t=>{if(!t)return'עוד לא';const m=Math.round((Date.now()-t)/6e4);return m<1?'עכשיו':m<60?'לפני '+m+' דק׳':m<1440?'לפני '+Math.round(m/60)+' שע׳':'לפני '+Math.round(m/1440)+' ימים'};
 const pct=v=>v?Math.max(0,Math.min(100,Math.round((v-3.3)/(4.15-3.3)*100))):null;
 async function drawDevs(){const box=sheet.querySelector('#einkDevs');box.textContent='';const L=C.devs||[];
-  if(!L.length){box.append(el('p',null,'עוד אין לוח מחובר.'));return}
+  if(!L.length){box.append(el('p',null,'עוד אין לוח מחובר.'));peek();return}
   let st={};try{const j=await call({op:'status',devs:L.map(d=>({dev:d.id,rk:d.rk}))});for(const x of j.devs||[])st[x.id]=x}catch(e){}
   box.textContent='';
   for(const d of L){const r=el('div','row'),t=el('div','t'),s=st[d.id]||{};
