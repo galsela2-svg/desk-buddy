@@ -30,6 +30,7 @@ import aesgcm  # noqa: E402
 from ask import Thinker  # noqa: E402
 import collections  # noqa: E402
 import dashboard  # noqa: E402
+import eink  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, 'data')
@@ -326,7 +327,7 @@ class Buddy:
         self.wake_at = 0
         self.vk = cfg.get('vk')
         self.bid = cfg['bid']
-        self.conn, self.voice, self.pmem = {}, {}, {}
+        self.conn, self.voice, self.pmem, self.vault = {}, {}, {}, {}
         self.t_vault = self.t_ask = 0
         self.vault_at = 0
         self.think = Thinker(self, log)
@@ -336,6 +337,7 @@ class Buddy:
         self.history = collections.deque(maxlen=20)
         self.beat_ok = 0
         self.err = None
+        self.eink = eink.Job(self, log)  # the e-ink calendar panel(s), see eink.py
 
     # ---- out
     def act(self, do, **o):
@@ -509,6 +511,7 @@ class Buddy:
             return
         d = rows[0]['data']
         o = json.loads(aesgcm.decrypt(ub64(self.vk), ub64(d['iv']), ub64(d['ct'])).decode())
+        self.vault = o
         self.conn = json.loads(o.get('buddyConn1') or '{}') or {}
         self.voice = json.loads(o.get('buddyVoice1') or '{}') or {}
         self.vault_at = rows[0]['at'] or 0
@@ -603,6 +606,10 @@ class Buddy:
             self.read_inputs()
         self.run_plan()
         self.life()
+        try:
+            self.eink.tick()
+        except Exception as e:
+            log('eink', e)
         if self.dirty or t - self.t_beat > 20:
             self.beat()
 

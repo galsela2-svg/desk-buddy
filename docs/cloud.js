@@ -29,7 +29,7 @@ async function sync(){if(document.hidden)return;const ch=await pull();if(ch&&idl
    Connections + voice/AI keys (buddyConn1, buddyVoice1) go to this buddy's screens encrypted (AES-GCM, docs coll 'vault',
    id `${bid}_${uid}`). The key (buddyVaultK1) never reaches the server in clear: the pairing QR carries it in the link
    hash (&k=), and a typed code unwraps a copy that the 10-minute link doc holds, wrapped with a key derived from the code. */
-const VAULT=['buddyConn1','buddyVoice1','buddySms1']; /* buddySms1 = SMS code link (pwa/otp.js) */
+const VAULT=['buddyConn1','buddyVoice1','buddySms1','buddyEink1']; /* buddySms1 = SMS code link (pwa/otp.js), buddyEink1 = e-ink calendar panels + render keys (pwa/einklink.js) */
 const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const ub64=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 function vkRaw(){let k=LS.get('buddyVaultK1');if(!k){k=b64(crypto.getRandomValues(new Uint8Array(32)));LS.set('buddyVaultK1',k)}return k}
@@ -66,7 +66,7 @@ function card(){const host=document.getElementById('s-friends');if(!host||docume
   jb.onclick=async()=>{jb.disabled=true;const r=await useCode(inp.value);jb.disabled=false;
     if(r==='ok'){toast('מחובר! טוען...');setTimeout(()=>location.reload(),700)}else toast(r==='bad'?'הקוד צריך להיראות כמו ABC123-123456':r==='group'?'לא מצאתי את הקבוצה':'הקוד לא נכון או שפג תוקפו')};
   draw();setInterval(()=>{if(!host.hidden)draw()},20000)}
-window.BuddyCloud={vaultKey:()=>vkRaw(),get id(){return bid},push,pull,makeCode,useCode,screens,get status(){return status}};
+window.BuddyCloud={vaultKey:()=>vkRaw(),vault:vaultPush,get id(){return bid},push,pull,makeCode,useCode,screens,get status(){return status}};
 const go=()=>{card();const s=S();if(!s)return;s.ready.then(()=>{sync();setInterval(sync,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()})})};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();
 })();

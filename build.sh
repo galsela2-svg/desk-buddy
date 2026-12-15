@@ -16,6 +16,7 @@ cp pwa/home.html docs/home.html
 cp pwa/buddy.html pwa/buddy.webmanifest pwa/screen.js pwa/screenlink.js pwa/watchlink.js pwa/watch.html pwa/pikoro.wp2app pwa/qr.js docs/
 cp pwa/*.png pwa/manifest.webmanifest pwa/supabase.js pwa/server.js pwa/cloud.js pwa/brain.js pwa/otp.js pwa/live.js pwa/wide.js pwa/settings-layout.js pwa/config.js docs/
 cp pwa/flash.html docs/flash.html; cp -r pwa/ewt docs/ewt
+cp -r pwa/eink docs/eink; cp pwa/einklink.js docs/; cp server/eink/index.ts docs/eink.txt
 # Round-screen firmware (built by .github/workflows/firmware.yml into firmware/dist/): flash page manifest + update file
 if [ -f firmware/dist/pikoro.bin ]; then
   mkdir -p docs/firmware && cp firmware/dist/bootloader.bin firmware/dist/partitions.bin firmware/dist/boot_app0.bin firmware/dist/pikoro.bin docs/firmware/
@@ -30,7 +31,7 @@ node tools/brain_data.js "$SRC/simulator/index.html" brain/plan_data.json
 python3 - "$SRC" <<'PY2'
 import sys,re,json,zipfile,hashlib,os
 c=open('pwa/config.js').read();cfg={'url':re.search(r"url:'([^']+)'",c).group(1),'key':re.search(r"key:'([^']+)'",c).group(1),'site':'https://galsela2-svg.github.io/desk-buddy/'}
-files={'pikoro_brain.py':open('brain/pikoro_brain.py','rb').read(),'ask.py':open('brain/ask.py','rb').read(),'aesgcm.py':open('brain/aesgcm.py','rb').read(),'dashboard.py':open('brain/dashboard.py','rb').read(),'dashboard.html':open('brain/dashboard.html','rb').read(),'plan_data.json':open('brain/plan_data.json','rb').read(),'start.sh':open('brain/start.sh','rb').read(),'stop.sh':open('brain/stop.sh','rb').read(),
+files={'pikoro_brain.py':open('brain/pikoro_brain.py','rb').read(),'ask.py':open('brain/ask.py','rb').read(),'aesgcm.py':open('brain/aesgcm.py','rb').read(),'dashboard.py':open('brain/dashboard.py','rb').read(),'dashboard.html':open('brain/dashboard.html','rb').read(),'eink.py':open('brain/eink.py','rb').read(),'eink_font.json':open('brain/eink_font.json','rb').read(),'plan_data.json':open('brain/plan_data.json','rb').read(),'start.sh':open('brain/start.sh','rb').read(),'stop.sh':open('brain/stop.sh','rb').read(),
  'README.md':open('brain/README.md','rb').read(),'SOUL.md':open(os.path.join(sys.argv[1],'shared/SOUL.md'),'rb').read(),'config.json':json.dumps(cfg).encode()}
 v=hashlib.sha256(b''.join(files[k] for k in sorted(files))).hexdigest()[:10];files['version.txt']=v.encode()
 with zipfile.ZipFile('docs/brain.zip','w',zipfile.ZIP_DEFLATED) as z:
@@ -51,10 +52,10 @@ for p in ('docs/index.html','docs/sim.html','docs/home.html','docs/buddy.html'):
         for js in ('brain.js','otp.js','screen.js','voice.js','radio.js','news.js'):s=s.replace('src="'+js+'"','src="'+js+'?v='+sys.argv[1]+'"')
         open(p,'w',encoding='utf-8').write(s);continue
     s=open(p,encoding='utf-8').read()
-    extra=head+(srv if not p.endswith('sim.html') else '')+('<script src="wide.js"></script>\n<script src="qr.js"></script>\n<script src="screenlink.js"></script>\n<script src="watchlink.js"></script>\n<script src="settings-layout.js"></script>\n' if p.endswith('index.html') else '')
+    extra=head+(srv if not p.endswith('sim.html') else '')+('<script src="wide.js"></script>\n<script src="qr.js"></script>\n<script src="screenlink.js"></script>\n<script src="watchlink.js"></script>\n<script src="einklink.js"></script>\n<script src="settings-layout.js"></script>\n' if p.endswith('index.html') else '')
     s=re.sub(r'(</title>)',lambda m:m.group(1)+'\n'+extra,s,count=1)
     s=s.replace('src="voice.js"','src="voice.js?v='+sys.argv[1]+'"').replace('src="radio.js"','src="radio.js?v='+sys.argv[1]+'"').replace('src="news.js"','src="news.js?v='+sys.argv[1]+'"').replace('src="side.js"','src="side.js?v='+sys.argv[1]+'"')  # bust HTTP/SW cache for the voice module
-    for js in ('look.js','figure.js','noodle.js','noodle-data.js','jelly.js','anim.js','cloud.js','server.js','brain.js','otp.js','live.js','wide.js','screenlink.js','watchlink.js','settings-layout.js'):
+    for js in ('look.js','figure.js','noodle.js','noodle-data.js','jelly.js','anim.js','cloud.js','server.js','brain.js','otp.js','live.js','wide.js','screenlink.js','watchlink.js','einklink.js','settings-layout.js'):
         s=s.replace('src="'+js+'"','src="'+js+'?v='+sys.argv[1]+'"')
     s=s.replace('content="width=device-width, initial-scale=1"','content="width=device-width, initial-scale=1, viewport-fit=cover"',1)
     if 'theme-color' not in s: s=s.replace('</title>','</title>\n<meta name="theme-color" content="#0E0D12">',1)
