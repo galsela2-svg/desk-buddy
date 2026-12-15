@@ -29,7 +29,7 @@ const ROOT=[
   ['s-friends','👋','חברים וקבוצה','קבוצה, משחקים וביקורים'],
   ['s-conn','🔌','חיבורים','גוגל ויומנים, AI, ספוטיפיי, אלקסה, טלגרם'],
   ['s-mem','🧠','מה הוא זוכר','זיכרון, משימות, תזכורות ומסמכים'],
-  ['s-screens','📺','מסכים','אייפד, מחשב, השעון, מסך עגול, מצב בית'],
+  ['s-screens','📺','מסכים','אייפד, מחשב, השעון, מסך עגול, לוח שנה'],
   ['s-adv','⚙️','עוד','איפוס ומצב בדיקה']];
 
 function layout(){
@@ -46,6 +46,9 @@ function layout(){
   /* watch (Gal 2026-12-13): the root list hides rows it doesn't know, so the watch entry lives here */
   if(!$('lyWatchOpen')){const it=el('div','it'),lb=el('div','lb','פיקורו בשעון');lb.append(el('small',null,'לחבר את השעון עם הקוד שמופיע בו, או פרצוף שעון.'));
     const b=el('button',null,'פתיחה');b.type='button';b.id='lyWatchOpen';b.onclick=()=>{location.href='watch.html'};it.append(lb,b);const o=$('lyScrOpen');const oi=o&&o.closest('.it');if(oi)oi.after(it);else sc.prepend(it)}
+  /* e-ink calendar (Gal 2026-12-15): the TRMNL panel on the desk, see einklink.js */
+  if(!$('lyEink')){const it=el('div','it'),lb=el('div','lb','לוח שנה E-Ink');lb.append(el('small',null,'היומן שלך על מסך הנייר שעל השולחן: חיבור, תצוגה ויומנים.'));
+    const b=el('button',null,'פתיחה');b.type='button';b.id='lyEink';b.onclick=()=>{try{window.BuddyEink.open()}catch(_){}};it.append(lb,b);const w=$('lyWatchOpen');const wi=w&&w.closest('.it');if(wi)wi.after(it);else sc.append(it)}
   const cc=$('cloudCard');if(cc){if(cc.parentNode!==scr)scr.append(cc);hide(item(cc,'לחבר מסך נוסף'))}
 
   /* look: + the full figure; stand colour was preview-only; night dim belongs with quiet */
