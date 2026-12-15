@@ -45,7 +45,7 @@ const css=`#einkSheet{position:fixed;inset:0;z-index:2147483000;background:#0b0a
 #einkSheet canvas{width:100%;border-radius:10px;background:#fff;display:block}
 #einkSheet ol{margin:0;padding-inline-start:22px;font-size:15px;line-height:1.7}#einkSheet code{direction:ltr;unicode-bidi:embed;font-size:13px;word-break:break-all}
 #einkFullV{position:fixed;inset:0;z-index:2147483001;background:#000;display:flex;align-items:center;justify-content:center}
-#einkFullV canvas{background:#fff;image-rendering:pixelated}
+#einkFullV canvas{background:#fff;image-rendering:pixelated;flex:none}
 #einkFullV button{position:fixed;top:max(12px,env(safe-area-inset-top));left:12px;font:inherit;font-size:16px;min-height:44px;border-radius:14px;padding:8px 16px;border:0;background:rgba(40,38,48,.85);color:#fff}
 #einkSheet .msg{min-height:20px;font-size:14px;color:#ffd34d;margin-top:6px}`;
 function build(){
@@ -121,7 +121,7 @@ async function simDev(){try{const s=S();await s.ready;const r=await s.client.fro
   const k=await crypto.subtle.importKey('raw',ub64(window.BuddyCloud.vaultKey()),'AES-GCM',false,['decrypt']);
   const o=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(d.iv)},k,ub64(d.ct))));return{id:o.dev,rk:o.rk}}catch(e){return null}}
 let lastImg=null,pollT=0;
-function fullView(){if(!lastImg)return;const v=el('div');v.id='einkFullV';v.setAttribute('role','dialog');v.setAttribute('aria-label','הלוח במסך מלא');
+function fullView(){if(!lastImg){sheet.querySelector('#einkPeekMsg').textContent='עוד אין תמונה להציג';return}const v=el('div');v.id='einkFullV';v.setAttribute('role','dialog');v.setAttribute('aria-label','הלוח במסך מלא');
   const cv=el('canvas');cv.width=800;cv.height=480;cv.getContext('2d').putImageData(lastImg,0,0);const b=el('button',null,'סגירה');b.type='button';
   const fit=()=>{const W=innerWidth,H=innerHeight,rot=H>W;const s=rot?Math.min(H/800,W/480):Math.min(W/800,H/480);cv.style.width=800*s+'px';cv.style.height=480*s+'px';cv.style.transform=rot?'rotate(90deg)':''};
   const done=()=>{removeEventListener('resize',fit);v.remove();try{document.fullscreenElement&&document.exitFullscreen()}catch(_){}};
@@ -150,7 +150,7 @@ async function cals(){const box=sheet.querySelector('#einkCals'),msg=sheet.query
   draw()}
 function open(){if(!sheet)build();C=load();if(!C.mode){C.mode='agenda';save()} /* the brain draws the simulator once there are settings */const $=s=>sheet.querySelector(s);
   $('#einkEvery').value=String(C.every||15);$('#einkNight').checked=C.night!==0;$('#einkHow').open=!(C.devs||[]).length;
-  drawModes();drawDays();drawDevs();cals();sheet.hidden=false;sheet.scrollTop=0;$('#einkClose').focus()}
+  sheet.hidden=false;sheet.scrollTop=0;$('#einkPeekMsg').textContent='טוען את התמונה...';drawModes();drawDays();drawDevs();cals();$('#einkClose').focus()}
 function close(){sheet.hidden=true;clearTimeout(pollT)}
 window.BuddyEink={open};
 })();
