@@ -44,9 +44,11 @@ for e in ev:
     e.setdefault('bd', False)
 tasks = ['להתקשר לחברת הביטוח', 'לשלוח הצעת מחיר ללקוח', 'לקנות מתנה לדנה', 'להזמין תור למוסך', 'לסיים את המצגת לרבעון הבא כולל הנתונים של נובמבר', 'לחדש דרכון']
 m = eink.Model(now, ev, tasks, {'mx': 19, 'mn': 11, 'rain': 60, 'kind': 'rain'}, [(1, 'המשפחה'), (2, 'יומן משותף')], False)
+days = int(os.environ.get('DAYS') or 7)
+m.days = days
 for mode in ('month', 'agenda', 'tasks', 'week', 'today'):
     cv = eink.render(m, mode)
-    open(os.path.join(out, 'eink-%s.png' % mode), 'wb').write(cv.png())
+    open(os.path.join(out, 'eink-%s%s.png' % (mode, '' if days == 7 else '-%d' % days)), 'wb').write(cv.png())
     b = cv.bmp()
     assert len(b) == 48062, len(b)
     print(mode, 'ok')

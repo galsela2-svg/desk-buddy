@@ -159,20 +159,20 @@ class Canvas:
         F = font(f)['g']
         return sum(F[ch][0] for ch in s if ch in F)
 
-    def fit(self, s, f, maxw):
-        """Shorten logical text with … so it fits maxw pixels."""
+    def fit(self, s, f, maxw, ell=True):
+        """Shorten logical text (with … unless ell is False) so it fits maxw pixels."""
         s = clean(s)
         if maxw is None or self.width(s, f) <= maxw:
             return s
-        ell = self.width('…', f)
-        while s and self.width(s, f) + ell > maxw:
+        e = self.width('…', f) if ell else 0
+        while s and self.width(s, f) + e > maxw:
             s = s[:-1]
-        return s.rstrip() + '…'
+        return s.rstrip() + ('…' if ell else '')
 
-    def text(self, x, y, s, f, c=1, align='r', maxw=None):
+    def text(self, x, y, s, f, c=1, align='r', maxw=None, ell=True):
         """Draw text with its top at y. align 'r': x is the right edge (Hebrew), 'l': left edge, 'c': centre.
         Returns the drawn width."""
-        s = self.fit(s, f, maxw)
+        s = self.fit(s, f, maxw, ell)
         v = visual(s)
         F = font(f)
         w = self.width(v, f)
@@ -317,7 +317,7 @@ def battery_low(cv, x, y):
 class Model:
     """Everything the picture needs. Times are local (the server runs in Israel)."""
 
-    def __init__(self, now, events=(), tasks=(), weather=None, cals=(), low_bat=False, end_of_day='15:45'):
+    def __init__(self, now, events=(), tasks=(), weather=None, cals=(), low_bat=False, end_of_day='15:45', days=7):
         self.now = now
         self.today = now.date()
         self.events = sorted(events, key=lambda e: (not e.get('all'), e['s']))
@@ -326,6 +326,10 @@ class Model:
         self.cals = list(cals)  # [(style, name)] for the legend
         self.low_bat = low_bat
         self.eod = end_of_day
+        self.days = days if days in (5, 6, 7) else 7  # 5 = Sunday-Thursday, 6 = Sunday-Friday
+
+    def shown(self, d):
+        return (d.weekday() + 1) % 7 < self.days
 
     def on(self, d):
         """Events that touch day d (all-day ones first)."""
@@ -382,18 +386,18 @@ def footer(cv, m):
         cv.text(42, y + 2, 'להטעין', 'b15', align='l')
 
 
-def event_line(cv, x_r, y, w, e, m, f='r13', fb='b13', h=16, day=None):
+def event_line(cv, x_r, y, w, e, m, f='r13', fb='b13', h=16, day=None, notime=False):
     """One event as a chip in the given width: [time] title, inside its calendar's marker."""
     if e.get('bd'):
         balloon(cv, x_r - 13, y + 2, 12)
-        cv.text(x_r - 16, y + (h - 15) // 2, e['t'], fb, maxw=w - 18)
+        cv.text(x_r - 16, y + (h - 15) // 2, e['t'], fb, maxw=w - 18, ell=not notime)
         return
     col, pad = chip(cv, x_r - w, y, w, h, e['st'])
     xr = x_r - 3 - pad
     starts_today = day is None or datetime.datetime.fromtimestamp(e['s'] / 1000).date() == day
-    if not e.get('all') and starts_today:
+    if not e.get('all') and starts_today and not notime:
         xr -= cv.text(xr, y + (h - 15) // 2, m.hm(e['s']), fb, col) + 4
-    cv.text(xr, y + (h - 15) // 2, e['t'], f, col, maxw=xr - (x_r - w) - 3)
+    cv.text(xr, y + (h - 15) // 2, e['t'], f, col, maxw=xr - (x_r - w) - 3, ell=not notime)
 
 
 def month_grid(cv, m, x0, y0, w, h, full=True):
@@ -402,20 +406,27 @@ def month_grid(cv, m, x0, y0, w, h, full=True):
     start = sunday_of(first)
     nxt = (first + datetime.timedelta(days=32)).replace(day=1)
     weeks = ((nxt - start).days + 6) // 7
+    if m.days < 7:  # skip a first/last row that has none of the shown days of this month
+        while weeks > 1 and all((start + datetime.timedelta(days=i)).month != m.today.month for i in range(m.days)):
+            start += datetime.timedelta(days=7)
+            weeks -= 1
+        while weeks > 1 and all((start + datetime.timedelta(days=(weeks - 1) * 7 + i)).month != m.today.month for i in range(m.days)):
+            weeks -= 1
+    nd = m.days
     hh = 22 if full else 20
-    cw = w / 7
-    for i in range(7):
+    cw = w / nd
+    for i in range(nd):
         xr = x0 + w - i * cw
         cv.text(int(xr - cw / 2), y0 + 3, DAYS[i] if full else DAYS1[i], 'b15' if full else 'b13', align='c')
     cv.rect(x0, y0 + hh, w, 1)
     rh = (h - hh) / weeks
     for r in range(1, weeks):
         cv.rect(x0, int(y0 + hh + r * rh), w, 1)
-    for i in range(1, 7):
+    for i in range(1, nd):
         cv.rect(int(x0 + w - i * cw), y0 + hh, 1, h - hh)
     tcell = None
     for r in range(weeks):
-        for i in range(7):
+        for i in range(nd):
             d = start + datetime.timedelta(days=r * 7 + i)
             xr, xl = int(x0 + w - i * cw), int(x0 + w - (i + 1) * cw)
             yt, yb = int(y0 + hh + r * rh), int(y0 + hh + (r + 1) * rh)
@@ -447,23 +458,15 @@ def month_grid(cv, m, x0, y0, w, h, full=True):
                     cv.text((xl + xr) // 2, yt + 4, num, 'b15', 0, align='c')
                 else:
                     cv.text((xl + xr) // 2, yt + 4, num, 'b15' if d >= m.today else 'r15', align='c')
+                # the start of each title (Gal 2026-12-15: words, not little squares)
                 evs = m.on(d)
-                mw, gap = 10, 3
-                per = max(1, int((xr - xl - 8 + gap) // (mw + gap)))
-                rows = max(1, int((yb - yt - 28) // 11))
-                cap = per * rows
-                bd = [e for e in evs if e.get('bd')]
-                evs = [e for e in evs if not e.get('bd')]
-                shown = evs[:cap - 1] if len(evs) > cap else evs
-                for k, e in enumerate(shown):
-                    rr, cc = divmod(k, per)
-                    mark(cv, xr - 5 - (cc + 1) * (mw + gap) + gap, yt + 27 + rr * 11, mw, 8, e['st'])
-                if len(evs) > len(shown):
-                    k = len(shown)
-                    rr, cc = divmod(k, per)
-                    cv.text(xr - 5 - cc * (mw + gap), yt + 23 + rr * 11, '+', 'b13')
-                if bd:
-                    balloon(cv, xl + 3, yt + 3, 11)
+                top = yt + 23
+                n = max(0, int((yb - top - 1) // 16))
+                show = evs if len(evs) <= n else evs[:max(0, n - 1)]
+                for k, e in enumerate(show):
+                    event_line(cv, xr - 2, top + k * 16, xr - xl - 3, e, m, h=15, day=d, notime=True)
+                if len(evs) > len(show):
+                    cv.text(xr - 4, top + len(show) * 16, '+%d' % (len(evs) - len(show)), 'b13')
     if tcell:
         cv.frame(*tcell, t=3)
 
@@ -520,6 +523,8 @@ def agenda(cv, m, x0, y0, w, h, sections=('today', 'tomorrow', 'week')):
         y += 24
 
     today, tom = m.today, m.today + datetime.timedelta(days=1)
+    while not m.shown(tom):
+        tom += datetime.timedelta(days=1)
     if 'today' in sections:
         head('היום · %s %d.%d' % (DAYS[(today.weekday() + 1) % 7], today.day, today.month), True)
         ev = m.on(today)
@@ -530,7 +535,7 @@ def agenda(cv, m, x0, y0, w, h, sections=('today', 'tomorrow', 'week')):
             y += 26
         y += 6
     if 'tomorrow' in sections and y + 60 < ybot:
-        head('מחר · %s %d.%d' % (DAYS[(tom.weekday() + 1) % 7], tom.day, tom.month), False)
+        head('%s · %s %d.%d' % ('מחר' if tom == today + datetime.timedelta(days=1) else 'הבא', DAYS[(tom.weekday() + 1) % 7], tom.day, tom.month), False)
         ev = m.on(tom)
         for e in ev:
             row(e, tom)
@@ -541,8 +546,10 @@ def agenda(cv, m, x0, y0, w, h, sections=('today', 'tomorrow', 'week')):
     if 'week' in sections and y + 60 < ybot:
         head('בימים הקרובים', False)
         any_ = False
-        for k in range(2, 8):
-            d = today + datetime.timedelta(days=k)
+        for k in range(1, 9):
+            d = tom + datetime.timedelta(days=k)
+            if not m.shown(d) or (d - today).days > 8:
+                continue
             for e in m.on(d):
                 if datetime.datetime.fromtimestamp(e['s'] / 1000).date() < d and e.get('all'):
                     continue
@@ -625,12 +632,14 @@ def draw_tasks(cv, m):
 
 def draw_week(cv, m):
     s = sunday_of(m.today)
-    e = s + datetime.timedelta(days=6)
+    if not m.shown(m.today):  # weekend with Friday/Saturday hidden: the coming week
+        s += datetime.timedelta(days=7)
+    e = s + datetime.timedelta(days=m.days - 1)
     rng = '%d–%d ב%s' % (s.day, e.day, MONTHS[e.month - 1]) if s.month == e.month else '%d.%d–%d.%d' % (s.day, s.month, e.day, e.month)
-    header(cv, m, 'השבוע', rng)
+    header(cv, m, 'השבוע' if s <= m.today else 'השבוע הבא', rng)
     y0, y1 = 52, H - 22
-    cw = W / 7
-    for i in range(7):
+    cw = W / m.days
+    for i in range(m.days):
         d = s + datetime.timedelta(days=i)
         xr, xl = int(W - i * cw), int(W - (i + 1) * cw)
         if i:
@@ -909,7 +918,7 @@ class Job:
             self.log('eink: weather:', str(e)[:120])
         legend = [(st[x['id']], clean(x.get('n') or 'יומן')) for x in show if st.get(x['id'])]
         low = any(v and v < 3.55 for v in self.bat.values())
-        return Model(now, evs, tasks, wx, legend, low, self.b.prof.get('homeAt') or '15:45')
+        return Model(now, evs, tasks, wx, legend, low, self.b.prof.get('homeAt') or '15:45', int(c.get('days') or 7))
 
     # ---- out
     def run(self, c, devs):

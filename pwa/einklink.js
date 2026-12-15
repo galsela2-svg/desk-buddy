@@ -67,6 +67,8 @@ function build(){
   </div>
   <h3>מה מוצג עכשיו</h3><div class="box"><canvas id="einkPeek" width="800" height="480" aria-label="התמונה שעל הלוח"></canvas><div id="einkPeekMsg" class="dim" style="margin-top:6px"></div></div>
   <h3>תצוגה</h3><div class="modes" id="einkModes" role="group" aria-label="תצוגה"></div>
+  <h3 id="einkDaysH">אילו ימים בלוח</h3><div class="box"><div class="seg" id="einkDays" role="group" aria-labelledby="einkDaysH" style="width:100%"></div>
+   <p style="margin:8px 0 0">בלי שישי ושבת, החודש והשבוע מראים רק ימי עבודה, ויש יותר מקום לכל יום.</p></div>
   <h3>אילו יומנים</h3><div class="box"><p>"שלי" מלא בשחור, "אחר" במסגרת. מה שמוסתר לא מופיע בכלל.</p><div id="einkCals"></div><div id="einkCalMsg" class="msg"></div></div>
   <h3>רענון וסוללה</h3><div class="box">
    <div class="row"><label class="t" for="einkEvery">בודק שינויים כל</label><select id="einkEvery"><option value="5">5 דקות</option><option value="10">10 דקות</option><option value="15">רבע שעה</option><option value="30">חצי שעה</option><option value="60">שעה</option></select></div>
@@ -88,9 +90,12 @@ function build(){
   for(const[id,t,d]of MODES){const b=el('button','mode');b.type='button';b.dataset.mode=id;
     const pic=id==='auto'?el('div','auto','A'):el('img');if(id!=='auto'){pic.src=base+'eink/prev-'+id+'.png';pic.alt='';pic.loading='lazy'}
     b.append(pic,el('b',null,t),el('small',null,d));b.onclick=()=>{C.mode=id;save();drawModes()};grid.append(b)}
+  const dg=$('#einkDays');
+  for(const[v,t]of[[5,'ראשון עד חמישי'],[6,'ראשון עד שישי'],[7,'כל השבוע']]){const b=el('button',null,t);b.type='button';b.dataset.days=v;b.style.flex='1';b.onclick=()=>{C.days=v;save();drawDays()};dg.append(b)}
   $('#einkEvery').onchange=e=>{C.every=+e.target.value;save()};
   $('#einkNight').onchange=e=>{C.night=e.target.checked?1:0;save()};
 }
+function drawDays(){for(const b of sheet.querySelectorAll('#einkDays button'))b.setAttribute('aria-pressed',String(+(C.days||7)===+b.dataset.days))}
 function drawModes(){for(const b of sheet.querySelectorAll('.mode'))b.setAttribute('aria-pressed',String((C.mode||'agenda')===b.dataset.mode))}
 const ago=t=>{if(!t)return'עוד לא';const m=Math.round((Date.now()-t)/6e4);return m<1?'עכשיו':m<60?'לפני '+m+' דק׳':m<1440?'לפני '+Math.round(m/60)+' שע׳':'לפני '+Math.round(m/1440)+' ימים'};
 const pct=v=>v?Math.max(0,Math.min(100,Math.round((v-3.3)/(4.15-3.3)*100))):null;
@@ -128,7 +133,7 @@ async function cals(){const box=sheet.querySelector('#einkCals'),msg=sheet.query
   draw()}
 function open(){if(!sheet)build();C=load();const $=s=>sheet.querySelector(s);
   $('#einkEvery').value=String(C.every||15);$('#einkNight').checked=C.night!==0;$('#einkHow').open=!(C.devs||[]).length;
-  drawModes();drawDevs();cals();sheet.hidden=false;sheet.scrollTop=0;$('#einkClose').focus()}
+  drawModes();drawDays();drawDevs();cals();sheet.hidden=false;sheet.scrollTop=0;$('#einkClose').focus()}
 function close(){sheet.hidden=true}
 window.BuddyEink={open};
 })();
