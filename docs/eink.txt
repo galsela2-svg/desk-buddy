@@ -27,7 +27,8 @@ const cors = {
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
 };
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
-const bmpResp = (b: Uint8Array) => new Response(b, { headers: { 'Content-Type': 'image/bmp', 'Cache-Control': 'no-store', 'Content-Length': String(b.length) } });
+const isPng = (b: Uint8Array) => b.length > 24 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47;
+const bmpResp = (b: Uint8Array) => new Response(b, { headers: { 'Content-Type': isPng(b) ? 'image/png' : 'image/bmp', 'Cache-Control': 'no-store', 'Content-Length': String(b.length) } });
 type Obj = Record<string, unknown>;
 
 let ready = false;
@@ -194,9 +195,11 @@ async function api(req: Request, b: Obj) {
       const hit = await byRk(b);
       if (!hit) return json({ error: 'not yours' }, 403);
       const s = String(b.img || '');
-      if (s.length > 70000 || !s.startsWith('Qk')) return json({ error: 'bad image' }, 400); // 'Qk' = "BM"
+      // 1-bit BMP ('Qk' = "BM"), or in gray mode a 2-bit grayscale PNG ('iVBOR' = "\x89PNG", firmware 1.6+)
+      if (s.length > 200000 || !(s.startsWith('Qk') || s.startsWith('iVBOR'))) return json({ error: 'bad image' }, 400);
       const bytes = b64d(s);
-      if (bytes.length !== 48062) return json({ error: 'bad size' }, 400);
+      if (s.startsWith('Qk') ? bytes.length !== 48062 : !(isPng(bytes) && new DataView(bytes.buffer).getUint32(16) === 800 &&
+        new DataView(bytes.buffer).getUint32(20) === 480 && bytes[24] === 2 && bytes[25] === 0)) return json({ error: 'bad size' }, 400);
       const [mac, d] = hit;
       await put('img', mac, { b64: s, h: String(b.h || '').replace(/[^0-9a-f]/g, '').slice(0, 16) || 'x', every: Number(b.every) || 15, night: b.night ? 1 : 0, at: Date.now() });
       return json({ ok: true, bat: d.bat || 0, seen: d.seen || 0 });

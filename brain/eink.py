@@ -21,6 +21,7 @@ import aesgcm, base64, datetime, hashlib, json, os, struct, threading, time, url
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 W, H = 800, 480
+LEVEL = (255, 0, 170, 85)  # pixel value -> gray: white, black, light gray, dark gray
 DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת']
 DAYS1 = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳']
 MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר']
@@ -97,8 +98,13 @@ def clean(t):
 
 # ---------------------------------------------------------------- 1-bit canvas
 class Canvas:
-    def __init__(self):
-        self.p = bytearray(W * H)  # 1 = black
+    def __init__(self, gray=False):
+        self.p = bytearray(W * H)  # 0 white, 1 black, 2 light gray, 3 dark gray (grays only when gray is on)
+        self.g = bool(gray)
+
+    def soft(self, c=1):
+        """Colour for things that should step back (past days, other months, inner grid lines): dark gray in gray mode."""
+        return 3 if self.g else c
 
     def rect(self, x, y, w, h, c=1):
         x0, y0, x1, y1 = max(0, int(x)), max(0, int(y)), min(W, int(x + w)), min(H, int(y + h))
@@ -226,7 +232,7 @@ class Canvas:
             for i in range(W // 8):
                 v = 0
                 for k in range(8):
-                    v = (v << 1) | (0 if r[i * 8 + k] else 1)  # bit 1 = palette[1] = white
+                    v = (v << 1) | (0 if r[i * 8 + k] in (1, 3) else 1)  # bit 1 = palette[1] = white
                 b[i] = v
             rows.append(bytes(b))
         data = b''.join(rows)
@@ -234,11 +240,27 @@ class Canvas:
         info = struct.pack('<IiiHHIIiiII', 40, W, H, 1, 1, 0, len(data), 2835, 2835, 2, 2)
         return head + info + b'\x00\x00\x00\x00\xff\xff\xff\x00' + data
 
+    def png2(self):
+        """2-bit grayscale PNG for the panel in gray mode (TRMNL firmware 1.6+ shows 4 shades)."""
+        q = (3, 0, 2, 1)  # 0 white, 1 black, 2 light, 3 dark  ->  2-bit gray value (0 black .. 3 white)
+        raw = bytearray()
+        for y in range(H):
+            r = self.p[y * W:(y + 1) * W]
+            b = bytearray(W // 4)
+            for i in range(W // 4):
+                b[i] = (q[r[i * 4]] << 6) | (q[r[i * 4 + 1]] << 4) | (q[r[i * 4 + 2]] << 2) | q[r[i * 4 + 3]]
+            raw += b'\x00' + b
+
+        def chunk(t, d):
+            return struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
+        return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', W, H, 2, 0, 0, 0, 0))
+                + chunk(b'IDAT', zlib.compress(bytes(raw), 9)) + chunk(b'IEND', b''))
+
     def png(self, scale=1):
         """Grayscale PNG (for previews)."""
         raw = bytearray()
         for y in range(H):
-            r = bytes(0 if v else 255 for v in self.p[y * W:(y + 1) * W])
+            r = bytes(LEVEL[v] for v in self.p[y * W:(y + 1) * W])
             if scale > 1:
                 r = bytes(b for b in r for _ in range(scale))
             for _ in range(scale):
@@ -257,6 +279,12 @@ def chip(cv, x, y, w, h, style):
     if style == 0:
         cv.rect(x, y, w, h)
         return 0, 0
+    if cv.g and style in (1, 2):  # gray mode (Gal 2026-12-15): others' calendars are a light gray block
+        cv.rect(x, y, w, h, 2)
+        if style == 2:
+            cv.rect(x + w - 6, y, 6, h, 3)
+            return 1, 6
+        return 1, 0
     if style == 3:
         cv.dash(x, y, w, h)
         return 1, 0
@@ -271,6 +299,10 @@ def chip(cv, x, y, w, h, style):
 def mark(cv, x, y, w, h, style):
     if style == 0:
         cv.rect(x, y, w, h)
+    elif cv.g and style == 1:
+        cv.rect(x, y, w, h, 2)
+    elif cv.g and style == 2:
+        cv.rect(x, y, w, h, 3)
     elif style == 2:
         cv.frame(x, y, w, h)
         cv.hatch(x, y, w, h, 3)
@@ -425,9 +457,9 @@ def month_grid(cv, m, x0, y0, w, h, full=True):
     cv.rect(x0, y0 + hh, w, 1)
     rh = (h - hh) / weeks
     for r in range(1, weeks):
-        cv.rect(x0, int(y0 + hh + r * rh), w, 1)
+        cv.rect(x0, int(y0 + hh + r * rh), w, 1, cv.soft())
     for i in range(1, nd):
-        cv.rect(int(x0 + w - i * cw), y0 + hh, 1, h - hh)
+        cv.rect(int(x0 + w - i * cw), y0 + hh, 1, h - hh, cv.soft())
     tcell = None
     for r in range(weeks):
         for i in range(nd):
@@ -439,7 +471,7 @@ def month_grid(cv, m, x0, y0, w, h, full=True):
             if d == m.today:
                 tcell = (xl, yt, xr - xl + 1, yb - yt + 1)
             if not inside:
-                cv.text(xr - 5, yt + 3, num, 'r13')
+                cv.text(xr - 5, yt + 3, num, 'r13', cv.soft())
                 continue
             if full:
                 if d == m.today:
@@ -447,7 +479,7 @@ def month_grid(cv, m, x0, y0, w, h, full=True):
                     cv.rect(xr - nw - 3, yt + 2, nw, 20)
                     cv.text(xr - 8, yt + 3, num, 'b17', 0)
                 else:
-                    cv.text(xr - 5, yt + 3, num, 'b17' if d >= m.today else 'r17')
+                    cv.text(xr - 5, yt + 3, num, 'b17' if d >= m.today else 'r17', 1 if d >= m.today else cv.soft())
                 evs = m.on(d)
                 top, avail = yt + 24, yb - yt - 25
                 n = max(0, int((avail + 2) // 18))
@@ -461,7 +493,7 @@ def month_grid(cv, m, x0, y0, w, h, full=True):
                     cv.disc((xl + xr) // 2, yt + 13, 11)
                     cv.text((xl + xr) // 2, yt + 4, num, 'b15', 0, align='c')
                 else:
-                    cv.text((xl + xr) // 2, yt + 4, num, 'b15' if d >= m.today else 'r15', align='c')
+                    cv.text((xl + xr) // 2, yt + 4, num, 'b15' if d >= m.today else 'r15', 1 if d >= m.today else cv.soft(), align='c')
                 # the start of each title (Gal 2026-12-15: words, not little squares)
                 evs = m.on(d)
                 top = yt + 23
@@ -511,7 +543,7 @@ def agenda(cv, m, x0, y0, w, h, sections=('today', 'tomorrow', 'week')):
         cur = not e.get('all') and e['s'] <= now_ms < e['e'] and day == m.today
         if cur:
             cv.rect(x0 + 6, y - 2, w - 12, 24)
-        c = 0 if cur else 1
+        c = 0 if cur else cv.soft() if past else 1
         t = 'כל היום' if e.get('all') else m.hm(e['s'])
         cv.text(tx, y + 1, t, 'b15', c)
         tx -= 52 if not e.get('all') else cv.width(clean(t), 'b15') + 8
@@ -653,7 +685,7 @@ def draw_week(cv, m):
             cv.rect(xl + 1, y0, xr - xl - 1, 26)
             cv.text((xl + xr) // 2, y0 + 4, lab, 'b17', 0, align='c')
         else:
-            cv.text((xl + xr) // 2, y0 + 4, lab, 'b17' if d >= m.today else 'r17', align='c')
+            cv.text((xl + xr) // 2, y0 + 4, lab, 'b17' if d >= m.today else 'r17', 1 if d >= m.today else cv.soft(), align='c')
         cv.rect(xl, y0 + 26, xr - xl, 1)
         y = y0 + 32
         evs = m.on(d)
@@ -790,8 +822,8 @@ def pick_mode(mode, now, eod='15:45'):
     return 'agenda'
 
 
-def render(m, mode):
-    cv = Canvas()
+def render(m, mode, gray=False):
+    cv = Canvas(gray)
     DRAW[pick_mode(mode, m.now, m.eod)](cv, m)
     return cv
 
@@ -839,7 +871,7 @@ class Job:
         # without keys, to docs coll 'einkcfg' id owner; read every few seconds, newer than the vault wins
         q = self.quick
         if q and (q.get('at') or 0) >= (c.get('at') or 0):
-            c = dict(c, **{k: v for k, v in q.items() if k in ('mode', 'days', 'mine', 'hide', 'names', 'every', 'night', 'at')})
+            c = dict(c, **{k: v for k, v in q.items() if k in ('mode', 'days', 'mine', 'hide', 'names', 'every', 'night', 'gray', 'at')})
         return c
 
     def pull_quick(self):
@@ -983,8 +1015,8 @@ class Job:
     def run(self, c, devs):
         try:
             m = self.gather(c)
-            cv = render(m, c.get('mode') or 'agenda')
-            bmp = cv.bmp()
+            cv = render(m, c.get('mode') or 'agenda', bool(c.get('gray')))
+            bmp = cv.png2() if cv.g else cv.bmp()
             h = hashlib.sha1(bmp).hexdigest()[:12]
             targets = list(devs)
             try:
