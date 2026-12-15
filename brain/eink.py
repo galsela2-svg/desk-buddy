@@ -828,20 +828,40 @@ class Job:
         self.t_cals = 0
         self.bat = {}
         self.err = None
+        self.quick, self.t_quick = {}, 0
 
     def cfg(self):
         try:
-            return json.loads(self.b.vault.get('buddyEink1') or '{}') or {}
+            c = json.loads(self.b.vault.get('buddyEink1') or '{}') or {}
         except Exception:
-            return {}
+            c = {}
+        # quick settings (Gal 2026-12-15: a new mode should show at once): the app also writes the look settings,
+        # without keys, to docs coll 'einkcfg' id owner; read every few seconds, newer than the vault wins
+        q = self.quick
+        if q and (q.get('at') or 0) >= (c.get('at') or 0):
+            c = dict(c, **{k: v for k, v in q.items() if k in ('mode', 'days', 'mine', 'hide', 'names', 'every', 'night', 'at')})
+        return c
+
+    def pull_quick(self):
+        if time.time() - self.t_quick < 6:
+            return
+        self.t_quick = time.time()
+        try:
+            rows = self.b.sb.select(self.b.grp, 'einkcfg', id_eq=self.b.owner)
+            if rows and rows[0].get('created_by') == self.b.owner:
+                self.quick = rows[0].get('data') or {}
+        except Exception:
+            pass
 
     def tick(self):
+        if self.b.vault.get('buddyEink1'):
+            self.pull_quick()
         c = self.cfg()
         if not c or self.busy:
             return
         devs = [d for d in c.get('devs') or [] if isinstance(d, dict) and d.get('id') and d.get('rk')]
         every = max(5, int(c.get('every') or 15)) * 60
-        key = json.dumps({k: v for k, v in c.items() if k != 'at'}, sort_keys=True)
+        key = json.dumps({k: v for k, v in c.items() if k not in ('at', 'devs')}, sort_keys=True) + json.dumps(c.get('devs'), sort_keys=True)
         now = datetime.datetime.now()
         night = c.get('night', 1) and (now.hour >= 22 or now.hour < 6)
         due = key != self.last_key or (time.time() - self.t_last > every and not (night and time.time() - self.t_last < 3 * 3600))
@@ -951,7 +971,8 @@ class Job:
             wx = weather(self.b.prof)
         except Exception as e:
             self.log('eink: weather:', str(e)[:120])
-        legend = [(st[x['id']], clean(x.get('n') or 'יומן')) for x in show if st.get(x['id'])]
+        names = c.get('names') or {}
+        legend = [(st[x['id']], clean(names.get(x['id']) or x.get('n') or 'יומן')) for x in show if st.get(x['id'])]
         vs = [v for v in self.bat.values() if v]
         bat = None
         if vs:  # Li-ion 3.3 V empty .. 4.15 V full, rounded to 10% so the picture doesn't change for every millivolt
