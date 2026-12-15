@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>להתקין את פיקורו על המסך העגול</title>
+<meta name="theme-color" content="#0E0D12">
+<script type="module" src="ewt/install-button.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#0e0d12;--card:#16141c;--line:#2a2633;--tx:#f4f1f8;--mut:#b9b1c6;--acc:#9ff3e1}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:18px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Rubik,system-ui,sans-serif}
+main{max-width:640px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:28px;line-height:1.25;margin:8px 0 6px}
+.sub{color:var(--mut);margin:0 0 22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px;margin:16px 0}
+ol{margin:0;padding-inline-start:22px}
+li{margin:10px 0}
+.btn{display:block;text-align:center;margin:8px 0 2px}
+esp-web-install-button button,.big{font:inherit;font-size:20px;font-weight:700;padding:16px 28px;border:0;border-radius:18px;background:var(--acc);color:#07070b;cursor:pointer;min-height:56px}
+.en{direction:ltr;unicode-bidi:isolate;display:inline-block;font-weight:600;background:#221f2a;border-radius:8px;padding:1px 8px}
+.warn{color:#ffd34d}
+.mut{color:var(--mut);font-size:16px}
+.eyes{display:flex;gap:26px;justify-content:center;margin:6px 0 4px}
+.eyes i{width:46px;height:58px;border-radius:18px;background:var(--acc);display:block;animation:bl 4s infinite}
+@keyframes bl{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@media (prefers-reduced-motion:reduce){.eyes i{animation:none}}
+details summary{cursor:pointer;font-weight:600}
+code{direction:ltr;unicode-bidi:isolate}
+</style>
+</head>
+<body>
+<main>
+<div class="eyes" aria-hidden="true"><i></i><i></i></div>
+<h1>להתקין את פיקורו על המסך העגול</h1>
+<p class="sub">פעם אחת, דרך הכבל, מהמחשב. אחרי זה הוא מתעדכן לבד דרך ה-Wi-Fi.</p>
+
+<div class="card">
+<ol>
+<li>פותחים את הדף הזה ב-Chrome במחשב.</li>
+<li>מחברים את הלוח למחשב בכבל USB-C.</li>
+<li>לוחצים על הכפתור:</li>
+</ol>
+<div class="btn">
+<esp-web-install-button manifest="firmware/manifest.json">
+ <button slot="activate" class="big">להתקין את פיקורו</button>
+ <span slot="unsupported"><span class="warn">הדפדפן הזה לא יכול. פותחים את הדף ב-Chrome במחשב.</span></span>
+ <span slot="not-allowed"><span class="warn">צריך לפתוח את הדף בכתובת המלאה שלו (https).</span></span>
+</esp-web-install-button>
+</div>
+<ol start="4">
+<li>בחלון של Chrome בוחרים את הלוח. השם שלו נראה בערך כך:<br><span class="en">USB JTAG/serial debug unit</span><br>ולוחצים:<br><span class="en">Connect</span></li>
+<li>לוחצים:<br><span class="en">Install Pikoro</span><br>ואז מאשרים עם:<br><span class="en">Install</span></li>
+<li>מחכים כדקה עד שכתוב שהסתיים.</li>
+<li>החלון מבקש Wi-Fi: בוחרים את הרשת של המשרד, מקלידים סיסמה, ולוחצים:<br><span class="en">Connect</span></li>
+<li>על המסך העגול מופיע ריבוע לסריקה. ממשיכים לשלב הבא.</li>
+</ol>
+</div>
+
+<div class="card">
+<h2 style="margin:0 0 8px;font-size:21px">לחבר אותו לאפליקציה</h2>
+<ol>
+<li>בטלפון, באפליקציה: הגדרות, מסכים, להפוך מסך לבאדי. שם מופיע קוד.</li>
+<li>סורקים במצלמה של הטלפון את הריבוע שעל המסך העגול (הטלפון צריך להיות על אותו Wi-Fi).</li>
+<li>בדף שנפתח מקלידים את הקוד ולוחצים "שמירה".</li>
+<li>תוך כמה שניות הוא מתעורר עם עיניים, ומעכשיו מקבל את ההודעות שלך.</li>
+</ol>
+</div>
+
+<div class="card">
+<h2 style="margin:0 0 8px;font-size:21px">מה עושים איתו</h2>
+<ul>
+<li>נגיעה: הוא שמח. נגיעה בעין: הוא ממצמץ.</li>
+<li>שתי נגיעות מהירות: עיני לב.</li>
+<li>לחיצה ארוכה: שולח לב לחברים. על הודעה פתוחה: לב בחזרה למי ששלח.</li>
+<li>ליטוף (מחזיקים ומזיזים): גרגור.</li>
+<li>החלקה למעלה: שעה ותאריך. החלקה למטה: שקט, בלי צלילים.</li>
+<li>הודעה שמגיעה: טבעת בצבע של השולח והוא קורא אותה. נגיעה: הדף הבא.</li>
+<li>לנער אותו: מסוחרר. להפוך אותו: מתלונן.</li>
+</ul>
+</div>
+
+<div class="card">
+<details>
+<summary>במשרד אחר, או בלי מחשב</summary>
+<p class="mut">כשהוא לא מוצא Wi-Fi מוכר במשך 2 דקות, הוא פותח רשת משלו בשם <span class="en">Pikoro-XXXX</span> ומציג ריבוע. סורקים אותו בטלפון, נפתח דף, בוחרים את הרשת החדשה ומקלידים סיסמה (ואם צריך גם קוד מהאפליקציה). הוא זוכר עד 4 רשתות.</p>
+</details>
+<details>
+<summary>הכפתור לא מוצא את הלוח</summary>
+<p class="mut">מנסים כבל אחר: חלק מהכבלים מעבירים רק חשמל. אם עדיין לא: מנתקים את הכבל, מחזיקים את הכפתור <span class="en">BOOT</span> שעל הלוח, מחברים את הכבל בזמן שמחזיקים, משחררים ולוחצים שוב על "להתקין את פיקורו". בסוף ההתקנה מנתקים ומחברים את הכבל.</p>
+</details>
+<details>
+<summary>עדכונים</summary>
+<p class="mut">הוא בודק לבד כל כמה שעות אם יש גרסה חדשה ומתעדכן כשהוא ישן או כשמדליקים אותו. גרסה נוכחית באתר: <span class="en" id="ver">...</span></p>
+</details>
+</div>
+<p class="mut">הקוד פתוח במאגר של הפרויקט (תיקייה <span class="en">firmware</span>). כלי ההתקנה: <span class="en">ESP Web Tools</span> (רישיון Apache-2.0).</p>
+</main>
+<script>fetch('firmware/manifest.json',{cache:'no-store'}).then(r=>r.json()).then(m=>{document.getElementById('ver').textContent=m.version}).catch(()=>{document.getElementById('ver').textContent='עוד לא נבנתה'})</script>
+</body>
+</html>

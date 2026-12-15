@@ -1,0 +1,129 @@
+/* Side mode (Gal 2026-12-13, wide-screen thread): whenever the buddy's screen has spare width at the side
+   (phone turned sideways, iPad/computer buddy screen, any wide window), the buddy hops over to the right
+   and shows its info in a clear panel on its left: clock and date, weather, next meetings, what is playing, ynet.
+   Only inside the embedded buddy (sim.html?embed=1). The sim exposes a small hook: window.__simSide. */
+(function(){
+'use strict';
+if(!/[?&]embed=1/.test(location.search))return;
+const ENTER=1.3,LEAVE=1.18,MINP=250; // aspect to enter / leave, smallest useful panel width (px)
+const css=`
+body.embed .buddy{will-change:transform}
+body.embed.side{--bw:min(94vh,58vw)}
+body.embed.side .stage{justify-content:flex-end;padding-right:max(2.5vw,env(safe-area-inset-right))}
+body.embed.side .buddy{width:var(--bw)}
+#sideP{position:fixed;z-index:3;top:0;bottom:0;left:0;right:calc(var(--bw,0px) + max(2.5vw,env(safe-area-inset-right)) + 3vw);
+ display:flex;flex-direction:column;justify-content:center;gap:clamp(8px,2.4vh,18px);
+ padding:max(12px,env(safe-area-inset-top)) 0 max(12px,env(safe-area-inset-bottom)) max(4vw,env(safe-area-inset-left));
+ color:#f3eff7;font:400 clamp(14px,4vmin,22px)/1.35 Rubik,system-ui,-apple-system,sans-serif;direction:rtl;text-align:right;
+ visibility:hidden;opacity:0;transform:translateX(-18px);transition:opacity .5s,transform .5s,visibility 0s .5s;overflow:hidden;pointer-events:none}
+body.side.arrived #sideP{visibility:visible;opacity:1;transform:none;transition:opacity .7s,transform .7s;pointer-events:auto}
+#sideP .clk .t{font:600 clamp(44px,17vmin,128px)/1 Rubik,system-ui,sans-serif;direction:ltr;text-align:right;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+#sideP .clk .d{color:#c9c1d4;margin-top:.3em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sideP .clk .h{color:#ffd88a;font-size:.86em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sideP .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:clamp(8px,2vh,14px)}
+#sideP .cd{background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:.55em .8em;min-width:0}
+#sideP .cd[hidden]{display:none}
+#sideP .k{font-size:.72em;color:var(--acc,#9ff3e1);letter-spacing:.02em;margin-bottom:.15em}
+#sideP .big{font-size:1.5em;font-weight:600;line-height:1.1;direction:ltr;text-align:right;display:flex;gap:.3em;justify-content:flex-end;align-items:center}
+#sideP .s{color:#c9c1d4;font-size:.86em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sideP .ev{display:flex;gap:.5em;white-space:nowrap;overflow:hidden}
+#sideP .ev b{font-weight:600;direction:ltr;font-variant-numeric:tabular-nums;flex:none}
+#sideP .ev span{overflow:hidden;text-overflow:ellipsis}
+#sideP .ev .cdot{flex:none;width:.55em;height:.55em;border-radius:50%;align-self:center}/* calendar colour, Gal 2026-12-13 */
+@media (min-height:431px){#sideP #spCal{grid-column:1/-1}}#sideP .sh{font-size:.72em;color:#c9c1d4;margin-top:.25em}#sideP .ev.now b{color:var(--acc,#9ff3e1)}
+#sideP .nw{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#sideP button.cd{all:unset;box-sizing:border-box;display:block;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:.55em .8em;cursor:pointer;min-width:0}
+#sideP button.cd:focus-visible{outline:2px solid var(--acc,#9ff3e1)}
+@media (max-height:430px){#sideP .h{display:none}#sideP .nw{-webkit-line-clamp:1}#sideP:has(#spCal:not([hidden])) #spNews{display:none}}
+@media (prefers-reduced-motion:reduce){#sideP{transition:none}}
+`;
+let H=null,on=false,busy=false,timers=[];
+const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.textContent=h;return e};
+function build(){
+  const st=document.createElement('style');st.id='sideCss';st.textContent=css;document.head.append(st);
+  const P=el('aside');P.id='sideP';P.setAttribute('aria-label','מידע של הבאדי');
+  P.innerHTML='<div class="clk"><div class="t" id="spT"></div><div class="d" id="spD"></div><div class="h" id="spH"></div></div>'+
+   '<div class="row"><div class="cd" id="spWx"><div class="k">מזג אוויר</div><div class="big" id="spWxT"></div><div class="s" id="spWxS"></div></div>'+
+   '<div class="cd" id="spCal" hidden><div class="k">הלוז שלך</div><div id="spCalL"></div></div></div>'+
+   '<div class="cd" id="spMus" hidden><div class="k" id="spMusK">מנגן עכשיו</div><div class="s" id="spMusT" style="color:#f3eff7"></div></div>'+
+   '<button class="cd" id="spNews" type="button" hidden aria-label="לפתוח את החדשות על הבאדי"><div class="k">ynet</div><div class="nw" id="spNewsT"></div></button>';
+  document.body.append(P);
+  P.querySelector('#spNews').addEventListener('click',()=>{try{H.openNews()}catch(_){}});
+}
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const hm=ms=>{const d=new Date(ms);return pad(d.getHours())+':'+pad(d.getMinutes())};
+function clock(){
+  const d=new Date();$('spT').textContent=H&&H.ILT?H.ILT():pad(d.getHours())+':'+pad(d.getMinutes());
+  try{$('spD').textContent=d.toLocaleDateString('he-IL',{timeZone:'Asia/Jerusalem',weekday:'long',day:'numeric',month:'long'})}catch(_){}
+  try{$('spH').textContent=new Intl.DateTimeFormat('he-IL-u-ca-hebrew',{timeZone:'Asia/Jerusalem',day:'numeric',month:'long'}).format(d)}catch(_){}
+}
+let calAt=0,calEv=null,calNone=false,newsAt=0;
+function fill(){
+  if(!H)return;clock();
+  try{const c=H.col();if(/^#/.test(c))document.body.style.setProperty('--acc',c)}catch(_){}
+  // weather (the sim fetches it for its own info screen)
+  const D=H.wx();
+  if(D){$('spWxT').textContent='';const ic=el('span',null,D.ic),t=el('span',null,D.T+'°');$('spWxT').append(t,ic);
+    $('spWxS').textContent=D.sky+' · '+D.mn+'°–'+D.mx+'°'+(D.rainAt?' · גשם ב-'+D.rainAt:D.pp>=10?' · סיכוי לגשם '+D.pp+'%':'');
+    $('spWx').title=H.city()||''}
+  else{$('spWxT').textContent='--°';$('spWxS').textContent='בודק מזג אוויר...'}
+  // calendar: the app's voice module reads Google Calendar (only when Gal connected it)
+  const V=(()=>{try{return window.parent!==window&&window.parent.BuddyVoice}catch(_){return null}})();
+  if(V&&(V.sched||V.cal)&&Date.now()-calAt>5*6e4){calAt=Date.now();Promise.resolve(V.sched?V.sched():V.cal()).then(L=>{calEv=Array.isArray(L)?L:null;calNone=!calEv;drawCal()},()=>{calNone=true;drawCal()})}
+  drawCal();
+  // music (radio / Spotify), sent to the sim by the host page
+  const m=window.__L2&&window.__L2.mus;
+  $('spMus').hidden=!m;if(m){$('spMusK').textContent=m.src==='radio'?'רדיו':'מנגן עכשיו';$('spMusT').textContent=m.title+(m.artist?' · '+m.artist:'')}
+  // news: top ynet headline
+  if(window.BuddyNews&&Date.now()-newsAt>10*6e4){newsAt=Date.now();window.BuddyNews.get().then(L=>{if(L&&L[0]){$('spNewsT').textContent=L[0].t;$('spNews').hidden=false}},()=>{})}
+}
+function drawCal(){
+  const box=$('spCal');if(!calEv){box.hidden=!calNone;if(calNone){$('spCalL').textContent='';$('spCalL').append(el('div','s','היומן לא מחובר, או שלא הצלחתי לקרוא אותו'))}return}
+  const n=Date.now(),de=k=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+k);return+d};
+  const T=calEv.filter(e=>e&&e.e>n&&e.s<de(1)).sort((a,b)=>a.s-b.s),W=calEv.filter(e=>e&&e.s>=de(1)&&e.s<de(2)).sort((a,b)=>a.s-b.s);
+  const L=$('spCalL');L.textContent='';box.hidden=false;
+  /* birthdays (balloon events) from voice.js, Gal 2026-12-13 */
+  const BV=(()=>{try{return window.parent!==window&&window.parent.BuddyVoice}catch(_){return null}})(),bd=k=>{try{return(BV&&BV.bdays&&BV.bdays(k))||[]}catch(_){return[]}};
+  const sec=(h,A,max,k)=>{L.append(el('div','sh',h));for(const b of bd(k)){const r=el('div','ev');r.append(el('b',null,'🎈'),el('span',null,(b.heb?'יום הולדת עברי ל':'יום הולדת ל')+b.n));L.append(r)}if(!A.length){if(!bd(k).length)L.append(el('div','s','אין פגישות'));return}
+    for(const e of A.slice(0,max)){const r=el('div','ev'+(e.s<=n?' now':''));const c=/^#[0-9a-f]{6}$/i.test(String(e.c||''))?e.c:'';if(c){const d=el('i','cdot');d.style.background=c;r.append(d)}r.append(el('b',null,e.s<=n?'עכשיו':hm(e.s)),el('span',null,e.t||'פגישה'));L.append(r)}
+    if(A.length>max)L.append(el('div','s','ועוד '+(A.length-max)))};
+  sec('היום',T,3,0);sec('מחר',W,2,1);
+}
+
+function want(){const w=innerWidth,h=innerHeight||1,a=w/h,pw=w-Math.min(h*.94,w*.58);return on?(a>=LEAVE&&pw>=MINP*.9):(a>=ENTER&&pw>=MINP)}
+// the walk: FLIP from the old spot, a few little hops on the way, eyes looking where it goes
+function walk(toSide){
+  const B=document.querySelector('.buddy');if(!B){document.body.classList.toggle('side',toSide);return}
+  timers.forEach(clearTimeout);timers=[];busy=true;
+  const a=B.getBoundingClientRect();
+  if(!toSide)document.body.classList.remove('arrived');
+  document.body.classList.toggle('side',toSide);
+  const b=B.getBoundingClientRect();
+  const dx=(a.left+a.width/2)-(b.left+b.width/2),dy=(a.top+a.height/2)-(b.top+b.height/2),s=a.width/(b.width||1);
+  const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const dir=dx<0?-1:1; // -1: moving right
+  const look=()=>{try{H.lookAt(233-dir*170,240)}catch(_){}};look();
+  const done=()=>{busy=false;if(toSide){document.body.classList.add('arrived');try{H.lookAt(60,250);H.hop(8)}catch(_){};fill()}};
+  if(reduce||Math.abs(dx)<4){done();return}
+  const K=[],N=4;for(let i=0;i<=N*2;i++){const f=i/(N*2),k=1-f,hopY=i%2?-Math.min(26,b.height*.06):0;
+    K.push({transform:`translate(${dx*k}px,${dy*k+hopY}px) scale(${1+(s-1)*k},${(1+(s-1)*k)*(i%2?1.02:.97)})`,offset:f})}
+  K[K.length-1].transform='none';
+  const an=B.animate(K,{duration:1400,easing:'linear'});
+  for(let t=250;t<1400;t+=300)timers.push(setTimeout(look,t));
+  an.onfinish=done;an.oncancel=()=>{busy=false};
+}
+function check(){if(!H)return;const w=want();if(w!==on){on=w;walk(on)}}
+let glance=0;
+function tick(){if(on&&!busy){fill();
+  // now and then the buddy glances over at its panel, like checking the time
+  if(Date.now()>glance){glance=Date.now()+25e3+Math.random()*35e3;try{if(H.idle())H.lookAt(40,200+Math.random()*80)}catch(_){}}}}
+function start(){
+  H=window.__simSide;if(!H){setTimeout(start,300);return}
+  build();clock();check();
+  addEventListener('resize',()=>{clearTimeout(start.rz);start.rz=setTimeout(check,180)});
+  addEventListener('orientationchange',()=>setTimeout(check,350));
+  setInterval(tick,5000);setInterval(()=>{if(on)clock()},1000);
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+})();

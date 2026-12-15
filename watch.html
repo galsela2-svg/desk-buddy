@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>פרצוף לשעון</title>
+<meta name="theme-color" content="#0E0D12">
+<!-- Watch face maker (Gal 2026-12-13): the CMF / Nothing watch runs a closed system, so the buddy reaches it as a photo
+     watch face (CMF Watch app > Album dial) + phone notifications. This page draws the buddy's eyes in the owner's look
+     (buddyCfg1 from the app: eye colour, eye style, accent, sparkle, lashes) at 466x466, the watch's screen size,
+     with room left for the watch's own clock, and saves them to Photos through the share sheet. -->
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0E0D12;color:#f4f1f8;font-family:system-ui,-apple-system,"Rubik",sans-serif;padding:max(14px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+header a{color:#c9c1d4;text-decoration:none;font-size:28px;line-height:1;padding:4px 8px}
+h1{font-size:22px;margin:0}
+p.sub{color:#c9c1d4;font-size:15px;margin:4px 0 14px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.face{background:none;border:2px solid transparent;border-radius:50%;padding:0;aspect-ratio:1;cursor:pointer}
+.face canvas{width:100%;height:100%;border-radius:50%;display:block}
+.face.on{border-color:#9ff3e1}
+.lbl{text-align:center;font-size:13px;color:#c9c1d4;margin-top:4px}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.chip{background:#1d1a24;color:#f4f1f8;border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:9px 14px;font-size:15px}
+.chip.on{background:#9ff3e1;color:#0E0D12;border-color:#9ff3e1}
+.btn{display:block;width:100%;border:0;border-radius:16px;padding:15px;font-size:17px;font-weight:600;margin-top:10px}
+.main{background:#9ff3e1;color:#0E0D12}
+.sec{background:#1d1a24;color:#f4f1f8;border:1px solid rgba(255,255,255,.12)}
+#msg{color:#c9c1d4;font-size:14px;text-align:center;min-height:20px;margin-top:8px}
+#out{display:none;margin-top:14px;text-align:center}
+#out img{width:70%;border-radius:50%}
+ol{color:#c9c1d4;font-size:15px;padding-inline-start:20px;line-height:1.6}
+</style>
+</head>
+<body>
+<header><a href="./" aria-label="חזרה">›</a><h1>פיקורו בשעון</h1></header>
+<section id="pairBox" style="background:#16141c;border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:16px;margin:8px 0 18px">
+ <h2 style="font-size:18px;margin:0 0 6px">לחבר את השעון לפיקורו</h2>
+ <p class="sub" style="margin:0 0 10px">פותחים את pikoro בשעון. מתחת לעיניים מופיע קוד של 6 אותיות. כותבים אותו כאן.</p>
+ <form id="pairF" style="display:flex;gap:8px"><input id="pairIn" maxlength="6" autocapitalize="characters" autocomplete="off" inputmode="latin" placeholder="ABC123" style="flex:1;min-width:0;background:#0E0D12;color:#f4f1f8;border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:12px;font-size:20px;letter-spacing:4px;text-align:center;direction:ltr"><button class="btn main" style="width:auto;margin:0;padding:12px 18px">לחבר</button></form>
+ <div id="pairMsg" style="color:#c9c1d4;font-size:14px;margin-top:8px;min-height:18px"></div>
+</section>
+<h2 style="font-size:18px;margin:0 0 6px">או: תמונה של פיקורו כפרצוף שעון</h2>
+<p class="sub">העיניים של <span id="bn">פיקורו</span> בשעון, בצבע ובסגנון שבחרת באפליקציה.</p>
+<div class="grid" id="grid"></div>
+<div class="opts" id="pos" aria-label="איפה העיניים">
+ <button class="chip on" data-v="top">עיניים למעלה</button>
+ <button class="chip" data-v="mid">עיניים באמצע</button>
+ <button class="chip" data-v="bot">עיניים למטה</button>
+ <button class="chip on" id="ring" data-t="1">טבעת זוהרת</button>
+</div>
+<button class="btn main" id="save1">שמירה לתמונות</button>
+<button class="btn sec" id="saveAll">לשמור את כל הפרצופים</button>
+<div id="msg"></div>
+<div id="out"><p class="sub">לוחצים לחיצה ארוכה על התמונה ובוחרים "Save to Photos"</p><img id="outImg" alt="הפרצוף לשעון"></div>
+<h2 style="font-size:18px;margin:22px 0 6px">איך שמים בשעון</h2>
+<ol>
+ <li>פותחים את האפליקציה CMF Watch</li>
+ <li>נכנסים לחנות הפרצופים</li>
+ <li>בוחרים Custom ואז Album dial</li>
+ <li>בוחרים את התמונה ששמרת</li>
+ <li>שמים את השעה בצד הריק, ומורידים לשעון</li>
+</ol>
+<script src="config.js"></script>
+<script src="supabase.js"></script>
+<script>
+/* Pair the watch app (watch-app/pikoro) with this buddy: the code the watch shows goes to the "watch" function
+   with this phone's sign-in; the function gives the watch its own key (server/watch/index.ts). */
+(function(){
+'use strict';
+const f=document.getElementById('pairF'),inp=document.getElementById('pairIn'),out=document.getElementById('pairMsg');
+f.addEventListener('submit',async e=>{e.preventDefault();
+  const code=inp.value.toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(code.length!==6){out.textContent='הקוד הוא 6 אותיות ומספרים, כמו שכתוב בשעון';return}
+  out.textContent='מחבר...';
+  try{
+    const C=window.BUDDY_SERVER,sb=window.supabase.createClient(C.url,C.key,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'buddy-auth'}});
+    const {data}=await sb.auth.getSession();const tok=data&&data.session&&data.session.access_token;
+    const grp=localStorage.getItem('buddyGroup1')||'';
+    if(!tok||!grp){out.textContent='צריך לפתוח את הדף הזה מתוך האפליקציה של הבאדי (הגדרות, פיקורו בשעון)';return}
+    const r=await fetch(C.url+'/functions/v1/watch',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok,apikey:C.key},body:JSON.stringify({op:'pair',code,grp})});
+    const j=await r.json().catch(()=>({}));
+    if(j.ok){out.textContent='מחובר! תוך כמה שניות פיקורו בשעון יקבל את הצבע שלו וירטוט';inp.value=''}
+    else out.textContent=r.status===404?'השרת של השעון עוד לא הותקן (הפונקציה watch בסופאבייס)':'לא הצליח ('+(j.err||r.status)+'). לבדוק את הקוד ולנסות שוב';
+  }catch(err){out.textContent='אין חיבור לשרת. לנסות שוב'}
+});
+})();
+</script>
+<script src="look.js"></script>
+<script>
+(function(){
+'use strict';
+const BL=window.BuddyLook,S=466,TAU=Math.PI*2;
+let cfg={};try{cfg=JSON.parse(localStorage.getItem('buddyCfg1')||'{}')||{}}catch(e){}
+const name=(cfg.name&&String(cfg.name).trim())||'פיקורו';document.getElementById('bn').textContent=name;
+const col=/^#[0-9a-f]{6}$/i.test(cfg.eye||'')?cfg.eye:'#9ff3e1';
+const acc=/^#[0-9a-f]{6}$/i.test(cfg.accent||'')?cfg.accent:col;
+const st=cfg.eyeStyle&&BL.EYE_STYLES.some(x=>x[0]===cfg.eyeStyle)?cfg.eyeStyle:'soft';
+const sparkle=!!cfg.sparkle,lashes=!!cfg.lashes;
+/* same expression numbers as the buddy screen (sim.html P) */
+const MOODS=[
+ ['neutral','רגיל',{w:100,h:132,r:38,top:0,tilt:0,bot:.06}],
+ ['happy','שמח',{w:104,h:112,r:40,top:0,tilt:0,bot:.42}],
+ ['love','מאוהב',{spec:'love'}],
+ ['mischief','שובב',{w:100,h:100,r:30,top:.3,tilt:.45,bot:.18,asym:.22}],
+ ['sleepy','ישנוני',{w:100,h:112,r:36,top:.56,tilt:-.1,bot:0}],
+ ['wink','קורץ',{w:104,h:112,r:40,top:0,tilt:0,bot:.42,wink:1}]];
+let pos='top',ring=true,sel=0;
+function heart(c,x,y,s){c.beginPath();c.moveTo(x,y+s*.35);c.bezierCurveTo(x-s*.7,y-s*.1,x-s*.35,y-s*.65,x,y-s*.25);c.bezierCurveTo(x+s*.35,y-s*.65,x+s*.7,y-s*.1,x,y+s*.35);c.fill()}
+function eyes(c,m,cy0,s){
+ const E=m[2],L=BL.layout(st);
+ for(const[dx,dy,kk]of BL.eyeLayout(st)){
+  const side=dx<0?-1:1,as=1-side*(E.asym||0)*.45,etop=Math.max(0,Math.min(.9,(E.top||0)+side*(E.asym||0)*.5));
+  const cx=S/2+dx*s,cy=cy0+dy*s;c.fillStyle=col;c.strokeStyle=col;
+  if(E.spec==='love'){heart(c,cx,cy+8*s,100*s*L.w*kk*1.25);continue}
+  const w=E.w*s*L.w*kk*as,h=E.h*s*L.h*kk*as;
+  if(E.wink&&side>0){c.lineWidth=9*s;c.lineCap='round';c.beginPath();c.arc(cx,cy+E.h*s*.2,Math.min(w,90*s)*.42,1.2*Math.PI,1.8*Math.PI);c.stroke();continue}
+  const F=L.fill||1,hh=h*F,ww=w*F;c.save();
+  if(!/^pw/.test(st)&&(etop>.01||Math.abs(E.tilt)>.01)){const yt=cy-hh/2+etop*hh,k=E.tilt*hh*.45,xi=cx-side*(w/2+4),xo=cx+side*(w/2+4);
+   c.beginPath();c.rect(-S,-S,S*3,S*3);c.moveTo(xi,yt+k);c.lineTo(xo,yt-k);c.lineTo(xo,cy-h);c.lineTo(xi,cy-h);c.closePath();c.clip('evenodd')}
+  if(E.bot>.01){c.beginPath();c.rect(-S,-S,S*3,S*3);c.ellipse(cx,cy+hh/2+hh*(.55-E.bot),Math.max(ww,w*.6)*.85,hh*.55,0,0,7);c.clip('evenodd')}
+  BL.drawEye(c,st,cx,cy,w,h,Math.min(E.r*s*kk,w/2,h/2),{col,gx:0,gy:0,side,t:0,sparkle,lashes});
+  c.restore()}
+}
+function draw(cv,m){
+ cv.width=S;cv.height=S;const c=cv.getContext('2d');
+ c.fillStyle='#000';c.fillRect(0,0,S,S);
+ if(ring){const g=c.createRadialGradient(S/2,S/2,S*.36,S/2,S/2,S*.5);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,acc+'66');c.fillStyle=g;c.beginPath();c.arc(S/2,S/2,S/2,0,TAU);c.fill()}
+ const s=pos==='mid'?1.05:.9,cy=pos==='top'?S*.34:pos==='bot'?S*.66:S/2;
+ /* glow like the buddy screen: eyes on their own layer, drawn with a coloured shadow */
+ const o=document.createElement('canvas');o.width=S;o.height=S;eyes(o.getContext('2d'),m,cy,s);
+ c.save();c.shadowColor=col;c.shadowBlur=26;c.drawImage(o,0,0);c.restore();
+ return cv}
+const grid=document.getElementById('grid'),cvs=[];
+MOODS.forEach((m,i)=>{const w=document.createElement('div'),b=document.createElement('button');b.className='face'+(i===sel?' on':'');b.setAttribute('aria-label',m[1]);
+ const cv=document.createElement('canvas');b.append(cv);w.append(b);const l=document.createElement('div');l.className='lbl';l.textContent=m[1];w.append(l);grid.append(w);cvs.push(cv);
+ b.onclick=()=>{sel=i;document.querySelectorAll('.face').forEach((x,j)=>x.classList.toggle('on',j===i))}});
+function redraw(){MOODS.forEach((m,i)=>draw(cvs[i],m))}
+document.querySelectorAll('#pos .chip[data-v]').forEach(b=>b.onclick=()=>{pos=b.dataset.v;document.querySelectorAll('#pos .chip[data-v]').forEach(x=>x.classList.toggle('on',x===b));redraw()});
+const rb=document.getElementById('ring');rb.onclick=()=>{ring=!ring;rb.classList.toggle('on',ring);redraw()};
+const msg=t=>document.getElementById('msg').textContent=t;
+const blob=cv=>new Promise(r=>cv.toBlob(r,'image/png'));
+async function save(list){
+ const files=[];for(const i of list)files.push(new File([await blob(cvs[i])],'pikoro-watch-'+MOODS[i][0]+'.png',{type:'image/png'}));
+ try{if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files});msg('בחלון שנפתח בוחרים Save Image');return}}catch(e){if(e&&e.name==='AbortError')return}
+ const o=document.getElementById('out');document.getElementById('outImg').src=cvs[list[0]].toDataURL('image/png');o.style.display='block';o.scrollIntoView({behavior:'smooth'});
+}
+document.getElementById('save1').onclick=()=>save([sel]);
+document.getElementById('saveAll').onclick=()=>save(MOODS.map((_,i)=>i));
+redraw();
+})();
+</script>
+</body>
+</html>
