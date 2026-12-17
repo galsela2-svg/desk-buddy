@@ -329,6 +329,9 @@ class Buddy:
         self.bid = cfg['bid']
         self.conn, self.voice, self.pmem, self.vault = {}, {}, {}, {}
         self.t_vault = self.t_ask = 0
+        self.t_muse = 0
+        self.muse_hb = 0  # last Muse heartbeat (epoch ms), 0 = never seen
+        self.muse_primary = False
         self.vault_at = 0
         self.think = Thinker(self, log)
         self.asking = False
@@ -573,7 +576,7 @@ class Buddy:
                                                        ('יומן ומיילים', X.get('gUrl')), ('בית חכם', X.get('homeR')), ('ספוטיפיי', X.get('spId')))]
         blocked = [m for m, t in (self.m.get('gq') or {}).items() if t > time.time()]
         return {'name': p.get('name') or 'פיקורו', 'owner': p.get('ownerName') or '', 'mode': self.m['mode'], 'end': self.m.get('end') or 0,
-                'beat': int(self.beat_ok * 1000), 'err': self.err, 'vault': bool(self.vk), 'conn': conn, 'gblocked': blocked,
+                'beat': int(self.beat_ok * 1000), 'primary': 'muse' if self.muse_primary else 'brain', 'muse_hb': self.muse_hb, 'err': self.err, 'vault': bool(self.vk), 'conn': conn, 'gblocked': blocked,
                 'screens': sorted(({'label': v.get('label'), 'last': v.get('last'), 'me': k == self.owner} for k, v in self.screens.items()), key=lambda x: -(x['last'] or 0)),
                 'talk': sm['log'][-6:], 'acts': list(self.history)[-12:],
                 'hours': (self.m.get('hours') or {}).get('n') if (self.m.get('hours') or {}).get('d') == datetime.date.today().isoformat() else [0] * 24,
@@ -584,8 +587,30 @@ class Buddy:
                         'people': {k: (v.get('facts') or [])[-3:] for k, v in list((pm.get('people') or {}).items()) + list(sm['people'].items())},
                         'tasks': [t.get('t') for t in (pm.get('tasks') or []) if isinstance(t, dict) and not t.get('done')][:10]}}
 
+    def check_muse(self):
+        """Muse (main brain) writes coll 'muse' heartbeat every 10 min. Fresh (<15 min) = Muse primary,
+        this brain is backup. Stale/missing = this brain takes over. Detection + logging only for now:
+        nothing is suppressed until Muse actually handles asks, so Pikoro never goes silent."""
+        rows = self.sb.select(self.grp, 'muse')
+        hb = 0
+        for r in rows:
+            d = r.get('data') or {}
+            hb = max(hb, int(d.get('heartbeat') or r.get('at') or 0))
+        primary = bool(hb) and time.time() * 1000 - hb < 15 * 60 * 1000
+        if primary != self.muse_primary:
+            log('Muse is primary, brain is backup' if primary else 'Muse stale, brain taking over')
+        self.muse_hb, self.muse_primary = hb, primary
+        self.m['muse_primary'] = primary
+        self.m['muse_hb'] = hb
+
     def tick(self):
         t = time.time()
+        if t - self.t_muse > 60:
+            self.t_muse = t
+            try:
+                self.check_muse()
+            except Exception as e:
+                log('muse check', e)
         if t - self.t_prof > 300:
             self.t_prof = t
             try:
@@ -679,7 +704,7 @@ def status():
     for b in st['buddies']:
         m = st.get('mem', {}).get(b['owner'], {})
         p = m.get('plan') or {}
-        print('buddy of', b['owner'], 'group', b['grp'], '| mode', m.get('mode'), '| plan', p.get('date'), p.get('src'), p.get('mood'))
+        print('buddy of', b['owner'], 'group', b['grp'], '| mode', m.get('mode'), '| plan', p.get('date'), p.get('src'), p.get('mood'), '| primary', 'muse' if m.get('muse_primary') else 'brain', '| muse heartbeat', m.get('muse_hb') or 'never')
 
 
 if __name__ == '__main__':
