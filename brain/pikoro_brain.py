@@ -526,8 +526,8 @@ class Buddy:
 
     # ---- questions and requests from any screen: Pikoro thinks here, the screen only does the screen things
     def read_asks(self):
-        if self.asking:
-            return
+        if self.asking or self.muse_primary:
+            return  # Muse answers screen asks while it is primary; brain answers only as fallback
         rows = self.sb.select(self.grp, 'brainask', id_like=self.owner + '_*')
         for r in rows:
             d = r.get('data') or {}
