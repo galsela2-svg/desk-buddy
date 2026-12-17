@@ -7,7 +7,7 @@ let mode='blob',img=null,btn=null;
 function ensureImg(){
   if(img)return img;
   img=document.createElement('img');
-  img.src='picoro.png';img.alt='פיקורו';
+  img.src='picoro.jpg';img.alt='פיקורו';
   img.style.cssText='position:fixed;inset:0;margin:auto;width:min(92vmin,560px);height:min(92vmin,560px);object-fit:cover;border-radius:50%;z-index:4;pointer-events:none;display:none;animation:picoroBreath 4s ease-in-out infinite';
   const st=document.createElement('style');
   st.textContent='@keyframes picoroBreath{0%,100%{transform:scale(1)}50%{transform:scale(1.02)}}';
