@@ -472,7 +472,7 @@ async function spLib(method,id){await spTokOk();const u='spotify:track:'+id;
 function sprSend(j){const it=j&&j.item;if(!it||it.type&&it.type!=='track'){if(SPR.id){SPR.id='';sim('spr',{off:1})}return}
  const playing=!!j.is_playing;if(playing)SPR.pausedAt=0;else if(!SPR.pausedAt)SPR.pausedAt=Date.now();
  if(!playing&&Date.now()-SPR.pausedAt>15*6e4){if(SPR.id){SPR.id='';sim('spr',{off:1})}return} /* paused for long: back to the plain buddy */
- const id=it.id,nw=id!==SPR.id;SPR.id=id;SPR.pl=playing;const send=()=>sim('spr',{id,title:it.name||'',artist:(it.artists||[]).map(a=>a.name).join(', '),album:(it.album&&it.album.name)||'',playing,liked:SPR.liked[id]===undefined?-1:SPR.liked[id]?1:0});
+ const id=it.id,nw=id!==SPR.id;SPR.id=id;SPR.pl=playing;const send=()=>sim('spr',{id,title:it.name||'',artist:(it.artists||[]).map(a=>a.name).join(', '),album:(it.album&&it.album.name)||'',playing,liked:SPR.liked[id]===undefined?-1:SPR.liked[id]?1:0,prog:+j.progress_ms||0,dur:+it.duration_ms||0,ts:Date.now()});
  send();if(nw&&SPR.liked[id]===undefined)spLib('GET',id).then(v=>{SPR.liked[id]=v;if(SPR.id===id)send()},()=>{})}
 async function spAct(k){if(!SP.ref){if(window.BuddyScreen)return;/* buddy screens: screen.js sends the press to the server */sim('spr',{err:'nosp'});return}
  try{if(k==='next')await sp('/next','POST');else if(k==='prev')await sp('/previous','POST');
