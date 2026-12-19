@@ -238,16 +238,16 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=c1f83bcb0ce3"></script>
-<script src="figure.js?v=c1f83bcb0ce3"></script>
+<script src="look.js?v=20261219a"></script>
+<script src="figure.js?v=20261219a"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=c1f83bcb0ce3"></script>
-<script src="noodle-data.js?v=c1f83bcb0ce3"></script>
-<script src="jelly.js?v=c1f83bcb0ce3"></script>
-<script src="noodle.js?v=c1f83bcb0ce3"></script>
-<script src="news.js?v=c1f83bcb0ce3"></script>
-<script src="side.js?v=c1f83bcb0ce3"></script>
+<script src="anim.js?v=20261219a"></script>
+<script src="noodle-data.js?v=20261219a"></script>
+<script src="jelly.js?v=20261219a"></script>
+<script src="noodle.js?v=20261219a"></script>
+<script src="news.js?v=20261219a"></script>
+<script src="side.js?v=20261219a"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -272,7 +272,7 @@ tall:{w:84,h:150,r:40,top:0,tilt:0,bot:0},press:{w:138,h:96,r:46,top:0,tilt:0,bo
 Object.assign(P,{angry:{w:104,h:100,r:30,top:.36,tilt:.8,bot:.14},skeptic:{w:100,h:114,r:36,top:.2,tilt:.12,bot:0,asym:.4},confused:{w:100,h:122,r:40,top:.06,tilt:-.25,bot:0,asym:-.32}});
 P.mischief.asym=.22;P.surprised.asym=-.08;for(const k in P)P[k].asym=P[k].asym||0;
 const E={...P.neutral},EV={};for(const n in E)EV[n]=0;let gvx=0,gvy=0,ecol=null,jx=0,jy=0,jvx=0,jvy=0;
-function mixHex(a,b,t){const A=hex2rgb(a).split(',').map(Number),B=hex2rgb(b).split(',').map(Number);return`rgb(${A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(',')})`}
+/* Gal 2026-12-19: returns #hex, not rgb(): the eye styles shade this colour and an rgb() string broke them (grey/black flashes in the eyes) */function mixHex(a,b,t){const A=hex2rgb(a).split(',').map(Number),B=hex2rgb(b).split(',').map(Number);return'#'+A.map((v,i)=>Math.max(0,Math.min(255,Math.round(v+(B[i]-v)*t))).toString(16).padStart(2,'0')).join('')}
 let now=0,mode='idle',ret='idle',present=true,awaySince=0,petting=false,bday=false,showCal=true,simT=-1;
 var VX={sx:1,sy:1,tilt:0,cur:1};/* voice-thread eye effects: squash/stretch, head tilt, curiosity */
 let tmpE=null,tmpU=0,spec=null,specU=0,gx=0,gy=0,tgx=0,tgy=0,gzU=0,gzx=0,gzy=0,nextSac=0,wink=[0,0],winkU=[0,0];
@@ -290,8 +290,8 @@ const BPRE={
  tour:{jel:{k:55,d:2.8,soft:.95},tr:{k:34,neck:5},d:5600,path:(q,B)=>{const R1=185,cw=Math.PI*2,seg=(a,b)=>cl01((q-a)/(b-a));let x,y,s=.3;
   if(q<.06){const e=io2(seg(0,.06));x=B.x*(1-e);y=B.y+(-R1-B.y)*e}
   else if(q<.42){const a=-Math.PI/2+io2(seg(.06,.42))*cw;x=Math.cos(a)*R1;y=Math.sin(a)*R1}
-  else if(q<.7){const a=-Math.PI/2+io2(seg(.42,.7))*cw,e=sstep(.42,.47,q);x=Math.cos(a)*132*e;y=-110+Math.sin(a)*(62+(R1-172)*(1-e))-(1-e)*0}
-  else if(q<.86){const e=io2(seg(.7,.86));x=0+(158-0)*e;y=-172+(44+172)*e+Math.sin(e*Math.PI)*-30}
+  else if(q<.7){const a=-Math.PI/2+io2(seg(.42,.7))*cw,e=sstep(.42,.47,q);x=Math.cos(a)*132*e;y=-58+Math.sin(a)*(62+(R1-120)*(1-e))}
+  else if(q<.86){const e=io2(seg(.7,.86));x=0+(158-0)*e;y=-120+(44+120)*e+Math.sin(e*Math.PI)*-30}
   else{x=158;y=44;s=.3+(.2-.3)*sstep(.86,.95,q)}
   return{x,y,s}}},
  /* Gal 2026-12-14: while a song plays the eyes go for a walk around the whole screen, bobbing to the beat */
@@ -1343,7 +1343,7 @@ Object.assign(HAB,{
 
 /* ---------- messages: ring in the owner's colour + envelope; tap opens, tap closes; reopen later; gone 10 min after last open ---------- */
 let envs=[],envOpen=null;
-const hex2rgb=h=>{h=(h||'#ffd34d').replace('#','');const n=parseInt(h.length===3?h.split('').map(c=>c+c).join(''):h,16);return`${n>>16&255},${n>>8&255},${n&255}`};
+const hex2rgb=h=>{h=String(h||'#ffd34d');const m=/^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i.exec(h);if(m)return[m[1],m[2],m[3]].map(v=>Math.round(+v)&255).join(',');h=h.replace('#','');const n=parseInt(h.length===3?h.split('').map(c=>c+c).join(''):h.slice(0,6),16)||0;return`${n>>16&255},${n>>8&255},${n&255}`};
 const msgRGB=()=>(msg&&msg.c)||hex2rgb(store.msgRing||'#ffd34d');
 function envTick(){envs=envs.filter(v=>!(v.lastOpen&&now-v.lastOpen>600000&&envOpen!==v))}
 function drawEnvelope(x,y,s,col,flap){X.save();X.translate(x,y);X.scale(s,s);X.lineJoin='round';X.lineWidth=5;X.strokeStyle=col;X.shadowColor=col;X.shadowBlur=14;X.fillStyle='#000';
@@ -1436,14 +1436,19 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
 /* ---------- swipe right: time, date, Hebrew date, today's weather ---------- */
 let infoU=0;
 function gem(n){const H=['','ק','ר','ש','ת','תק','תר','תש','תת','תתק'],T=['','י','כ','ל','מ','נ','ס','ע','פ','צ'],U=['','א','ב','ג','ד','ה','ו','ז','ח','ט'];let r=H[Math.floor(n/100)]||'';n%=100;if(n===15)r+='טו';else if(n===16)r+='טז';else r+=T[Math.floor(n/10)]+U[n%10];return r.length>1?r.slice(0,-1)+'״'+r.slice(-1):r+'׳'}
-function openInfo(nt){if(free())ret=mode;mode='info';infoU=now+8000;const ir=Math.random();if(!arguments[0]&&ir<.3)setTimeout(()=>HAB.hugClock(),10);else if(!arguments[0]&&ir<.8){BLB=null;setTimeout(()=>{if(mode==='info'&&blobGo('tour',{force:1})){infoU=now+13000;ISC={i:5,t:now+5600+2800,g:[-.9,0],m:infoU};setTimeout(()=>{if(mode==='info'&&BLB&&BLB.p==='tour')infoGiggle()},5600*.9)}},600)}tmp('happy',500);say('<b>החלקה ימינה</b>: שעה, תאריך, תאריך עברי ומזג האוויר להיום. הקשה סוגרת.')}
+function openInfo(nt){if(free())ret=mode;mode='info';infoU=now+8000;const ir=Math.random();if(!arguments[0]&&ir<.3)setTimeout(()=>HAB.hugClock(),10);else if(!arguments[0]&&ir<.8){BLB=null;setTimeout(()=>{if(mode==='info'&&blobGo('tour',{force:1})){infoU=now+13000;ISC={i:5,t:now+5600+2800,g:[-.9,0],m:infoU};setTimeout(()=>{if(mode==='info'&&BLB&&BLB.p==='tour')infoGiggle()},5600*.9)}},600)}tmp('happy',500);say('<b>החלקה ימינה</b>: התאריך, התאריך העברי והיום מעוגלים למעלה, השעה באמצע ומזג האוויר להיום למטה. הקשה סוגרת.')}
 // Gal: on the time/weather screen the little eyes wander around the numbers and study them (spot = where they stand, at = what they read)
-const ISPOT=[{p:[-120,-182],at:[-30,-110],e:'skeptic'},{p:[120,-182],at:[40,-110]},{p:[168,-50],at:[60,-48]},{p:[-168,-16],at:[-60,-14],e:'confused'},{p:[-150,62],at:[-70,66],e:'happy'},{p:[150,48],at:[60,52]},{p:[-118,128],at:[0,140],e:'skeptic'},{p:[0,192],at:[0,140]},{p:[0,-190],at:[0,-110]}];
+/* Gal 2026-12-19: new layout (dates curved along the top, time in the middle, weather below), spots follow it */
+const ISPOT=[{p:[-150,-132],at:[-110,-160],e:'skeptic'},{p:[150,-132],at:[110,-160]},{p:[170,-58],at:[70,-58]},{p:[-170,-58],at:[-70,-58],e:'confused'},{p:[-162,46],at:[-70,46],e:'happy'},{p:[160,44],at:[50,46]},{p:[-120,112],at:[0,100],e:'skeptic'},{p:[0,178],at:[0,132]},{p:[0,-122],at:[0,-58]}];
 let ISC={i:8,t:0,g:null,m:null},RDS={k:null};
 function infoSpot(){if(ISC.m!==infoU){ISC={i:8,t:now+700,g:[0,.9],m:infoU}}
  if(now>ISC.t){const r=Math.random();ISC.i=r<.6?(ISC.i+1)%ISPOT.length:Math.floor(Math.random()*ISPOT.length);ISC.t=now+R(1300,2600);const q=ISPOT[ISC.i];if(q.e&&now>tmpU&&Math.random()<.55)setTimeout(()=>{if(mode==='info')tmp(q.e,R(600,1000))},500)}
  const q=ISPOT[ISC.i],dx=q.at[0]-q.p[0],dy=q.at[1]-q.p[1],dl=Math.hypot(dx,dy)||1,rd=Math.sin(now/260)*.25;ISC.g=[dx/dl*.95+(Math.abs(dy)>Math.abs(dx)?rd:0),dy/dl*.9+(Math.abs(dx)>=Math.abs(dy)?rd*.5:0)];return{x:q.p[0],y:q.p[1],s:.2}}
 function infoGiggle(){tmp('happy',1600);toastS('חי חי חי',1500);seq([[0,()=>hop(9)],[200,()=>hop(7)],[200,()=>hop(9)],[220,()=>hop(5)]]);tone(900,1100,.08,'sine',.04);tone(1000,1250,.08,'sine',.04,.2);tone(950,1200,.08,'sine',.04,.42)}
+/* Gal 2026-12-19: text curved along the top of the round screen, upright, centred at 12 o'clock (Hebrew drawn flat first so bidi stays right, then bent) */
+const ARCC={};
+function arcTop(t,r,font,col){if(!t)return;const k=t+'|'+font+'|'+col;let cv=ARCC[k];if(!cv){for(const q in ARCC)if(q.endsWith('|'+font+'|'+col))delete ARCC[q];const c0=document.createElement('canvas').getContext('2d');c0.font=font;const maxW=Math.PI*r*.78;let s=t;while(c0.measureText(s).width>maxW&&s.length>3)s=s.slice(0,-1);const H=Math.ceil(parseFloat(font.replace(/^\D*/,''))*1.5)||30,W=Math.ceil(c0.measureText(s).width)+8;cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');c.font=font;c.textBaseline='middle';c.textAlign='center';c.direction='rtl';c.fillStyle=col;c.fillText(s,W/2,H/2+1);ARCC[k]=cv}
+ const W=cv.width,H=cv.height,c=X;c.save();for(let x=0;x<W;x+=2){const th=-Math.PI/2+(x+1-W/2)/r;c.save();c.translate(M+Math.cos(th)*r,M+Math.sin(th)*r);c.rotate(th+Math.PI/2);c.drawImage(cv,x,0,2,H,-1,-H/2,2.4,H);c.restore()}c.restore()}
 /* Gal 2026-12-12: real local time (Israel) + real weather for the configured city (open-meteo, cached 15 min) */
 const RWX={d:null,at:0,city:'',busy:0};
 function rwxCode(c,pr){return c>=95?['⛈️','סערה','rain']:c>=71&&c<=77?['🌨️','שלג','cold']:c>=51||pr>0?['🌧️','גשום','rain']:c>=45?['🌫️','ערפל','sun']:c===3?['☁️','מעונן','sun']:c===2?['⛅','מעונן חלקית','sun']:['☀️','בהיר','sun']}
@@ -1461,8 +1466,9 @@ function drawInfo(){const d=new Date(),n=nowMin(),hm2=simT>=0?String(Math.floor(
  let greg='';try{greg=d.toLocaleDateString('he-IL',{timeZone:'Asia/Jerusalem',weekday:'long',day:'numeric',month:'long'})}catch(e){greg=d.toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'long'})}
  if(!RWX.d||RWX.city!==(cityName||'').trim())realWx();const D=RWX.d;
  const W=D?[D.ic,D.T+'°',D.sky+' · '+D.mn+'°–'+D.mx+'°',D.rainAt?`גשם צפוי ב-${D.rainAt} (${D.pp}%)`:D.pp>=10?`סיכוי לגשם ${D.pp}%`:'בלי גשם היום']:['⛅','--°','בודק מזג אוויר...',''];
- txt(hm2,M-110,78,'#fff');txt(greg,M-48,22,'#ddd',320);txt(heb,M-14,20,'#ffd88a',320);
- {const WA=D?(D.ic==='☀️'?'sun':D.ic==='🌧️'||D.ic==='⛈️'?'rain':D.ic==='🌨️'?'snow':null):null;if(!WA||!AF(WA,M-70,M+66,96,now/1000)){X.font='64px system-ui';X.textAlign='center';X.fillText(W[0],M-70,M+70)}}txt(W[1],M+52,44,'#fff',120,M+30);txt(cityName,M+176,15,'#8aa',220);txt(W[2],M+92,18,'#bbb',160,M+30);txt(W[3],M+140,19,W[3].includes('גשם צפוי')?'#79c8ff':'#9ab',300);
+ arcTop(greg,194,'500 22px Rubik,system-ui,sans-serif','#ececec');arcTop(heb,164,'500 20px Rubik,system-ui,sans-serif','#ffd88a');
+ txt(hm2,M-58,84,'#fff');
+ {const WA=D?(D.ic==='☀️'?'sun':D.ic==='🌧️'||D.ic==='⛈️'?'rain':D.ic==='🌨️'?'snow':null):null;if(!WA||!AF(WA,M-56,M+44,90,now/1000)){X.font='58px system-ui';X.textAlign='center';X.fillText(W[0],M-56,M+48)}}txt(W[1],M+46,48,'#fff',120,M+44);txt(W[2],M+100,18,'#bbb',300);txt(W[3],M+128,18,W[3].includes('גשם צפוי')?'#79c8ff':'#9ab',280);txt(cityName,M+154,15,'#8aa',200);
  if(now>infoU)back()}
 
 /* ---------- sent indicator, emoji replies, food agreement ---------- */
@@ -1760,7 +1766,7 @@ Object.assign(BPRE,{
  stretch:{d:3600,mw:[.03,.9],jel:{k:46,d:2.6,soft:.8},tr:{k:20,neck:5},path:(q,B)=>({x:B.x,y:B.y+10*Math.sin(Math.PI*q),s:B.s}),
   shp:q=>{const a=sstep(0,.32,q),y=sstep(.38,.55,q)*(1-sstep(.62,.82,q)),z=1-sstep(.6,.88,q);return{sx:1+(1.35*a-.9*y)*z,sy:1-(.42*a-.75*y)*z}}},
  // 2. hug the clock (time screen): melts into a wide band behind the clock and squeezes it
- hugclock:{d:3800,mw:[.03,.88],jel:{k:50,d:2.6,soft:.8},tr:{k:24,neck:5},path:(q,B)=>{const e=sstep(0,.18,q)*(1-sstep(.84,1,q));return{x:B.x*(1-e),y:B.y+(-100-B.y)*e,s:B.s+(.42-B.s)*e}},
+ hugclock:{d:3800,mw:[.03,.88],jel:{k:50,d:2.6,soft:.8},tr:{k:24,neck:5},path:(q,B)=>{const e=sstep(0,.18,q)*(1-sstep(.84,1,q));return{x:B.x*(1-e),y:B.y+(-58-B.y)*e,s:B.s+(.42-B.s)*e}},
   shp:q=>{const e=sstep(.12,.3,q)*(1-sstep(.78,.9,q)),pz=Math.max(0,Math.sin((q-.35)/.4*Math.PI*2))*e;return{sx:1+3.6*e-.35*pz,sy:1-.4*e+.25*pz}}},
  // 3. swallow the fly
  gulp:{d:1100,mw:[0,.8],jel:{k:70,d:3,soft:.9},tr:{k:30,neck:5},path:(q,B,o)=>{const go=io2(cl01(q/.42)),bk=io2(cl01((q-.6)/.4));return{x:B.x+(o.tx-B.x)*go*(1-bk),y:B.y+(o.ty-B.y)*go*(1-bk),s:B.s*(1-.45*go*(1-bk))}},shp:q=>{const g=Math.sin(cl01((q-.42)/.2)*Math.PI);return{sx:1+.3*g,sy:1+.3*g}}},
@@ -2469,7 +2475,12 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
  if(d.err){const et=d.err==='premium'?'כפתורי השליטה עובדים רק עם ספוטיפיי פרימיום':d.err==='scope'?'בשביל הלב מחברים מחדש את ספוטיפיי בהגדרות':d.err==='nosp'?'ספוטיפיי לא מחובר':'ספוטיפיי לא ענה, נסה שוב';if(SPR&&RMH.p&&RMH.p.k==='like'&&now-RMH.p.t<8000&&SPR.liked!==-1)SPR.liked=SPR.liked===1?0:1;/* failed: heart back as it was */
   if(mode==='remote'){RMH.err={t:et,u:now+3200}}else toastS(et,2600);tmp('sad',900);return}
  if(d.off){SPR=null;return}
- const nw=!SPR||SPR.id!==d.id;SPR={id:String(d.id||''),title:String(d.title||'').slice(0,60),artist:String(d.artist||'').slice(0,60),playing:!!d.playing,liked:+d.liked};if(nw){RMH.det=null}});
+ const nw=!SPR||SPR.id!==d.id,tn=Date.now(),ts=+d.ts&&Math.abs(tn-d.ts)<6e4?+d.ts:tn;SPR={id:String(d.id||''),title:String(d.title||'').slice(0,60),artist:String(d.artist||'').slice(0,60),playing:!!d.playing,liked:+d.liked,prog:Math.max(0,+d.prog||0),dur:Math.max(0,+d.dur||0),at:ts};if(nw){RMH.det=null;RMH.pv=null}});
+/* Gal 2026-12-19: ring around play/pause = how much of the song has played (full ring = 100%). Position from Spotify, runs on between polls */
+const rmProg=()=>{if(!SPR||!SPR.dur)return-1;return Math.max(0,Math.min(1,(SPR.prog+(SPR.playing?Date.now()-SPR.at:0))/SPR.dur))};
+function rmFreeze(){if(SPR&&SPR.dur){SPR.prog=Math.min(SPR.dur,SPR.prog+(SPR.playing?Date.now()-SPR.at:0));SPR.at=Date.now()}}
+function rmRing(x,y,r,a){const p=rmProg();if(p<0)return;if(RMH.pv==null||Math.abs(p-RMH.pv)>.25)RMH.pv=p;else RMH.pv+=(p-RMH.pv)*.2;const c=X,rr=r+11,v=RMH.pv;c.save();c.globalAlpha=a;c.lineCap='round';c.lineWidth=6;c.strokeStyle='rgba(255,255,255,.13)';c.beginPath();c.arc(x,y,rr,0,7);c.stroke();
+ if(v>.003){c.strokeStyle='#1ed760';c.shadowColor='rgba(30,215,96,.6)';c.shadowBlur=8;c.beginPath();c.arc(x,y,rr,-Math.PI/2,-Math.PI/2+v*2*Math.PI);c.stroke();c.shadowBlur=0;const e=-Math.PI/2+v*2*Math.PI;c.fillStyle='#fff';c.beginPath();c.arc(x+Math.cos(e)*rr,y+Math.sin(e)*rr,4.2,0,7);c.fill()}c.restore()}
 /* Gal 2026-12-14: bigger buttons, softer look */const rmY=()=>M-8,RMB={prev:()=>[M-148,rmY(),52],toggle:()=>[M,rmY(),74],next:()=>[M+148,rmY(),52],like:()=>[M,M+180,30],close:()=>[M+136,M-134,20]};
 function rmPress(k){RMH.p={k,t:now}}
 function rmIcon(k,x,y,r,col){const c=X;c.save();c.translate(x,y);c.fillStyle=col;c.strokeStyle=col;c.lineJoin='round';c.lineCap='round';const u=r/40;
@@ -2483,7 +2494,7 @@ function rmIcon(k,x,y,r,col){const c=X;c.save();c.translate(x,y);c.fillStyle=col
 function rmHeart(x,y,s,fill,col){const c=X;c.save();c.translate(x,y);c.scale(s/16,s/16);c.beginPath();c.moveTo(0,6);c.bezierCurveTo(-14,-3,-9,-15,0,-8);c.bezierCurveTo(9,-15,14,-3,0,6);c.closePath();if(fill){c.fillStyle=col;c.fill()}else{c.lineWidth=2.4*16/s;c.strokeStyle=col;c.stroke()}c.restore()}
 function drawRemote(){if(!SPR)return;const a=Math.min(1,(now-(RMH.t0||0))/350),c=X,pr=k=>RMH.p&&RMH.p.k===k&&now-RMH.p.t<220?.9:1;c.save();c.globalAlpha=a;
  for(const k of['prev','next']){const[x,y,r]=RMB[k](),s=pr(k);c.save();c.translate(x,y);c.scale(s,s);{const g=c.createLinearGradient(0,-r,0,r);g.addColorStop(0,'rgba(255,255,255,.16)');g.addColorStop(1,'rgba(255,255,255,.05)');c.fillStyle=g;c.beginPath();c.arc(0,0,r,0,7);c.fill();c.strokeStyle='rgba(255,255,255,.10)';c.lineWidth=1;c.stroke()}c.restore();rmIcon(k,x,y,r*.92,'rgba(255,255,255,.92)')}
- {const[x,y,r]=RMB.toggle(),s=pr('toggle');c.save();c.translate(x,y);c.scale(s,s);c.shadowColor='rgba(30,215,96,.55)';c.shadowBlur=30;{const g=c.createLinearGradient(0,-r,0,r);g.addColorStop(0,'#3df08a');g.addColorStop(1,'#14b04c');c.fillStyle=g}c.beginPath();c.arc(0,0,r,0,7);c.fill();c.shadowBlur=0;{const h=c.createRadialGradient(-r*.3,-r*.45,2,-r*.3,-r*.45,r*.9);h.addColorStop(0,'rgba(255,255,255,.28)');h.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=h;c.beginPath();c.arc(0,0,r,0,7);c.fill()}c.restore();rmIcon(SPR.playing?'pause':'play',x+(SPR.playing?0:5),y,r*.88,'#0d3b1f')}
+ {const[x,y,r]=RMB.toggle(),s=pr('toggle');c.save();c.translate(x,y);c.scale(s,s);c.shadowColor='rgba(30,215,96,.55)';c.shadowBlur=30;{const g=c.createLinearGradient(0,-r,0,r);g.addColorStop(0,'#3df08a');g.addColorStop(1,'#14b04c');c.fillStyle=g}c.beginPath();c.arc(0,0,r,0,7);c.fill();c.shadowBlur=0;{const h=c.createRadialGradient(-r*.3,-r*.45,2,-r*.3,-r*.45,r*.9);h.addColorStop(0,'rgba(255,255,255,.28)');h.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=h;c.beginPath();c.arc(0,0,r,0,7);c.fill()}c.restore();rmIcon(SPR.playing?'pause':'play',x+(SPR.playing?0:5),y,r*.88,'#0d3b1f');rmRing(x,y,r,1)}
  {const[x,y,r]=RMB.like(),s=pr('like')*(1+(RMH.p&&RMH.p.k==='like'?Math.max(0,.35-(now-RMH.p.t)/900):0));rmHeart(x,y,r*.95*s,SPR.liked===1,SPR.liked===1?'#1ed760':'rgba(255,255,255,.85)')}
  {const[x,y]=RMB.close();c.save();c.globalAlpha=a*.55;rmIcon('close',x,y,18,'#fff');c.restore()}
  /* errors sit in the song-name slot, never over the eyes (Gal 2026-12-14) */if(RMH.err&&now<RMH.err.u){line1(RMH.err.t,M+100,17,'#ffb09a',390)}else if(rmDet()){line1(SPR.title||'ספוטיפיי',M+100,24,'#fff',300);if(SPR.artist){c.save();c.globalAlpha=a*.75;line1(SPR.artist,M+130,17,'#b3b3b3',270);c.restore()}}
@@ -2491,7 +2502,7 @@ function drawRemote(){if(!SPR)return;const a=Math.min(1,(now-(RMH.t0||0))/350),c
 function rmTap(x,y){const hit=k=>{const[bx,by,r]=RMB[k]();return Math.hypot(x-bx,y-by)<r+12};
  if(hit('close')){RMH.hid=SPR?SPR.id:'';back();say('חזרת לבאדי. נגיעה בשם השיר למטה מחזירה את השלט.');return}
  for(const k of['toggle','prev','next','like'])if(hit(k)){rmPress(k);if(!SPR)return;
-  if(k==='toggle')SPR.playing=!SPR.playing;if(k==='like'){SPR.liked=SPR.liked===1?0:1;if(SPR.liked===1){tmp('glee',900);hop(10);try{ringOn('like',{st:'once',c:'30,215,96',u:now+900,prio:6})}catch(_){}}}
+  if(k==='toggle'){rmFreeze();SPR.playing=!SPR.playing}if(k==='next'){SPR.prog=0;SPR.at=Date.now()}if(k==='prev'){if(rmProg()*SPR.dur>3000){SPR.prog=0;SPR.at=Date.now()}}if(k==='like'){SPR.liked=SPR.liked===1?0:1;if(SPR.liked===1){tmp('glee',900);hop(10);try{ringOn('like',{st:'once',c:'30,215,96',u:now+900,prio:6})}catch(_){}}}
   if(k==='next'||k==='prev'){gzx=k==='next'?.7:-.7;gzy=0;gzU=now+600;hop(6)}
   try{tone(k==='like'?880:620,k==='like'?1320:760,.06,'sine',.04)}catch(_){}
   toHost({buddy:'sp',k});if(window.parent===window)say('בסימולטור הכפתור רק מדגים. באפליקציה הוא שולט בספוטיפיי.');return}

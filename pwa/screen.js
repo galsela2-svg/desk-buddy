@@ -134,12 +134,12 @@ async function spNowPoll(){if(document.hidden||!sb||!P||!OWNER)return;
     if(pl)stPaused=0;else if(!stPaused)stPaused=Date.now();
     musShow(pl?{on:1,title,artist,bpm:0,until:Date.now()+Math.max(0,(+it.duration_ms||0)-(+j.progress_ms||0))+8000}:{on:0});
     if(!pl&&Date.now()-stPaused>15*6e4){sprPost({buddy:'voice',k:'spr',off:1});return}
-    const send=()=>sprPost({buddy:'voice',k:'spr',id,title,artist,album:'',playing:pl,liked:id in ST.liked?ST.liked[id]:-1});send();if(!(id in ST.liked))stLiked(id).then(send);return}catch(e){if(e.message!=='notok')return}}
+    const prog=+j.progress_ms||0,dur=+it.duration_ms||0,ts=Date.now(),send=()=>sprPost({buddy:'voice',k:'spr',id,title,artist,album:'',playing:pl,liked:id in ST.liked?ST.liked[id]:-1,prog,dur,ts});send();if(!(id in ST.liked))stLiked(id).then(send);return}catch(e){if(e.message!=='notok')return}}
   if(Date.now()<spSrvOff)return;try{const r=await sb.functions.invoke('buddy',{body:{op:'spnow',grp:P.grp,owner:OWNER,liked:1}});
   if(r.error||!r.data||!r.data.ok){if(r.error)spSrvOff=Date.now()+3e5;return}const d=r.data;if(d.none)return;
   musShow(d.on?{on:1,title:d.title,artist:d.artist,bpm:0,until:Date.now()+Math.max(0,(d.dur||0)-(d.prog||0))+8000}:{on:0});
   /* the Spotify remote on this screen too (Gal 2026-12-14): same 'spr' state the phone app gives its buddy */
-  sprPost(d.on&&d.id?{buddy:'voice',k:'spr',id:d.id,title:d.title,artist:d.artist,album:'',playing:true,liked:d.liked===1||d.liked===0?d.liked:-1}:{buddy:'voice',k:'spr',off:1})}catch(e){}}
+  sprPost(d.on&&d.id?{buddy:'voice',k:'spr',id:d.id,title:d.title,artist:d.artist,album:'',playing:true,liked:d.liked===1||d.liked===0?d.liked:-1,prog:+d.prog||0,dur:+d.dur||0,ts:Date.now()}:{buddy:'voice',k:'spr',off:1})}catch(e){}}
 /* remote buttons on this screen: straight to Spotify when we have the token, else through the "buddy" function */
 async function stAct(k){if(!(await stTok()))return false;
   if(k==='next')await stApi('/player/next','POST');else if(k==='prev')await stApi('/player/previous','POST');
