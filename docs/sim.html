@@ -238,16 +238,16 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=20261220f"></script>
-<script src="figure.js?v=20261220f"></script>
+<script src="look.js?v=20261220g"></script>
+<script src="figure.js?v=20261220g"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=20261220f"></script>
-<script src="noodle-data.js?v=20261220f"></script>
-<script src="jelly.js?v=20261220f"></script>
-<script src="noodle.js?v=20261220f"></script>
-<script src="news.js?v=20261220f"></script>
-<script src="side.js?v=20261220f"></script>
+<script src="anim.js?v=20261220g"></script>
+<script src="noodle-data.js?v=20261220g"></script>
+<script src="jelly.js?v=20261220g"></script>
+<script src="noodle.js?v=20261220g"></script>
+<script src="news.js?v=20261220g"></script>
+<script src="side.js?v=20261220g"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -2517,12 +2517,13 @@ function rmRing(x,y,r,a){const p=rmProg();if(p<0)return;if(RMH.pv==null||Math.ab
 const RMVS=['plB','plBn','btn','big'];
 function rmView(){let v='';try{v=localStorage.getItem('buddyRmView1')||''}catch(_){}return RMVS.includes(v)?v:(rmPref()==='buttons'?'btn':'plB')}
 function rmNextView(){const v=RMVS[(RMVS.indexOf(rmView())+1)%RMVS.length];try{localStorage.setItem('buddyRmView1',v)}catch(_){}RMH.t0=now-200;return v}
-const RML={plB:{by:-25,pr:48,px:132,tr:62,hy:62,hx:66,hr:22,ty:100,ay:122,ly:166,ls:40},plBn:{by:-20,pr:50,px:136,tr:66,hy:72,hx:66,hr:23,ly:146,ls:44},
- btn:{by:-8,pr:52,px:148,tr:74,hy:130,hx:62,hr:26},big:{by:4,pr:56,px:156,tr:80,hy:112,hx:70,hr:26,ly:-140,ls:42}};
+/* Gal 2026-12-20: play/pause in the very centre, heart + shuffle below it with air around them (was crowded) */
+const RML={plB:{by:0,pr:44,px:126,tr:58,hy:98,hx:72,hr:21,ty:140,ay:160,ly:194,ls:32},plBn:{by:0,pr:46,px:132,tr:62,hy:104,hx:74,hr:22,ly:164,ls:38},
+ btn:{by:0,pr:50,px:146,tr:68,hy:128,hx:70,hr:25},big:{by:0,pr:54,px:152,tr:76,hy:126,hx:80,hr:25,ly:-140,ls:42}};
 const rmL=()=>RML[rmView()],rmY=()=>M+rmL().by,RMB={prev:()=>[M-rmL().px,rmY(),rmL().pr],toggle:()=>[M,rmY(),rmL().tr],next:()=>[M+rmL().px,rmY(),rmL().pr],like:()=>[M+rmL().hx,M+rmL().hy,rmL().hr],shuf:()=>[M-rmL().hx,M+rmL().hy,rmL().hr],close:()=>[M+150,M-112,20]};
 /* playlists (voice.js / screen.js send {k:'spl',L:[{n,img,uri}]}) */
 let SPL=[];const PLI={};function plImg(u){if(!u)return null;let im=PLI[u];if(!im){im=PLI[u]=new Image();im.crossOrigin='anonymous';im.src=u}return im.complete&&im.naturalWidth?im:null}
-function plPos(){const L=rmL();if(!L.ly||!SPL.length)return[];const n=Math.min(SPL.length,5),g=L.ls+10,x0=M-(n-1)*g/2;return SPL.slice(0,n).map((p,i)=>({p,x:x0+i*g,y:M+L.ly,r:L.ls/2}))}
+function plPos(){const L=rmL();if(!L.ly||!SPL.length)return[];const g=L.ls+10,yy=Math.abs(L.ly)+L.ls/2+6,ch=2*Math.sqrt(Math.max(0,M*M-yy*yy))-24,n=Math.max(1,Math.min(SPL.length,5,Math.floor((ch-L.ls)/g)+1)),x0=M-(n-1)*g/2;return SPL.slice(0,n).map((p,i)=>({p,x:x0+i*g,y:M+L.ly,r:L.ls/2}))}
 function drawPl(a){const c=X;for(const o of plPos()){c.save();c.globalAlpha=a*(RMH.pl&&RMH.pl.u===o.p.uri&&now-RMH.pl.t<1500?1:.92);const im=plImg(o.p.img),sz=o.r*2,hot=RMH.pl&&RMH.pl.u===o.p.uri&&now-RMH.pl.t<1500;
   c.beginPath();c.roundRect(o.x-o.r,o.y-o.r,sz,sz,9);c.save();c.clip();if(im)c.drawImage(im,o.x-o.r,o.y-o.r,sz,sz);else{c.fillStyle='rgba(255,255,255,.12)';c.fillRect(o.x-o.r,o.y-o.r,sz,sz);c.fillStyle='#fff';c.font='600 16px Rubik,system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText((o.p.n||'?').slice(0,1),o.x,o.y+1)}c.restore();
   c.lineWidth=hot?3:1;c.strokeStyle=hot?'#1ed760':'rgba(255,255,255,.18)';c.beginPath();c.roundRect(o.x-o.r,o.y-o.r,sz,sz,9);c.stroke();c.restore()}}
