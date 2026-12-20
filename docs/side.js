@@ -34,7 +34,7 @@ body.side.arrived #sideP{visibility:visible;opacity:1;transform:none;transition:
 #sideP .ad{display:flex;flex-wrap:wrap;gap:.3em;margin:.15em 0 .25em}#sideP .ad span{font-size:.78em;background:rgba(255,216,138,.14);color:#ffd88a;border-radius:999px;padding:.1em .6em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 #sideP .tm{display:flex;gap:.45em;flex-wrap:wrap;color:#c9c1d4;font-size:.8em;margin-top:.1em}#sideP .tm .ev{font-size:1em}
 /* Gal 2026-12-20: weather card compact and clear: big temp + icon, one short line, next days on one line */
-#sideP .wxr{display:flex;align-items:center;gap:.5em;direction:rtl}#sideP .wxr .big{font-size:1.45em;flex:none}#sideP .wxr .s{flex:1;min-width:0;line-height:1.3}
+#sideP .wxr{display:flex;align-items:center;gap:.5em;direction:rtl}#sideP .wxr .big{font-size:1.15em;flex:none}#sideP .wxr .s{flex:1;min-width:0;font-size:.8em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#sideP #spWx .k{display:none}
 #sideP .days{display:flex;gap:.6em;margin-top:.3em;font-size:.76em;color:#c9c1d4;white-space:nowrap;overflow:hidden}#sideP .days div{flex:none}#sideP .days b{color:#f3eff7;font-weight:500}
 #sideP #spTk{cursor:pointer}#sideP #spTk .k{display:flex;justify-content:space-between}#sideP .tk{display:flex;gap:.45em;align-items:baseline;white-space:nowrap;overflow:hidden;font-size:.92em}#sideP .tk i{flex:none;width:.6em;height:.6em;border:1.5px solid var(--acc,#9ff3e1);border-radius:3px;display:inline-block}#sideP .tk span{overflow:hidden;text-overflow:ellipsis}#sideP #spTk.open .tk{white-space:normal}
 #sideP .nw{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -73,7 +73,7 @@ function fill(){
   // weather (the sim fetches it for its own info screen)
   const D=H.wx();
   if(D){$('spWxT').textContent='';const ic=el('span',null,D.ic),t=el('span',null,D.T+'°');$('spWxT').append(t,ic);
-    $('spWxS').textContent='';$('spWxS').append(el('div',null,D.sky),el('div',null,'\u2066'+D.mn+'°–'+D.mx+'°\u2069'+(D.rainAt?' · גשם ב-'+D.rainAt:D.pp>=30?' · גשם '+D.pp+'%':'')));
+    /* Gal 2026-12-20 (again): smaller still, one line for today */$('spWxS').textContent='\u2066'+D.mn+'°–'+D.mx+'°\u2069'+(D.rainAt?' · גשם ב-'+D.rainAt:D.pp>=30?' · גשם '+D.pp+'%':'')+' · '+D.sky;
     $('spWx').title=H.city()||'';
     /* Gal 2026-12-20: today in detail (above), the next days small */
     const DD=$('spWxD'),ds=Array.isArray(D.days)?D.days:[];DD.hidden=!ds.length;DD.textContent='';for(const x of ds){const c=el('div'),dt=new Date(x.d+'T12:00:00');let dn='';try{dn=dt.toLocaleDateString('he-IL',{weekday:'short'}).replace(/^יום\s*/,'')}catch(_){}c.append(el('b',null,dn),document.createTextNode(' '+(x.ic||'')+' \u2066'+x.mx+'°\u2069'));c.title=x.mx+'°/'+x.mn+'°'+(x.pp>=40?' · גשם '+x.pp+'%':'');DD.append(c)}}

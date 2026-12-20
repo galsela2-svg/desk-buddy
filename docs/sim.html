@@ -238,16 +238,16 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=20261220e"></script>
-<script src="figure.js?v=20261220e"></script>
+<script src="look.js?v=20261220f"></script>
+<script src="figure.js?v=20261220f"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=20261220e"></script>
-<script src="noodle-data.js?v=20261220e"></script>
-<script src="jelly.js?v=20261220e"></script>
-<script src="noodle.js?v=20261220e"></script>
-<script src="news.js?v=20261220e"></script>
-<script src="side.js?v=20261220e"></script>
+<script src="anim.js?v=20261220f"></script>
+<script src="noodle-data.js?v=20261220f"></script>
+<script src="jelly.js?v=20261220f"></script>
+<script src="noodle.js?v=20261220f"></script>
+<script src="news.js?v=20261220f"></script>
+<script src="side.js?v=20261220f"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -1276,7 +1276,17 @@ const MORNING=['coffee','slump','paper','toilet'];
 
 /* ---------- persistent markers: big for a few seconds, then a tiny icon at the top; tap = show, tap again = hide for today ---------- */
 let topSeen={},topAsk=0,FBD=[],FBDT=[];
-function topItems(){const L=[],h=curHol();if(h)L.push({key:'hol',icon:h.k==='fast'?'⏳':h.k==='mem'?'🕯️':([...h.t.matchAll(/\p{Extended_Pictographic}/gu)][0]||['✨'])[0],full:h.t,col:h.k==='mem'?'#c9c9c9':h.k==='fast'?'#b9c4d6':'#ffd88a'});
+/* Gal 2026-12-20: all-day things (holiday, fast, birthday, all-day calendar events) are written along the top rim as an arc, not as lines */
+function arcOn(){return bcfg().topArc!==false&&!store.topOff}
+function topItems(){return arcOn()?[]:topItems0()}
+function arcText(){const L=topItems0(),seen=new Set(L.map(i=>i.full.replace(/^\P{L}+/u,'').trim()));const n=Date.now(),A=(SCHAD||[]).filter(e=>e.s<dayEnd(1)&&e.e>dayEnd(0)&&!seen.has(e.t.trim()));
+ return[...L.map(i=>({t:i.full,c:i.col})),...A.map(e=>({t:e.t,c:e.c||'#ffd88a'}))]}
+const ARCF='500 17px Rubik,system-ui,sans-serif',ARCW=220;
+/* short arc near the very top; when everything does not fit, one item at a time, changing every 6 s */
+function drawTopArc(){if(!arcOn())return;const I=arcText();if(!I.length)return;X.save();X.font=ARCF;const all=I.map(i=>i.t).join('  ·  ');let t=all,c=I[0].c,al=.92;
+ if(I.length>1&&X.measureText(all).width>ARCW){const P=6000,k=Math.floor(Date.now()/P)%I.length,ph=Date.now()%P;t=I[k].t;c=I[k].c;al=.92*Math.min(1,ph/400,(P-ph)/400)}
+ X.globalAlpha=al;arcTop(t,212,ARCF,c,ARCW);X.restore()}
+function topItems0(){const L=[],h=curHol();if(h)L.push({key:'hol',icon:h.k==='fast'?'⏳':h.k==='mem'?'🕯️':([...h.t.matchAll(/\p{Extended_Pictographic}/gu)][0]||['✨'])[0],full:h.t,col:h.k==='mem'?'#c9c9c9':h.k==='fast'?'#b9c4d6':'#ffd88a'});
  if(bday)L.push({key:'bday',icon:'🎂',full:'🎂 יום הולדת',col:'#ff9ecf'});
  /* friends' birthdays from the owner's calendar (voice.js bdPush, Gal 2026-12-13) */
  if(FBD.length)L.push({key:'fbd',icon:'🎈',full:'🎈 '+(FBD.length>2?FBD.length+' ימי הולדת היום':FBD.map(b=>b.n+(b.heb?' (עברי)':'')).join(' · ')),col:'#ffb36b'});const tk2=todayKey();return L.filter(i=>!(store.topHide&&store.topHide[i.key]===tk2))}
@@ -1286,7 +1296,7 @@ function topBig(k){if(store.topOff)return false;const tk2=todayKey();if(store.to
 let HEARD=null;
 /* what the owner said or typed, small and quiet at the top, so they know it was understood (not part of the buddy's answer) */
 /* Gal 2026-12-14: one stack at the top, nothing on top of anything: marks, tomorrow's birthday, next meeting, what you said */
-function bdY(){const TL=topItems(),nb=TL.filter(i=>topBig(i.key)).length;return nb?64+nb*32-6:(TL.length?52:50)}
+function bdY(){if(arcOn()&&arcText().length)return 72;const TL=topItems(),nb=TL.filter(i=>topBig(i.key)).length;return nb?64+nb*32-6:(TL.length?52:50)}
 function heardY(){if(tomBdText())return nextY()+30;const TL=store.topOff?[]:topItems(),nb=TL.filter(i=>topBig(i.key)).length;return nb?64+nb*32+8:(TL.length?58:34)}
 function drawHeard(){if(!HEARD)return;const age=now-HEARD.at;if(age>14000){HEARD=null;return}const a=Math.min(1,age/300,(14000-age)/800);
  X.save();X.globalAlpha=a;X.font='400 13px Rubik,system-ui';X.direction='rtl';let t=HEARD.t.replace(/\s+/g,' ');const mw=200;if(X.measureText(t).width>mw){while(t.length>3&&X.measureText(t+'…').width>mw)t=t.slice(0,-1);t+='…'}
@@ -1296,7 +1306,7 @@ function drawHeard(){if(!HEARD)return;const age=now-HEARD.at;if(age>14000){HEARD
 /* Gal 2026-12-14: a day before a birthday, small text at the top: "מחר יום הולדת ל..." */
 function tomBdText(){if(!FBDT.length||store.topOff||(store.topHide&&store.topHide.fbdt===todayKey()))return'';const nm=FBDT.length>2?FBDT.length+' אנשים':FBDT.map(b=>b.n+(b.heb?' (עברי)':'')).join(' ול');return'מחר יום הולדת ל'+nm}
 function drawTomBd(y){const t=tomBdText();if(!t)return;X.save();X.globalAlpha=.8;txt(t,y,14,'#ffb36b',250);X.restore()}
-function drawTops(){drawHeard();drawFoodTop();if(drawSentTop())return;if(store.topOff)return;const L=topItems();if(!L.length){drawTomBd(bdY());return}const big=L.filter(i=>topBig(i.key));
+function drawTops(){drawTopArc();drawHeard();drawFoodTop();if(drawSentTop())return;if(store.topOff)return;const L=topItems();if(!L.length){drawTomBd(bdY());return}const big=L.filter(i=>topBig(i.key));
  if(big.length){/* Gal 2026-12-20: one line each (a long holiday name wrapped onto the meeting line) */big.forEach((i,n)=>{X.font='500 25px Rubik,system-ui';const w=X.measureText(i.full).width||1;line1(i.full,64+n*32,Math.max(16,Math.min(25,Math.floor(25*280/w))),i.col,290)});drawTomBd(bdY());topDecor(M,30+0,1.1);if(topAsk&&now-topAsk<5000)txt('הקש/י להסתרה',62+big.length*32,14,'#888',260);return}
  drawTomBd(bdY());X.save();X.globalAlpha=.75;const w=L.length*24;L.forEach((i,n)=>{X.font='17px system-ui';X.textAlign='center';X.textBaseline='middle';X.fillText(i.icon,M-w/2+12+n*24,30)});
  topDecor(M+w/2+30,36,1);X.restore()}
@@ -1462,7 +1472,7 @@ function infoSpot(){if(ISC.m!==infoU){ISC={i:8,t:now+700,g:[0,.9],m:infoU}}
 function infoGiggle(){tmp('happy',1600);toastS('חי חי חי',1500);seq([[0,()=>hop(9)],[200,()=>hop(7)],[200,()=>hop(9)],[220,()=>hop(5)]]);tone(900,1100,.08,'sine',.04);tone(1000,1250,.08,'sine',.04,.2);tone(950,1200,.08,'sine',.04,.42)}
 /* Gal 2026-12-19: text curved along the top of the round screen, upright, centred at 12 o'clock (Hebrew drawn flat first so bidi stays right, then bent) */
 const ARCC={};
-function arcTop(t,r,font,col){if(!t)return;const k=t+'|'+font+'|'+col;let cv=ARCC[k];if(!cv){for(const q in ARCC)if(q.endsWith('|'+font+'|'+col))delete ARCC[q];const c0=document.createElement('canvas').getContext('2d');c0.font=font;const maxW=Math.PI*r*.78;let s=t;while(c0.measureText(s).width>maxW&&s.length>3)s=s.slice(0,-1);const H=Math.ceil(parseFloat(font.replace(/^\D*/,''))*1.5)||30,W=Math.ceil(c0.measureText(s).width)+8;cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');c.font=font;c.textBaseline='middle';c.textAlign='center';c.direction='rtl';c.fillStyle=col;c.fillText(s,W/2,H/2+1);ARCC[k]=cv}
+function arcTop(t,r,font,col,mw){if(!t)return;const k=t+'|'+font+'|'+col;let cv=ARCC[k];if(!cv){for(const q in ARCC)if(q.endsWith('|'+font+'|'+col))delete ARCC[q];const c0=document.createElement('canvas').getContext('2d');c0.font=font;const maxW=mw||Math.PI*r*.78;let s=t;while(c0.measureText(s).width>maxW&&s.length>3)s=s.slice(0,-1);const H=Math.ceil(parseFloat(font.replace(/^\D*/,''))*1.5)||30,W=Math.ceil(c0.measureText(s).width)+8;cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');c.font=font;c.textBaseline='middle';c.textAlign='center';c.direction='rtl';c.fillStyle=col;c.fillText(s,W/2,H/2+1);ARCC[k]=cv}
  const W=cv.width,H=cv.height,c=X;c.save();for(let x=0;x<W;x+=2){const th=-Math.PI/2+(x+1-W/2)/r;c.save();c.translate(M+Math.cos(th)*r,M+Math.sin(th)*r);c.rotate(th+Math.PI/2);c.drawImage(cv,x,0,2,H,-1,-H/2,2.4,H);c.restore()}c.restore()}
 /* Gal 2026-12-12: real local time (Israel) + real weather for the configured city (open-meteo, cached 15 min) */
 const RWX={d:null,at:0,city:'',busy:0};
@@ -2559,7 +2569,7 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
  if(d.k==='bdays'&&Array.isArray(d.tom))FBDT=d.tom.filter(x=>x&&x.n).map(x=>({n:String(x.n).slice(0,24),heb:!!x.heb}));
  if(d.k==='bdays'&&Array.isArray(d.today)){const nk=JSON.stringify(d.today);if(nk!==JSON.stringify(FBD)){FBD=d.today.filter(x=>x&&x.n).map(x=>({n:String(x.n).slice(0,24),heb:!!x.heb}));if(FBD.length)topSeen.fbd=now}}
  if(d.k==='bdayFx'){try{AN('balloon',{y:M+120,size:150,loops:2,id:'bdb'});setTimeout(()=>{try{burst('c',30,'top')}catch(_){}},500);tmp('excited',1600);hop(26);topSeen.fbd=now}catch(_){}}});
-window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent===window)return;if(/^https?:$/.test(location.protocol)&&e.origin!==location.origin)return;const d=e.data;if(d&&d.buddy==='voice'&&d.k==='sched'&&d.err&&!SCHED)SCHERR=String(d.err);if(d&&d.buddy==='voice'&&d.k==='sched'&&Array.isArray(d.ev)){const A=d.ev.filter(x=>x&&+x.s&&+x.e).map(x=>({s:+x.s,e:+x.e,t:String(x.t||'פגישה').slice(0,40),c:calHex(x.c),all:!!x.all||(+x.e-+x.s)%864e5===0&&new Date(+x.s).getHours()===0&&new Date(+x.s).getMinutes()===0})).sort((a,b)=>a.s-b.s);SCHED=A.filter(x=>!x.all);SCHAD=A.filter(x=>x.all)}});
+window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent===window)return;if(/^https?:$/.test(location.protocol)&&e.origin!==location.origin)return;const d=e.data;if(d&&d.buddy==='voice'&&d.k==='sched'&&d.err&&!SCHED)SCHERR=String(d.err);if(d&&d.buddy==='voice'&&d.k==='sched'&&Array.isArray(d.ev)){const A=d.ev.filter(x=>x&&+x.s&&+x.e).map(x=>({s:+x.s,e:+x.e,t:String(x.t||'פגישה').slice(0,70),c:calHex(x.c),all:!!x.all||(+x.e-+x.s)%864e5===0&&new Date(+x.s).getHours()===0&&new Date(+x.s).getMinutes()===0})).sort((a,b)=>a.s-b.s);SCHED=A.filter(x=>!x.all);SCHAD=A.filter(x=>x.all)}});
 let SCHAD=[],SCHS=0,SCHROWS=0;const schMax=()=>Math.max(0,SCHROWS*27-285);
 /* calendar colours (Gal 2026-12-13): each meeting in its Google calendar's colour */
 function calHex(c){return/^#[0-9a-f]{6}$/i.test(String(c||''))?String(c):''}
@@ -2577,12 +2587,13 @@ function drawNext(){if(mode!=='idle'||fb||robDemo||scene||busyAny())return;const
  /* Gal 2026-12-20: now and then the line rotates to the meetings after it today */
  const ups=SCHED.filter(e=>e!==x&&e.s>x.s&&e.s<dayEnd(1));let y=x,pre='',al=.82;
  if(ups.length){const P=13000,ph=n%P,cyc=Math.floor(n/P);if(ph>9000){y=ups[cyc%ups.length];pre='אחר כך: '}al=.82*Math.max(0,Math.min(1,ph/350,Math.abs(ph-9000)/350,(P-ph)/350))}
- const t=y===x&&live?'עכשיו: '+x.t:pre+'⁦'+hmT(y.s)+'⁩ '+y.t;X.save();X.globalAlpha=al;const w=line1(t,nextY(),15,y===x&&live?'#ffc46b':(y.c||'#9fd0ff'),pre?200:180);calDot(y.c,nextY(),w,4);X.restore()}
+ const t=y===x&&live?'עכשיו: '+x.t:pre+'⁦'+hmT(y.s)+'⁩ '+y.t;X.save();X.globalAlpha=al;/* Gal 2026-12-20: up to two lines instead of cutting the title */const col=y===x&&live?'#ffc46b':(y.c||'#9fd0ff'),L2=wrap2(t,15,230);if(L2.length<2){const w=line1(t,nextY(),15,col,230);calDot(y.c,nextY(),w,4)}else{line1(L2[0],nextY(),15,col,250);line1(L2[1],nextY()+19,15,col,230)}X.restore()}
+function wrap2(t,size,maxW){X.font=`500 ${size}px Rubik,system-ui`;if(X.measureText(t).width<=maxW)return[t];const w=t.split(' ');let a='';for(let i=0;i<w.length;i++){const c=a?a+' '+w[i]:w[i];if(X.measureText(c).width>maxW&&a)return[a,w.slice(i).join(' ')];a=c}return[t]}
 function drawMeetHi(x,live,c){const n=Date.now(),sz={s:18,m:22,l:27}[c.mtgHiSize]||22,st=c.mtgHiStyle||'pill',y=nextY()+sz*.55+6,mins=Math.max(0,Math.ceil((x.s-n)/6e4)),half=Math.sqrt(Math.max(0,M*M-(y-M)**2))-18,col=x.c||'#9fd0ff';
  const d1=live?'עכשיו':mins<=1?'מתחילה עוד רגע':'בעוד '+mins+' דק׳',d2='⁦'+hmT(x.s)+'–'+hmT(x.e)+'⁩',pulse=st==='pulse'?.5+.5*Math.sin(now/380):1;
  X.save();if(st!=='plain'){const w=Math.min(2*half,Math.max(200,sz*13)),h=sz*2.55;X.globalAlpha=.9;X.fillStyle=`rgba(${calRGB(col)||'159,208,255'},${.14+.12*pulse})`;X.strokeStyle=`rgba(${calRGB(col)||'159,208,255'},${.45+.4*pulse})`;X.lineWidth=2;X.beginPath();X.roundRect(M-w/2,y-sz*.95,w,h,h/2);X.fill();X.stroke()}
  X.globalAlpha=1;const w=line1(x.t,y,sz,live?'#ffc46b':'#fff',Math.min(2*half-30,330));calDot(x.c,y,w,5);X.globalAlpha=.85;line1(d1+' · '+d2,y+sz*1.05,Math.round(sz*.62),st==='plain'?col:'#d8e6ff',Math.min(2*half-20,300));X.restore()}
-/* Gal 2026-12-14: next meeting goes below the top marks and the tomorrow-birthday line, never on them */const nextY=()=>{try{if(store.topOff)return 62;if(tomBdText())return bdY()+40;const TL=topItems(),nb=TL.filter(i=>topBig(i.key)).length;if(nb)return 64+nb*32+6;return TL.length?96:62}catch(_){return 62}};
+/* Gal 2026-12-14: next meeting goes below the top marks and the tomorrow-birthday line, never on them */const nextY=()=>{try{if(store.topOff)return 62;if(arcOn()&&arcText().length&&!tomBdText())return 72;if(tomBdText())return bdY()+40;const TL=topItems(),nb=TL.filter(i=>topBig(i.key)).length;if(nb)return 64+nb*32+6;return TL.length?96:62}catch(_){return 62}};
 function schedHit(x,y){const ny=nextY();return!!(SCHED||SCHERR)&&y>ny-22&&y<ny+40&&Math.abs(x-M)<130}
 function openSched(){if(free())ret=mode;mode='sched';schedU=now+30000;SCHS=-1;tmp('focus',600);hop(6);say('<b>הלוז שלך</b>: היום ומחר. נגיעה או החלקה סוגרות.');
  try{const V=window.parent!==window&&window.parent.BuddyVoice;if(V&&V.sched)V.sched(true)}catch(_){}}
