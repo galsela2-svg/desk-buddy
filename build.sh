@@ -31,7 +31,7 @@ node tools/brain_data.js "$SRC/simulator/index.html" brain/plan_data.json
 python3 - "$SRC" <<'PY2'
 import sys,re,json,zipfile,hashlib,os
 c=open('pwa/config.js').read();cfg={'url':re.search(r"url:'([^']+)'",c).group(1),'key':re.search(r"key:'([^']+)'",c).group(1),'site':'https://galsela2-svg.github.io/desk-buddy/'}
-files={'pikoro_brain.py':open('brain/pikoro_brain.py','rb').read(),'ask.py':open('brain/ask.py','rb').read(),'aesgcm.py':open('brain/aesgcm.py','rb').read(),'dashboard.py':open('brain/dashboard.py','rb').read(),'dashboard.html':open('brain/dashboard.html','rb').read(),'eink.py':open('brain/eink.py','rb').read(),'eink_font.json':open('brain/eink_font.json','rb').read(),'plan_data.json':open('brain/plan_data.json','rb').read(),'start.sh':open('brain/start.sh','rb').read(),'stop.sh':open('brain/stop.sh','rb').read(),
+files={'pikoro_brain.py':open('brain/pikoro_brain.py','rb').read(),'ask.py':open('brain/ask.py','rb').read(),'speech.py':open('brain/speech.py','rb').read(),'aesgcm.py':open('brain/aesgcm.py','rb').read(),'dashboard.py':open('brain/dashboard.py','rb').read(),'dashboard.html':open('brain/dashboard.html','rb').read(),'eink.py':open('brain/eink.py','rb').read(),'eink_font.json':open('brain/eink_font.json','rb').read(),'plan_data.json':open('brain/plan_data.json','rb').read(),'start.sh':open('brain/start.sh','rb').read(),'stop.sh':open('brain/stop.sh','rb').read(),
  'README.md':open('brain/README.md','rb').read(),'SOUL.md':open(os.path.join(sys.argv[1],'shared/SOUL.md'),'rb').read(),'config.json':json.dumps(cfg).encode()}
 v=hashlib.sha256(b''.join(files[k] for k in sorted(files))).hexdigest()[:10];files['version.txt']=v.encode()
 with zipfile.ZipFile('docs/brain.zip','w',zipfile.ZIP_DEFLATED) as z:

@@ -8,7 +8,7 @@ everything else (Gemini, calendar, mail, birthdays, weather, smart home, friends
 with the connections from the phone app's encrypted vault (the phone stays the one place to set them).
 Same tools and prompt as shared/voice.js (aiTools), so Pikoro sounds the same wherever you talk to him.
 """
-import datetime, json, re, time, urllib.error, urllib.parse, urllib.request
+import datetime, json, re, threading, time, urllib.error, urllib.parse, urllib.request
 
 GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent'
 MODELS = ('gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest', 'gemini-2.0-flash')
@@ -43,7 +43,7 @@ TOOLS = [
     {'name': 'timer', 'description': 'Start a countdown timer.', 'parameters': S(['minutes'], minutes=NUM, label=STR)},
     {'name': 'smart_home', 'description': 'Control the home in plain Hebrew: lights, air conditioner, TV, scenes ("תדליק מזגן בסלון על 23").', 'parameters': S(['command'], command=STR)},
     {'name': 'buddy_action', 'description': 'Make the buddy itself do something on its screen.', 'parameters': S(['act'], act={'type': 'string', 'enum': ['dance', 'hearts', 'hug', 'tickle', 'sleep', 'wake', 'focus', 'blob']})},
-    {'name': 'web_search', 'description': 'Look up fresh information on the web (news, scores, prices, opening hours).', 'parameters': S(['query'], query=STR)},
+    {'name': 'web_search', 'description': 'Search the web like a personal assistant and get a detailed answer with sources: tickets (shows, concerts, matches, flights), what is on and when, prices, deals, products, restaurants, opening hours, news, scores, any fresh fact. Write the query in full, with city, dates and what to compare. The details and links are sent to the owner\'s phone by Telegram.', 'parameters': S(['query'], query=STR)},
 ]
 DEVICE = {'set_reminder', 'add_task', 'timer', 'radio', 'buddy_action'}  # done by the screen that asked
 
@@ -75,6 +75,7 @@ class Thinker:
     def __init__(self, b, log):
         self.b, self.log = b, log
         self.dev = []
+        self.found = None
         self.music_cache = None
 
     # ---------------------------------------------------------------- context
@@ -117,6 +118,8 @@ class Thinker:
         now = datetime.datetime.now()
         days = ['שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת', 'ראשון']
         s += 'עכשיו: יום %s %s, השעה %s. סוף יום העבודה %s.\n' % (days[now.weekday()], now.strftime('%d/%m/%Y'), now.strftime('%H:%M'), p.get('homeAt') or '15:45')
+        s += ('כשמבקשים לחפש משהו באינטרנט (כרטיסים, מחירים, מה יש, מתי פתוח, חדשות), השתמש ב-web_search ואל תענה מהזיכרון. '
+              'אחרי חיפוש מותר עד 35 מילים: העיקר (מה, מתי, כמה עולה, איפה קונים) ואז שהפרטים והקישורים נשלחו לטלפון. אל תקריא קישורים.\n')
         s += ('יש לך כלים. כשמבקשים ממך לעשות משהו, השתמש בכלים (אפשר כמה ברצף) ואל תמציא שעשית. אחרי הכלים ענה בקצרה בעברית מה עשית.\n'
               'אם הרגש משתנה באמצע התשובה, אפשר לשים לפני משפט תגית רגש באנגלית בסוגריים מרובעים, למשל [surprised] או [glee], עד 2 תגיות.\n'
               'בסוף החזר JSON בלבד: {"say":"...","mood":"happy|love|mischief|surprised|sad|focus|sleepy|neutral"}')
@@ -266,7 +269,7 @@ class Thinker:
             if n == 'smart_home':
                 return self.home(str(a.get('command') or ''))
             if n == 'web_search':
-                return {'answer': self.search(a.get('query') or '')}
+                return self.search(a.get('query') or '')
         except Exception as e:
             return {'ok': 0, 'error': str(e)[:120]}
         return {'ok': 0, 'error': 'unknown tool'}
@@ -305,9 +308,55 @@ class Thinker:
         raise IOError('Gemini: %s' % last)
 
     def search(self, q):
-        j = self.gemini({'contents': [{'role': 'user', 'parts': [{'text': q + '\nענה בעברית בקצרה, עובדות בלבד.'}]}],
-                         'tools': [{'google_search': {}}]})
-        return ''.join(p.get('text', '') for p in j['candidates'][0]['content']['parts'])[:600]
+        """Muse-style web answers (Gal 2026-12-20: "search the internet, for example tickets, and give me answers").
+        Gemini searches Google (and reads the pages it finds when the model can), returns the findings + sources.
+        The spoken answer stays short; the full details and links go to the owner's Telegram (self.found)."""
+        today = datetime.date.today().strftime('%d/%m/%Y')
+        prompt = ('חפש באינטרנט וענה בעברית: %s\n'
+                  'היום %s. הבעלים גר/ה בישראל, אלא אם נאמר אחרת.\n'
+                  'אם זה על כרטיסים, הופעות, הצגות, משחקים, טיסות, מלונות, מוצרים או מחירים: עד 5 אפשרויות, שורה לכל אחת: '
+                  'מה, תאריך ושעה, מקום, מחיר, איפה קונים (שם האתר). כתוב אם אזל או נמכר. '
+                  'אל תמציא מחיר, תאריך או זמינות: רק מה שמצאת, ואם לא מצאת תגיד. בסוף שורה אחת: מה הכי כדאי ולמה.\n'
+                  'אחרת: תשובה עניינית בכמה שורות.') % (q, today)
+        body = {'contents': [{'role': 'user', 'parts': [{'text': prompt}]}], 'generationConfig': {'temperature': .3, 'maxOutputTokens': 1200}}
+        j = None
+        for tools in ([{'google_search': {}}, {'url_context': {}}], [{'google_search': {}}]):
+            try:
+                j = self.gemini(dict(body, tools=tools), 40)
+                break
+            except Exception as e:
+                self.log('search', str(e)[:120])
+        if not j:
+            return {'ok': 0, 'error': 'search failed'}
+        c = (j.get('candidates') or [{}])[0]
+        text = no_emo(''.join(p.get('text', '') for p in (c.get('content') or {}).get('parts') or []))[:2500]
+        links, seen = [], set()
+        for ch in (c.get('groundingMetadata') or {}).get('groundingChunks') or []:
+            w = ch.get('web') or {}
+            if w.get('uri') and w.get('title') not in seen:
+                seen.add(w.get('title'))
+                links.append({'t': w.get('title') or 'מקור', 'u': w['uri']})
+        self.found = {'q': q, 'text': text, 'links': links[:6], 'at': int(time.time() * 1000)}
+        return {'answer': text[:1500], 'sources': [l['t'] for l in links[:6]], 'sent_to_phone': bool(self.b.owner)}
+
+    def tell_found(self, f):
+        """Details + links of the last web search: saved (docs coll 'found', newest 20) and sent to Telegram."""
+        if not f or not f.get('text'):
+            return
+        name = (self.b.prof.get('name') or 'פיקורו').strip()
+        msg = '%s חיפש: %s\n\n%s' % (name, f['q'], f['text'])
+        if f['links']:
+            msg += '\n\nמקורות:\n' + '\n'.join('%s\n%s' % (l['t'], l['u']) for l in f['links'])
+        try:
+            rows = self.b.sb.select(self.b.grp, 'found', id_eq=self.b.owner)
+            old = ((rows[0].get('data') or {}).get('items') if rows else None) or []
+            self.b.sb.put(self.b.grp, 'found', self.b.owner, {'items': ([f] + old)[:20], 'at': f['at']})
+        except Exception as e:
+            self.log('found save', str(e)[:120])
+        try:
+            self.b.sb._http('POST', '/functions/v1/telegram', {'op': 'tell', 'to': self.b.owner, 'text': msg})
+        except Exception as e:
+            self.log('telegram tell', str(e)[:120])
 
     def backup(self, q, sys):
         V = self.b.voice
@@ -337,13 +386,21 @@ class Thinker:
             return {'say': re.sub(r'```(?:json)?', '', txt or '').strip()}
 
     # ---------------------------------------------------------------- one question
-    def ask(self, q, img=None):
+    def ask(self, q, img=None, voice=None):
+        """voice = {'mimeType':'audio/wav','data':...} from the round screen: Gemini hears it, answers, and says what it heard."""
         self.dev = []
-        sys = self.sys(q)
+        self.found = None
+        sys = self.sys(q or '')
+        if voice:
+            sys += ('\nהפעם דיברו אליך בקול: ההקלטה המצורפת היא מה שאמרו לך עכשיו, כנראה בעברית. ענה למה שנאמר בה. '
+                    'הוסף ל-JSON שדה "heard" עם המילים שאמרו, בדיוק כפי ששמעת. אם לא שמעת דיבור ברור, ענה שלא שמעת טוב ובקש לחזור.')
         C = []
         for l in self.smem['log'][-4:]:
             C += [{'role': 'user', 'parts': [{'text': l['q']}]}, {'role': 'model', 'parts': [{'text': json.dumps({'say': l['a']}, ensure_ascii=False)}]}]
-        C.append({'role': 'user', 'parts': ([{'inlineData': img}] if img else []) + [{'text': q}]})
+        if voice:
+            C.append({'role': 'user', 'parts': [{'inlineData': voice}, {'text': '(הקלטה קולית)'}]})
+        else:
+            C.append({'role': 'user', 'parts': ([{'inlineData': img}] if img else []) + [{'text': q}]})
         out = None
         try:
             for turn in range(5):
@@ -353,7 +410,7 @@ class Thinker:
                 calls = [p for p in parts if p.get('functionCall')]
                 if not calls:
                     o = self.parse(''.join(p.get('text', '') for p in parts))
-                    out = {'say': no_emo(o.get('say')), 'mood': o.get('mood')} if o.get('say') else None
+                    out = {'say': no_emo(o.get('say')), 'mood': o.get('mood'), 'heard': no_emo(o.get('heard'))[:300]} if o.get('say') else None
                     break
                 C.append({'role': 'model', 'parts': parts})
                 res = []
@@ -365,11 +422,14 @@ class Thinker:
                 C.append({'role': 'user', 'parts': res})
         except Exception as e:
             self.log('ask:', str(e)[:200])
-        if not out:
+        if not out and not voice:
             out = self.backup(q, sys)
         if not out:
             return None
         out['say'] = no_emo(out['say'])
-        self.smem['log'] = (self.smem['log'] + [{'q': q, 'a': out['say'], 'at': int(time.time() * 1000)}])[-60:]
+        if self.found:
+            threading.Thread(target=self.tell_found, args=(self.found,), daemon=True).start()
+            self.found = None
+        self.smem['log'] = (self.smem['log'] + [{'q': q or out.get('heard') or '(בקול)', 'a': out['say'], 'at': int(time.time() * 1000)}])[-60:]
         out['dev'] = self.dev
         return out

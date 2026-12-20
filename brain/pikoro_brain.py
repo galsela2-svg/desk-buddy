@@ -31,6 +31,7 @@ from ask import Thinker  # noqa: E402
 import collections  # noqa: E402
 import dashboard  # noqa: E402
 import eink  # noqa: E402
+import speech  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, 'data')
@@ -552,6 +553,11 @@ class Buddy:
             sc = self.screens.setdefault(dev, {})
             sc.update({'label': d.get('label') or sc.get('label') or 'מסך', 'last': d.get('at') or 0})
             q = str(d.get('q') or '')[:600]
+            audio = d.get('audio') if isinstance(d.get('audio'), str) else None
+            if audio and q != '~voice:' + hashlib.sha256(audio.encode()).hexdigest()[:32]:
+                audio = None  # the signature covers the recording through this hash
+            if q.startswith('~voice:') and not audio:
+                continue
             want = b64u(hmac.new(ub64(self.vk), (rid + '|' + q).encode(), hashlib.sha256).digest()) if self.vk else None
             if not want or not hmac.compare_digest(want, str(d.get('sig') or '')):
                 log('ignored a request that is not signed with this buddy\'s key, from', dev[:8])
@@ -562,17 +568,33 @@ class Buddy:
                 continue
             self.last_dev, self.last_dev_t = dev, time.time()
             self.asking = True
-            threading.Thread(target=self.answer, args=(dev, rid, q, d.get('img')), daemon=True).start()
+            threading.Thread(target=self.answer, args=(dev, rid, q, d.get('img'), audio), daemon=True).start()
             return
 
-    def answer(self, dev, rid, q, img):
+    def answer(self, dev, rid, q, img, audio=None):
         try:
-            log('asked:', q[:80])
             V = self.voice
-            o = self.think.ask(q, img if isinstance(img, dict) else None) if V.get('key') or V.get('groqKey') or V.get('orKey') else None
+            voice = None
+            if audio:  # the round screen: a spoken question (IMA ADPCM), Gemini hears it directly
+                voice, secs = speech.from_device(audio)
+                log('asked by voice: %.1f s' % secs)
+            else:
+                log('asked:', q[:80])
+            if voice:
+                o = self.think.ask(None, None, voice) if V.get('key') else None
+            else:
+                o = self.think.ask(q, img if isinstance(img, dict) else None) if V.get('key') or V.get('groqKey') or V.get('orKey') else None
             d = {'id': rid, 'at': int(time.time() * 1000)}
             if o:
                 d.update({'say': o['say'], 'mood': o.get('mood'), 'dev': o.get('dev') or []})
+                if o.get('heard'):
+                    d['heard'] = o['heard']
+                if voice:
+                    au = speech.tts(o['say'], V, log)
+                    if au:
+                        d.update({'audio': au, 'rate': 16000, 'enc': 'ima'})
+                    elif (V.get('style') == 'voice') and not speech.have_ffmpeg():
+                        log('to hear him on the round screen: pkg install ffmpeg (in Termux)')
                 log('said:', o['say'][:80], '| screen does:', [x['name'] for x in o.get('dev') or []])
             else:
                 d['none'] = 1  # the screen answers by itself (no key / all models failed)
