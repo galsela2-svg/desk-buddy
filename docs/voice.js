@@ -195,7 +195,13 @@ const CMDS=[
  [/תחזור|בוא הנה|בוא הביתה|תבוא/,'home',['הגעתי!','רץ!']],
  [/(?:תלך|לך|תקפוץ)\s+לבקר|תבקר/,'visit',['יאללה, הולך לבקר!','אני כבר בדרך.']],
  [/תזמין|תקרא ל|שיבוא לבקר/,'invite',['קורא לו לבוא!','שולח הזמנה.']]];
-function command(Q){for(const[re,a,lines]of CMDS){if(!re.test(Q))continue;const o={};if(a==='visit'||a==='invite')o.to=friendTo(Q);setTimeout(()=>doAct(a,o),a==='sleep'?2200:1300);return{say:pick(lines).replace('צפה',g('צפה','צפי')).replace('תראה',g('תראה','תראי')).replace('בוא לפה',g('בוא לפה','בואי לפה')).replace('עליך',g('עליך','עלייך')),mood:a==='sleep'?'neutral':'excited',acted:1}}return null}
+/* Gal 2026-12-20: "אל תלך לבקר" used to match the visit command and send him off. A "don't" now turns the setting off instead. */
+function cfgSet(k,v){try{if(typeof window.set==='function'&&typeof st!=='undefined'){window.set(k,v);return}}catch(e){}try{const c=cfg();c[k]=v;localStorage.setItem('buddyCfg1',JSON.stringify(c))}catch(e){}}
+function noVisit(Q){const neg=/(?:^|\s)(?:אל|לא|בלי|תפסיק|די|מספיק|אסור)(?:\s|$)|שלא\s|תפסיק|להפסיק|אף\s*פעם/;if(!neg.test(Q))return null;
+ const out=/לבקר|ביקור|תלך\s+ל|ללכת\s+ל/.test(Q)&&!/(?:יבוא|יבואו|שיבוא|לבוא|יגיע|יגיעו)/.test(Q),inn=/(?:יבוא|יבואו|שיבוא|לבוא|יגיע|יגיעו)(?:\s+\S+){0,2}\s*(?:לבקר|אליך|אלי|לפה|אצלך|אצלי)|ביקורים|מבקרים/.test(Q);if(!out&&!inn)return null;
+ if(out||/ביקורים/.test(Q))cfgSet('goVisit',false);if(inn)cfgSet('hostVisit',false);
+ return{say:inn&&!out?'בסדר, חברים לא יבואו לבקר.':inn?'בסדר, בלי ביקורים בכלל.':'בסדר, אני נשאר פה. לא הולך לבקר.',mood:'neutral',acted:1}}
+function command(Q){{const nv=noVisit(Q);if(nv)return nv}for(const[re,a,lines]of CMDS){if(!re.test(Q))continue;const o={};if(a==='visit'||a==='invite')o.to=friendTo(Q);setTimeout(()=>doAct(a,o),a==='sleep'?2200:1300);return{say:pick(lines).replace('צפה',g('צפה','צפי')).replace('תראה',g('תראה','תראי')).replace('בוא לפה',g('בוא לפה','בואי לפה')).replace('עליך',g('עליך','עלייך')),mood:a==='sleep'?'neutral':'excited',acted:1}}return null}
 /* Gal 2026-12-13: understand every form of a command verb (תמחק / מחק / תמחקי / תמחקו / למחוק / תוכל למחוק).
    Only the first word is changed, to the form the commands below expect (future, male). */
 const VFORMS={תמחק:'מחק תמחקי מחקי תמחקו מחקו למחוק',תבטל:'בטל תבטלי בטלי תבטלו בטלו לבטל',תוסיף:'הוסף תוסיפי הוסיפי תוסיפו הוסיפו להוסיף',
@@ -308,6 +314,7 @@ async function handle(q,via){q=String(q||'').trim();if(!q)return;if(talkU>Date.n
  if(!r){const pr=promiseCheck(q);if(pr)r={say:pick([`רשמתי. מחר ב-10 אשאל אם ${pr.split(' ')[0].replace(/^א/,'')} יצא לפועל.`,`סגור. מחר בבוקר אני בודק איתך: ${pr}.`]).replace(/אם \S+ יצא לפועל/,'איך הלך'),mood:'focus'}}
  /* Gal 2026-12-14: the server is Pikoro's brain. When it is up, every question and request goes there (pwa/brain.js);
     it thinks with all the connections and sends back what to say + what only this screen does (radio, timer, reminder...) */
+ if(!r)r=noVisit(q); /* settings change stays on this phone, before the brain */
  if(!r&&window.BuddyBrain&&window.BuddyBrain.alive){sim('think');r=await window.BuddyBrain.ask(q).catch(()=>null)}
  /* radio (radio.js) */ if(!r&&window.BuddyRadio){try{r=window.BuddyRadio.handle(q)}catch(e){}}
  if(!r&&homeMatch(normVerb(q))&&q.split(/\s+/).length<=8){const hm=homeMatch(normVerb(q)),hr=await homeCmd(hm.say);r=hr&&hr.ok?{say:pick(['בוצע! ','סגור, ','עשיתי. '])+hm.say.replace(/^ת(דליק|כבה)/,(m,v)=>v==='דליק'?'הדלקתי':'כיביתי')+'.',mood:'happy'}:{say:'ניסיתי, אבל הבית לא ענה לי. אולי הקישור בהגדרות לא נכון?',mood:'sad'}}

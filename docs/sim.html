@@ -238,16 +238,16 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=20261220c"></script>
-<script src="figure.js?v=20261220c"></script>
+<script src="look.js?v=20261220d"></script>
+<script src="figure.js?v=20261220d"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=20261220c"></script>
-<script src="noodle-data.js?v=20261220c"></script>
-<script src="jelly.js?v=20261220c"></script>
-<script src="noodle.js?v=20261220c"></script>
-<script src="news.js?v=20261220c"></script>
-<script src="side.js?v=20261220c"></script>
+<script src="anim.js?v=20261220d"></script>
+<script src="noodle-data.js?v=20261220d"></script>
+<script src="jelly.js?v=20261220d"></script>
+<script src="noodle.js?v=20261220d"></script>
+<script src="news.js?v=20261220d"></script>
+<script src="side.js?v=20261220d"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -1744,7 +1744,8 @@ const SC={
   at(4600,()=>{ex(A.me,'happy',1400);ex(A.p,'happy',1400);hopA('me',22);hopA('p',22);at(300,()=>{hopA('me',18);hopA('p',18)})});
   at(6200,()=>{go(A.me,{x:0,s:1},1000);go(A.p,{x:1,s:1},1000);look('me',0);look('p',0)})}]};
 /* Gal 2026-12-20: "may visit friends" (goVisit) and "friends may visit me" (hostVisit) are enforced for every way a visit starts */
-function visitOK(k){const c=bcfg();if(k==='stayOut'||k==='visit')return c.goVisit!==false;if(k==='stayIn')return c.hostVisit!==false;return true}
+let visitAsk=0; /* the owner asked for this visit right now (button / voice), so it goes even with the setting off */
+function visitOK(k){if(visitAsk)return true;const c=bcfg(),fr=Array.isArray(c.friends)?c.friends:[],allOff=fr.length>0&&fr.every(f=>f&&f.visit===false);/* run / tag also take him off to the friends' screens, so they count as going out */if(k==='stayOut'||k==='visit'||k==='run'||k==='tag')return c.goVisit!==false&&!allOff;if(k==='stayIn')return c.hostVisit!==false&&!allOff;return true}
 function startScene(k){if(k&&!visitOK(k)){lastState='';return}if(!k){const ok=Object.keys(SC).filter(x=>x!=='plot'&&visitOK(x));k=ok.length?pick(ok):null;if(!k)return}if(!gate(3,'scene:'+(k||'auto'))){nextScene=now+R(12000,20000);return}if(scene)endScene();if(mode!=='idle'||!present||petting){say('הם משחקים רק כשהבאדי שלך פנוי ואת/ה ליד השולחן.');return}
  if(k==='plot')k=null;/* Gal 2026-12-14: no whispered secrets between buddies */k=k||pick(Object.keys(SC).filter(x=>x!=='plot'));A.me.col=eyeCol;A.me.gx=gx;A.me.gy=gy;scene=k;nextScene=now+R(40000,75000);const[,d,f]=SC[k];f();at(d,()=>{endScene();tmp('happy',900)})}
 function setStyle(id){eyeStyle=id;A.me.st=id;store.st=id;save();document.querySelectorAll('[data-st]').forEach(b=>b.classList.toggle('on',b.dataset.st===id));say(`סגנון עיניים: <b>${(BL.EYE_STYLES.find(x=>x[0]===id)||[,''])[1]}</b>`)}
@@ -2126,6 +2127,7 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
  NAME[fr]=nm;uT=now;try{unlock&&unlock()}catch(_){}
  const ready=()=>{if(busyAny())snapHome();if(mode==='sleep')wake('<b>'+nm+'</b> העיר/ה אותו.');else if(mode!=='idle'&&mode!=='focus'){try{back()}catch(_){mode='idle'}}present=true};
  const k=d.k;
+ if((k==='visit'&&!visitOK('stayIn'))||(k==='goVisit'&&!visitOK('stayOut')))return;
  if(k==='visit'){ready();if(stay&&stay.guest===fr)return;if(scene)endScene();LIVE.quiet=1;forceHost=fr;startScene('stayIn');forceHost=null;LIVE.quiet=0;lastState='';return}
  if(k==='goVisit'){ready();if(scene)endScene();LIVE.quiet=1;forceHost=fr;startScene('stayOut');forceHost=null;LIVE.quiet=0;lastState='';return}
  const rgb=/^#[0-9a-f]{6}$/i.test(d.c||'')?hex2rgb(d.c):null,dl=f=>deliver({...d,from:fr,name:nm},f);
@@ -2234,7 +2236,7 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
  /* app buttons (Gal 2026-12-13): smart home ring / radio dial, same as the long-press menu */
  if(a==='smarthome'||a==='radio'){if(busyAny())snapHome();if(mode==='sleep')wake('האפליקציה <b>העירה</b> אותו.');if(mode!=='idle')try{back()}catch(_){}menuAct(a==='smarthome'?'home':'radio');return}
  if(a==='home'){if(runHome)return;if(fb||stay||scene||bodyV||layO||robDemo){stopAll();robDemo=null;callHome();return}if(mode!=='idle'&&mode!=='sleep'&&mode!=='focus'){try{back()}catch(_){mode='idle'}}tmp('happy',700);return}
- if(a==='visit'||a==='invite'){uT=now;if(busyAny())snapHome();if(mode==='sleep')wake('האפליקציה <b>העירה</b> אותו.');if(mode!=='idle')try{back()}catch(_){}present=true;forceHost=d.to==='f'||d.to===1?'f':'p';startScene(a==='visit'?'stayOut':'stayIn');forceHost=null;lastState='';if(!stay&&!scene)toastS(pick(['רגע, אני באמצע משהו. עוד שנייה!','לא עכשיו, תנסה שוב עוד רגע']),2000);return}
+ if(a==='visit'||a==='invite'){uT=now;if(busyAny())snapHome();if(mode==='sleep')wake('האפליקציה <b>העירה</b> אותו.');if(mode!=='idle')try{back()}catch(_){}present=true;forceHost=d.to==='f'||d.to===1?'f':'p';visitAsk=1;try{startScene(a==='visit'?'stayOut':'stayIn')}finally{visitAsk=0}forceHost=null;lastState='';if(!stay&&!scene)toastS(pick(['רגע, אני באמצע משהו. עוד שנייה!','לא עכשיו, תנסה שוב עוד רגע']),2000);return}
  if(!GA[a])return;if(busyAny())snapHome();if(mode==='sleep'&&a!=='sleep')wake('האפליקציה <b>העירה</b> אותו.');GA[a](M,M);lastState=''});
 // voice bridge (voice thread, Muse Charm features): listen / think / talk / mood / remind / vmsg / flip / unflip from shared/voice.js in the app
 (()=>{let tk=null,vu=0,LS=null;
