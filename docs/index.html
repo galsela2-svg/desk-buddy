@@ -26,17 +26,17 @@
 <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash-1242x2208.png">
 <script src="config.js"></script>
 <script src="supabase.js"></script>
-<script src="server.js?v=20261220h"></script>
-<script src="cloud.js?v=20261220h"></script>
-<script src="brain.js?v=20261220h"></script>
-<script src="otp.js?v=20261220h"></script>
-<script src="live.js?v=20261220h"></script>
-<script src="wide.js?v=20261220h"></script>
+<script src="server.js?v=1759bb5f33fc"></script>
+<script src="cloud.js?v=1759bb5f33fc"></script>
+<script src="brain.js?v=1759bb5f33fc"></script>
+<script src="otp.js?v=1759bb5f33fc"></script>
+<script src="live.js?v=1759bb5f33fc"></script>
+<script src="wide.js?v=1759bb5f33fc"></script>
 <script src="qr.js"></script>
-<script src="screenlink.js?v=20261220h"></script>
-<script src="watchlink.js?v=20261220h"></script>
-<script src="einklink.js?v=20261220h"></script>
-<script src="settings-layout.js?v=20261220h"></script>
+<script src="screenlink.js?v=1759bb5f33fc"></script>
+<script src="watchlink.js?v=1759bb5f33fc"></script>
+<script src="einklink.js?v=1759bb5f33fc"></script>
+<script src="settings-layout.js?v=1759bb5f33fc"></script>
 
 <meta name="claude:search" content="אפליקציה כהה ויחידה לבאדי שולחני עם מסך עגול ועיניים מונפשות. במסך הבית רואים את הבאדי חי ומה הוא עושה עכשיו, מפעילים אותו בלחיצה (לבבות, דגדוג, חיבוק, ריקוד, פוקוס, שינה, ביקור), ושולחים לחברים הודעות שמורות, לבבות, כיף, הזמנה לאוכל ותמונת מצב, או שולחים את הבאדי לחבק, ללטף, לעשות פרצוף או לקרוא לבאדי של חבר. בהגדרות כותבים את השם שלך ובוחרים פנייה בזכר או בנקבה, ובוחרים לבאדי שם, אופי, עיניים, צורת גוף (10 צורות עם תצוגה חיה), צבע טבעת להודעות, הודעות שמורות, מזג אוויר לפי עיר ומה כל מחווה על המסך עושה.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -513,7 +513,6 @@ body:has(#t-home:not([hidden])) .wrap,body:has(#meRoot:not([hidden])) .wrap{heig
 <div class="it"><label for="f-eod">סימן סוף היום<small>נקודה קטנה על שולי המסך, במקום של השעה שבה היום נגמר.</small></label><div class="time"><input class="tg" type="checkbox" id="f-eod" data-k="eodOn" aria-label="סימן סוף היום"><input type="time" id="f-eodt" data-k="eodAt" aria-label="שעת סוף היום"><input type="color" id="f-eodc" data-k="eodCol" aria-label="צבע הסימן" style="width:44px;height:34px;padding:0;border:0;background:none"></div></div>
  <div class="it"><label for="f-eodr">טבעת ספירה לאחור<small>טבעת דקה סביב הסימן שמתרוקנת עד סוף היום.</small></label><div class="time"><input class="tg" type="checkbox" id="f-eodr" data-k="eodRing" aria-label="טבעת ספירה לאחור"><input type="color" id="f-eodrc" data-k="eodRingCol" aria-label="צבע הטבעת" style="width:44px;height:34px;padding:0;border:0;background:none"></div></div>
  <div class="it col"><div class="lb">כמה זמן לפני מתחילה הספירה</div><div class="seg" data-k="eodLead"><button data-v="15">רבע שעה</button><button data-v="30">חצי שעה</button><button data-v="45">45 דק'</button><button data-v="60">שעה</button></div></div>
- <div class="it"><label for="f-tarc">אירועי כל היום כקשת למעלה<small>חג, צום, יום הולדת ואירוע של כל היום ביומן נכתבים לאורך החלק העליון של העיגול.</small></label><input class="tg" type="checkbox" id="f-tarc" data-k="topArc"></div>
  <div class="it"><label for="f-mhi">הדגשת הפגישה הבאה<small>15 דקות לפני פגישה, היא מופיעה למעלה גדולה יותר, עם השעות וכמה זמן נשאר.</small></label><input class="tg" type="checkbox" id="f-mhi" data-k="mtgHi"></div>
  <div class="it col"><div class="lb">גודל ההדגשה</div><div class="seg" data-k="mtgHiSize"><button data-v="s">קטן</button><button data-v="m">בינוני</button><button data-v="l">גדול</button></div></div>
  <div class="it col"><div class="lb">צורת ההדגשה</div><div class="seg" data-k="mtgHiStyle"><button data-v="pill">במסגרת</button><button data-v="pulse">מסגרת שפועמת</button><button data-v="plain">רק טקסט גדול</button></div></div>
@@ -547,6 +546,7 @@ body:has(#t-home:not([hidden])) .wrap,body:has(#meRoot:not([hidden])) .wrap{heig
    <div class="add"><button id="gestReset" type="button">חזרה לברירת המחדל</button></div>
   </section>
   <section class="page" id="s-adv" data-title="עוד" hidden>
+ <div class="it"><label for="f-tarc">אירועי כל היום כקשת למעלה<small>חג, צום, יום הולדת ואירוע של כל היום ביומן נכתבים לאורך החלק העליון של העיגול.</small></label><input class="tg" type="checkbox" id="f-tarc" data-k="topArc"></div>
    <div class="card">
     <div class="it"><div class="lb">העתקת ההגדרות<small>שומר את כל ההגדרות כטקסט, למשל כדי לשלוח לחבר.</small></div><button id="copy">העתקה</button></div>
     <div class="it"><div class="lb">חזרה לברירת המחדל<small>מוחק את כל מה שבחרת כאן.</small></div><button id="reset">איפוס</button></div>
@@ -583,14 +583,14 @@ body:has(#t-home:not([hidden])) .wrap,body:has(#meRoot:not([hidden])) .wrap{heig
 
 <div id="pool" hidden><div class="buddy" id="buddy"><svg id="stand" viewBox="-15 -15 130 130" aria-hidden="true"></svg><canvas id="scr" aria-label="תצוגה חיה של הבאדי. נגיעה משמחת אותו"></canvas></div></div>
 
-<script src="look.js?v=20261220h"></script>
-<script src="figure.js?v=20261220h"></script>
-<script src="noodle-data.js?v=20261220h"></script>
-<script src="jelly.js?v=20261220h"></script>
-<script src="noodle.js?v=20261220h"></script>
-<script src="voice.js?v=20261220h"></script>
-<script src="radio.js?v=20261220h"></script>
-<script src="news.js?v=20261220h"></script>
+<script src="look.js?v=1759bb5f33fc"></script>
+<script src="figure.js?v=1759bb5f33fc"></script>
+<script src="noodle-data.js?v=1759bb5f33fc"></script>
+<script src="jelly.js?v=1759bb5f33fc"></script>
+<script src="noodle.js?v=1759bb5f33fc"></script>
+<script src="voice.js?v=1759bb5f33fc"></script>
+<script src="radio.js?v=1759bb5f33fc"></script>
+<script src="news.js?v=1759bb5f33fc"></script>
 <script>
 
 {
@@ -1073,6 +1073,5 @@ body.night #t-home .live{box-shadow:0 0 0 5px #000,0 0 0 6px rgba(255,90,60,.25)
 })();
 </script>
 <script>document.addEventListener("contextmenu",e=>{if(!e.target.closest("input,textarea,[contenteditable]"))e.preventDefault()},{capture:true})</script>
-<script src="display-mode.js?v=4"></script>
 </body>
 </html>
