@@ -21,3 +21,13 @@ The code comes from the app: Settings > מסכים > להפוך מסך לבאד�
 `python pikoro_brain.py status` shows the buddy, mode and today's plan; the log is `data/brain.log`.
 
 Protocol: see the top of `pikoro_brain.py` and `pwa/brain.js`. Python standard library only.
+
+## Talking with the round screen (speech.py)
+Hold a finger on Pikoro's round screen (or the BOOT button) and speak. The device sends the recording here, Gemini hears it
+and answers with all the connections (web search included), and the answer comes back as speech.
+For the speech, Termux needs ffmpeg once: `pkg install ffmpeg`. Without it he still answers, as captions on the screen.
+He speaks only when the app's voice setting is "קול"; with "יצור" or "טקסט" he answers silently, like in the app.
+
+## Web answers
+"תמצא לי כרטיסים ל..." and other searches: Gemini searches Google and reads the pages, Pikoro says the short answer,
+and the details with links go to Telegram (the `telegram` function needs the version with op `tell`) and to docs coll `found`.

@@ -132,5 +132,14 @@ Deno.serve(async (req) => {
     if (body.text) for (const r of await chats()) await send(r.id, String(body.text));
     return json({ ok: 1 });
   }
+  if (body.op === 'tell') {
+    // Pikoro's brain (a member of the same group) sends the owner what it found: web search details and links.
+    const to = String(body.to || '');
+    const m = await admin.from('group_members').select('user_id').eq('grp', me.grp).eq('user_id', to).maybeSingle();
+    if (!to || !m.data) return json({ error: 'not in your group' }, 403);
+    const rows = ((await admin.from('docs').select('id,data').eq('grp', LINKS).eq('coll', 'tgchat')).data || []).filter((r) => r.data?.uid === to);
+    for (const r of rows) await tg('sendMessage', { chat_id: r.id, text: String(body.text || '').slice(0, 4000), disable_web_page_preview: true });
+    return json({ ok: 1, sent: rows.length });
+  }
   return json({ error: 'unknown op' }, 400);
 });

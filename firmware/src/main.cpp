@@ -10,6 +10,7 @@
 #include "net.h"
 #include "state.h"
 #include "buddy.h"
+#include "voice.h"
 #include "font_data.h"
 extern "C" {
 #include "qrcodegen.h"
@@ -49,6 +50,8 @@ void setup() {
   if (!G::begin()) { for (;;) delay(1000); }
   In::begin();
   Sound::begin();
+  Voice::begin();
+  pinMode(PIN_BOOT, INPUT_PULLUP);
   Net::begin();
   Buddy::begin();
   Sound::play(S_HAPPY);
@@ -72,6 +75,9 @@ void loop() {
   if ((setupAP || needPair) && te == T_TAP) { playUntil = ms + 60000; te = T_NONE; }  // a tap = play with him for a minute
   bool play = ms < playUntil;
 
+  static bool btn = false;
+  bool b = digitalRead(PIN_BOOT) == LOW;
+  if (b != btn) { btn = b; Buddy::button(b); }
   Buddy::touch(te);
   Buddy::motion(me);
   Buddy::update(dt);

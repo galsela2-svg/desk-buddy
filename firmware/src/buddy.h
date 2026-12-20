@@ -8,6 +8,7 @@ namespace Buddy {
 void begin();
 void touch(TouchEv e);
 void motion(MotionEv e);
+void button(bool down);         // BOOT button held = push to talk
 void event(const Event &e);
 void update(float dt);          // behaviour, once per frame
 void draw();                    // into the frame buffer
