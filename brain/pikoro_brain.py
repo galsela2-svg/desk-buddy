@@ -432,8 +432,21 @@ class Buddy:
             return
         self.start_day(nm)
 
+    def visit_ok(self, e):
+        # Gal 2026-12-20: the visit settings hold for the day plan too
+        pr = self.prof or {}
+        fr = pr.get('friends') if isinstance(pr.get('friends'), list) else []
+        all_off = bool(fr) and all(isinstance(f, dict) and f.get('visit') is False for f in fr)
+        w = e.get('what')
+        if e['do'] == 'visit':
+            return pr.get('goVisit' if w == 'stayOut' else 'hostVisit') is not False and not all_off
+        if e['do'] == 'joint' and w in ('run', 'tag', 'visit'):
+            return pr.get('goVisit') is not False and not all_off
+        return True
+
     def start_day(self, arr):
         plan = make_plan(arr, self.m['recent'])
+        plan['events'] = [e for e in plan['events'] if self.visit_ok(e)]
         self.m['recent'] = ([plan['idx']] + self.m['recent'])[:7]
         plan = gemini_touch(plan, self.prof)
         for e in plan['events']:
@@ -455,7 +468,7 @@ class Buddy:
             if e.get('done') or e['at'] > nm:
                 continue
             e['done'] = 1
-            if nm - e['at'] > 30:
+            if nm - e['at'] > 30 or not self.visit_ok(e):
                 continue
             if self.m['mode'] != 'awake' and e['do'] != 'mood':
                 continue
@@ -495,7 +508,7 @@ class Buddy:
             if r['created_by'] == self.owner or (r.get('data') or {}).get('dev') == self.owner:
                 try:
                     c = json.loads(r['data']['snap'].get('buddyCfg1') or '{}')
-                    self.prof = {k: c.get(k) for k in ('name', 'ownerName', 'ownerG', 'city', 'homeAt')}
+                    self.prof = {k: c.get(k) for k in ('name', 'ownerName', 'ownerG', 'city', 'homeAt', 'goVisit', 'hostVisit', 'friends')}
                 except Exception:
                     pass
                 try:
