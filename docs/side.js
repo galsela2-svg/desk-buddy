@@ -31,6 +31,9 @@ body.side.arrived #sideP{visibility:visible;opacity:1;transform:none;transition:
 #sideP .ev span{overflow:hidden;text-overflow:ellipsis}
 #sideP .ev .cdot{flex:none;width:.55em;height:.55em;border-radius:50%;align-self:center}/* calendar colour, Gal 2026-12-13 */
 @media (min-height:431px){#sideP #spCal{grid-column:1/-1}}#sideP .sh{font-size:.72em;color:#c9c1d4;margin-top:.25em}#sideP .ev.now b{color:var(--acc,#9ff3e1)}
+#sideP .ad{display:flex;flex-wrap:wrap;gap:.3em;margin:.15em 0 .25em}#sideP .ad span{font-size:.78em;background:rgba(255,216,138,.14);color:#ffd88a;border-radius:999px;padding:.1em .6em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#sideP .tm{display:flex;gap:.45em;flex-wrap:wrap;color:#c9c1d4;font-size:.8em;margin-top:.1em}#sideP .tm .ev{font-size:1em}
+#sideP .days{display:flex;gap:.5em;margin-top:.4em;padding-top:.4em;border-top:1px solid rgba(255,255,255,.08)}#sideP .days div{flex:1;text-align:center;font-size:.78em;color:#c9c1d4;line-height:1.25;min-width:0}#sideP .days b{display:block;color:#f3eff7;font-weight:500}
 #sideP .nw{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #sideP button.cd{all:unset;box-sizing:border-box;display:block;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:.55em .8em;cursor:pointer;min-width:0}
 #sideP button.cd:focus-visible{outline:2px solid var(--acc,#9ff3e1)}
@@ -43,7 +46,7 @@ function build(){
   const st=document.createElement('style');st.id='sideCss';st.textContent=css;document.head.append(st);
   const P=el('aside');P.id='sideP';P.setAttribute('aria-label','מידע של הבאדי');
   P.innerHTML='<div class="clk"><div class="t" id="spT"></div><div class="d" id="spD"></div><div class="h" id="spH"></div></div>'+
-   '<div class="row"><div class="cd" id="spWx"><div class="k">מזג אוויר</div><div class="big" id="spWxT"></div><div class="s" id="spWxS"></div></div>'+
+   '<div class="row"><div class="cd" id="spWx"><div class="k">מזג אוויר</div><div class="big" id="spWxT"></div><div class="s" id="spWxS"></div><div class="days" id="spWxD" hidden></div></div>'+
    '<div class="cd" id="spCal" hidden><div class="k">הלוז שלך</div><div id="spCalL"></div></div></div>'+
    '<div class="cd" id="spMus" hidden><div class="k" id="spMusK">מנגן עכשיו</div><div class="s" id="spMusT" style="color:#f3eff7"></div></div>'+
    '<button class="cd" id="spNews" type="button" hidden aria-label="לפתוח את החדשות על הבאדי"><div class="k">ynet</div><div class="nw" id="spNewsT"></div></button>';
@@ -66,7 +69,9 @@ function fill(){
   const D=H.wx();
   if(D){$('spWxT').textContent='';const ic=el('span',null,D.ic),t=el('span',null,D.T+'°');$('spWxT').append(t,ic);
     $('spWxS').textContent=D.sky+' · '+D.mn+'°–'+D.mx+'°'+(D.rainAt?' · גשם ב-'+D.rainAt:D.pp>=10?' · סיכוי לגשם '+D.pp+'%':'');
-    $('spWx').title=H.city()||''}
+    $('spWx').title=H.city()||'';
+    /* Gal 2026-12-20: today in detail (above), the next days small */
+    const DD=$('spWxD'),ds=Array.isArray(D.days)?D.days:[];DD.hidden=!ds.length;DD.textContent='';for(const x of ds){const c=el('div'),dt=new Date(x.d+'T12:00:00');let dn='';try{dn=dt.toLocaleDateString('he-IL',{weekday:'short'})}catch(_){}c.append(el('b',null,dn+' '+(x.ic||'')),el('span',null,x.mx+'°/'+x.mn+'°'));if(x.pp>=40)c.title='גשם '+x.pp+'%';DD.append(c)}}
   else{$('spWxT').textContent='--°';$('spWxS').textContent='בודק מזג אוויר...'}
   // calendar: the app's voice module reads Google Calendar (only when Gal connected it)
   const V=(()=>{try{return window.parent!==window&&window.parent.BuddyVoice}catch(_){return null}})();
@@ -80,15 +85,23 @@ function fill(){
 }
 function drawCal(){
   const box=$('spCal');if(!calEv){box.hidden=!calNone;if(calNone){$('spCalL').textContent='';$('spCalL').append(el('div','s','היומן לא מחובר, או שלא הצלחתי לקרוא אותו'))}return}
+  /* Gal 2026-12-20: all-day events too, and a cleaner layout: today in full (all-day chips, then what is still ahead), tomorrow short */
   const n=Date.now(),de=k=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+k);return+d};
-  const T=calEv.filter(e=>e&&e.e>n&&e.s<de(1)).sort((a,b)=>a.s-b.s),W=calEv.filter(e=>e&&e.s>=de(1)&&e.s<de(2)).sort((a,b)=>a.s-b.s);
+  const isAll=e=>!!e.all||((+e.e-+e.s)%864e5===0&&new Date(+e.s).getHours()===0&&new Date(+e.s).getMinutes()===0);
+  const ev=calEv.filter(e=>e&&+e.s&&+e.e),T=ev.filter(e=>!isAll(e)&&e.e>n&&e.s<de(1)).sort((a,b)=>a.s-b.s),W=ev.filter(e=>!isAll(e)&&e.s>=de(1)&&e.s<de(2)).sort((a,b)=>a.s-b.s),
+    AT=ev.filter(e=>isAll(e)&&e.s<de(1)&&e.e>de(0)),AW=ev.filter(e=>isAll(e)&&e.s<de(2)&&e.e>de(1));
   const L=$('spCalL');L.textContent='';box.hidden=false;
-  /* birthdays (balloon events) from voice.js, Gal 2026-12-13 */
   const BV=(()=>{try{return window.parent!==window&&window.parent.BuddyVoice}catch(_){return null}})(),bd=k=>{try{return(BV&&BV.bdays&&BV.bdays(k))||[]}catch(_){return[]}};
-  const sec=(h,A,max,k)=>{L.append(el('div','sh',h));for(const b of bd(k)){const r=el('div','ev');r.append(el('b',null,'🎈'),el('span',null,(b.heb?'יום הולדת עברי ל':'יום הולדת ל')+b.n));L.append(r)}if(!A.length){if(!bd(k).length)L.append(el('div','s','אין פגישות'));return}
-    for(const e of A.slice(0,max)){const r=el('div','ev'+(e.s<=n?' now':''));const c=/^#[0-9a-f]{6}$/i.test(String(e.c||''))?e.c:'';if(c){const d=el('i','cdot');d.style.background=c;r.append(d)}r.append(el('b',null,e.s<=n?'עכשיו':hm(e.s)),el('span',null,e.t||'פגישה'));L.append(r)}
-    if(A.length>max)L.append(el('div','s','ועוד '+(A.length-max)))};
-  sec('היום',T,3,0);sec('מחר',W,2,1);
+  const chips=(A,k)=>{const b=bd(k);if(!A.length&&!b.length)return;const w=el('div','ad');for(const x of b)w.append(el('span',null,'🎈 '+(x.heb?'יום הולדת עברי ל':'יום הולדת ל')+x.n));for(const x of A){const c=el('span',null,x.t||'כל היום');const cc=/^#[0-9a-f]{6}$/i.test(String(x.c||''))?x.c:'';if(cc){c.style.background=cc+'33';c.style.color='#fff'}w.append(c)}L.append(w)};
+  const row=e=>{const r=el('div','ev'+(e.s<=n?' now':''));const c=/^#[0-9a-f]{6}$/i.test(String(e.c||''))?e.c:'';if(c){const d=el('i','cdot');d.style.background=c;r.append(d)}r.append(el('b',null,e.s<=n?'עכשיו':hm(e.s)),el('span',null,e.t||'פגישה'));return r};
+  const wide=innerHeight>430;
+  L.append(el('div','sh','היום'));chips(AT,0);if(!T.length)L.append(el('div','s',AT.length?'אין עוד פגישות':'אין עוד פגישות היום'));
+  const mx=wide?4:3;for(const e of T.slice(0,mx))L.append(row(e));if(T.length>mx)L.append(el('div','s','ועוד '+(T.length-mx)));
+  const tm=el('div','tm');tm.append(el('span',null,'מחר:'));
+  if(!W.length&&!AW.length&&!bd(1).length)tm.append(el('span',null,'פנוי'));
+  for(const x of bd(1))tm.append(el('span',null,'🎈 '+x.n));for(const x of AW)tm.append(el('span',null,x.t||'כל היום'));
+  for(const e of W.slice(0,2)){const s2=el('span','ev');s2.append(el('b',null,hm(e.s)),el('span',null,e.t||'פגישה'));tm.append(s2)}if(W.length>2)tm.append(el('span',null,'+'+(W.length-2)));
+  L.append(tm);
 }
 
 function want(){const w=innerWidth,h=innerHeight||1,a=w/h,pw=w-Math.min(h*.94,w*.58);return on?(a>=LEAVE&&pw>=MINP*.9):(a>=ENTER&&pw>=MINP)}

@@ -120,37 +120,44 @@ let spSrvOff=0;
 const ST={tok:'',exp:0,no:0,pl:null,liked:{}};
 async function stTok(){if(ST.tok&&Date.now()<ST.exp-30000)return ST.tok;if(Date.now()<ST.no)return'';try{const r=await sb.functions.invoke('buddy',{body:{op:'sptokfor',grp:P.grp,owner:OWNER}});
   if(r.data&&r.data.ok&&r.data.tok){ST.tok=r.data.tok;ST.exp=+r.data.exp||Date.now()+30*6e4;return ST.tok}}catch(_){}ST.no=Date.now()+5*6e4;return''}
-async function stApi(path,method='GET'){const t=await stTok();if(!t)throw new Error('notok');const r=await fetch('https://api.spotify.com/v1/me'+path,{method,headers:{Authorization:'Bearer '+t}});
-  if(r.status===401){ST.tok='';throw new Error('notok')}if(r.status===403)throw new Error(path.includes('library')||path.includes('tracks')?'scope':'premium');if(!r.ok&&r.status!==204&&r.status!==202)throw new Error('x');
+async function stApi(path,method='GET',body){const t=await stTok();if(!t)throw new Error('notok');const go=pp=>fetch('https://api.spotify.com/v1/me'+pp,{method,headers:{Authorization:'Bearer '+t,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});let r=await go(path);
+  /* Gal 2026-12-20: has Premium. A refused player command = no active device / restricted action: retry once on the device, never say "Premium only" */
+  if((r.status===403||r.status===404)&&method!=='GET'&&path.startsWith('/player')){try{const dj=await (await fetch('https://api.spotify.com/v1/me/player/devices',{headers:{Authorization:'Bearer '+t}})).json();const dv=(dj.devices||[]).find(x=>x.is_active)||(dj.devices||[])[0];if(dv&&dv.id)r=await go(path+(path.includes('?')?'&':'?')+'device_id='+encodeURIComponent(dv.id))}catch(_){}}
+  if(r.status===401){ST.tok='';throw new Error('notok')}if(r.status===403&&(path.includes('library')||path.includes('tracks')))throw new Error('scope');if(!r.ok&&r.status!==204&&r.status!==202)throw new Error('x');
   return r.status===200&&(r.headers.get('content-type')||'').includes('json')?r.json():null}
-async function stLib(m,id){const u=encodeURIComponent('spotify:track:'+id);try{return await stApi((m==='GET'?'/library/contains':'/library')+'?uris='+u,m)}catch(e){if(e.message!=='x')throw e;return await stApi((m==='GET'?'/tracks/contains':'/tracks')+'?ids='+id,m)}}
+async function stLib(m,id){const u=encodeURIComponent('spotify:track:'+id);try{return await stApi((m==='GET'?'/library/contains':'/library')+'?uris='+u,m)}catch(e){if(e.message==='notok')throw e;return await stApi((m==='GET'?'/tracks/contains':'/tracks')+'?ids='+id,m)}}
 async function stLiked(id){if(id in ST.liked)return ST.liked[id];try{const a=await stLib('GET',id);ST.liked[id]=Array.isArray(a)&&a[0]?1:0}catch(e){ST.liked[id]=-1}return ST.liked[id]}
 let stPaused=0;
 function sprPost(d){const f=frame();if(loaded&&f&&f.contentWindow){try{f.contentWindow.postMessage(d,location.origin)}catch(e){}}}
 async function spNowPoll(){if(document.hidden||!sb||!P||!OWNER)return;
-  if(await stTok()){try{const j=await stApi('/player/currently-playing');const it=j&&j.item;
+  if(await stTok()){try{const j=await stApi('/player');const it=j&&j.item;if(it&&Date.now()-(ST.plAt||0)>10*6e4)stLists();
     if(!it||it.type&&it.type!=='track'){ST.pl=null;musShow({on:0});sprPost({buddy:'voice',k:'spr',off:1});return}
     const pl=!!j.is_playing,id=it.id||'',title=String(it.name||''),artist=(it.artists||[]).map(a=>a.name).join(', ');ST.pl=pl;
     if(pl)stPaused=0;else if(!stPaused)stPaused=Date.now();
     musShow(pl?{on:1,title,artist,bpm:0,until:Date.now()+Math.max(0,(+it.duration_ms||0)-(+j.progress_ms||0))+8000}:{on:0});
     if(!pl&&Date.now()-stPaused>15*6e4){sprPost({buddy:'voice',k:'spr',off:1});return}
-    const prog=+j.progress_ms||0,dur=+it.duration_ms||0,ts=Date.now(),send=()=>sprPost({buddy:'voice',k:'spr',id,title,artist,album:'',playing:pl,liked:id in ST.liked?ST.liked[id]:-1,prog,dur,ts});send();if(!(id in ST.liked))stLiked(id).then(send);return}catch(e){if(e.message!=='notok')return}}
+    const prog=+j.progress_ms||0,dur=+it.duration_ms||0,ts=Date.now(),send=()=>sprPost({buddy:'voice',k:'spr',id,title,artist,album:'',playing:pl,liked:id in ST.liked?ST.liked[id]:-1,shuf:j.shuffle_state==null?undefined:!!j.shuffle_state,prog,dur,ts});send();if(!(id in ST.liked))stLiked(id).then(send);return}catch(e){if(e.message!=='notok')return}}
   if(Date.now()<spSrvOff)return;try{const r=await sb.functions.invoke('buddy',{body:{op:'spnow',grp:P.grp,owner:OWNER,liked:1}});
   if(r.error||!r.data||!r.data.ok){if(r.error)spSrvOff=Date.now()+3e5;return}const d=r.data;if(d.none)return;
   musShow(d.on?{on:1,title:d.title,artist:d.artist,bpm:0,until:Date.now()+Math.max(0,(d.dur||0)-(d.prog||0))+8000}:{on:0});
   /* the Spotify remote on this screen too (Gal 2026-12-14): same 'spr' state the phone app gives its buddy */
   sprPost(d.on&&d.id?{buddy:'voice',k:'spr',id:d.id,title:d.title,artist:d.artist,album:'',playing:true,liked:d.liked===1||d.liked===0?d.liked:-1,prog:+d.prog||0,dur:+d.dur||0,ts:Date.now()}:{buddy:'voice',k:'spr',off:1})}catch(e){}}
 /* remote buttons on this screen: straight to Spotify when we have the token, else through the "buddy" function */
-async function stAct(k){if(!(await stTok()))return false;
+async function stAct(k,o){if(!(await stTok()))return false;
   if(k==='next')await stApi('/player/next','POST');else if(k==='prev')await stApi('/player/previous','POST');
   else if(k==='toggle'){let pl=ST.pl;if(pl==null){const j=await stApi('/player/currently-playing');pl=!!(j&&j.is_playing)}await stApi(pl?'/player/pause':'/player/play','PUT');ST.pl=!pl}
   else if(k==='like'){const j=await stApi('/player/currently-playing');const id=j&&j.item&&j.item.id;if(!id)return true;const was=await stLiked(id),v=was===1?0:1;await stLib(v?'PUT':'DELETE',id);ST.liked[id]=v}
+  else if(k==='shuf')await stApi('/player/shuffle?state='+(o&&o.on!=null?!!o.on:true),'PUT');
+  else if(k==='pl'&&o&&/^spotify:/.test(String(o.uri||'')))await stApi('/player/play','PUT',{context_uri:String(o.uri)});
   return true}
+/* the owner's playlists as covers on the remote (Gal 2026-12-20) */
+async function stLists(){ST.plAt=Date.now();try{const j=await stApi('/playlists?limit=20');const L=((j&&j.items)||[]).filter(x=>x&&x.uri).map(x=>({n:x.name||'',uri:x.uri,img:(x.images&&x.images.length?(x.images[x.images.length>1?1:0]||x.images[0]).url:'')||''}));if(L.length)sprPost({buddy:'voice',k:'spl',L})}catch(_){}}
 addEventListener('message',async e=>{const f=frame();if(!f||e.source!==f.contentWindow)return;const d=e.data;if(!d||d.buddy!=='sp'||!sb||!P||!OWNER)return;
-  if(!['toggle','next','prev','like'].includes(d.k))return;
-  let done=false;try{done=await stAct(d.k)}catch(er){if(er.message!=='notok'){sprPost({buddy:'voice',k:'spr',err:['premium','scope'].includes(er.message)?er.message:'x'});done=true}}
+  if(!['toggle','next','prev','like','shuf','pl'].includes(d.k))return;
+  let done=false;try{done=await stAct(d.k,d)}catch(er){if(er.message!=='notok'){sprPost({buddy:'voice',k:'spr',err:er.message==='scope'?'scope':'x'});done=true}}
+  if(!done&&(d.k==='shuf'||d.k==='pl'))return;
   if(!done){try{const r=await sb.functions.invoke('buddy',{body:{op:'spctl',grp:P.grp,owner:OWNER,k:d.k}});
-    if(r.error||!r.data||!r.data.ok){const err=(r.data&&r.data.err)||'x';sprPost({buddy:'voice',k:'spr',err:['premium','scope'].includes(err)?err:'x'})}}catch(_){}}
+    if(r.error||!r.data||!r.data.ok){const err=(r.data&&r.data.err)||'x';if(err!=='premium')sprPost({buddy:'voice',k:'spr',err:err==='scope'?'scope':'x'})}}catch(_){}}
   if(d.k!=='like'){setTimeout(spNowPoll,250);setTimeout(spNowPoll,900)}setTimeout(spNowPoll,2500)});
 setInterval(spNowPoll,5000);setTimeout(spNowPoll,2500);
 async function pullMusic(){const r=await sb.from('docs').select('data').eq('grp',P.grp).eq('coll','music').eq('id',OWNER).maybeSingle();const d=r.data&&r.data.data;musShow(d)}
@@ -207,9 +214,22 @@ function showPair(msg){$('pairSheet').hidden=false;$('pairMsg').textContent=msg|
 async function tryPair(code){$('pairMsg').textContent='מתחבר...';const r=await pair(code);
   const T={ok:'מחובר! עוד רגע הוא יתעורר.',bad:'הקוד צריך להיראות כמו ABC123-123456',group:'לא מצאתי את הקבוצה',code:'הקוד לא נכון או שפג תוקפו (10 דקות). אפשר לבקש קוד חדש בטלפון.',net:'אין חיבור לשרת כרגע. בודקים את האינטרנט ומנסים שוב.'};
   $('pairMsg').textContent=T[r]||'';if(r==='ok')setTimeout(()=>location.replace(location.pathname),900)}
+async function tryPairKeep(code){$('pairMsg').textContent='מתחבר...';const r=await pair(code);if(r==='ok'){$('pairSheet').hidden=true;location.reload()}else showPair('הקישור לא עבד (אולי עברו 24 שעות). אפשר ליצור חדש באפליקציה.')}
 $('pairForm').addEventListener('submit',e=>{e.preventDefault();tryPair($('pairIn').value)});
 {const vk=location.hash.match(/[#&]k=([A-Za-z0-9_-]{20,})/);if(vk)LS.set('buddyVaultK1',vk[1]);}
-{const h=location.hash.match(/pair=([^&]+)/);if(h){history.replaceState(null,'',location.pathname);const c=decodeURIComponent(h[1]);if(!P||c)tryPair(c).then(()=>{})}}
+/* Gal 2026-12-20: ?home=1 = the home-screen shortcut made in the app. In the browser: pair, keep the address (with the code) and show how to add it.
+   As the home-screen icon: pair only the first time, after that the code in the address is ignored. */
+const HOME=/[?&]home=1/.test(location.search),SOLO=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true,IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+if(HOME&&!SOLO&&IOS){const ml=document.querySelector('link[rel=manifest]');if(ml)ml.remove()}/* so the icon keeps this address */
+let bip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;const b=document.getElementById('hInst');if(b)b.hidden=false});
+function homeHelp(){const s=document.createElement('div');s.className='sheet';s.setAttribute('role','dialog');s.innerHTML='<div class="card"><h1>עוד צעד אחד</h1><p id="hTx"></p><div class="menu"><button class="b" type="button" id="hInst" hidden>התקנה למסך הבית</button><button class="g" type="button" id="hOk">אחר כך</button></div></div>';document.body.append(s);
+  s.querySelector('#hTx').textContent=IOS?'לוחצים על כפתור השיתוף של Safari (ריבוע עם חץ למעלה), ואז "הוספה למסך הבית" ו"הוסף". מהאייקון '+nm()+' ייפתח ישר במסך מלא.':'לוחצים "התקנה למסך הבית" (או בתפריט ⋮ של כרום: "הוספה למסך הבית"). מהאייקון '+nm()+' ייפתח ישר במסך מלא.';
+  if(bip)s.querySelector('#hInst').hidden=false;s.querySelector('#hInst').onclick=async()=>{if(!bip)return;bip.prompt();try{const r=await bip.userChoice;if(r&&r.outcome==='accepted'){s.querySelector('#hTx').textContent='נוסף למסך הבית ✓';setTimeout(()=>s.remove(),1500)}}catch(_){}bip=null};
+  s.querySelector('#hOk').onclick=()=>s.remove()}
+{const h=location.hash.match(/pair=([^&]+)/);if(h){const c=decodeURIComponent(h[1]);
+  if(HOME&&!SOLO){(async()=>{if(!P){await tryPairKeep(c)}homeHelp()})()}
+  else if(HOME&&SOLO&&P){history.replaceState(null,'',location.pathname+location.search)}
+  else{history.replaceState(null,'',location.pathname);if(!P||c)tryPair(c).then(()=>{})}}}
 
 /* ---------- keep the screen on ---------- */
 let wl=null;async function wake(){try{if('wakeLock'in navigator&&!document.hidden&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}}
@@ -222,6 +242,8 @@ addEventListener('message',e=>{if(e.source===frame().contentWindow)awake()});
 frame().addEventListener('load',()=>{try{const w=frame().contentWindow;w.addEventListener('pointerdown',()=>{awake();wake()},{passive:true})}catch(e){}});
 $('menuBtn').onclick=()=>{$('menuSt').textContent=P?(st||'מתחבר...')+(friends.length?' · '+friends.length+' חברים בקבוצה':'')+(window.BuddyBrain&&window.BuddyBrain.alive?' · המוח בשרת מחובר':''):'עוד לא מחובר';$('mTip').hidden=true;$('mUnpair').hidden=!P;$('menuSheet').hidden=false};
 $('mClose').onclick=()=>{$('menuSheet').hidden=true};
+/* Gal 2026-12-20: the brain's dashboard (on the server phone) opens this screen with ?from=brain; from then on the menu offers the way back. */
+try{if(/[?&]from=brain/.test(location.search))localStorage.setItem('fromBrain1','1');const lh=/^(localhost|127\.0\.0\.1)$/.test(location.hostname);if(localStorage.getItem('fromBrain1')||lh)$('mBrain').hidden=false}catch(e){}
 $('mFull').onclick=()=>{const d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;if(f){try{f.call(d)}catch(e){}$('menuSheet').hidden=true}else{$('mTip').hidden=false;$('mTip').textContent='באייפד: שיתוף ← הוסף למסך הבית. פותחים מהאייקון והוא במסך מלא.'}};
 $('mInstall').onclick=()=>{$('mTip').hidden=false;$('mTip').textContent='אייפד/אייפון: ב-Safari, כפתור השיתוף ← "הוסף למסך הבית". אנדרואיד/מחשב: תפריט הדפדפן ← "התקנה". כדי שהמסך לא ייכבה: הגדרות ← תצוגה ובהירות ← נעילה אוטומטית ← אף פעם.'};
 $('mUnpair').onclick=async()=>{if(!confirm('לנתק את המסך הזה מהבאדי?'))return;try{if(sb&&P)await sb.from('group_members').delete().eq('grp',P.grp).eq('user_id',uid)}catch(e){}LS.set(PK,null);LS.set('buddyCfg1',null);LS.set('buddyMem1',null);location.reload()};
