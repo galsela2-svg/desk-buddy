@@ -238,16 +238,16 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=1759bb5f33fc"></script>
-<script src="figure.js?v=1759bb5f33fc"></script>
+<script src="look.js?v=7db9e908a395"></script>
+<script src="figure.js?v=7db9e908a395"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=1759bb5f33fc"></script>
-<script src="noodle-data.js?v=1759bb5f33fc"></script>
-<script src="jelly.js?v=1759bb5f33fc"></script>
-<script src="noodle.js?v=1759bb5f33fc"></script>
-<script src="news.js?v=1759bb5f33fc"></script>
-<script src="side.js?v=1759bb5f33fc"></script>
+<script src="anim.js?v=7db9e908a395"></script>
+<script src="noodle-data.js?v=7db9e908a395"></script>
+<script src="jelly.js?v=7db9e908a395"></script>
+<script src="noodle.js?v=7db9e908a395"></script>
+<script src="news.js?v=7db9e908a395"></script>
+<script src="side.js?v=7db9e908a395"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -345,7 +345,7 @@ function drawRead(){const i=rdCur(),P=RD.P[i],last=i===RD.P.length-1,a=Math.min(
  X.save();X.globalAlpha=Math.max(0,a);X.font=`500 ${RDF}px Rubik,system-ui`;X.textAlign='center';X.textBaseline='middle';X.direction='rtl';X.fillStyle='#fff';
  const n=P.lines.length;P.lines.forEach((l,k)=>X.fillText(l,M,RDY+(k-(n-1)/2)*RDH));X.restore();
  if(RD.P.length>1){X.save();X.globalAlpha=Math.min(1,(toast.u-now)/300);for(let k=0;k<RD.P.length;k++){X.fillStyle=k===i?'#fff':'rgba(255,255,255,.28)';X.beginPath();X.arc(M+(k-(RD.P.length-1)/2)*14,RDY+RDMAX/2*RDH+18,3.6,0,7);X.fill()}X.restore()}}
-const toastS=(t,ms=2200)=>{t=noEmo(t);if(!t||/^[!?.…\s]*$/.test(t))return;toast={t,u:now+ms};if(rdMake(toast,ms))return;if(mode==='idle'&&!BLB){gzx=0;gzy=1.15;gzU=now+Math.min(ms*.5,1100)}};
+let ASKT=null;const toastS=(t,ms=2200)=>{t=noEmo(t);if(!t||/^[!?.…\s]*$/.test(t))return;toast={t,u:now+ms};if(rdMake(toast,ms))return;if(mode==='idle'&&!BLB){gzx=0;gzy=1.15;gzU=now+Math.min(ms*.5,1100)}};
 const hop=(h=26)=>oy=-h;
 const _st=window.setTimeout.bind(window);let actEpoch=0,inAct=0;
 window.setTimeout=function(fn,ms,...a){if(!inAct||typeof fn!=='function')return _st(fn,ms,...a);const ep=actEpoch;return _st(()=>{if(ep!==actEpoch)return;inAct++;try{fn(...a)}finally{inAct--}},ms)};
@@ -598,7 +598,7 @@ function draw(){
  X.globalAlpha=1;
  drawRingL();
  if(BA&&BA.ok&&!covered)BA.draw(X,now,eyeCol);
- if(rdOn())drawRead();else if(toast&&now<toast.u){X.globalAlpha=Math.min(1,(toast.u-now)/300);txt(toast.t,['idle','sleep','focus'].includes(mode)?M+150:M-190,24,'#fff',260);X.globalAlpha=1}
+ if(rdOn())drawRead();else if(toast&&now<toast.u){X.globalAlpha=Math.min(1,(toast.u-now)/300);(toast===ASKT&&['idle','sleep','focus'].includes(mode))?txt(toast.t,M+110,22,'#fff',214):txt(toast.t,['idle','sleep','focus'].includes(mode)?M+150:M-190,24,'#fff',260);X.globalAlpha=1}
  X.restore()}
 function drawMsg(m){if(m.img){const im=m.img,k=Math.max(S/im.width,S/im.height);X.drawImage(im,M-im.width*k/2,M-im.height*k/2,im.width*k,im.height*k)}
  else if(m.v){X.fillStyle=eyeCol;for(let i=0;i<11;i++){const a=now<m.play?Math.abs(Math.sin(now/90+i*1.7))*60+8:10+Math.abs(Math.sin(i*1.3))*30;rr(M-120+i*24-6+20,M-40-a/2,12,a,6);X.fill()}txt(now<m.play?'מתנגן...':'▶ הקש/י להשמעה',M+50,20,'#bbb')}
@@ -2295,6 +2295,9 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
   else if(k==='heard'){chatHold(20000);HEARD=d.text?{t:String(d.text),at:now}:null}
   else if(k==='talk'){TALKU=now+Math.max(800,+d.ms||2500);chatU=0;chatHold(Math.max(800,+d.ms||2500)+5000);FX.think=null;if(LS&&!LS.out)LS.out=now;const ms=Math.max(800,+d.ms||2500);ringOn('voice',{st:'pulse',c:'255,211,77',prio:7,u:now+ms});gzU=0;if(d.text)toastS(d.text,ms+600);mouthTalk(ms);if(!d.ask)tmp('happy',Math.min(ms,2500))}
   else if(k==='mood'){const mm=d.mood==='focused'?'focus':d.mood;if(MO[mm])tmp(mm==='furious'?'angry':mm,1900);if(mm==='furious')setTimeout(()=>tmp('furious',1400),300);if(d.mood==='excited'||d.mood==='love')hop(22)}
+  /* Gal 2026-12-20: a yes/no question stays on the screen as long as its buttons do (it used to vanish after a few seconds) */
+  else if(k==='askq'){const lim=Math.min(6e5,+d.ms||6e5);if(toast&&now<toast.u)toast.u=Math.max(toast.u,now+lim);else if(d.text)toastS(d.text,lim);ASKT=toast}
+  else if(k==='askdone'){if(ASKT&&toast===ASKT)toast.u=Math.min(toast.u,now+250);ASKT=null}
   else if(k==='idle'){FX.think=null;if(LS&&!LS.out)LS.out=now;ringOff('voice');gzU=0;clearInterval(tk);tk=null}
   else if(k==='remind'){ringOn('remind',{st:'pulse',c:'255,211,77',a:1,prio:8,u:now+(+d.ms||6000)});glowSet('255,211,77',.8);tmp('excited',900);hop(30);try{tone(880,1320,.18,'sine',.08);tone(1320,1760,.22,'sine',.07,.2)}catch(_){}}
   else if(k==='vmsg'){ringOn('vmsg',{st:'heart',c:'255,158,207',prio:7,u:now+5000});tmp('surprised',400);setTimeout(()=>{tmp('happy',1500);hop(20)},450);toastS(`הודעה קולית מ${d.from||'חבר'}!`,3500)}
