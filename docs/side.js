@@ -33,7 +33,10 @@ body.side.arrived #sideP{visibility:visible;opacity:1;transform:none;transition:
 @media (min-height:431px){#sideP #spCal{grid-column:1/-1}}#sideP .sh{font-size:.72em;color:#c9c1d4;margin-top:.25em}#sideP .ev.now b{color:var(--acc,#9ff3e1)}
 #sideP .ad{display:flex;flex-wrap:wrap;gap:.3em;margin:.15em 0 .25em}#sideP .ad span{font-size:.78em;background:rgba(255,216,138,.14);color:#ffd88a;border-radius:999px;padding:.1em .6em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 #sideP .tm{display:flex;gap:.45em;flex-wrap:wrap;color:#c9c1d4;font-size:.8em;margin-top:.1em}#sideP .tm .ev{font-size:1em}
-#sideP .days{display:flex;gap:.5em;margin-top:.4em;padding-top:.4em;border-top:1px solid rgba(255,255,255,.08)}#sideP .days div{flex:1;text-align:center;font-size:.78em;color:#c9c1d4;line-height:1.25;min-width:0}#sideP .days b{display:block;color:#f3eff7;font-weight:500}
+/* Gal 2026-12-20: weather card compact and clear: big temp + icon, one short line, next days on one line */
+#sideP .wxr{display:flex;align-items:center;gap:.5em;direction:rtl}#sideP .wxr .big{font-size:1.45em;flex:none}#sideP .wxr .s{flex:1;min-width:0;line-height:1.3}
+#sideP .days{display:flex;gap:.6em;margin-top:.3em;font-size:.76em;color:#c9c1d4;white-space:nowrap;overflow:hidden}#sideP .days div{flex:none}#sideP .days b{color:#f3eff7;font-weight:500}
+#sideP #spTk{cursor:pointer}#sideP #spTk .k{display:flex;justify-content:space-between}#sideP .tk{display:flex;gap:.45em;align-items:baseline;white-space:nowrap;overflow:hidden;font-size:.92em}#sideP .tk i{flex:none;width:.6em;height:.6em;border:1.5px solid var(--acc,#9ff3e1);border-radius:3px;display:inline-block}#sideP .tk span{overflow:hidden;text-overflow:ellipsis}#sideP #spTk.open .tk{white-space:normal}
 #sideP .nw{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #sideP button.cd{all:unset;box-sizing:border-box;display:block;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:.55em .8em;cursor:pointer;min-width:0}
 #sideP button.cd:focus-visible{outline:2px solid var(--acc,#9ff3e1)}
@@ -46,12 +49,14 @@ function build(){
   const st=document.createElement('style');st.id='sideCss';st.textContent=css;document.head.append(st);
   const P=el('aside');P.id='sideP';P.setAttribute('aria-label','מידע של הבאדי');
   P.innerHTML='<div class="clk"><div class="t" id="spT"></div><div class="d" id="spD"></div><div class="h" id="spH"></div></div>'+
-   '<div class="row"><div class="cd" id="spWx"><div class="k">מזג אוויר</div><div class="big" id="spWxT"></div><div class="s" id="spWxS"></div><div class="days" id="spWxD" hidden></div></div>'+
+   '<div class="row"><div class="cd" id="spWx"><div class="k">מזג אוויר</div><div class="wxr"><div class="big" id="spWxT"></div><div class="s" id="spWxS"></div></div><div class="days" id="spWxD" hidden></div></div>'+
+   '<div class="cd" id="spTk" hidden role="button" tabindex="0" aria-expanded="false"><div class="k"><span id="spTkH">המשימות שלך</span><span id="spTkM"></span></div><div id="spTkL"></div></div>'+
    '<div class="cd" id="spCal" hidden><div class="k">הלוז שלך</div><div id="spCalL"></div></div></div>'+
    '<div class="cd" id="spMus" hidden><div class="k" id="spMusK">מנגן עכשיו</div><div class="s" id="spMusT" style="color:#f3eff7"></div></div>'+
    '<button class="cd" id="spNews" type="button" hidden aria-label="לפתוח את החדשות על הבאדי"><div class="k">ynet</div><div class="nw" id="spNewsT"></div></button>';
   document.body.append(P);
   P.querySelector('#spNews').addEventListener('click',()=>{try{H.openNews()}catch(_){}});
+  const tk=P.querySelector('#spTk');tk.addEventListener('click',tkToggle);tk.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tkToggle()}});
 }
 const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,'0');
@@ -68,15 +73,15 @@ function fill(){
   // weather (the sim fetches it for its own info screen)
   const D=H.wx();
   if(D){$('spWxT').textContent='';const ic=el('span',null,D.ic),t=el('span',null,D.T+'°');$('spWxT').append(t,ic);
-    $('spWxS').textContent=D.sky+' · '+D.mn+'°–'+D.mx+'°'+(D.rainAt?' · גשם ב-'+D.rainAt:D.pp>=10?' · סיכוי לגשם '+D.pp+'%':'');
+    $('spWxS').textContent='';$('spWxS').append(el('div',null,D.sky),el('div',null,'\u2066'+D.mn+'°–'+D.mx+'°\u2069'+(D.rainAt?' · גשם ב-'+D.rainAt:D.pp>=30?' · גשם '+D.pp+'%':'')));
     $('spWx').title=H.city()||'';
     /* Gal 2026-12-20: today in detail (above), the next days small */
-    const DD=$('spWxD'),ds=Array.isArray(D.days)?D.days:[];DD.hidden=!ds.length;DD.textContent='';for(const x of ds){const c=el('div'),dt=new Date(x.d+'T12:00:00');let dn='';try{dn=dt.toLocaleDateString('he-IL',{weekday:'short'})}catch(_){}c.append(el('b',null,dn+' '+(x.ic||'')),el('span',null,x.mx+'°/'+x.mn+'°'));if(x.pp>=40)c.title='גשם '+x.pp+'%';DD.append(c)}}
+    const DD=$('spWxD'),ds=Array.isArray(D.days)?D.days:[];DD.hidden=!ds.length;DD.textContent='';for(const x of ds){const c=el('div'),dt=new Date(x.d+'T12:00:00');let dn='';try{dn=dt.toLocaleDateString('he-IL',{weekday:'short'}).replace(/^יום\s*/,'')}catch(_){}c.append(el('b',null,dn),document.createTextNode(' '+(x.ic||'')+' \u2066'+x.mx+'°\u2069'));c.title=x.mx+'°/'+x.mn+'°'+(x.pp>=40?' · גשם '+x.pp+'%':'');DD.append(c)}}
   else{$('spWxT').textContent='--°';$('spWxS').textContent='בודק מזג אוויר...'}
   // calendar: the app's voice module reads Google Calendar (only when Gal connected it)
   const V=(()=>{try{return window.parent!==window&&window.parent.BuddyVoice}catch(_){return null}})();
   if(V&&(V.sched||V.cal)&&Date.now()-calAt>5*6e4){calAt=Date.now();Promise.resolve(V.sched?V.sched():V.cal()).then(L=>{calEv=Array.isArray(L)?L:null;calNone=!calEv;drawCal()},()=>{calNone=true;drawCal()})}
-  drawCal();
+  drawCal();drawTasks(V);
   // music (radio / Spotify), sent to the sim by the host page
   const m=window.__L2&&window.__L2.mus;
   $('spMus').hidden=!m;if(m){$('spMusK').textContent=m.src==='radio'?'רדיו':'מנגן עכשיו';$('spMusT').textContent=m.title+(m.artist?' · '+m.artist:'')}
@@ -104,6 +109,13 @@ function drawCal(){
   L.append(tm);
 }
 
+/* Gal 2026-12-20: my open tasks, short; a tap opens the full list */
+let tkOpen=false,tkT=0;
+function drawTasks(V){const box=$('spTk');if(!box)return;let L=[];try{L=(V&&V.tasks&&V.tasks())||[]}catch(_){}box.hidden=!L.length;if(!L.length)return;
+  $('spTkH').textContent='המשימות שלך · '+L.length;const mx=tkOpen?8:2;$('spTkM').textContent=L.length>2?(tkOpen?'פחות ▴':'עוד '+(L.length-2)+' ▾'):'';
+  const T=$('spTkL');T.textContent='';for(const x of L.slice(0,mx)){const r=el('div','tk');r.append(el('i'),el('span',null,x.t));T.append(r)}if(tkOpen&&L.length>mx)T.append(el('div','s','ועוד '+(L.length-mx)));
+  box.classList.toggle('open',tkOpen);box.setAttribute('aria-expanded',String(tkOpen))}
+function tkToggle(){tkOpen=!tkOpen;clearTimeout(tkT);if(tkOpen)tkT=setTimeout(()=>{tkOpen=false;fill()},25000);fill()}
 function want(){const w=innerWidth,h=innerHeight||1,a=w/h,pw=w-Math.min(h*.94,w*.58);return on?(a>=LEAVE&&pw>=MINP*.9):(a>=ENTER&&pw>=MINP)}
 // the walk: FLIP from the old spot, a few little hops on the way, eyes looking where it goes
 function walk(toSide){
