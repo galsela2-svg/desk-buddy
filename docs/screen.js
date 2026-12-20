@@ -43,11 +43,14 @@ async function vaultPull(){const k=LS.get('buddyVaultK1');if(!k||!P||!sb||!crypt
     let ch=false;for(const n of['buddyConn1','buddyVoice1','buddySms1'])if(o[n]!=null&&o[n]!==LS.get(n)){LS.set(n,o[n]);ch=true}
     LS.set('buddyVaultAt1',String(row.at));return ch}catch(e){return false}}
 
-async function pair(code){
-  let cs=String(code||'').toUpperCase().replace(/[\s‎‏]/g,'');if(/^[A-Z0-9]{4,12}$/.test(cs)&&LS.get('buddyLastGrp1'))cs=LS.get('buddyLastGrp1')+'-'+cs; /* a screen that was paired before remembers the group: typing only your own code is enough */
-  const m=cs.match(/([A-Z0-9]{4,12})-([A-Z0-9]{4,12})/);if(!m)return'bad';
+async function pair(code,code2){
+  /* Gal 2026-12-20: group code + own Pikoro code (both fixed, chosen in the app). Also "GROUP-CODE" in one field, or only the
+     Pikoro code on a screen that was paired before (it remembers the group). */
+  const t=String(code2?code+'-'+code2:code||'').toUpperCase().replace(/[\u200e\u200f]/g,'').split(/[^A-Z0-9]+/).filter(Boolean),ok=x=>/^[A-Z0-9]{4,12}$/.test(x);
+  const m=t.length===2&&t.every(ok)?[0,t[0],t[1]]:t.length===1&&ok(t[0])&&LS.get('buddyLastGrp1')?[0,LS.get('buddyLastGrp1'),t[0]]:null;if(!m)return'bad';
   if(!await connect())return'net';
-  const j=await sb.rpc('join_group',{g:m[1],my_name:'מסך באדי'});if(j.error)return'net';if(!j.data)return'group';
+  let j=await sb.rpc('join_group',{g:m[1],my_name:'מסך באדי'});if(j.error)return'net';
+  if(!j.data){/* the group code was changed: follow it */try{const w=await sb.functions.invoke('buddy',{body:{op:'where',g:m[1]}});const nc=w.data&&w.data.code;if(nc&&nc!==m[1]){m[1]=nc;j=await sb.rpc('join_group',{g:nc,my_name:'מסך באדי'})}}catch(e){}if(!j.data)return'group'}
   const r=await sb.from('docs').select('data,created_by').eq('grp',m[1]).eq('coll','link').eq('id',m[2]).maybeSingle();
   const d=r.data&&r.data.data;if(!d||!d.bid||d.exp<Date.now())return'code';
   P={grp:m[1],bid:d.bid,owner:r.data.created_by,at:Date.now()};LS.set('buddyLastGrp1',m[1]);if(d.kw&&!LS.get('buddyVaultK1')&&crypto.subtle){try{const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(d.kw.iv)},await codeKey(m[1]+'-'+m[2],m[1]),ub64(d.kw.ct));LS.set('buddyVaultK1',b64(raw))}catch(e){}}LS.set(PK,JSON.stringify(P));LS.set('buddyProfAt1','0');LS.set('buddyLiveSeen1',null);
@@ -210,12 +213,14 @@ async function start(){
   st='הבאדי של '+(nameOf(OWNER)!=='חבר/ה'?nameOf(OWNER):'הבעלים')}
 
 /* ---------- pairing screen ---------- */
-function showPair(msg){$('pairSheet').hidden=false;$('pairMsg').textContent=msg||'';setTimeout(()=>{if(!matchMedia('(pointer:coarse)').matches)$('pairIn').focus()},300)}
-async function tryPair(code){$('pairMsg').textContent='מתחבר...';const r=await pair(code);
-  const T={ok:'מחובר! עוד רגע הוא יתעורר.',bad:'הקוד צריך להיראות כמו ABC123-123456',group:'לא מצאתי את הקבוצה',code:'הקוד לא נכון או שפג תוקפו (10 דקות). אפשר לבקש קוד חדש בטלפון.',net:'אין חיבור לשרת כרגע. בודקים את האינטרנט ומנסים שוב.'};
+function showPair(msg){$('pairSheet').hidden=false;$('pairMsg').textContent=msg||'';const lg=LS.get('buddyLastGrp1');if(lg&&!$('pairGrp').value)$('pairGrp').value=lg;
+  setTimeout(()=>{if(!matchMedia('(pointer:coarse)').matches)($('pairGrp').value?$('pairIn'):$('pairGrp')).focus()},300)}
+async function tryPair(code,code2){$('pairMsg').textContent='מתחבר...';const r=await pair(code,code2);
+  const T={ok:'מחובר! עוד רגע הוא יתעורר.',bad:'צריך את שני הקודים: קוד הקבוצה וקוד הפיקורו (4 עד 12 אותיות באנגלית או ספרות)',group:'לא מצאתי קבוצה עם הקוד הזה',code:'קוד הפיקורו לא נכון (או שזה קוד זמני שפג). בודקים בטלפון: הגדרות, להפוך מסך לבאדי.',net:'אין חיבור לשרת כרגע. בודקים את האינטרנט ומנסים שוב.'};
   $('pairMsg').textContent=T[r]||'';if(r==='ok')setTimeout(()=>location.replace(location.pathname),900)}
 async function tryPairKeep(code){$('pairMsg').textContent='מתחבר...';const r=await pair(code);if(r==='ok'){$('pairSheet').hidden=true;location.reload()}else showPair('הקישור לא עבד (אולי עברו 24 שעות). אפשר ליצור חדש באפליקציה.')}
-$('pairForm').addEventListener('submit',e=>{e.preventDefault();tryPair($('pairIn').value)});
+$('pairForm').addEventListener('submit',e=>{e.preventDefault();const g=$('pairGrp').value.trim(),c=$('pairIn').value.trim();tryPair(g&&c?g:(c||g),g&&c?c:'')});
+$('pairGrp').addEventListener('keydown',e=>{if(e.key==='Enter'&&!$('pairIn').value){e.preventDefault();$('pairIn').focus()}});
 {const vk=location.hash.match(/[#&]k=([A-Za-z0-9_-]{20,})/);if(vk)LS.set('buddyVaultK1',vk[1]);}
 /* Gal 2026-12-20: ?home=1 = the home-screen shortcut made in the app. In the browser: pair, keep the address (with the code) and show how to add it.
    As the home-screen icon: pair only the first time, after that the code in the address is ignored. */
