@@ -238,16 +238,16 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=7db9e908a395"></script>
-<script src="figure.js?v=7db9e908a395"></script>
+<script src="look.js?v=03f39e403381"></script>
+<script src="figure.js?v=03f39e403381"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=7db9e908a395"></script>
-<script src="noodle-data.js?v=7db9e908a395"></script>
-<script src="jelly.js?v=7db9e908a395"></script>
-<script src="noodle.js?v=7db9e908a395"></script>
-<script src="news.js?v=7db9e908a395"></script>
-<script src="side.js?v=7db9e908a395"></script>
+<script src="anim.js?v=03f39e403381"></script>
+<script src="noodle-data.js?v=03f39e403381"></script>
+<script src="jelly.js?v=03f39e403381"></script>
+<script src="noodle.js?v=03f39e403381"></script>
+<script src="news.js?v=03f39e403381"></script>
+<script src="side.js?v=03f39e403381"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -284,6 +284,8 @@ const io2=x=>x<.5?2*x*x:1-(-2*x+2)**2/2,eOut=x=>1-(1-x)**3,eIn=x=>x*x*x,cl01=x=>
 const BPRE={
  bored:{jel:{k:40,d:2.6,soft:.7},tr:{k:16,neck:6},d:3400,rk:20,rd:4.5,det:1e9,path:(q,B,o)=>{const a=-Math.PI/2+io2(q)*Math.PI*2*o.dir,r=52,e=sstep(0,.12,q)*(1-sstep(.88,1,q));return{x:B.x+(Math.cos(a)*r*1.35)*e,y:B.y+(Math.sin(a)*r*.75+r*.75)*e,s:B.s+(.7-B.s)*e}}},
  excited:{jel:{k:62,d:3,soft:.95},tr:{k:60,neck:5},d:2100,rk:60,rd:6,det:105,path:(q,B,o)=>{const r=150*Math.min(1,q/.18)*(1-sstep(.78,1,q)),a=-Math.PI/2+io2(cl01((q-.12)/.72))*Math.PI*2*o.dir;return{x:Math.cos(a)*r,y:Math.sin(a)*r,s:q<.86?.6:.6+(B.s-.6)*(q-.86)/.14}}},
+ /* Gal 2026-12-20: the eyes flow out as one drop to touch something on the screen (o.ang, o.R) and come back */
+ tapit:{jel:{k:55,d:3,soft:.9},tr:{k:12,neck:6},d:2300,rk:12,rd:4.5,det:85,path:(q,B,o)=>{const R=o.R||170,d=q<.3?eIn(q/.3)*R:q<.55?R-6*Math.sin((q-.3)/.25*Math.PI*2):R*(1-io2(cl01((q-.55)/.45))),bk=sstep(.55,1,q);return{x:Math.cos(o.ang)*d*(1-bk)+B.x*bk,y:Math.sin(o.ang)*d*(1-bk)+B.y*bk,s:.5+(B.s-.5)*bk}}},
  msg:{jel:{k:55,d:3,soft:.9},tr:{k:12,neck:6},d:1500,rk:12,rd:4.5,det:85,path:(q,B,o)=>{const R=170,d=q<.32?eIn(q/.32)*R:q<.48?R:R*(1-io2(cl01((q-.48)/.52))),bk=sstep(.48,1,q);return{x:Math.cos(o.ang)*d*(1-bk)+B.x*bk,y:Math.sin(o.ang)*d*(1-bk)+B.y*bk,s:.5+(B.s-.5)*bk}}},
  switch:{jel:{k:75,d:3.2,soft:.6},tr:{k:40,neck:5},d:950,rk:85,rd:8,det:1e9,path:(q,B)=>{const j=Math.sin(Math.PI*cl01(q/.8));return{x:B.x,y:B.y-62*j,s:B.s*(1-.3*Math.sin(Math.PI*q))}}},
  swipe:{jel:{k:48,d:2.8,soft:.95},tr:{k:20,neck:4.5},d:1450,rk:28,rd:5.5,det:95,path:(q,B,o)=>{const R=165,d=q<.26?eOut(q/.26)*R:q<.42?R:R*(1-io2(cl01((q-.42)/.58)));return{x:B.x+Math.cos(o.ang)*d,y:B.y+Math.sin(o.ang)*d,s:B.s+(.55-B.s)*Math.sin(Math.PI*cl01(q/.95))}}},
@@ -533,7 +535,7 @@ function hexRGB(h,d){h=String(h||'');return/^#[0-9a-f]{6}$/i.test(h)?[1,3,5].map
    and from N minutes before (default 30) a thin ring around it empties as the time runs out. Settings: eodOn, eodAt, eodCol, eodRing, eodRingCol, eodLead */
 function eodMin(){const m=/^(\d{1,2}):(\d{2})$/.exec(bcfg().eodAt||'15:45');return m?+m[1]*60+ +m[2]:945}
 function drawEod(){const c=bcfg();if(c.eodOn===false||fb||scene||robDemo||['picker','menu','mood','home','sched','qpick','qto','remote','otp','info','news','snap','msg','sleep','hist','card'].includes(mode))return;
- const rn=clkMin(),at=eodMin();if(rn<360||rn>at+60)return;const an=ang(at),R0=216,x=M+Math.cos(an)*R0,y=M+Math.sin(an)*R0,col=hexRGB(c.eodCol,'255,179,71'),lead=Math.max(5,Math.min(180,+c.eodLead||30)),left=at-rn;
+ const rn=clkMin(),at=eodMin();if(rn<360||rn>at+60)return;const an=ang(at)+(now-EODJ<700?Math.sin((now-EODJ)/40)*.03*(1-(now-EODJ)/700):0),R0=216,x=M+Math.cos(an)*R0,y=M+Math.sin(an)*R0,col=hexRGB(c.eodCol,'255,179,71'),lead=Math.max(5,Math.min(180,+c.eodLead||30)),left=at-rn;
  X.save();X.lineCap='round';
  if(c.eodRing!==false&&left>0&&left<=lead){const rc=hexRGB(c.eodRingCol,'255,107,107'),f=left/lead;X.lineWidth=3;X.strokeStyle=`rgba(${rc},.18)`;X.beginPath();X.arc(x,y,11,0,7);X.stroke();
   X.strokeStyle=`rgba(${rc},.95)`;X.shadowColor=`rgba(${rc},.8)`;X.shadowBlur=8;X.beginPath();X.arc(x,y,11,-Math.PI/2,-Math.PI/2+f*Math.PI*2);X.stroke();X.shadowBlur=0}
@@ -561,7 +563,7 @@ function draw(){
  else if(showCal&&!fb&&!['picker','menu','mood','home','sched','qpick','qto','remote','otp'].includes(mode)){X.lineWidth=7;
   for(const[a,b,,cc]of MEET){X.strokeStyle=b<clkMin()?`rgba(${cc||'120,200,255'},.25)`:`rgba(${cc||'120,200,255'},.8)`;X.beginPath();X.arc(M,M,222,ang(a),ang(b));X.stroke()}
   const an=ang(clkMin());X.fillStyle='#fff';X.beginPath();X.arc(M+Math.cos(an)*222,M+Math.sin(an)*222,5,0,7);X.fill()}
- drawEod();
+ drawEod();drawPokes();
  if(mode==='five'){const p=Math.max(0,(fiveEnd-now)/6000);X.lineWidth=8;X.strokeStyle='#ffd34d';X.beginPath();X.arc(M,M,222,-Math.PI/2,-Math.PI/2+p*2*Math.PI);X.stroke()}
  drawAura();
  if(!['menu','mood','home','sched','picker','snap','info','news','otp','qpick','qto','msg','remote'].includes(mode)&&!fb&&!robDemo)drawTops();
@@ -728,10 +730,32 @@ Object.assign(HAB,{
  sulk(){busyU=now+4200;say('<b>נעלב לרגע</b> ומסתובב, ואז סולח');emo.grump=1;gzU=now+2600;gzx=-1.1;gzy=.1;seq([[2800,()=>{blinkP=now;tmp('worried',600)}],[700,()=>{tmp('happy',900);toastS('טוב, סלחתי',1300)}]])},
  bounce(){busyU=now+2400;say('<b>קופץ משמחה</b>');tmp('excited',2000);[0,380,760].forEach(t=>setTimeout(()=>hop(34),t));burst('c',14,'bottom');glowSet('255,211,77',.6)}});
 
+/* Gal 2026-12-20: "real interaction with everything on the screen": now and then he notices something that is drawn on his
+   screen (the end-of-day dot, the white now-dot, a meeting arc, the next-meeting line, the all-day arc on top, the song line),
+   looks at it, and sometimes flows out as a drop to touch it. The thing he touched ripples and wiggles. */
+let POKES=[],EODJ=0;
+function screenThings(){const L=[],c=bcfg(),rn=clkMin(),calOn=showCal&&!fb&&now>=focusEnd;
+ if(c.eodOn!==false&&rn>=360&&rn<=eodMin()+60){const at=eodMin(),left=at-rn;L.push({k:'eod',a:ang(at),R:200,c:hexRGB(c.eodCol,'255,179,71'),w:left>0&&left<=(+c.eodLead||30)?3:1.5,
+  say:left<=0?pick(['נגמר היום! הביתה','הנקודה אומרת: יאללה הביתה','זהו, סוף יום. ראיתי!']):left<=(+c.eodLead||30)?pick(['עוד '+inDur(left)+' וזהו!','הטבעת כמעט ריקה...','מחזיק אצבעות לנקודה הזאת']):pick(['עוד '+inDur(left)+' לנקודה','מתי כבר מגיעים לנקודה?','בדקתי: עוד '+inDur(left)])})}
+ if(calOn){L.push({k:'now',a:ang(rn),R:205,c:'255,255,255',w:1,say:pick(['השעה '+hm(rn),'הנקודה הלבנה זזה! השעה '+hm(rn),'טיק טק, '+hm(rn)])});
+  const nx=MEET.find(m=>m[1]>rn);if(nx){const live=nx[0]<=rn;L.push({k:'meet',a:(ang(nx[0])+ang(Math.min(nx[1],nx[0]+90)))/2,R:205,c:nx[3]||'120,200,255',w:live?1:2,
+   say:live?pick(['עכשיו '+(nx[2]||'פגישה')+'. אני בשקט','ששש... '+(nx[2]||'פגישה')]):pick([(nx[2]||'פגישה')+' בעוד '+inDur(nx[0]-rn),'הקשת הזאת? '+(nx[2]||'פגישה')+' ב-'+hm(nx[0])])})}}
+ try{if(arcOn()){const I=arcText();if(I.length)L.push({k:'top',a:-Math.PI/2,R:190,c:I[0].c||'255,211,77',w:1.5,say:pick(['היום: '+I[0].t,'מה כתוב פה למעלה? '+I[0].t])})}}catch(e){}
+ const mus=window.__L2&&window.__L2.mus;if(mus&&mus.title)L.push({k:'song',a:Math.PI/2,R:180,c:'30,215,96',w:1.5,say:pick(['אוהב את "'+mus.title+'"','מי שר? '+(mus.artist||'לא יודע'),'השיר הזה נעים לי'])});
+ return L}
+function pokeThing(t,later){const x=M+Math.cos(t.a)*(t.R+12),y=M+Math.sin(t.a)*(t.R+12);POKES.push({x,y,c:t.c,t:now});if(t.k==='eod')EODJ=now;tone(1200,1700,.08,'sine',.05);if(t.say)setTimeout(()=>{if(mode==='idle')toastS(t.say,2600)},later||0)}
+function drawPokes(){POKES=POKES.filter(p=>now-p.t<900);for(const p of POKES){const q=(now-p.t)/900;X.save();X.strokeStyle=`rgba(${p.c},${(1-q)*.9})`;X.lineWidth=3*(1-q)+1;X.beginPath();X.arc(p.x,p.y,6+q*26,0,7);X.stroke();X.restore()}}
+window.__notice=()=>HAB.notice();HAB.notice=function(){const L=screenThings();if(!L.length)return HAB.curious();let tot=L.reduce((a,t)=>a+t.w,0),r=Math.random()*tot,t=L[0];for(const x of L){if((r-=x.w)<=0){t=x;break}}
+ busyU=now+3600;say('<b>שם לב</b> למשהו על המסך ובודק אותו');const gx2=Math.cos(t.a)*1.1,gy2=Math.sin(t.a)*1.1;
+ gzU=now+1400;gzx=gx2;gzy=gy2;tmp('surprised',350);
+ const reach=Math.random()<.55;
+ seq([[900,()=>{if(reach&&blobGo('tapit',{ang:t.a,R:t.R-40,force:1}))setTimeout(()=>pokeThing(t,1700),760);else{tmp('happy',900);hop(14);gzU=now+1200;gzx=gx2;gzy=gy2;setTimeout(()=>pokeThing(t),250)}}],
+  [1800,()=>{tmp(t.k==='eod'&&t.w>2?'excited':'happy',900)}]])};
+
 function habit(n){if(poop&&!n){nextHabit=now+8000;return}if(!gate(2,'habit')){nextHabit=now+R(6000,10000);return}if(!n&&now-uT>90000&&Math.random()<.5&&blobGo('bored')){nextHabit=now+R(14000,26000);return}nextHabit=now+R(12000,26000);if(!n){const r=Math.random();if(r<.3)n='bored';else if(r<.5)n=pick(['glass','knock','peek','escape','wipe']);else if(r<.6)n=pick(['leak','mirror','hide'])}if(n)return HAB[n]();if(Math.random()<.3&&holReact())return;{const nm=nowMin();if(nm<630&&Math.random()<.3){fbGo(pick(MORNING));return}if(Math.random()<.12){fbGo(pick(['dance','stretch','shrug','cheer']));return}}{const h=curHol();if(h&&h.k==='fest'&&Math.random()<.3){glowSet(h.t.includes('עצמאות')?'90,150,255':'255,200,90',.7);tmp('excited',900);hop(14);toastS(h.t.split(' · ')[0],2200);return}}
  const t=nowMin();const pool=['sneeze','hiccup','fly','doze','yawn','curious'];
  {const h=curHol();if(h&&h.k==='mem'){pool.length=0;pool.push('yawn','curious','window','thought')}}if(!(curHol()&&curHol().k==='mem'))pool.push('hum','window','hunt','bounce');if(aff()>=30)pool.push('groom');if(mis()>=35)pool.push('sulk');if(t>=840&&t<=960)pool.push('doze','doze','yawn');if(t<600)pool.push('curious','fly');
- pool.push('back');if(mis()>=25)pool.push('wink','peek','wink');if(mis()>=50)pool.push('boo');if(aff()>=40)pool.push('loveGlance','loveGlance');
+ pool.push('back');try{const nt=screenThings().length;if(nt)pool.push('notice','notice');if(nt>2)pool.push('notice')}catch(e){}if(mis()>=25)pool.push('wink','peek','wink');if(mis()>=50)pool.push('boo');if(aff()>=40)pool.push('loveGlance','loveGlance');
  HAB[pick(pool)]()}
 
 function wake(why){mode='idle';ret='idle';if(!present){present=true;try{$('bPres')&&$('bPres').classList.toggle('on',false)}catch(e){}}awaySince=now;tmp('sleepy',900);seq([[900,()=>{tmp('surprised',300);hop(18)}],[300,()=>tmp('happy',1200)],[900,()=>blobGo('switch')]]);say(why);syncBtns()}
