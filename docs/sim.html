@@ -238,16 +238,16 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=20261220a"></script>
-<script src="figure.js?v=20261220a"></script>
+<script src="look.js?v=20261220b"></script>
+<script src="figure.js?v=20261220b"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=20261220a"></script>
-<script src="noodle-data.js?v=20261220a"></script>
-<script src="jelly.js?v=20261220a"></script>
-<script src="noodle.js?v=20261220a"></script>
-<script src="news.js?v=20261220a"></script>
-<script src="side.js?v=20261220a"></script>
+<script src="anim.js?v=20261220b"></script>
+<script src="noodle-data.js?v=20261220b"></script>
+<script src="jelly.js?v=20261220b"></script>
+<script src="noodle.js?v=20261220b"></script>
+<script src="news.js?v=20261220b"></script>
+<script src="side.js?v=20261220b"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -1297,7 +1297,7 @@ function drawHeard(){if(!HEARD)return;const age=now-HEARD.at;if(age>14000){HEARD
 function tomBdText(){if(!FBDT.length||store.topOff||(store.topHide&&store.topHide.fbdt===todayKey()))return'';const nm=FBDT.length>2?FBDT.length+' אנשים':FBDT.map(b=>b.n+(b.heb?' (עברי)':'')).join(' ול');return'מחר יום הולדת ל'+nm}
 function drawTomBd(y){const t=tomBdText();if(!t)return;X.save();X.globalAlpha=.8;txt(t,y,14,'#ffb36b',250);X.restore()}
 function drawTops(){drawHeard();drawFoodTop();if(drawSentTop())return;if(store.topOff)return;const L=topItems();if(!L.length){drawTomBd(bdY());return}const big=L.filter(i=>topBig(i.key));
- if(big.length){big.forEach((i,n)=>txt(i.full,64+n*32,25,i.col,300));drawTomBd(bdY());topDecor(M,30+0,1.1);if(topAsk&&now-topAsk<5000)txt('הקש/י להסתרה',62+big.length*32,14,'#888',260);return}
+ if(big.length){/* Gal 2026-12-20: one line each (a long holiday name wrapped onto the meeting line) */big.forEach((i,n)=>{X.font='500 25px Rubik,system-ui';const w=X.measureText(i.full).width||1;line1(i.full,64+n*32,Math.max(16,Math.min(25,Math.floor(25*280/w))),i.col,290)});drawTomBd(bdY());topDecor(M,30+0,1.1);if(topAsk&&now-topAsk<5000)txt('הקש/י להסתרה',62+big.length*32,14,'#888',260);return}
  drawTomBd(bdY());X.save();X.globalAlpha=.75;const w=L.length*24;L.forEach((i,n)=>{X.font='17px system-ui';X.textAlign='center';X.textBaseline='middle';X.fillText(i.icon,M-w/2+12+n*24,30)});
  topDecor(M+w/2+30,36,1);X.restore()}
 function topDecor(bx,by,z){X.save();X.translate(bx,by);X.scale(z,z);X.translate(-bx,-by);if(holId(curHol())==='mem'){X.strokeStyle='rgba(220,220,220,.7)';X.lineWidth=1.5;X.strokeRect(bx-4,by-8,8,9);X.fillStyle='#ffc66b';X.beginPath();X.ellipse(bx,by-11,1.6,3.2*(1+.15*Math.sin(now/120)),0,0,7);X.fill()}
