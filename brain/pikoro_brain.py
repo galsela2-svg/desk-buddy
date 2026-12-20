@@ -593,7 +593,7 @@ class Buddy:
                     au = speech.tts(o['say'], V, log)
                     if au:
                         d.update({'audio': au, 'rate': 16000, 'enc': 'ima'})
-                    elif (V.get('style') == 'voice') and not speech.have_ffmpeg():
+                    elif V.get('style') != 'text' and not speech.have_ffmpeg():
                         log('to hear him on the round screen: pkg install ffmpeg (in Termux)')
                 log('said:', o['say'][:80], '| screen does:', [x['name'] for x in o.get('dev') or []])
             else:

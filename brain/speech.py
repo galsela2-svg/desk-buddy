@@ -189,9 +189,10 @@ def gemini_voice(text, name, key, timeout=25):
 
 def tts(text, V, log=print):
     """Answer text -> base64 IMA ADPCM for the device, or None (captions only).
-    V = the phone's buddyVoice1: style 'voice' speaks; 'creature'/'text' keep him wordless like in the app."""
+    V = the phone's buddyVoice1. On the round screen he speaks unless the app is set to text only ('text'):
+    Gal 2026-12-20 wants Muse-style spoken answers there, so the app's default 'creature' style speaks too."""
     text = re.sub(r'\[[a-z]+\]\s*', '', str(text or '')).strip()
-    if not text or (V.get('style') or 'creature') != 'voice':
+    if not text or V.get('style') == 'text':
         return None
     vv = str(V.get('voice') or 'w:he')
     order = []

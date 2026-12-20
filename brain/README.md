@@ -26,7 +26,7 @@ Protocol: see the top of `pikoro_brain.py` and `pwa/brain.js`. Python standard l
 Hold a finger on Pikoro's round screen (or the BOOT button) and speak. The device sends the recording here, Gemini hears it
 and answers with all the connections (web search included), and the answer comes back as speech.
 For the speech, Termux needs ffmpeg once: `pkg install ffmpeg`. Without it he still answers, as captions on the screen.
-He speaks only when the app's voice setting is "קול"; with "יצור" or "טקסט" he answers silently, like in the app.
+He speaks unless the app's voice style is "טקסט" (then captions only).
 
 ## Web answers
 "תמצא לי כרטיסים ל..." and other searches: Gemini searches Google and reads the pages, Pikoro says the short answer,
