@@ -238,16 +238,16 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=20261220g"></script>
-<script src="figure.js?v=20261220g"></script>
+<script src="look.js?v=20261220h"></script>
+<script src="figure.js?v=20261220h"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=20261220g"></script>
-<script src="noodle-data.js?v=20261220g"></script>
-<script src="jelly.js?v=20261220g"></script>
-<script src="noodle.js?v=20261220g"></script>
-<script src="news.js?v=20261220g"></script>
-<script src="side.js?v=20261220g"></script>
+<script src="anim.js?v=20261220h"></script>
+<script src="noodle-data.js?v=20261220h"></script>
+<script src="jelly.js?v=20261220h"></script>
+<script src="noodle.js?v=20261220h"></script>
+<script src="news.js?v=20261220h"></script>
+<script src="side.js?v=20261220h"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -2511,7 +2511,7 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
 const rmProg=()=>{if(!SPR||!SPR.dur)return-1;return Math.max(0,Math.min(1,(SPR.prog+(SPR.playing?Date.now()-SPR.at:0))/SPR.dur))};
 function rmFreeze(){if(SPR&&SPR.dur){SPR.prog=Math.min(SPR.dur,SPR.prog+(SPR.playing?Date.now()-SPR.at:0));SPR.at=Date.now()}}
 function rmRing(x,y,r,a){const p=rmProg();if(p<0)return;if(RMH.pv==null||Math.abs(p-RMH.pv)>.25)RMH.pv=p;else RMH.pv+=(p-RMH.pv)*.2;const c=X,rr=r+11,v=RMH.pv;c.save();c.globalAlpha=a;c.lineCap='round';c.lineWidth=6;c.strokeStyle='rgba(255,255,255,.13)';c.beginPath();c.arc(x,y,rr,0,7);c.stroke();
- if(v>.003){c.strokeStyle='#1ed760';c.shadowColor='rgba(30,215,96,.6)';c.shadowBlur=8;c.beginPath();c.arc(x,y,rr,-Math.PI/2,-Math.PI/2+v*2*Math.PI);c.stroke();c.shadowBlur=0;const e=-Math.PI/2+v*2*Math.PI;c.fillStyle='#fff';c.beginPath();c.arc(x+Math.cos(e)*rr,y+Math.sin(e)*rr,4.2,0,7);c.fill()}c.restore()}
+ if(v>.003){/* Gal 2026-12-20: in the secondary colour (accent), green if none */const ac=window.__acc||'30,215,96';c.strokeStyle=`rgb(${ac})`;c.shadowColor=`rgba(${ac},.6)`;c.shadowBlur=8;c.beginPath();c.arc(x,y,rr,-Math.PI/2,-Math.PI/2+v*2*Math.PI);c.stroke();c.shadowBlur=0;const e=-Math.PI/2+v*2*Math.PI;c.fillStyle='#fff';c.beginPath();c.arc(x+Math.cos(e)*rr,y+Math.sin(e)*rr,4.2,0,7);c.fill()}c.restore()}
 /* Gal 2026-12-20: four views, a tap on the song area switches, the last one is kept (buddyRmView1):
    plB = buttons + playlists row at the bottom + song name, plBn = same without the name, btn = buttons only, big = big buttons + playlists at the top */
 const RMVS=['plB','plBn','btn','big'];
