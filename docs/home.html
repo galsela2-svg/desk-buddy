@@ -26,11 +26,11 @@
 <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash-1242x2208.png">
 <script src="config.js"></script>
 <script src="supabase.js"></script>
-<script src="server.js?v=20261219a"></script>
-<script src="cloud.js?v=20261219a"></script>
-<script src="brain.js?v=20261219a"></script>
-<script src="otp.js?v=20261219a"></script>
-<script src="live.js?v=20261219a"></script>
+<script src="server.js?v=20261220a"></script>
+<script src="cloud.js?v=20261220a"></script>
+<script src="brain.js?v=20261220a"></script>
+<script src="otp.js?v=20261220a"></script>
+<script src="live.js?v=20261220a"></script>
 
 <style>
 :root{--bg:#07070b;--card:rgba(255,255,255,.06);--line:rgba(255,255,255,.1);--ink:#f4f1f8;--dim:#a9a1b5;--acc:#9ff3e1;--sp:#1ed760}
@@ -110,7 +110,7 @@ h3{margin:0 0 1vmin;font-size:min(2.6vmin,19px);color:var(--dim);font-weight:500
 <canvas id="cv"></canvas><div id="say"></div>
 <div id="foot"><button id="back" onclick="location.href='./'">לאפליקציה</button><button id="linkB">חיבור לבאדי</button></div>
 <div id="linkBox" hidden><div class="card"><h3>המסך הזה שייך לבאדי קיים</h3><p class="empty">באפליקציה בטלפון: הגדרות, חברים, "המסכים של...", קוד חיבור. מקלידים אותו כאן.</p><input id="linkIn" placeholder="ABC123-123456" autocomplete="off"><button id="linkGo">חיבור</button><button id="linkX">סגירה</button><div id="linkMsg" class="empty"></div></div></div>
-<script src="look.js?v=20261219a"></script>
+<script src="look.js?v=20261220a"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -149,7 +149,7 @@ const SPK='buddySpot1';let ST={on:false,play:false,id:'',prog:0,dur:1,at:0,bpm:1
 async function spTok(){const SP=J(SPK,{}),id=XC().spId;if(!SP.ref||!id)return null;if(SP.tok&&Date.now()<SP.exp)return SP.tok;
  const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:id,grant_type:'refresh_token',refresh_token:SP.ref})});const j=await r.json();if(!j.access_token)return null;
  const S2=J(SPK,{});S2.tok=j.access_token;if(j.refresh_token)S2.ref=j.refresh_token;S2.exp=Date.now()+(j.expires_in-60)*1000;try{localStorage.setItem(SPK,JSON.stringify(S2))}catch(e){}return S2.tok}
-async function sp(path,method='GET'){const t=await spTok();if(!t)return null;const r=await fetch('https://api.spotify.com/v1/me/player'+path,{method,headers:{Authorization:'Bearer '+t}});if(r.status===403){B.say('לשליטה צריך ספוטיפיי פרימיום');return null}if(r.status===204||r.status===202||!r.ok)return null;return(r.headers.get('content-type')||'').includes('json')?r.json():null}
+async function sp(path,method='GET'){const t=await spTok();if(!t)return null;const r=await fetch('https://api.spotify.com/v1/me/player'+path,{method,headers:{Authorization:'Bearer '+t}});if(r.status===403){return null}/* Gal 2026-12-20: has Premium, no such message */if(r.status===204||r.status===202||!r.ok)return null;return(r.headers.get('content-type')||'').includes('json')?r.json():null}
 async function spPoll(){if(document.hidden)return;let j=null;try{j=await sp('')}catch(e){}
  const on=!!(j&&j.item&&j.is_playing!==undefined&&(j.is_playing||Date.now()-ST.at<5*6e4&&ST.on));
  if(!j||!j.item){if(ST.on&&!ST.play)setMusic(false);else if(ST.on&&Date.now()-ST.at>15000)setMusic(false);return}

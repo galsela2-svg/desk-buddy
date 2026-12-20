@@ -238,16 +238,16 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=20261219a"></script>
-<script src="figure.js?v=20261219a"></script>
+<script src="look.js?v=20261220a"></script>
+<script src="figure.js?v=20261220a"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=20261219a"></script>
-<script src="noodle-data.js?v=20261219a"></script>
-<script src="jelly.js?v=20261219a"></script>
-<script src="noodle.js?v=20261219a"></script>
-<script src="news.js?v=20261219a"></script>
-<script src="side.js?v=20261219a"></script>
+<script src="anim.js?v=20261220a"></script>
+<script src="noodle-data.js?v=20261220a"></script>
+<script src="jelly.js?v=20261220a"></script>
+<script src="noodle.js?v=20261220a"></script>
+<script src="news.js?v=20261220a"></script>
+<script src="side.js?v=20261220a"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -526,9 +526,21 @@ const _rs1=ringStyle;ringStyle=function(o){const t=(now-o.t0)/1000,c=o.c||accRGB
   case'day':{/* Gal 2026-12-13: workday 07:00-15:45 on the clock face, starting from the white now-dot; the part already passed is faded */const T=Math.PI*2/720,a0=ang(420),rn=EPT(),an=a0+Math.max(0,Math.min(525,rn-420))*T,a1=a0+525*T;
    edgeArc(a0,an,c,A*.2,5);edgeArc(an,a1,c,A*.85,7);edgeArc(a1-.012,a1+.012,c,A*.9,11);edgeArc(an-.03,an+.03,c,A*(.45+.25*Math.sin(t*3)),12);break}
   default:_rs1(o)}};
+/* app settings (buddyCfg1), read at most once a second */
+let _bc=null,_bcT=0;function bcfg(){const t=performance.now();if(!_bc||t-_bcT>1000){_bcT=t;try{_bc=JSON.parse(localStorage.getItem('buddyCfg1')||'{}')||{}}catch(_){_bc={}}}return _bc}
+function hexRGB(h,d){h=String(h||'');return/^#[0-9a-f]{6}$/i.test(h)?[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)).join(','):d}
+/* Gal 2026-12-20: the workday ring is gone. Instead a small dot (like the white now-dot) marks the end of the day (default 15:45),
+   and from N minutes before (default 30) a thin ring around it empties as the time runs out. Settings: eodOn, eodAt, eodCol, eodRing, eodRingCol, eodLead */
+function eodMin(){const m=/^(\d{1,2}):(\d{2})$/.exec(bcfg().eodAt||'15:45');return m?+m[1]*60+ +m[2]:945}
+function drawEod(){const c=bcfg();if(c.eodOn===false||fb||scene||robDemo||['picker','menu','mood','home','sched','qpick','qto','remote','otp','info','news','snap','msg','sleep','hist','card'].includes(mode))return;
+ const rn=clkMin(),at=eodMin();if(rn<360||rn>at+60)return;const an=ang(at),R0=216,x=M+Math.cos(an)*R0,y=M+Math.sin(an)*R0,col=hexRGB(c.eodCol,'255,179,71'),lead=Math.max(5,Math.min(180,+c.eodLead||30)),left=at-rn;
+ X.save();X.lineCap='round';
+ if(c.eodRing!==false&&left>0&&left<=lead){const rc=hexRGB(c.eodRingCol,'255,107,107'),f=left/lead;X.lineWidth=3;X.strokeStyle=`rgba(${rc},.18)`;X.beginPath();X.arc(x,y,11,0,7);X.stroke();
+  X.strokeStyle=`rgba(${rc},.95)`;X.shadowColor=`rgba(${rc},.8)`;X.shadowBlur=8;X.beginPath();X.arc(x,y,11,-Math.PI/2,-Math.PI/2+f*Math.PI*2);X.stroke();X.shadowBlur=0}
+ const past=left<=0;X.fillStyle=`rgba(${col},${past?.6+.3*Math.sin(now/400):.95})`;X.shadowColor=`rgba(${col},.9)`;X.shadowBlur=10;X.beginPath();X.arc(x,y,5.5,0,7);X.fill();X.restore()}
 function hsl2(h){const f=n=>{const k=(n+h/30)%12,a=.342;return Math.round(255*(.62-a*Math.max(-1,Math.min(k-3,9-k,1))))};return f(0)+','+f(8)+','+f(4)}
 const _ra1=ringAmbient;ringAmbient=function(){const r=_ra1();if(!r){const mus=window.__L2&&window.__L2.mus;if(mus&&(mode==='idle'||mode==='remote'))return mus.src==='radio'?(mus.talk?{st:'wave',c:'255,176,64',amp:2.5,a:.45}:{st:'beat',calm:1,c:'255,176,64',a:.5}):{st:'beat',calm:1,a:.55};
-  const rn=EPT();if(mode==='idle'&&rn>=420&&rn<945)return{st:'day',a:.6};return null}
+  return null}
  if(r.st==='flicker'&&r.c==='255,59,48')return{...r,st:'electric',k:1+emo.grump};
  if(r.st==='drop')return{...r,st:'drip'};
  if(r.st==='heart')return{...r,st:'ripple'};
@@ -549,6 +561,7 @@ function draw(){
  else if(showCal&&!fb&&!['picker','menu','mood','home','sched','qpick','qto','remote','otp'].includes(mode)){X.lineWidth=7;
   for(const[a,b,,cc]of MEET){X.strokeStyle=b<clkMin()?`rgba(${cc||'120,200,255'},.25)`:`rgba(${cc||'120,200,255'},.8)`;X.beginPath();X.arc(M,M,222,ang(a),ang(b));X.stroke()}
   const an=ang(clkMin());X.fillStyle='#fff';X.beginPath();X.arc(M+Math.cos(an)*222,M+Math.sin(an)*222,5,0,7);X.fill()}
+ drawEod();
  if(mode==='five'){const p=Math.max(0,(fiveEnd-now)/6000);X.lineWidth=8;X.strokeStyle='#ffd34d';X.beginPath();X.arc(M,M,222,-Math.PI/2,-Math.PI/2+p*2*Math.PI);X.stroke()}
  drawAura();
  if(!['menu','mood','home','sched','picker','snap','info','news','otp','qpick','qto','msg','remote'].includes(mode)&&!fb&&!robDemo)drawTops();
@@ -644,7 +657,7 @@ function update(dt){if(typeof nbUpdate==='function')nbUpdate(dt);
   if(MG.k<.35){EBR.x=cx;EBR.y=cy;EBR.vx=EBR.vy=0;EBR.att=true}else{const rk=P.rk*(EBR.att?1:2.2);EBR.vx+=((cx-EBR.x)*rk-EBR.vx*P.rd)*sd;EBR.vy+=((cy-EBR.y)*rk-EBR.vy*P.rd)*sd;EBR.x+=EBR.vx*sd;EBR.y+=EBR.vy*sd;
    const d=Math.hypot(EBR.x-cx,EBR.y-cy);if(EBR.att&&d>P.det)EBR.att=false;else if(!EBR.att&&d<26*lay.s){EBR.att=true;jvx+=(EBR.vx>0?1:-1)*3;oy-=3}}}
  oy+=-oy*Math.min(1,dt*7);shakeA*=Math.max(0,1-dt*2.5);
- const up=['qpick','qto'].includes(mode)?{y:0,s:.3}:mode==='remote'?(()=>{const bp=60000/(((window.__L2||{}).mus||{}).bpm||110),ph=now/bp*Math.PI;return{x:Math.sin(ph/2)*22,y:-150-Math.abs(Math.sin(ph))*6,s:.27}})():mode==='info'?infoSpot():mode==='snap'?(snap&&snap.phase?{y:-150,s:.3}:{y:-70,s:.62}):mode==='notify'?{y:-40,s:.85}:mode==='picker'?{y:-150,s:.36}:mode==='sched'?{y:-158,s:.28}:mode==='home'&&HM.sel!=null?{y:-128,s:.34}:['menu','mood','home','sched'].includes(mode)?{y:0,s:.3}:mode==='hist'?{x:-118,y:112,s:.34}:(mode==='msg'&&msg&&!msg.img)?{x:0,y:-150,s:.3}:['msg','invite','waiting','five','card'].includes(mode)?{y:-125,s:.46}:{y:0,s:1};
+ const up=['qpick','qto'].includes(mode)?{y:0,s:.3}:mode==='remote'?(()=>{const bp=60000/(((window.__L2||{}).mus||{}).bpm||110),ph=now/bp*Math.PI,lo=rmView()==='big';return{x:Math.sin(ph/2)*22,y:(lo?172:-150)-Math.abs(Math.sin(ph))*6,s:lo?.22:.27}})():mode==='info'?infoSpot():mode==='snap'?(snap&&snap.phase?{y:-150,s:.3}:{y:-70,s:.62}):mode==='notify'?{y:-40,s:.85}:mode==='picker'?{y:-150,s:.36}:mode==='sched'?{y:-158,s:.28}:mode==='home'&&HM.sel!=null?{y:-128,s:.34}:['menu','mood','home','sched'].includes(mode)?{y:0,s:.3}:mode==='hist'?{x:-118,y:112,s:.34}:(mode==='msg'&&msg&&!msg.img)?{x:0,y:-150,s:.3}:['msg','invite','waiting','five','card'].includes(mode)?{y:-125,s:.46}:{y:0,s:1};
  if(['menu','mood','home','sched'].includes(mode)&&mscan.a!=null&&up&&typeof up==='object'){up.x=(up.x||0)+Math.cos(mscan.a)*34;up.y=(up.y||0)+Math.sin(mscan.a)*34}
  if(runHome){const e=now-runHome.t0;if(e<1950)up.y=-20,up.s=.12;else if(e>2400){runHome=null;tmp('excited',1300);hop(30);toastS('הנה אני!',1500);emo.pant=1;glowSet('255,200,120',.9)}}
  if(robDemo){up.y=-20;up.s=.0001}
@@ -835,7 +848,7 @@ const ACT={
  morning(){if(mode==='sleep'){mode='idle';ret='idle'}present=true;tmp('tall',900);seq([[900,()=>{tmp('happy',2000);hop()}]]);voice();
   const n=nowMin(),left=MEET.filter(m=>m[0]>=n);showCard({t:ownerName&&Math.random()<.7?'בוקר טוב '+ownerName+'!':'בוקר טוב! ☀️',s:(left.length?`${left.length} פגישות היום · הראשונה ב-${hm(left[0][0])}`:'אין פגישות היום')+' · '+cityName+' '+(RWX.d?RWX.d.T+'°':''),ms:5000});
   say('<b>הגעה ראשונה בבוקר</b>: מתמתח, שמח לראות אותך ומספר מה מחכה היום.');syncBtns()},
- stretch(){blobGo('stretch',{force:1})||fbGo('stretch')},
+ stretch(){fbGo('stretch')},
  home(){tmp('sleepy',1200);showCard({t:'15:45, סוף היום 🏠',s:'הולכים הביתה?',y:'הולך/ת',n:'עוד קצת',yes(){gzx=1;gzy=.1;gzU=now+2500;winkEye(1,500);toastS('ביי! נתראה מחר');setTimeout(()=>{mode='sleep';ret='idle';syncBtns()},2600)},no(){tmp('worried',1200);toastS('טוב, אבל לא מאוחר מדי')}});say('<b>סוף יום</b>: נהיה ישנוני ומציע ללכת הביתה. "הולך/ת" = מנופף ונרדם.')},
  focus:toggleFocus,
  sleep(){if(mode==='sleep')wake('התעורר.');else{mode='sleep';ret='idle';say('<b>מצב שינה</b>: עיניים סגורות, נושם לאט. גע/י כדי להעיר. ליטוף לא מעיר, רק מגרגר.')}syncBtns()},
@@ -860,13 +873,13 @@ const GDEF={tap:'react',dbl:'kiss',long:'menu',swipeR:'clock',swipeL:'news',swip
 function gmap(g){let c=null,o={};try{o=JSON.parse(localStorage.getItem('buddyCfg1')||'{}');c=o.gestures}catch(e){}if(g==='swipeL'&&c&&c[g]==='messages'&&!o.gMigN)return'news';/* Gal 2026-12-13: swipe right-to-left = ynet (old saved default 'messages' moves over) */return(c&&c[g])||GDEF[g]}
 /* Power-up (Gal 2026-12-09): eyes climb through the power levels (look.js pw0..pw6) with aura, sparks and shake */
 let PWR=null,pwLast=0;const PWC={pw0:'255,255,255',pw1:'255,210,63',pw2:'255,220,80',pw3:'255,225,110',pw4:'212,22,27',pw5:'226,70,76',pw6:'47,109,255'};
-const PWSEQ={full:[['pw0',600],['pw1',3200],['pw2',3200],['pw4',3400],['pw5',3200],['pw6',3800]],rage:[['pw1',1300],['pw2',1300],['pw4',1700]],gold:[['pw1',2200]],god:[['pw5',1000],['pw6',1800]]};
-function powerUp(kind){if(PWR||mode!=='idle'||isBusy())return false;const seq=PWSEQ[kind]||PWSEQ.full;if(!BL.EYE_STYLES.some(x=>x[0]==='pw1'))return false;
+const PWSEQ={full:[['pw1',3000],['pw2',3000],['pw4',3200],['pw5',3200],['pw6',6500]],rage:[['pw1',1300],['pw2',1300],['pw4',1700]],gold:[['pw1',2200]],god:[['pw5',1000],['pw6',1800]]};
+function powerUp(kind){if(PWR||mode!=='idle'||isBusy())return false;const seq=PWSEQ.full;/* Gal 2026-12-20: always the full chain, in order */if(!BL.EYE_STYLES.some(x=>x[0]==='pw1'))return false;
  PWR={base:eyeStyle,kind};pwLast=now;let t=0;tmp('surprised',300);hop(10);
- seq.forEach(([lv,ms],i)=>{setTimeout(()=>{if(!PWR)return;eyeStyle=lv;const c=PWC[lv];shakeA=Math.max(shakeA,lv==='pw0'?3:9);flash={c,u:now+380};if(lv!=='pw0'){pwScream(2300,i);AURA.b=now}
+ seq.forEach(([lv,ms],i)=>{setTimeout(()=>{if(!PWR)return;eyeStyle=lv;const c=PWC[lv];shakeA=Math.max(shakeA,lv==='pw0'?3:9);flash={c,u:now+380};if(lv!=='pw0'){AURA.b=now}/* Gal 2026-12-20: quiet, no yell */
    ringOn('pw',{st:lv==='pw0'?'breathe':'electric',c,k:1+i*.4,a:1,prio:9,u:now+ms+400});for(let j=0;j<10+i*6;j++)ringSpark(Math.random()*7,c,110);
-   if(i===seq.length-1&&seq.length>2)toastS(pick(['אאאאאאאאא!','זה עוד לא כל הכוח שלי!','הרגשתי את זה!']),1800)},t);t+=ms});
- setTimeout(()=>{if(!PWR)return;eyeStyle=PWR.base;PWR=null;ringOn('pw',{st:'once',c:'255,255,255',u:now+900,prio:9});tmp('sleepy',900);setTimeout(()=>{tmp('happy',1200)},900);if(seq.length>2)toastS('פיו... זה היה הרבה.',1800)},t+200);return true}
+   0},t);t+=ms});
+ setTimeout(()=>{if(!PWR)return;eyeStyle=PWR.base;PWR=null;ringOn('pw',{st:'once',c:'255,255,255',u:now+900,prio:9});tmp('sleepy',900);setTimeout(()=>{tmp('happy',1200)},900)},t+200);return true}
 /* long rising power-up yell (synth voice: detuned saws through "AAA" formants + breath noise) */
 function pwScream(ms,i){try{if(!AC)unlock();if(!AC||quietNow())return;const t=AC.currentTime,d=ms/1000,f0=150+i*22;
  const out=AC.createGain();out.gain.setValueAtTime(0,t);out.gain.linearRampToValueAtTime(.16,t+.25);out.gain.linearRampToValueAtTime(.22,t+d*.75);out.gain.exponentialRampToValueAtTime(.001,t+d);
@@ -889,8 +902,7 @@ function drawBolts(){if(!PWR||eyeStyle==='pw0'){BOLTS=[];return}const c=PWC[eyeS
  BOLTS=BOLTS.filter(b=>b.u>now);if(!BOLTS.length)return;X.save();X.globalCompositeOperation='lighter';X.lineJoin='miter';
  for(const b of BOLTS){for(const[w,col]of[[9,`rgba(${c},.25)`],[4,`rgba(${c},.8)`],[1.6,'rgba(255,255,255,.95)']]){X.lineWidth=w;X.strokeStyle=col;X.beginPath();b.P.forEach((p,j)=>j?X.lineTo(p[0],p[1]):X.moveTo(p[0],p[1]));X.stroke()}}X.restore()}
 function powerStop(){if(!PWR)return;eyeStyle=PWR.base;PWR=null;ringOff('pw')}
-setInterval(()=>{try{if(!PWR&&emo.grump>.6&&now-pwLast>6e4&&Math.random()<.3)powerUp('rage')}catch(_){}},700);
-{const _cel=celebrate;celebrate=function(){const r=_cel.apply(this,arguments);if(Math.random()<.35)setTimeout(()=>powerUp('god'),2900);return r}}
+/* Gal 2026-12-20: never on his own (no rage / god after celebrating); only when asked */
 window.__power=powerUp;
 const GA={
  power:()=>powerUp('full'),
@@ -900,7 +912,8 @@ const GA={
  news:()=>openNews(),
  friend:()=>frOpen(),send:()=>{mode='qpick';say('בחר/י <b>הודעה מוכנה</b>, ואז למי לשלוח.')},
  menu:()=>{enter('menu');hop(10);say('<b>תפריט</b>: הקשה באמצע סוגרת.')},
- summary:()=>{/* real clock (nowMin() pretends daytime at night for the demo) - Gal 2026-12-13 */const d=new Date(),n=d.getHours()*60+d.getMinutes(),nx=MEET.find(m=>m[0]>=n);showCard({t:hm(n),s:d.toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'long'})+(nx?` · הבאה ${hm(nx[0])}`:''),ms:4000})},
+ summary:()=>openSched(),sched:()=>openSched(),
+ summaryCard:()=>{/* real clock (nowMin() pretends daytime at night for the demo) - Gal 2026-12-13 */const d=new Date(),n=d.getHours()*60+d.getMinutes(),nx=MEET.find(m=>m[0]>=n);showCard({t:hm(n),s:d.toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'long'})+(nx?` · הבאה ${hm(nx[0])}`:''),ms:4000})},
  hearts:()=>sendHearts(),
  kiss:()=>{emo.blush=1;glowSet('255,120,170',.7);winkEye(1,500);tmp('happy',900);parts.push({k:'h',x:M,y:M+40,vx:0,vy:-90,l:1.6,s:60,c:'#ff6fae'});toastS('😘 נשלחה נשיקה');tone(1500,700,.15,'sine',.06)},
  hug:()=>hug(),
@@ -927,6 +940,7 @@ C.addEventListener('pointerdown',e=>{try{const[tx,ty]=pt(e);fx({k:'ripple',x:tx,
  const[x,y]=pt(e);pd={ca:0,x,y,lx:x,ly:y,t:now,d:0,a:Math.atan2(y-M,x-M),out:Math.hypot(x-M,y-M)>50,long:false};
  clearTimeout(lp);lp=setTimeout(()=>{if(pd&&pd.d<14&&free()&&!scene){pd.long=true;doG('long')}},650)});
 C.addEventListener('pointermove',e=>{if(!pd||pd.multi||ptrs.size>1||scene)return;const[x,y]=pt(e);pd.d+=Math.hypot(x-pd.lx,y-pd.ly);pd.lx=x;pd.ly=y;
+ if(mode==='sched'&&pd.d>12){if(pd.s0==null)pd.s0=SCHS;pd.sch=1;SCHS=Math.max(0,Math.min(schMax(),pd.s0-(y-pd.y)));schedU=now+30000;return}
  if(mode==='picker'){const a=Math.atan2(y-M,x-M);let da=a-pd.a;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;pd.a=a;acc+=da;const st=Math.PI/16;
   while(acc>st){acc-=st;pickT=Math.min(23*60+55,pickT+5);tone(1200,1200,.03,'sine',.04)}while(acc<-st){acc+=st;pickT=Math.max(0,pickT-5);tone(1000,1000,.03,'sine',.04)}return}
  const straight=pd.d>0&&Math.hypot(x-pd.x,y-pd.y)/pd.d>.85,a2=Math.atan2(y-M,x-M);
@@ -939,9 +953,10 @@ function up(e){if(e)ptrs.delete(e.pointerId);clearTimeout(lp);
  if(covered){if(ptrs.size===0){covered=false;tmp('surprised',500);hop(30);setTimeout(()=>tmp('happy',1300),500);toastS('קוקו!');voice();say('הרמת את היד: <b>קוקו!</b>')}pd=null;return}
  if(ptrs.size>0){clearTimeout(hugT);return}
  if(!pd)return;if(pd.multi){pd=null;return}const dx=pd.lx-pd.x,dy=pd.ly-pd.y;if(edgePull(pd)){pd=null;return}
- if(mode==='news'&&!pd.long&&Math.hypot(dx,dy)>60&&now-pd.t<1000){if(Math.abs(dx)>Math.abs(dy)){if(dx>0){NW=null;back()}else newsStep(1)}else newsStep(dy<0?1:-1);pd=null;return}
+ if(mode==='sched'&&pd.sch){pd=null;return}
+ if(mode==='news'&&!pd.long&&Math.hypot(dx,dy)>60&&now-pd.t<1000){if(Math.abs(dx)>Math.abs(dy)){NW=null;back()}else newsStep(dy<0?1:-1);pd=null;return}
  // Gal: swipes must always work: a swipe on the clock or history screen closes it and runs the swipe (1s allowed, phones lag)
- if(!petting&&!pd.long&&Math.abs(pd.ca)<1.4&&Math.hypot(dx,dy)>70&&now-pd.t<1000&&(mode==='info'||mode==='card'||mode==='hist'||mode==='home'||mode==='sched'||mode==='remote'||mode==='otp')&&(mode!=='hist'||Math.abs(dy)>Math.abs(dx))){if(mode==='remote'&&SPR)RMH.hid=SPR.id;back()}
+ if(!petting&&!pd.long&&Math.abs(pd.ca)<1.4&&Math.hypot(dx,dy)>70&&now-pd.t<1000&&(mode==='info'||mode==='card'||mode==='hist'||mode==='home'||mode==='sched'||mode==='remote'||mode==='otp')&&(mode!=='hist'||Math.abs(dy)>Math.abs(dx))){if(mode==='remote'&&SPR)RMH.hid=SPR.id;back();pd=null;return}
  if(!petting&&!pd.long&&Math.abs(pd.ca)<1.4&&Math.abs(dy)>70&&Math.abs(dx)<Math.abs(dy)*.6&&now-pd.t<1000&&(mode==='idle'||mode==='sleep'||mode==='focus')){pd=null;
   doG(dy<0?'swipeU':'swipeD');return}
  if(petting){petting=false;purr(false,2.2)}
@@ -1402,7 +1417,7 @@ function openNews(voiceAsk){if(free())ret=mode;else if(mode!=='news'&&mode!=='sl
   NW.items=L.slice(0,8).map(x=>({...x,lines:nwWrap(x.t,NWF,NWW,NWMAX),tz:nwWrap(x.t,NTF,250,2,500)}));NW.i=0;NW.s=now;NW.dir=1;tmp('focus',900)};
  try{window.BuddyNews.get().then(go,()=>go(null))}catch(e){go(null)}}
 function newsStep(k){NW&&(NW.last=now);if(!NW||!NW.items)return;const j=NW.i+k;if(j<0||j>=NW.items.length){hop(5);shakeA=Math.max(shakeA,3);return}NW.i=j;NW.s=now;NW.dir=k;hop(6);try{tone(k>0?700:560,k>0?900:700,.06,'sine',.03)}catch(_){}}
-function newsTap(){newsStep(1)}
+function newsTap(){NW=null;back()}
 function newsTick(){if(!NW)return;if(mode!=='news'){NW=null;return}
  if(NW.err&&now-NW.s>3500){NW=null;back();return}
  if(!NW.items&&now-NW.t0>16000){NW.err=1;NW.s=now;return}
@@ -1454,10 +1469,11 @@ const RWX={d:null,at:0,city:'',busy:0};
 function rwxCode(c,pr){return c>=95?['⛈️','סערה','rain']:c>=71&&c<=77?['🌨️','שלג','cold']:c>=51||pr>0?['🌧️','גשום','rain']:c>=45?['🌫️','ערפל','sun']:c===3?['☁️','מעונן','sun']:c===2?['⛅','מעונן חלקית','sun']:['☀️','בהיר','sun']}
 async function realWx(force){const city=(cityName||'קבוצת יבנה').trim();if(RWX.busy||(!force&&RWX.d&&RWX.city===city&&Date.now()-RWX.at<9e5))return;RWX.busy=1;
  try{let lat=31.817,lon=34.722;if(!/יבנה/.test(city)){const g=await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=he&name='+encodeURIComponent(city))).json();if(g.results&&g.results[0]){lat=g.results[0].latitude;lon=g.results[0].longitude}}
-  const w=await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,precipitation,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&hourly=precipitation_probability&timezone=Asia%2FJerusalem&forecast_days=1`)).json();
+  const w=await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,precipitation,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&hourly=precipitation_probability&timezone=Asia%2FJerusalem&forecast_days=4`)).json();
   const T=Math.round(w.current.temperature_2m),code=w.current.weather_code,pr=w.current.precipitation||0,mx=Math.round(w.daily.temperature_2m_max[0]),mn=Math.round(w.daily.temperature_2m_min[0]),pp=w.daily.precipitation_probability_max[0]||0;
   let rainAt='';try{const h=w.hourly,cur=w.current.time.slice(0,13);for(let i=0;i<h.time.length;i++)if(h.time[i].slice(0,13)>=cur&&h.precipitation_probability[i]>=50){rainAt=h.time[i].slice(11,16);break}}catch(e){}
-  const k=rwxCode(code,pr);RWX.d={T,mx,mn,pp,code,ic:(!w.current.is_day&&k[0]==='☀️')?'🌙':k[0],sky:k[1],rainAt};RWX.at=Date.now();RWX.city=city;
+  const k=rwxCode(code,pr);let days=[];try{const D=w.daily;days=[1,2,3].filter(i=>D.time[i]).map(i=>({d:D.time[i],mx:Math.round(D.temperature_2m_max[i]),mn:Math.round(D.temperature_2m_min[i]),pp:D.precipitation_probability_max[i]||0,ic:rwxCode(D.weather_code[i],0)[0]}))}catch(_){}
+  RWX.d={T,mx,mn,pp,code,ic:(!w.current.is_day&&k[0]==='☀️')?'🌙':k[0],sky:k[1],rainAt,days};RWX.at=Date.now();RWX.city=city;
   const st=mx>=31?'hot':mx<=13?'cold':k[2];if(simT<0&&st!==wx){try{weather(st)}catch(e){wx=st}}}catch(e){}RWX.busy=0}
 setTimeout(()=>realWx(),1500);setInterval(()=>realWx(),9e5);
 const ILT=()=>{const d=new Date();try{const p=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jerusalem',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d),g=t=>(p.find(x=>x.type===t)||{}).value;return g('hour')+':'+g('minute')}catch(e){return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}};
@@ -1727,7 +1743,9 @@ const SC={
   at(3300,()=>{look('me',0,.4);look('p',0,.4)});
   at(4600,()=>{ex(A.me,'happy',1400);ex(A.p,'happy',1400);hopA('me',22);hopA('p',22);at(300,()=>{hopA('me',18);hopA('p',18)})});
   at(6200,()=>{go(A.me,{x:0,s:1},1000);go(A.p,{x:1,s:1},1000);look('me',0);look('p',0)})}]};
-function startScene(k){if(!gate(3,'scene:'+(k||'auto'))){nextScene=now+R(12000,20000);return}if(scene)endScene();if(mode!=='idle'||!present||petting){say('הם משחקים רק כשהבאדי שלך פנוי ואת/ה ליד השולחן.');return}
+/* Gal 2026-12-20: "may visit friends" (goVisit) and "friends may visit me" (hostVisit) are enforced for every way a visit starts */
+function visitOK(k){const c=bcfg();if(k==='stayOut'||k==='visit')return c.goVisit!==false;if(k==='stayIn')return c.hostVisit!==false;return true}
+function startScene(k){if(k&&!visitOK(k)){lastState='';return}if(!k){const ok=Object.keys(SC).filter(x=>x!=='plot'&&visitOK(x));k=ok.length?pick(ok):null;if(!k)return}if(!gate(3,'scene:'+(k||'auto'))){nextScene=now+R(12000,20000);return}if(scene)endScene();if(mode!=='idle'||!present||petting){say('הם משחקים רק כשהבאדי שלך פנוי ואת/ה ליד השולחן.');return}
  if(k==='plot')k=null;/* Gal 2026-12-14: no whispered secrets between buddies */k=k||pick(Object.keys(SC).filter(x=>x!=='plot'));A.me.col=eyeCol;A.me.gx=gx;A.me.gy=gy;scene=k;nextScene=now+R(40000,75000);const[,d,f]=SC[k];f();at(d,()=>{endScene();tmp('happy',900)})}
 function setStyle(id){eyeStyle=id;A.me.st=id;store.st=id;save();document.querySelectorAll('[data-st]').forEach(b=>b.classList.toggle('on',b.dataset.st===id));say(`סגנון עיניים: <b>${(BL.EYE_STYLES.find(x=>x[0]===id)||[,''])[1]}</b>`)}
 function drawStyles(){const G=BL.GROUPS;$('styles').innerHTML=Object.keys(G).map(g=>`<div class="grp">${G[g]}</div><div class="sty">`+BL.EYE_STYLES.filter(x=>x[2]===g).map(([id,l])=>`<button data-st="${id}" class="${id===eyeStyle?'on':''}"><canvas width="144" height="92" data-pv="${id}"></canvas>${l}</button>`).join('')+'</div>').join('');
@@ -1808,7 +1826,7 @@ Object.assign(HAB,{
 {const s0=HAB.sneeze;HAB.sneeze=function(force){if(!(force||Math.random()<.55)){s0();return}busyU=now+3200;say('אה... <b>אפצ\'י!</b> מתפזר לטיפות ומתאסף, קצת נבוך (הרגל אקראי)');tmp('sleepy',700);gzU=now+700;gzx=0;gzy=-.6;
  seq([[700,()=>{sneezeS();toastS("אפצ'י!");if(!blobGo('sneeze',{force:1})){tmp('squeeze',450);shakeA=10;hop(12)}}],[1900,()=>{emo.blush=1;tmp('happy',1200);gzU=now+900;gzx=.5;gzy=.6;toastS('סליחה...',1300)}]])}}
 // 1. morning arrival begins with the big stretch, then the good-morning card
-{const m0=ACT.morning;ACT.morning=function(){if(mode==='sleep'){mode='idle';ret='idle'}present=true;if(blobGo('stretch',{force:1})){tone(300,180,1,'sine',.05,1.4);setTimeout(()=>m0(),3500)}else m0()}}
+/* Gal 2026-12-20: the morning blob stretch (looked like swallowing two pills) is removed */
 // 11. end of day: pushes the clock toward you, then asks to go home
 {const h0=ACT.home;ACT.home=function(){if(mode!=='idle'){h0();return}CLKP={t0:now};tmp('mischief',1800);setTimeout(()=>{CLKP=null;h0()},2600);say('<b>סוף היום</b>: הוא דוחף את השעון אליך, כאילו אומר "הביתה!"')}}
 // 10. a small bubble in the friend's colour stays after their message, and it plays with it
@@ -2234,7 +2252,7 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
   const tt=now<FX.tiltU?FX.tilt:0;VX.tilt+=(tt-VX.tilt)*.12;VX.sx+=(sx-VX.sx)*.35;VX.sy+=(sy-VX.sy)*.35;
   if(FX.lift){emo.tremble=Math.max(emo.tremble,.6);gzx=Math.sin(now/300)*.25;gzy=1;gzU=now+300;if(now>tmpU-200)tmp('scared',1500)}}
  function perk(){FX.perk=now;hop(18);tmp('awe',700);blinkP=now+260;setTimeout(()=>{blinkP=now},620)}
- function drawThink(){if(FX.think&&now-FX.think>15000)FX.think=null;if(!FX.think||mode==='sleep'||fb||stay)return;const t=now-FX.think,a=Math.min(1,t/500);
+ function drawThink(){if(FX.think&&now-FX.think>9000)FX.think=null;if(!FX.think||mode==='sleep'||fb||stay)return;const t=now-FX.think,a=Math.min(1,t/500);
   const seg=Math.floor(t/1600)%4;gzx=[.55,-.5,.35,-.2][seg]*1;gzy=-.7+Math.sin(t/700)*.06;gzU=now+300;
   let ex=M,ey=M,ew=120,eh=90;const es=EYC.filter(e=>e&&now-e.f<200);if(es.length){const x0=Math.min(...es.map(e=>e.x-e.w/2)),x1=Math.max(...es.map(e=>e.x+e.w/2)),y0=Math.min(...es.map(e=>e.y-e.h/2)),y1=Math.max(...es.map(e=>e.y+e.h/2));ex=(x0+x1)/2;ey=(y0+y1)/2;ew=(x1-x0)/2+34;eh=(y1-y0)/2+30}
   const c=accRGB()||eyeRGB();X.save();X.globalCompositeOperation='lighter';
@@ -2260,7 +2278,7 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
   if(k==='lift'){FX.lift=true;clearTimeout(FX.liftT);FX.liftT=setTimeout(()=>{if(FX.lift){FX.lift=false;emo.tremble=0;tmp('happy',1200)}},8000);ringOn('lift',{st:'flicker',c:'255,255,255',a:.8,prio:8,u:now+1500});hop(20);toastS(pick(['אוי! לאן?!','רגע רגע, גבוה פה!','תוריד אותי!']),2200);lastState='';return}
   if(k==='drop'){FX.lift=false;emo.tremble=0;gzU=0;tmp('happy',1400);oy=10;setTimeout(()=>{FX.pulse=1;toastS(pick(['פיו. קרקע.','אף פעם יותר.','טוב, היה כיף בסוף.']),2000)},350);return}
   if(k==='listen'){chatHold(15000);ringOn('voice',{st:'breathe',c:'120,200,255',per:1300,prio:8,u:now+12000});tmp('surprised',260);hop(8);vu=now+12000;if(!LS||LS.out)LS={t0:now,out:0};setTimeout(()=>{if(LS&&!LS.out){gzx=-.95;gzy=-.5;gzU=now+11000}},380)}
-  else if(k==='read'){chatHold(8000);FX.think=null;if(!(+d.len)){FX.read=0;gzU=0;return}FX.read=now;if(LS&&!LS.out)LS.out=now;const n=+d.len,c=(n%18)/18;gzx=.8-c*1.6;gzy=.78;gzU=now+2600;if(n%18===0)oy=Math.max(oy,6);if(!d.quiet)ringOn('voice',{st:'breathe',c:'159,243,225',per:1600,a:.35,prio:6,u:now+2600})}
+  else if(k==='read'){if(!d.force)return;chatHold(8000);FX.think=null;if(!(+d.len)){FX.read=0;gzU=0;return}FX.read=now;if(LS&&!LS.out)LS.out=now;const n=+d.len,c=(n%18)/18;gzx=.8-c*1.6;gzy=.78;gzU=now+2600;if(n%18===0)oy=Math.max(oy,6);if(!d.quiet)ringOn('voice',{st:'breathe',c:'159,243,225',per:1600,a:.35,prio:6,u:now+2600})}
   else if(k==='think'){chatHold(20000);if(LS)LS.out=now;FX.think=now;ringOn('voice',{st:'spin',c:'190,150,255',spd:.9,prio:8,u:now+15000});gzU=0;tmp('neutral',300)}
   else if(k==='heard'){chatHold(20000);HEARD=d.text?{t:String(d.text),at:now}:null}
   else if(k==='talk'){TALKU=now+Math.max(800,+d.ms||2500);chatU=0;chatHold(Math.max(800,+d.ms||2500)+5000);FX.think=null;if(LS&&!LS.out)LS.out=now;const ms=Math.max(800,+d.ms||2500);ringOn('voice',{st:'pulse',c:'255,211,77',prio:7,u:now+ms});gzU=0;if(d.text)toastS(d.text,ms+600);mouthTalk(ms);if(!d.ask)tmp('happy',Math.min(ms,2500))}
@@ -2293,7 +2311,8 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
 // keepsake after a friend's visit (voice thread, Gal 2026-12-08): the guest leaves a small item in the corner for ~1.5 days; tap = buddy admires it
 (()=>{const KK='buddyKeep1';let K=null;try{K=JSON.parse(localStorage.getItem(KK)||'null')}catch(_){}if(K&&Date.now()-K.at>36*36e5)K=null;
  const KP={x:M-150,y:M+132},ITEMS=['leaf','star','flower','button','shell'];
- const _end=endScene;endScene=function(){try{if(stay&&stay.host==='me'&&stay.guest&&stay.guest!=='me'&&now-stay.t0>4000){K={k:pick(ITEMS),from:NAME[stay.guest]||'חבר',at:Date.now()};localStorage.setItem(KK,JSON.stringify(K));setTimeout(()=>{if(mode==='idle'){gzx=-.9;gzy=.8;gzU=now+1600;tmp('surprised',500);setTimeout(()=>{tmp('love',1500);toastS(`${K.from} השאיר לי מזכרת!`,2600)},600)}},1400)}}catch(_){}return _end.apply(this,arguments)};
+ try{localStorage.removeItem(KK)}catch(_){}K=null;/* Gal 2026-12-20: friends no longer leave gifts */
+ const _end=endScene;endScene=function(){try{if(0){K={k:pick(ITEMS),from:NAME[stay.guest]||'חבר',at:Date.now()};localStorage.setItem(KK,JSON.stringify(K));setTimeout(()=>{if(mode==='idle'){gzx=-.9;gzy=.8;gzU=now+1600;tmp('surprised',500);setTimeout(()=>{tmp('love',1500);toastS(`${K.from} השאיר לי מזכרת!`,2600)},600)}},1400)}}catch(_){}return _end.apply(this,arguments)};
  let KM=null;
  function drawKeep(){if(!K||mode!=='idle'||fb||stay||scene&&scene!=='group'||bodyV||runHome||poop||poopKick)return;const t=now/1000,b=Math.sin(t*1.6)*2;drawItem(X,K.k,KP.x,KP.y+b,Math.sin(t*.9)*.08);
   if(KM){if(now-KM.t0>6000){KM=null;return}const a=Math.min(1,(now-KM.t0)/200),c=X;c.save();c.globalAlpha=a;c.font='600 17px system-ui';c.textAlign='center';c.textBaseline='middle';
@@ -2314,7 +2333,7 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
  function kickKeep(){if(!K)return;if(RB&&RB.ok&&RB.act&&RB.acts.includes('kick')&&typeof drawKick==='function'){stopAll();runHome=null;robDemo=null;poopKick={t0:now,from:K.from,done:0,item:K.k,x:KP.x+30,y:M+165};tmp('mischief',600);toastS('עכשיו תראה...',1300)}else{gone();tmp('happy',900);toastS('ביי ביי מזכרת!',1400)}}
  function gone(){K=null;KM=null;try{localStorage.removeItem(KK)}catch(_){}}
  window.__keepGone=gone;window.__keepDraw=(c,k,x,y)=>drawItem(c,k,x,y,0);
- window.__keep=()=>{K={k:pick(ITEMS),from:NAME.p,at:Date.now()};localStorage.setItem(KK,JSON.stringify(K))};
+ window.__keep=()=>{};
 })();
 // voice-thread animations, round 2 (Gal 2026-12-08): drumming when bored, soap bubble, shy on compliments, real weather, day dreams, victory hop, timer ring
 (()=>{const L2={drum:null,bub:null,shy:null,vic:null,day:[]};window.__L2=L2;const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
@@ -2415,7 +2434,7 @@ function edgeItem(a){
  if(R('night'))return{a,c:'90,110,200',k:'מצב לילה',t:'הולך לישון בקרוב',s:'שקט ועמעום עד הבוקר'};
  if(poop)return{a,c:'140,200,90',k:'מתנה מסריחה',t:'קקי מ'+(poop.from||'חבר'),s:'בועטים בו כדי לנקות'};
  if(window.__qm)return{a,c:'150,150,255',k:'מצב שקט',t:'אני רק כותב, בלי קול',s:'אפשר לבטל באפליקציה'};
- {const rn=EPT();if(rn>=420&&rn<945){const g=(rn-420)/525;return{a:ang(rn),c:accRGB()||eyeRGB(),k:'יום העבודה',t:'עבר '+Math.round(g*100)+'% מהיום',s:'נשארו '+inDur(945-rn)+' עד \u206615:45\u2069',s2:'הקשת מ-\u206607:00\u2069 עד \u206615:45\u2069, מה שעבר דהוי'}}}
+ {const c=bcfg(),rn=clkMin(),at=eodMin();if(c.eodOn!==false&&rn>=360&&rn<at&&angIn(a,ang(at)-.16,ang(at)+.16,0)){const hh=Math.floor(at/60)+':'+String(at%60).padStart(2,'0');return{a:ang(at),c:hexRGB(c.eodCol,'255,179,71'),k:'סוף היום',t:'נשארו '+inDur(at-rn),s:'עד \u2066'+hh+'\u2069'}}}
  return null}
 function edgePull(p){if(!p||p.long||!['idle','sleep','focus'].includes(mode)||now-p.t>1100)return false;
  const r0=Math.hypot(p.x-M,p.y-M),r1=Math.hypot(p.lx-M,p.ly-M),dx=p.lx-p.x,dy=p.ly-p.y,dl=Math.hypot(dx,dy);
@@ -2471,17 +2490,34 @@ setInterval(()=>{try{if(mode==='remote'&&!rmWant()){back();return}/* Gal 2026-12
  /* Gal 2026-12-14: during a song he sometimes leaves the buttons for a walk around the screen, or turns into the figure for a little dance; then the buttons come back */
  if(mode==='remote'&&SPR&&SPR.playing){if(!RMH.nb)RMH.nb=now+R(25000,45000);if(now>RMH.nb&&now-uT>15000&&!busyAny()&&!stay&&!scene){RMH.nb=now+R(40000,80000);back();RMH.brkU=now+3000;
    const r=Math.random();if(r<.4){fbGo('dance');RMH.brkU=now+((FB.dance&&FB.dance.d)||6500)+800}else if(blobGo('stroll',{force:true,dir:Math.random()<.5?-1:1})){RMH.brkU=now+9500}else{fbGo('dance');RMH.brkU=now+7300}}}}catch(_){}},400);
-window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent===window)return;if(/^https?:$/.test(location.protocol)&&e.origin!==location.origin)return;const d=e.data;if(!d||d.buddy!=='voice'||d.k!=='spr')return;
- if(d.err){const et=d.err==='premium'?'כפתורי השליטה עובדים רק עם ספוטיפיי פרימיום':d.err==='scope'?'בשביל הלב מחברים מחדש את ספוטיפיי בהגדרות':d.err==='nosp'?'ספוטיפיי לא מחובר':'ספוטיפיי לא ענה, נסה שוב';if(SPR&&RMH.p&&RMH.p.k==='like'&&now-RMH.p.t<8000&&SPR.liked!==-1)SPR.liked=SPR.liked===1?0:1;/* failed: heart back as it was */
+window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent===window)return;if(/^https?:$/.test(location.protocol)&&e.origin!==location.origin)return;const d=e.data;if(d&&d.buddy==='voice'&&d.k==='spl'&&Array.isArray(d.L)){SPL=d.L.filter(x=>x&&x.uri).slice(0,8).map(x=>({n:String(x.n||'').slice(0,40),img:/^https:\/\//.test(String(x.img||''))?String(x.img):'',uri:String(x.uri)}));return}if(!d||d.buddy!=='voice'||d.k!=='spr')return;
+ if(d.err==='premium')return;/* Gal 2026-12-20: has Premium; never show that message */if(d.err){const et=d.err==='scope'?'בשביל הלב מחברים מחדש את ספוטיפיי בהגדרות':d.err==='nosp'?'ספוטיפיי לא מחובר':'ספוטיפיי לא ענה, נסה שוב';if(SPR&&RMH.p&&RMH.p.k==='like'&&now-RMH.p.t<8000&&SPR.liked!==-1)SPR.liked=SPR.liked===1?0:1;/* failed: heart back as it was */
   if(mode==='remote'){RMH.err={t:et,u:now+3200}}else toastS(et,2600);tmp('sad',900);return}
  if(d.off){SPR=null;return}
- const nw=!SPR||SPR.id!==d.id,tn=Date.now(),ts=+d.ts&&Math.abs(tn-d.ts)<6e4?+d.ts:tn;SPR={id:String(d.id||''),title:String(d.title||'').slice(0,60),artist:String(d.artist||'').slice(0,60),playing:!!d.playing,liked:+d.liked,prog:Math.max(0,+d.prog||0),dur:Math.max(0,+d.dur||0),at:ts};if(nw){RMH.det=null;RMH.pv=null}});
+ const nw=!SPR||SPR.id!==d.id,tn=Date.now(),ts=+d.ts&&Math.abs(tn-d.ts)<6e4?+d.ts:tn,keepL=!nw&&RMH.p&&RMH.p.k==='like'&&now-RMH.p.t<6000,keepS=!nw&&RMH.p&&RMH.p.k==='shuf'&&now-RMH.p.t<5000;SPR={id:String(d.id||''),title:String(d.title||'').slice(0,60),artist:String(d.artist||'').slice(0,60),playing:!!d.playing,liked:keepL?SPR.liked:+d.liked,shuf:keepS?SPR.shuf:d.shuf==null&&SPR?SPR.shuf:!!d.shuf,prog:Math.max(0,+d.prog||0),dur:Math.max(0,+d.dur||0),at:ts};if(nw){RMH.det=null;RMH.pv=null}});
 /* Gal 2026-12-19: ring around play/pause = how much of the song has played (full ring = 100%). Position from Spotify, runs on between polls */
 const rmProg=()=>{if(!SPR||!SPR.dur)return-1;return Math.max(0,Math.min(1,(SPR.prog+(SPR.playing?Date.now()-SPR.at:0))/SPR.dur))};
 function rmFreeze(){if(SPR&&SPR.dur){SPR.prog=Math.min(SPR.dur,SPR.prog+(SPR.playing?Date.now()-SPR.at:0));SPR.at=Date.now()}}
 function rmRing(x,y,r,a){const p=rmProg();if(p<0)return;if(RMH.pv==null||Math.abs(p-RMH.pv)>.25)RMH.pv=p;else RMH.pv+=(p-RMH.pv)*.2;const c=X,rr=r+11,v=RMH.pv;c.save();c.globalAlpha=a;c.lineCap='round';c.lineWidth=6;c.strokeStyle='rgba(255,255,255,.13)';c.beginPath();c.arc(x,y,rr,0,7);c.stroke();
  if(v>.003){c.strokeStyle='#1ed760';c.shadowColor='rgba(30,215,96,.6)';c.shadowBlur=8;c.beginPath();c.arc(x,y,rr,-Math.PI/2,-Math.PI/2+v*2*Math.PI);c.stroke();c.shadowBlur=0;const e=-Math.PI/2+v*2*Math.PI;c.fillStyle='#fff';c.beginPath();c.arc(x+Math.cos(e)*rr,y+Math.sin(e)*rr,4.2,0,7);c.fill()}c.restore()}
-/* Gal 2026-12-14: bigger buttons, softer look */const rmY=()=>M-8,RMB={prev:()=>[M-148,rmY(),52],toggle:()=>[M,rmY(),74],next:()=>[M+148,rmY(),52],like:()=>[M,M+180,30],close:()=>[M+136,M-134,20]};
+/* Gal 2026-12-20: four views, a tap on the song area switches, the last one is kept (buddyRmView1):
+   plB = buttons + playlists row at the bottom + song name, plBn = same without the name, btn = buttons only, big = big buttons + playlists at the top */
+const RMVS=['plB','plBn','btn','big'];
+function rmView(){let v='';try{v=localStorage.getItem('buddyRmView1')||''}catch(_){}return RMVS.includes(v)?v:(rmPref()==='buttons'?'btn':'plB')}
+function rmNextView(){const v=RMVS[(RMVS.indexOf(rmView())+1)%RMVS.length];try{localStorage.setItem('buddyRmView1',v)}catch(_){}RMH.t0=now-200;return v}
+const RML={plB:{by:-25,pr:48,px:132,tr:62,hy:62,hx:66,hr:22,ty:100,ay:122,ly:166,ls:40},plBn:{by:-20,pr:50,px:136,tr:66,hy:72,hx:66,hr:23,ly:146,ls:44},
+ btn:{by:-8,pr:52,px:148,tr:74,hy:130,hx:62,hr:26},big:{by:4,pr:56,px:156,tr:80,hy:112,hx:70,hr:26,ly:-140,ls:42}};
+const rmL=()=>RML[rmView()],rmY=()=>M+rmL().by,RMB={prev:()=>[M-rmL().px,rmY(),rmL().pr],toggle:()=>[M,rmY(),rmL().tr],next:()=>[M+rmL().px,rmY(),rmL().pr],like:()=>[M+rmL().hx,M+rmL().hy,rmL().hr],shuf:()=>[M-rmL().hx,M+rmL().hy,rmL().hr],close:()=>[M+150,M-112,20]};
+/* playlists (voice.js / screen.js send {k:'spl',L:[{n,img,uri}]}) */
+let SPL=[];const PLI={};function plImg(u){if(!u)return null;let im=PLI[u];if(!im){im=PLI[u]=new Image();im.crossOrigin='anonymous';im.src=u}return im.complete&&im.naturalWidth?im:null}
+function plPos(){const L=rmL();if(!L.ly||!SPL.length)return[];const n=Math.min(SPL.length,5),g=L.ls+10,x0=M-(n-1)*g/2;return SPL.slice(0,n).map((p,i)=>({p,x:x0+i*g,y:M+L.ly,r:L.ls/2}))}
+function drawPl(a){const c=X;for(const o of plPos()){c.save();c.globalAlpha=a*(RMH.pl&&RMH.pl.u===o.p.uri&&now-RMH.pl.t<1500?1:.92);const im=plImg(o.p.img),sz=o.r*2,hot=RMH.pl&&RMH.pl.u===o.p.uri&&now-RMH.pl.t<1500;
+  c.beginPath();c.roundRect(o.x-o.r,o.y-o.r,sz,sz,9);c.save();c.clip();if(im)c.drawImage(im,o.x-o.r,o.y-o.r,sz,sz);else{c.fillStyle='rgba(255,255,255,.12)';c.fillRect(o.x-o.r,o.y-o.r,sz,sz);c.fillStyle='#fff';c.font='600 16px Rubik,system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText((o.p.n||'?').slice(0,1),o.x,o.y+1)}c.restore();
+  c.lineWidth=hot?3:1;c.strokeStyle=hot?'#1ed760':'rgba(255,255,255,.18)';c.beginPath();c.roundRect(o.x-o.r,o.y-o.r,sz,sz,9);c.stroke();c.restore()}}
+function rmShuf(x,y,r,on){const c=X;c.save();c.translate(x,y);const u=r/22;c.strokeStyle=on?'#1ed760':'rgba(255,255,255,.85)';c.fillStyle=c.strokeStyle;c.lineWidth=2.6*u;c.lineCap='round';c.lineJoin='round';
+ c.beginPath();c.moveTo(-12*u,-7*u);c.bezierCurveTo(-2*u,-7*u,2*u,7*u,11*u,7*u);c.moveTo(-12*u,7*u);c.bezierCurveTo(-2*u,7*u,2*u,-7*u,11*u,-7*u);c.stroke();
+ for(const sy of[-7,7]){c.beginPath();c.moveTo(13*u,sy*u);c.lineTo(8*u,(sy-4)*u);c.lineTo(8*u,(sy+4)*u);c.closePath();c.fill()}
+ if(on){c.beginPath();c.arc(0,15*u,2*u,0,7);c.fill()}c.restore()}
 function rmPress(k){RMH.p={k,t:now}}
 function rmIcon(k,x,y,r,col){const c=X;c.save();c.translate(x,y);c.fillStyle=col;c.strokeStyle=col;c.lineJoin='round';c.lineCap='round';const u=r/40;
  c.lineWidth=4*u;const tri=(dx,dir)=>{c.beginPath();c.moveTo(dx-9*u*dir,-11*u);c.lineTo(dx+10*u*dir,0);c.lineTo(dx-9*u*dir,11*u);c.closePath();c.fill();c.stroke()};
@@ -2496,18 +2532,23 @@ function drawRemote(){if(!SPR)return;const a=Math.min(1,(now-(RMH.t0||0))/350),c
  for(const k of['prev','next']){const[x,y,r]=RMB[k](),s=pr(k);c.save();c.translate(x,y);c.scale(s,s);{const g=c.createLinearGradient(0,-r,0,r);g.addColorStop(0,'rgba(255,255,255,.16)');g.addColorStop(1,'rgba(255,255,255,.05)');c.fillStyle=g;c.beginPath();c.arc(0,0,r,0,7);c.fill();c.strokeStyle='rgba(255,255,255,.10)';c.lineWidth=1;c.stroke()}c.restore();rmIcon(k,x,y,r*.92,'rgba(255,255,255,.92)')}
  {const[x,y,r]=RMB.toggle(),s=pr('toggle');c.save();c.translate(x,y);c.scale(s,s);c.shadowColor='rgba(30,215,96,.55)';c.shadowBlur=30;{const g=c.createLinearGradient(0,-r,0,r);g.addColorStop(0,'#3df08a');g.addColorStop(1,'#14b04c');c.fillStyle=g}c.beginPath();c.arc(0,0,r,0,7);c.fill();c.shadowBlur=0;{const h=c.createRadialGradient(-r*.3,-r*.45,2,-r*.3,-r*.45,r*.9);h.addColorStop(0,'rgba(255,255,255,.28)');h.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=h;c.beginPath();c.arc(0,0,r,0,7);c.fill()}c.restore();rmIcon(SPR.playing?'pause':'play',x+(SPR.playing?0:5),y,r*.88,'#0d3b1f');rmRing(x,y,r,1)}
  {const[x,y,r]=RMB.like(),s=pr('like')*(1+(RMH.p&&RMH.p.k==='like'?Math.max(0,.35-(now-RMH.p.t)/900):0));rmHeart(x,y,r*.95*s,SPR.liked===1,SPR.liked===1?'#1ed760':'rgba(255,255,255,.85)')}
+ {const[x,y,r]=RMB.shuf();rmShuf(x,y,r*.9*pr('shuf'),!!SPR.shuf)}
+ drawPl(a);
  {const[x,y]=RMB.close();c.save();c.globalAlpha=a*.55;rmIcon('close',x,y,18,'#fff');c.restore()}
- /* errors sit in the song-name slot, never over the eyes (Gal 2026-12-14) */if(RMH.err&&now<RMH.err.u){line1(RMH.err.t,M+100,17,'#ffb09a',390)}else if(rmDet()){line1(SPR.title||'ספוטיפיי',M+100,24,'#fff',300);if(SPR.artist){c.save();c.globalAlpha=a*.75;line1(SPR.artist,M+130,17,'#b3b3b3',270);c.restore()}}
+ /* errors sit in the song-name slot, never over the eyes (Gal 2026-12-14) */{const L=rmL(),ty=L.ty?M+L.ty:M+L.hy+46;if(RMH.err&&now<RMH.err.u){line1(RMH.err.t,ty,16,'#ffb09a',300)}else if(RMH.pl&&now-RMH.pl.t<1800){line1('מפעיל: '+RMH.pl.n,ty,17,'#1ed760',300)}else if(L.ty){line1(SPR.title||'ספוטיפיי',M+L.ty,21,'#fff',290);if(SPR.artist&&L.ay){c.save();c.globalAlpha=a*.7;line1(SPR.artist,M+L.ay,15,'#b3b3b3',250);c.restore()}}}
  c.restore()}
 function rmTap(x,y){const hit=k=>{const[bx,by,r]=RMB[k]();return Math.hypot(x-bx,y-by)<r+12};
  if(hit('close')){RMH.hid=SPR?SPR.id:'';back();say('חזרת לבאדי. נגיעה בשם השיר למטה מחזירה את השלט.');return}
- for(const k of['toggle','prev','next','like'])if(hit(k)){rmPress(k);if(!SPR)return;
+ for(const o of plPos())if(Math.abs(x-o.x)<o.r+5&&Math.abs(y-o.y)<o.r+5){RMH.pl={u:o.p.uri,n:o.p.n,t:now};hop(8);tmp('glee',700);try{tone(700,1050,.07,'sine',.04)}catch(_){}toHost({buddy:'sp',k:'pl',uri:o.p.uri});return}
+ for(const k of['toggle','prev','next','like','shuf'])if(hit(k)){rmPress(k);if(!SPR)return;if(k==='shuf')SPR.shuf=!SPR.shuf;
   if(k==='toggle'){rmFreeze();SPR.playing=!SPR.playing}if(k==='next'){SPR.prog=0;SPR.at=Date.now()}if(k==='prev'){if(rmProg()*SPR.dur>3000){SPR.prog=0;SPR.at=Date.now()}}if(k==='like'){SPR.liked=SPR.liked===1?0:1;if(SPR.liked===1){tmp('glee',900);hop(10);try{ringOn('like',{st:'once',c:'30,215,96',u:now+900,prio:6})}catch(_){}}}
   if(k==='next'||k==='prev'){gzx=k==='next'?.7:-.7;gzy=0;gzU=now+600;hop(6)}
   try{tone(k==='like'?880:620,k==='like'?1320:760,.06,'sine',.04)}catch(_){}
-  toHost({buddy:'sp',k});if(window.parent===window)say('בסימולטור הכפתור רק מדגים. באפליקציה הוא שולט בספוטיפיי.');return}
- /* Gal 2026-12-14: tap (not on a button) = hide the song name, tap again = hide the buttons; a tap on the buddy brings them back */
- if(Math.abs(x-M)<200&&Math.abs(y-M)<200){if(rmDet())RMH.det=false;else{RMH.hid=SPR?SPR.id:'';back()}return}}
+  toHost(k==='shuf'?{buddy:'sp',k,on:!!SPR.shuf}:{buddy:'sp',k});if(window.parent===window)say('בסימולטור הכפתור רק מדגים. באפליקציה הוא שולט בספוטיפיי.');return}
+ /* Gal 2026-12-20: a tap on the song area (below the buttons, or the top row in the big view) switches the view; the choice is kept.
+    A tap anywhere else that isn't a button = back to the plain buddy for this song */
+ {const L=rmL(),sy=M+L.by+L.tr+14;if(y>sy||rmView()==='big'&&y<M+L.by-L.tr-10){const v=rmNextView();hop(6);try{tone(660,880,.05,'sine',.03)}catch(_){}say('תצוגת שלט: <b>'+({plB:'כפתורים, פלייליסטים ושם השיר',plBn:'כפתורים ופלייליסטים',btn:'רק כפתורים',big:'כפתורים גדולים ופלייליסטים למעלה'})[v]+'</b>. נשמר לפעם הבאה.');return}}
+ if(Math.abs(x-M)<200&&Math.abs(y-M)<200){RMH.hid=SPR?SPR.id:'';back()}}
 /* ---------- schedule (Gal 2026-12-13): next meeting in small letters at the top of the buddy; tap = today + tomorrow.
    voice.js reads Google Calendar (BuddyVoice.sched, events to the end of tomorrow) and posts {k:'sched',ev}. ---------- */
 let SCHED=null,schedU=0,SCHERR='';
@@ -2516,7 +2557,8 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
  if(d.k==='bdays'&&Array.isArray(d.tom))FBDT=d.tom.filter(x=>x&&x.n).map(x=>({n:String(x.n).slice(0,24),heb:!!x.heb}));
  if(d.k==='bdays'&&Array.isArray(d.today)){const nk=JSON.stringify(d.today);if(nk!==JSON.stringify(FBD)){FBD=d.today.filter(x=>x&&x.n).map(x=>({n:String(x.n).slice(0,24),heb:!!x.heb}));if(FBD.length)topSeen.fbd=now}}
  if(d.k==='bdayFx'){try{AN('balloon',{y:M+120,size:150,loops:2,id:'bdb'});setTimeout(()=>{try{burst('c',30,'top')}catch(_){}},500);tmp('excited',1600);hop(26);topSeen.fbd=now}catch(_){}}});
-window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent===window)return;if(/^https?:$/.test(location.protocol)&&e.origin!==location.origin)return;const d=e.data;if(d&&d.buddy==='voice'&&d.k==='sched'&&d.err&&!SCHED)SCHERR=String(d.err);if(d&&d.buddy==='voice'&&d.k==='sched'&&Array.isArray(d.ev))SCHED=d.ev.filter(x=>x&&+x.s&&+x.e).map(x=>({s:+x.s,e:+x.e,t:String(x.t||'פגישה').slice(0,40),c:calHex(x.c)})).sort((a,b)=>a.s-b.s)});
+window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent===window)return;if(/^https?:$/.test(location.protocol)&&e.origin!==location.origin)return;const d=e.data;if(d&&d.buddy==='voice'&&d.k==='sched'&&d.err&&!SCHED)SCHERR=String(d.err);if(d&&d.buddy==='voice'&&d.k==='sched'&&Array.isArray(d.ev)){const A=d.ev.filter(x=>x&&+x.s&&+x.e).map(x=>({s:+x.s,e:+x.e,t:String(x.t||'פגישה').slice(0,40),c:calHex(x.c),all:!!x.all||(+x.e-+x.s)%864e5===0&&new Date(+x.s).getHours()===0&&new Date(+x.s).getMinutes()===0})).sort((a,b)=>a.s-b.s);SCHED=A.filter(x=>!x.all);SCHAD=A.filter(x=>x.all)}});
+let SCHAD=[],SCHS=0,SCHROWS=0;const schMax=()=>Math.max(0,SCHROWS*27-285);
 /* calendar colours (Gal 2026-12-13): each meeting in its Google calendar's colour */
 function calHex(c){return/^#[0-9a-f]{6}$/i.test(String(c||''))?String(c):''}
 function calRGB(c){c=calHex(c);return c?[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)).join(','):''}
@@ -2527,22 +2569,39 @@ function schedNext(){if(!SCHED)return null;const n=Date.now();return SCHED.find(
 function line1(t,y,size,col,maxW){X.font=`500 ${size}px Rubik,system-ui`;X.textAlign='center';X.textBaseline='middle';X.direction='rtl';X.fillStyle=col;let s=t;if(X.measureText(s).width>maxW){while(s.length>2&&X.measureText(s+'…').width>maxW)s=s.slice(0,-1);s+='…'}X.fillText(s,M,y);return X.measureText(s).width}
 const schedMsg=()=>SCHERR==='nocal'?'היומן לא מחובר':'לא הצלחתי לקרוא את היומן';
 function drawNext(){if(mode!=='idle'||fb||robDemo||scene||busyAny())return;const x=schedNext();
- if(!x){if(!SCHED&&!SCHERR)return;X.save();X.globalAlpha=.6;line1(SCHED?'אין עוד פגישות היום':schedMsg(),nextY(),14,'#9ab',190);X.restore();return}const n=Date.now(),live=x.s<=n;
- const t=live?'עכשיו: '+x.t:'⁦'+hmT(x.s)+'⁩ '+x.t;X.save();X.globalAlpha=.82;const w=line1(t,nextY(),15,live?'#ffc46b':(x.c||'#9fd0ff'),180);calDot(x.c,nextY(),w,4);X.restore()}
+ if(!x){if(!SCHED&&!SCHERR)return;X.save();X.globalAlpha=.6;line1(SCHED?'אין עוד פגישות היום':schedMsg(),nextY(),14,'#9ab',190);X.restore();return}const n=Date.now(),live=x.s<=n,c=bcfg();
+ /* Gal 2026-12-20: from 15 minutes before the next meeting, it is shown bigger with its details (settings: mtgHi, mtgHiSize, mtgHiStyle) */
+ if(c.mtgHi!==false&&x.s-n<=15*6e4&&n-x.s<5*6e4){drawMeetHi(x,live,c);return}
+ /* Gal 2026-12-20: now and then the line rotates to the meetings after it today */
+ const ups=SCHED.filter(e=>e!==x&&e.s>x.s&&e.s<dayEnd(1));let y=x,pre='',al=.82;
+ if(ups.length){const P=13000,ph=n%P,cyc=Math.floor(n/P);if(ph>9000){y=ups[cyc%ups.length];pre='אחר כך: '}al=.82*Math.max(0,Math.min(1,ph/350,Math.abs(ph-9000)/350,(P-ph)/350))}
+ const t=y===x&&live?'עכשיו: '+x.t:pre+'⁦'+hmT(y.s)+'⁩ '+y.t;X.save();X.globalAlpha=al;const w=line1(t,nextY(),15,y===x&&live?'#ffc46b':(y.c||'#9fd0ff'),pre?200:180);calDot(y.c,nextY(),w,4);X.restore()}
+function drawMeetHi(x,live,c){const n=Date.now(),sz={s:18,m:22,l:27}[c.mtgHiSize]||22,st=c.mtgHiStyle||'pill',y=nextY()+sz*.55+6,mins=Math.max(0,Math.ceil((x.s-n)/6e4)),half=Math.sqrt(Math.max(0,M*M-(y-M)**2))-18,col=x.c||'#9fd0ff';
+ const d1=live?'עכשיו':mins<=1?'מתחילה עוד רגע':'בעוד '+mins+' דק׳',d2='⁦'+hmT(x.s)+'–'+hmT(x.e)+'⁩',pulse=st==='pulse'?.5+.5*Math.sin(now/380):1;
+ X.save();if(st!=='plain'){const w=Math.min(2*half,Math.max(200,sz*13)),h=sz*2.55;X.globalAlpha=.9;X.fillStyle=`rgba(${calRGB(col)||'159,208,255'},${.14+.12*pulse})`;X.strokeStyle=`rgba(${calRGB(col)||'159,208,255'},${.45+.4*pulse})`;X.lineWidth=2;X.beginPath();X.roundRect(M-w/2,y-sz*.95,w,h,h/2);X.fill();X.stroke()}
+ X.globalAlpha=1;const w=line1(x.t,y,sz,live?'#ffc46b':'#fff',Math.min(2*half-30,330));calDot(x.c,y,w,5);X.globalAlpha=.85;line1(d1+' · '+d2,y+sz*1.05,Math.round(sz*.62),st==='plain'?col:'#d8e6ff',Math.min(2*half-20,300));X.restore()}
 /* Gal 2026-12-14: next meeting goes below the top marks and the tomorrow-birthday line, never on them */const nextY=()=>{try{if(store.topOff)return 62;if(tomBdText())return bdY()+40;const TL=topItems(),nb=TL.filter(i=>topBig(i.key)).length;if(nb)return 64+nb*32+6;return TL.length?96:62}catch(_){return 62}};
-function schedHit(x,y){const ny=nextY();return!!(SCHED||SCHERR)&&Math.abs(y-ny)<20&&Math.abs(x-M)<115}
-function openSched(){if(free())ret=mode;mode='sched';schedU=now+20000;tmp('focus',600);hop(6);say('<b>הלוז שלך</b>: היום ומחר. נגיעה או החלקה סוגרות.');
+function schedHit(x,y){const ny=nextY();return!!(SCHED||SCHERR)&&y>ny-22&&y<ny+40&&Math.abs(x-M)<130}
+function openSched(){if(free())ret=mode;mode='sched';schedU=now+30000;SCHS=-1;tmp('focus',600);hop(6);say('<b>הלוז שלך</b>: היום ומחר. נגיעה או החלקה סוגרות.');
  try{const V=window.parent!==window&&window.parent.BuddyVoice;if(V&&V.sched)V.sched(true)}catch(_){}}
 function drawSched(){if(now>schedU){back();return}
  if(!SCHED){txt(schedMsg(),M-20,20,'#ddd',280);txt(SCHERR==='nocal'?'מחברים בהגדרות של האפליקציה בטלפון':'אנסה שוב עוד מעט',M+14,15,'#999',260);return}
- const n=Date.now(),T=SCHED.filter(x=>x.e>n&&x.s<dayEnd(1)),W=SCHED.filter(x=>x.s>=dayEnd(1)&&x.s<dayEnd(2));
- const rows=[];const sec=(h,L,max)=>{rows.push({h});if(!L.length)rows.push({t:'אין פגישות',dim:1});L.slice(0,max).forEach(x=>rows.push({tm:x.s<=n?'עכשיו':hmT(x.s),t:x.t,now:x.s<=n,c:x.c}));if(L.length>max)rows.push({t:'ועוד '+(L.length-max),dim:1})};
- sec('היום',T,4);sec('מחר',W,3);
- const RH=27,R10=rows.slice(0,10),y0=Math.max(M-84,M+30-(R10.length-1)*RH/2);R10.forEach((r,i)=>{const y=y0+i*RH;
+ /* Gal 2026-12-20: the whole day (what passed is dimmed), all-day events on top, a clear divider, then tomorrow. Drag up/down to scroll */
+ const n=Date.now(),T=SCHED.filter(x=>x.s<dayEnd(1)&&x.e>dayEnd(0)),W=SCHED.filter(x=>x.s>=dayEnd(1)&&x.s<dayEnd(2)),AT=SCHAD.filter(x=>x.s<dayEnd(1)&&x.e>dayEnd(0)),AW=SCHAD.filter(x=>x.s<dayEnd(2)&&x.e>dayEnd(1));
+ const dn=k=>{const d=new Date(dayEnd(k));return d.toLocaleDateString('he-IL',{weekday:'long'})+' '+d.getDate()+'.'+(d.getMonth()+1)};
+ const rows=[];let cur=-1;const sec=(h,L,A)=>{rows.push({h});A.forEach(x=>rows.push({tm:'כל היום',t:x.t,c:x.c,all:1}));if(!L.length&&!A.length)rows.push({t:'אין פגישות',dim:1});
+  L.forEach(x=>{const nw=x.s<=n&&x.e>n,past=x.e<=n;if(cur<0&&!past)cur=rows.length;rows.push({tm:nw?'עכשיו':hmT(x.s),t:x.t,now:nw,past,c:x.c})})};
+ sec('היום · '+dn(0),T,AT);rows.push({sep:1});sec('מחר · '+dn(1),W,AW);SCHROWS=rows.length;
+ const RH=27,top=M-112;if(SCHS<0)SCHS=Math.max(0,Math.min(schMax(),(cur<0?0:cur-2)*RH));
+ X.save();X.beginPath();X.rect(0,top-14,S,300);X.clip();
+ rows.forEach((r,i)=>{const y=top+i*RH-SCHS;if(y<top-20||y>top+300)return;
+  if(r.sep){X.strokeStyle='rgba(159,243,225,.35)';X.lineWidth=1.5;X.setLineDash([5,5]);X.beginPath();X.moveTo(M-120,y);X.lineTo(M+120,y);X.stroke();X.setLineDash([]);return}
   if(r.h){X.font='600 14px Rubik,system-ui';X.fillStyle='#9ff3e1';X.textAlign='center';X.textBaseline='middle';X.direction='rtl';X.fillText(r.h,M,y);return}
   const half=Math.sqrt(Math.max(0,(M-18)**2-(y-M)**2)),maxW=Math.min(300,2*half-40);
   if(r.dim){line1(r.t,y,15,'#888',maxW);return}
-  const w=line1((r.now?'עכשיו':'⁦'+r.tm+'⁩')+'  '+r.t,y,17,r.now?'#ffc46b':'#eee',maxW-(r.c?22:0));calDot(r.c,y,w,5)})}
+  X.save();if(r.past)X.globalAlpha=.42;const w=line1((r.now?'עכשיו':'⁦'+r.tm+'⁩')+'  '+r.t,y,r.all?15:17,r.now?'#ffc46b':r.all?'#ffd88a':'#eee',maxW-(r.c?22:0));calDot(r.c,y,w,5);X.restore()});
+ X.restore();
+ if(schMax()>0){const f=SCHS/schMax();X.fillStyle='rgba(255,255,255,.25)';X.beginPath();X.roundRect(M+156,top+10+f*220,4,40,2);X.fill()}}
 /* side mode hook (wide-screen thread, shared/side.js): spare width at the side = buddy hops right, info panel on its left */
 window.__simSide={wx:()=>RWX.d,city:()=>cityName,col:()=>eyeCol,ILT,lookAt,hop,openNews:()=>openNews(),idle:()=>mode==='idle'&&!busyAny()};
 if(EMBED){$('status')&&($('status').style.display='none')}

@@ -41,9 +41,9 @@ let vLast='';
 async function vaultPush(force){if(!on()||!crypto.subtle)return;const o={};VAULT.forEach(k=>o[k]=LS.get(k));const j=JSON.stringify(o);if(!force&&j===vLast)return;
   try{const s=S(),at=Date.now(),d=await enc(await aesKey(vkRaw()),new TextEncoder().encode(j));
     const r=await s.client.from('docs').upsert({grp:s.group,coll:'vault',id:bid+'_'+s.uid,data:{...d,at},at,created_by:s.uid,updated_at:new Date().toISOString()});if(!r.error)vLast=j}catch(e){}}
-async function makeCode(mine){if(!on())throw new Error('off');const s=S(),my=String(mine||'').toUpperCase().replace(/[^A-Z0-9]/g,''),code=/^[A-Z0-9]{4,12}$/.test(my)?my:String(Math.floor(100000+Math.random()*900000)); /* Gal 2026-12-13: own fixed code, easier to remember */await push(true);await vaultPush(true);
-  const r=await s.client.from('docs').upsert({grp:s.group,coll:'link',id:code,data:{bid,exp:Date.now()+10*6e4,kw:await enc(await codeKey(s.group+'-'+code,s.group),ub64(vkRaw()))},at:Date.now(),created_by:s.uid,updated_at:new Date().toISOString()});
-  if(r.error)throw r.error;setTimeout(()=>{s.client.from('docs').delete().eq('grp',s.group).eq('coll','link').eq('id',code).then(()=>{},()=>{})},10*6e4);return s.group+'-'+code}
+async function makeCode(mine,ttl){if(!on())throw new Error('off');const s=S(),my=String(mine||'').toUpperCase().replace(/[^A-Z0-9]/g,''),code=/^[A-Z0-9]{4,12}$/.test(my)?my:String(Math.floor(100000+Math.random()*900000)); /* Gal 2026-12-13: own fixed code, easier to remember */await push(true);await vaultPush(true);
+  const r=await s.client.from('docs').upsert({grp:s.group,coll:'link',id:code,data:{bid,exp:Date.now()+(+ttl>0?+ttl:10*6e4),kw:await enc(await codeKey(s.group+'-'+code,s.group),ub64(vkRaw()))},at:Date.now(),created_by:s.uid,updated_at:new Date().toISOString()});
+  if(r.error)throw r.error;if(!(+ttl>0))setTimeout(()=>{s.client.from('docs').delete().eq('grp',s.group).eq('coll','link').eq('id',code).then(()=>{},()=>{})},10*6e4);return s.group+'-'+code}
 async function useCode(txt){const m=String(txt||'').toUpperCase().replace(/\s/g,'').match(/^([A-Z0-9]+)-([A-Z0-9]{4,12})$/);if(!m)return'bad';
   const s=S();await s.ready;if(s.group!==m[1]){const ok=await s.join(m[1]);if(!ok)return'group'}
   const r=await s.client.from('docs').select('data').eq('grp',m[1]).eq('coll','link').eq('id',m[2]).maybeSingle();const d=r.data&&r.data.data;if(!d||d.exp<Date.now())return'code';

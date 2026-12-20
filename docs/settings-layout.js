@@ -37,6 +37,8 @@ function layout(){
 
   /* screens: one place (was a root row + a card inside friends, both making the same pairing code) */
   const scr=page('s-screens','מסכים');const sc=card(scr,'lyScrCard');
+  if(!$('lyHomeOpen')){const it=el('div','it'),lb=el('div','lb','פיקורו על מסך הבית');lb.append(el('small',null,'אייקון בטלפון שפותח רק את פיקורו, במסך מלא (בלי ההגדרות).'));
+    const b=el('button',null,'הוספה');b.type='button';b.id='lyHomeOpen';b.onclick=()=>{try{window.BuddyScreenLink.home()}catch(e){}};it.append(lb,b);sc.prepend(it)}
   if(!$('lyScrOpen')){const it=el('div','it'),lb=el('div','lb','להפוך מסך לבאדי');lb.append(el('small',null,'אייפד, מחשב או כל מסך: סורקים ריבוע (או מקלידים קוד) וזהו.'));
     const b=el('button',null,'פתיחה');b.type='button';b.id='lyScrOpen';b.onclick=()=>{try{window.BuddyScreenLink.open()}catch(_){}};it.append(lb,b);sc.prepend(it)}
   if(!$('lyRound')){const it=el('div','it'),lb=el('div','lb','המסך העגול (פיקורו)');lb.append(el('small',null,'מתקינים פעם אחת מהמחשב ב-Chrome, דרך הכבל. אחרי זה מחברים אותו כאן עם הקוד, כמו כל מסך.'));

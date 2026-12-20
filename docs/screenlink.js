@@ -56,7 +56,33 @@ function row(){
   const li=el('li'),bt=el('button');bt.type='button';bt.id='scrRow';const tx=el('span');tx.append(el('b','','להפוך מסך לבאדי'),el('small','','אייפד, מחשב או כל מסך. סורקים ריבוע וזהו'));
   bt.append(el('span','gi','📺'),tx,el('span','chev','‹'));li.append(bt);gl.insertBefore(li,gl.firstChild);
   bt.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();open()},true);return true}
-window.BuddyScreenLink={open};
+/* Gal 2026-12-20: a home-screen icon that opens only the buddy, full screen (not the settings).
+   It is a buddy screen (buddy.html) paired by a link that works for 24 hours, so the icon pairs itself the first time it opens.
+   iPhone: Safari > Share > Add to Home Screen. Android: the install button on that page (or Chrome menu > Add to Home screen). */
+let hs=null;
+async function home(){
+  if(!hs){hs=el('div');hs.id='homeSheet';hs.hidden=true;hs.setAttribute('role','dialog');hs.setAttribute('aria-modal','true');hs.setAttribute('aria-labelledby','hsT');
+    hs.style.cssText='position:fixed;inset:0;z-index:2147483000;background:rgba(8,7,12,.94);display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));direction:rtl';
+    hs.innerHTML=`<div style="width:min(420px,100%);background:#16141c;border:1px solid rgba(255,255,255,.1);border-radius:26px;padding:22px;color:#f4f1f8;text-align:start">
+     <h2 id="hsT" style="margin:0 0 8px;font-size:22px;text-align:center"></h2>
+     <ol id="hsSteps" style="margin:0 0 14px;padding-inline-start:22px;color:#c9c1d4;font-size:15px;line-height:1.55"></ol>
+     <div id="hsMsg" role="status" aria-live="polite" style="min-height:20px;font-size:14px;color:#ffd34d;margin-bottom:10px;text-align:center"></div>
+     <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+      <a id="hsGo" target="_blank" rel="noopener" style="font:inherit;font-size:16px;font-weight:600;padding:12px 20px;border-radius:16px;background:#9ff3e1;color:#07070b;text-decoration:none;min-height:48px;box-sizing:border-box;display:inline-flex;align-items:center">פתיחת פיקורו</a>
+      <button type="button" id="hsCopy" style="font:inherit;font-size:16px;padding:12px 16px;border-radius:16px;border:1px solid rgba(255,255,255,.16);background:transparent;color:#f4f1f8;min-height:48px">העתקת הקישור</button>
+      <button type="button" id="hsClose" style="font:inherit;font-size:16px;padding:12px 16px;border-radius:16px;border:1px solid rgba(255,255,255,.16);background:transparent;color:#f4f1f8;min-height:48px">סגירה</button></div></div>`;
+    document.body.append(hs);hs.querySelector('#hsClose').onclick=()=>{hs.hidden=true};hs.addEventListener('click',e=>{if(e.target===hs)hs.hidden=true})}
+  const $=x=>hs.querySelector(x),ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  $('#hsT').textContent=bname()+' על מסך הבית';$('#hsMsg').textContent='מכין קישור...';$('#hsGo').removeAttribute('href');hs.hidden=false;
+  const steps=ios?['לוחצים "פתיחת '+bname()+'". אם זה נפתח בתוך האפליקציה, לוחצים על סמל ה-Safari או מדביקים את הקישור ב-Safari.','ב-Safari: כפתור השיתוף (ריבוע עם חץ למעלה).','"הוספה למסך הבית", ואז "הוסף".','מהאייקון החדש '+bname()+' נפתח ישר במסך מלא.']
+    :['לוחצים "פתיחת '+bname()+'".','בעמוד שנפתח לוחצים "התקנה למסך הבית" (או בתפריט ⋮ של כרום: "הוספה למסך הבית").','מהאייקון החדש '+bname()+' נפתח ישר במסך מלא.'];
+  $('#hsSteps').textContent='';for(const t of steps)$('#hsSteps').append(el('li',null,t));
+  let code;try{code=await window.BuddyCloud.makeCode('',24*36e5)}catch(e){$('#hsMsg').textContent='צריך חיבור לשרת כדי ליצור קישור';return}
+  let vk='';try{vk=window.BuddyCloud.vaultKey()}catch(_){}
+  const url=base()+'buddy.html?home=1#pair='+encodeURIComponent(code)+(vk?'&k='+vk:'');
+  $('#hsGo').href=url;$('#hsMsg').textContent='הקישור מוכן. הוא עובד 24 שעות.';
+  $('#hsCopy').onclick=async()=>{try{await navigator.clipboard.writeText(url);$('#hsMsg').textContent='הקישור הועתק. מדביקים אותו ב-Safari / כרום.'}catch(e){prompt('הקישור:',url)}}}
+window.BuddyScreenLink={open,home};
 const go=()=>{if(!row()){let n=0;const t=setInterval(()=>{if(row()||++n>20)clearInterval(t)},500)}};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();
 })();

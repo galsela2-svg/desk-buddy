@@ -37,6 +37,7 @@ body.awake .corner{opacity:.28}
 input{flex:1;min-width:0;font:inherit;font-size:20px;padding:12px 14px;border-radius:16px;border:1px solid rgba(255,255,255,.16);background:#1e1b25;color:#fff;direction:ltr;text-align:center;letter-spacing:.08em}
 button.b{font:inherit;font-size:17px;font-weight:600;padding:12px 20px;border-radius:16px;border:0;background:#9ff3e1;color:#07070b;min-height:48px}
 button.g{font:inherit;font-size:16px;padding:12px 16px;border-radius:16px;border:1px solid rgba(255,255,255,.14);background:transparent;color:#f4f1f8;min-height:48px;width:100%;text-align:start}
+a.g{display:block;text-decoration:none;box-sizing:border-box}a.g[hidden]{display:none}
 .msg{min-height:24px;margin-top:10px;font-size:15px;color:#ffd34d}
 .menu{display:flex;flex-direction:column;gap:8px}
 .st{font-size:14px;color:#a9a1b5;margin:-2px 0 12px}
@@ -71,6 +72,7 @@ button.g{font:inherit;font-size:16px;padding:12px 16px;border-radius:16px;border
   <h1 id="menuT">המסך הזה</h1>
   <div class="st" id="menuSt"></div>
   <div class="menu">
+   <a class="g" id="mBrain" href="http://localhost:8790/" hidden>המוח של פיקורו (מסך השרת)</a>
    <button class="g" type="button" id="mFull">מסך מלא</button>
    <button class="g" type="button" id="mInstall">איך שומרים אותו כאפליקציה</button>
    <button class="g" type="button" id="mUnpair">לנתק את המסך מהבאדי</button>
