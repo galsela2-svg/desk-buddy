@@ -238,16 +238,16 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=20261220d"></script>
-<script src="figure.js?v=20261220d"></script>
+<script src="look.js?v=20261220e"></script>
+<script src="figure.js?v=20261220e"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=20261220d"></script>
-<script src="noodle-data.js?v=20261220d"></script>
-<script src="jelly.js?v=20261220d"></script>
-<script src="noodle.js?v=20261220d"></script>
-<script src="news.js?v=20261220d"></script>
-<script src="side.js?v=20261220d"></script>
+<script src="anim.js?v=20261220e"></script>
+<script src="noodle-data.js?v=20261220e"></script>
+<script src="jelly.js?v=20261220e"></script>
+<script src="noodle.js?v=20261220e"></script>
+<script src="news.js?v=20261220e"></script>
+<script src="side.js?v=20261220e"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -404,7 +404,7 @@ function eye(dx,dy,kk){
   X.beginPath();X.rect(-S,-S,S*3,S*3);X.moveTo(xi,yt+k);X.lineTo(xo,yt-k);X.lineTo(xo,cy-h);X.lineTo(xi,cy-h);X.closePath();X.clip('evenodd')}
  if(E.bot>.01){X.beginPath();X.rect(-S,-S,S*3,S*3);X.ellipse(cx,cy+hh/2+hh*(.55-E.bot),Math.max(ww,w*.6)*.85,hh*.55,0,0,7);X.clip('evenodd')}
  BL.drawEye(X,eyeStyle,cx,cy,w,h,Math.min(E.r*s*kk,w/2,h/2),{col:ecol||eyeCol,gx,gy,side,t:now/1000,sparkle,lashes});
- if(w>20&&h>20&&!spec){const ex=Math.sign(gx)||1,g1=X.createLinearGradient(cx-ex*w*.1,cy,cx+ex*w*.62,cy+gy*h*.3);g1.addColorStop(0,'rgba(0,0,0,0)');g1.addColorStop(1,`rgba(0,0,0,${.12+.4*dpA})`);X.globalCompositeOperation='source-atop';X.fillStyle=g1;X.fillRect(cx-w*.7,cy-h*.7,w*1.4,h*1.4);
+ if(w>20&&h>20&&!spec){/* Gal 2026-12-20: the shade jumped side to side with every tiny glance (sign of gx) = flicker. It now follows a slow, smoothed gaze and fades out near the centre. */const sk=side>0?'r':'l',sh=SHD[sk]+=(gx-SHD[sk])*.06,ex=Math.sign(sh)||1,sa=Math.min(1,Math.abs(sh)),g1=X.createLinearGradient(cx-ex*w*.1,cy,cx+ex*w*.62,cy+gy*h*.3);g1.addColorStop(0,'rgba(0,0,0,0)');g1.addColorStop(1,`rgba(0,0,0,${(.12+.4*sa)*Math.min(1,Math.abs(sh)*5)})`);X.globalCompositeOperation='source-atop';X.fillStyle=g1;X.fillRect(cx-w*.7,cy-h*.7,w*1.4,h*1.4);
   const g2=X.createRadialGradient(cx-w*.2-gx*w*.16,cy-h*.26-gy*h*.08,0,cx-w*.2-gx*w*.16,cy-h*.26-gy*h*.08,Math.min(w,h)*.3);g2.addColorStop(0,'rgba(255,255,255,.4)');g2.addColorStop(1,'rgba(255,255,255,0)');X.fillStyle=g2;X.fillRect(cx-w*.7,cy-h*.7,w*1.4,h*1.4);X.globalCompositeOperation='source-over'}
  X.restore()}
 function drawBridge(){const a=EYC[0],b=EYC[1],mk=Math.min(1,MG.k);if(!a||!b||a.f!==now||b.f!==now||mk<.14||spec||E.top>.35||(E.asym||0)>.3)return;
@@ -527,7 +527,7 @@ const _rs1=ringStyle;ringStyle=function(o){const t=(now-o.t0)/1000,c=o.c||accRGB
    edgeArc(a0,an,c,A*.2,5);edgeArc(an,a1,c,A*.85,7);edgeArc(a1-.012,a1+.012,c,A*.9,11);edgeArc(an-.03,an+.03,c,A*(.45+.25*Math.sin(t*3)),12);break}
   default:_rs1(o)}};
 /* app settings (buddyCfg1), read at most once a second */
-let _bc=null,_bcT=0;function bcfg(){const t=performance.now();if(!_bc||t-_bcT>1000){_bcT=t;try{_bc=JSON.parse(localStorage.getItem('buddyCfg1')||'{}')||{}}catch(_){_bc={}}}return _bc}
+var SHD={l:0,r:0};let _bc=null,_bcT=0;function bcfg(){const t=performance.now();if(!_bc||t-_bcT>1000){_bcT=t;try{_bc=JSON.parse(localStorage.getItem('buddyCfg1')||'{}')||{}}catch(_){_bc={}}}return _bc}
 function hexRGB(h,d){h=String(h||'');return/^#[0-9a-f]{6}$/i.test(h)?[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)).join(','):d}
 /* Gal 2026-12-20: the workday ring is gone. Instead a small dot (like the white now-dot) marks the end of the day (default 15:45),
    and from N minutes before (default 30) a thin ring around it empties as the time runs out. Settings: eodOn, eodAt, eodCol, eodRing, eodRingCol, eodLead */
