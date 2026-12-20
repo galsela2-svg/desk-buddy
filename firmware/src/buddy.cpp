@@ -1,6 +1,7 @@
 #include "buddy.h"
 #include "gfx.h"
 #include "sound.h"
+#include "voice.h"
 #include "config.h"
 #include "font_data.h"
 #include <time.h>
@@ -114,6 +115,47 @@ static void openRead(const String &head, const String &text, uint16_t col, const
 }
 static void closeRead() { reading = false; ringT = 0; tmp(X_HAPPY, 1200); hop(6); }
 
+/* ---------------- talking (voice.h): listening pose, thinking, and the spoken answer shown as captions ---------------- */
+static bool answering = false, listenHold = false, hadAudio = false;
+static uint32_t talkStart = 0, talkDur = 0, talkEnd = 0;
+static X moodX(const String &m) {
+  if (m == "happy") return X_HAPPY; if (m == "love") return X_LOVE; if (m == "mischief") return X_MISCHIEF;
+  if (m == "surprised") return X_SURPRISED; if (m == "sad") return X_SAD; if (m == "sleepy") return X_SLEEPY;
+  if (m == "focus") return X_SQUINT; return X_HAPPY;
+}
+static void heartToFriends();
+static void endAnswer(bool more) {
+  if (!answering) return;
+  answering = false;
+  Sound::stopPcm();
+  closeRead();
+  if (more) Voice::followUp(6000);   // he keeps listening a moment, like a real conversation
+}
+static void gotAnswer(Voice::Answer &a) {
+  active();
+  if (!a.ok) { if (a.pcm) free(a.pcm); tmp(X_SAD, 2600); look(0, .5f, 1500); say(a.say, 4200); snd(S_SAD); return; }
+  String head = a.heard.length() ? (a.heard.length() > 60 ? a.heard.substring(0, 57) + "..." : a.heard) : cfg.name;
+  openRead(head, a.say, cfg.eye, "");
+  if (!reading) { if (a.pcm) free(a.pcm); return; }
+  answering = true; ringT = .5f;
+  tmp(moodX(a.mood), 2200);
+  hadAudio = a.pcm && a.n;
+  talkStart = millis();
+  talkDur = hadAudio ? (uint32_t)(a.n / 16) : (uint32_t)(nLines * 1500 + 1500);
+  talkEnd = 0;
+  if (hadAudio) { Voice::setState(Voice::V_TALK); Sound::playPcm(a.pcm, a.n); } else { Voice::setState(Voice::V_IDLE); snd(S_CHIRP); }
+  // what the brain asked this screen to do
+  int from = 0;
+  while (from < (int)a.acts.length()) {
+    int c = a.acts.indexOf(',', from); if (c < 0) c = a.acts.length();
+    String t = a.acts.substring(from, c); from = c + 1;
+    if (t == "hearts") hearts(cfg.ring, 8);
+    else if (t == "dance") { hop(14); squash(1); }
+    else if (t == "hug") { squash(-1.2f); blush = 1; }
+    else if (t == "tickle") { blush = .8f; snd(S_PURR); }
+  }
+}
+
 /* ---------------- clock (swipe up) ---------------- */
 static uint32_t clockU = 0;
 
@@ -150,6 +192,17 @@ void touch(TouchEv e) {
   bool wasAsleep = life == ASLEEP;
   active();
   if (wasAsleep && e != T_LONG) { tmp(X_SLEEPY, 1400); blinkT = millis(); return; }
+  if (Voice::state() == Voice::V_LISTEN && !listenHold && e == T_TAP) { Voice::cancel(); tmp(X_HAPPY, 800); return; }
+  if (e == T_RELEASE && listenHold) {
+    listenHold = false;
+    if (Voice::holdEnd()) { look(.6f, -.7f, 1200); tmp(X_SKEPTIC, 900); snd(S_POP); }
+    else heartToFriends();
+    return;
+  }
+  if (answering) {
+    if (e == T_TAP) { endAnswer(false); return; }
+    if (e == T_LONG) { endAnswer(false); listenHold = true; Voice::holdStart(); return; }
+  }
   if (reading) {
     rLast = millis();
     if (e == T_TAP || e == T_SWIPE_U) { if (page + 1 < pages()) { page++; rLineT = millis(); } else closeRead(); return; }
@@ -166,9 +219,9 @@ void touch(TouchEv e) {
       look((In::tx - MID) / 200.f, (In::ty - MID) / 200.f, 900);
       break;
     case T_DOUBLE: tmp(X_LOVE, 1800); hop(8); snd(S_HEART); break;
-    case T_LONG:
-      if (St::paired) { St::sendHeart(""); hearts(cfg.ring, 8); tmp(X_LOVE, 1600); snd(S_HEART); say("שולח לב לחברים"); }
-      else say("עוד לא חיברו אותי לאפליקציה", 3000);
+    case T_LONG:   // hold and talk to him; holding without a word = a heart to friends (on release)
+      if (St::paired && Voice::available()) { listenHold = true; Voice::holdStart(); look(-.55f, -.55f, 2000); snd(S_CHIRP); }
+      else heartToFriends();
       break;
     case T_RUB: tmp(X_HAPPY, 2500); blush = 1; snd(S_PURR); break;
     case T_SWIPE_U: clockU = millis() + 7000; break;
@@ -182,6 +235,14 @@ void touch(TouchEv e) {
     case T_SWIPE_R: look(1, 0, 900); squash(.6f); break;
     default: break;
   }
+}
+static void heartToFriends() {
+  if (St::paired) { St::sendHeart(""); hearts(cfg.ring, 8); tmp(X_LOVE, 1600); snd(S_HEART); say("שולח לב לחברים"); }
+  else say("עוד לא חיברו אותי לאפליקציה", 3000);
+}
+void button(bool down) {   // BOOT button: push to talk
+  if (down) { if (answering) endAnswer(false); if (!listenHold && St::paired && Voice::available()) { listenHold = true; Voice::holdStart(); look(-.55f, -.55f, 2000); snd(S_CHIRP); active(); } }
+  else if (listenHold) { listenHold = false; if (Voice::holdEnd()) { look(.6f, -.7f, 1200); tmp(X_SKEPTIC, 900); } }
 }
 void motion(MotionEv e) {
   if (e == M_NONE) return;
@@ -201,6 +262,7 @@ void event(const Event &e) {
   String n = e.name;
   switch (e.type) {
     case E_MSG: case E_FOOD:
+      if (answering) endAnswer(false);
       tmp(X_SURPRISED, 700); look(0, -.8f, 700); snd(S_MEOW);
       openRead(n, e.text, e.color, e.from);
       break;
@@ -252,6 +314,24 @@ void update(float dt) {
       } else if (life != ASLEEP || !night()) lastActive = ms;
     } else if (!absentSince) absentSince = ms;
   }
+  // talking
+  {
+    Voice::Answer a;
+    if (Voice::take(a)) gotAnswer(a);
+    Voice::VS vs = Voice::state();
+    if (vs == Voice::V_LISTEN) { active(); if (ms > gazeHoldU) look(-.55f, -.55f, 400); }
+    if (vs == Voice::V_THINK) { active(); look(.55f + .1f * sinf(ms / 300.f), -.7f, 400); if (ms > tmpU) tmp(X_SKEPTIC, 600); }
+    if (answering) {
+      active(); rLast = ms;
+      uint32_t el = ms - talkStart;
+      int pg = pages() > 1 ? min(pages() - 1, (int)((uint64_t)el * pages() / max((uint32_t)1, talkDur))) : 0;
+      if (pg > page) { page = pg; rLineT = ms; }
+      bool over = hadAudio ? (!Sound::talking() && el > 600) : el > talkDur;
+      if (over && !talkEnd) { talkEnd = ms; if (Voice::state() == Voice::V_TALK) Voice::setState(Voice::V_IDLE); }
+      if (talkEnd && ms - talkEnd > (uint32_t)(pages() > 1 ? 3500 : 2500)) endAnswer(true);
+      if (hadAudio && Sound::talking()) { float lv = Sound::level(); if (lv > .35f && chance(.08f)) hop(lv * 3); }
+    }
+  }
   // awake -> drowsy -> asleep
   uint32_t idle = ms - lastActive, sleepMs = max(2, cfg.sleepAfter) * 60000UL;
   if (In::presenceKnown() && absentSince && ms - absentSince > 300000) sleepMs = min(sleepMs, (uint32_t)300000);
@@ -259,7 +339,7 @@ void update(float dt) {
   if (night() && ms > wakeU) want = idle > 20000 ? ASLEEP : DROWSY;
   else if (idle > sleepMs + 60000) want = ASLEEP;
   else if (idle > sleepMs) want = DROWSY;
-  if (reading || clockU > ms) want = AWAKE;
+  if (reading || clockU > ms || Voice::state() != Voice::V_IDLE) want = AWAKE;
   if (want != life) {
     if (want == ASLEEP && life != ASLEEP) { snd(S_YAWN); for (int i = 0; i < 3; i++) spawn(PK_Z, MID + 90 + i * 20, MID - 60 - i * 30, 12, -14, 3 + i, 22, cfg.eye); }
     life = want;
@@ -436,7 +516,8 @@ void draw() {
     return;
   }
   if (reading) {
-    face(MID, MID - 128, .34f, col, bl);
+    float lv = answering ? Sound::level() : 0;
+    face(MID, MID - 128 - lv * 10, .34f * (1 + lv * .08f), col, bl);
     G::text(rHead.c_str(), MID, MID - 82, F_SMALL, rCol);
     int a = page * PER_PAGE, b = min(nLines, a + PER_PAGE);
     for (int i = a; i < b; i++) G::text(lines[i].c_str(), MID, MID - 42 + (i - a) * 40, F_TEXT, G::rgb(244, 241, 248));
@@ -475,5 +556,15 @@ void draw() {
     G::text(toast.c_str(), MID, MID + 128, F_TEXT, G::rgb(244, 241, 248), a);
   }
   if (quiet && life != ASLEEP) G::circle(MID + 120, MID - 150, 6, G::rgb(255, 92, 92));
+  // listening: a soft ring that breathes with your voice; thinking: three beads circling the rim
+  Voice::VS vs = Voice::state();
+  if (vs == Voice::V_LISTEN) {
+    float lv = Voice::micLevel();
+    G::ring(MID, MID, 214 - lv * 14, 233, col, (uint8_t)(60 + 150 * lv), true);
+    if (toastU <= ms) G::text(listenHold ? "מקשיב..." : "עוד משהו?", MID, MID + 128, F_SMALL, G::rgb(200, 193, 212));
+  } else if (vs == Voice::V_THINK) {
+    float a = now_s() * 3.2f;
+    for (int i = 0; i < 3; i++) G::circle(MID + cosf(a + i * .5f) * 214, MID + sinf(a + i * .5f) * 214, 7 - i * 1.5f, col, 230 - i * 60);
+  }
 }
 }  // namespace Buddy

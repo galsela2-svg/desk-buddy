@@ -14,6 +14,13 @@
 #include <HTTPUpdate.h>
 #include <ArduinoJson.h>
 #include <deque>
+#include "voice.h"
+#include "adpcm.h"
+#include "mbedtls/base64.h"
+#include "mbedtls/md.h"
+#include "mbedtls/pkcs5.h"
+#include "mbedtls/gcm.h"
+#include "mbedtls/sha256.h"
 
 /* ---------------- shared state ---------------- */
 namespace St {
@@ -107,6 +114,52 @@ static bool session() {
   return token.length() > 0;
 }
 
+/* ---------- the buddy's vault key (same as pwa/screen.js): the link doc holds it wrapped with a key made from the code.
+   With it the device signs its questions to the brain, so only the owner's own screens can use the brain's connections. ---------- */
+static String vk;   // base64url, 32 bytes
+static String b64url(const uint8_t *b, size_t n) {
+  size_t o = 0;
+  mbedtls_base64_encode(nullptr, 0, &o, b, n);
+  char *t = (char *)malloc(o + 1);
+  if (!t) return "";
+  mbedtls_base64_encode((uint8_t *)t, o + 1, &o, b, n);
+  t[o] = 0;
+  String r(t);
+  free(t);
+  r.replace("+", "-"); r.replace("/", "_");
+  while (r.endsWith("=")) r.remove(r.length() - 1);
+  return r;
+}
+static size_t unb64(String t, uint8_t *out, size_t cap) {
+  t.replace("-", "+"); t.replace("_", "/");
+  while (t.length() % 4) t += "=";
+  size_t o = 0;
+  if (mbedtls_base64_decode(out, cap, &o, (const uint8_t *)t.c_str(), t.length()) != 0) return 0;
+  return o;
+}
+static String unwrapVault(const String &code, const String &g, const String &ivB, const String &ctB) {
+  if (!ivB.length() || !ctB.length()) return "";
+  uint8_t key[32], iv[16], ct[64], pt[48];
+  size_t ivn = unb64(ivB, iv, sizeof iv), ctn = unb64(ctB, ct, sizeof ct);
+  if (ivn != 12 || ctn != 48) return "";   // 32-byte key + 16-byte tag
+  String salt = "buddy-vault:" + g;
+  if (mbedtls_pkcs5_pbkdf2_hmac_ext(MBEDTLS_MD_SHA256, (const uint8_t *)code.c_str(), code.length(), (const uint8_t *)salt.c_str(), salt.length(),
+                                    150000, 32, key) != 0) return "";
+  mbedtls_gcm_context gc;
+  mbedtls_gcm_init(&gc);
+  int r = mbedtls_gcm_setkey(&gc, MBEDTLS_CIPHER_ID_AES, key, 256);
+  if (!r) r = mbedtls_gcm_auth_decrypt(&gc, 32, iv, 12, nullptr, 0, ct + 32, 16, ct, pt);
+  mbedtls_gcm_free(&gc);
+  return r ? "" : b64url(pt, 32);
+}
+static String hmacSig(const String &msg) {
+  uint8_t k[40], out[32];
+  size_t kn = unb64(vk, k, sizeof k);
+  if (kn != 32) return "";
+  mbedtls_md_hmac(mbedtls_md_info_from_type(MBEDTLS_MD_SHA256), k, 32, (const uint8_t *)msg.c_str(), msg.length(), out);
+  return b64url(out, 32);
+}
+
 /* ---------- pairing (same as buddy.html: GROUP-CODE from the app's "turn a screen into the buddy") ---------- */
 static String grp, bid, owner;
 static int pair(String code) {  // 0 ok, 1 bad, 2 net, 3 group, 4 code
@@ -133,6 +186,8 @@ static int pair(String code) {  // 0 ok, 1 bad, 2 net, 3 group, 4 code
   if (!b.length()) return 4;
   if (St::timeOk && exp < (double)nowMs()) return 4;
   grp = g; bid = b; owner = row["created_by"] | "";
+  String vkNew = unwrapVault(g + "-" + c, g, row["data"]["kw"]["iv"] | "", row["data"]["kw"]["ct"] | "");
+  if (vkNew.length()) { vk = vkNew; pf.putString("vk", vk); }
   pf.putString("grp", grp); pf.putString("bid", bid); pf.putString("owner", owner); pf.putString("lastGrp", grp);
   pf.putULong64("profAt", 0);
   St::paired = true;
@@ -141,7 +196,7 @@ static int pair(String code) {  // 0 ok, 1 bad, 2 net, 3 group, 4 code
 static void unpair() {
   if (grp.length() && session()) req("DELETE", String(SB_URL) + "/rest/v1/group_members?grp=eq." + grp + "&user_id=eq." + uid);
   grp = bid = owner = "";
-  pf.remove("grp"); pf.remove("bid"); pf.remove("owner"); pf.remove("cfg");
+  pf.remove("grp"); pf.remove("bid"); pf.remove("owner"); pf.remove("cfg"); pf.remove("vk"); vk = "";
   St::paired = false;
 }
 
@@ -274,6 +329,91 @@ static void sendHeart(const String &to) {
     req("POST", String(SB_URL) + "/functions/v1/notify", "{\"op\":\"send\",\"grp\":\"" + grp + "\",\"to\":" + toArr + ",\"kind\":\"heart\"}");
     Event e; e.type = E_SENT; e.color = 0; St::push(e);
   }
+}
+
+
+/* ---------- talking: a recorded question goes to Pikoro's brain (brain/pikoro_brain.py), the answer comes back with speech.
+   Ask = docs coll 'brainask' id '<owner>_<device>' {id, q:'~voice:<hash>', audio (IMA ADPCM 16 kHz, base64), sig};
+   answer = coll 'brainans' id 'ans_<owner>_<device>' {id, say, heard, mood, dev, audio?}. ---------- */
+static bool brainAlive() {
+  String r = req("GET", String(SB_URL) + "/rest/v1/docs?grp=eq." + grp + "&coll=eq.brain&id=like." + enc(owner) + "_*&order=at.desc&limit=1&select=at:data->>at");
+  if (lastCode != 200) return false;
+  JsonDocument d;
+  if (deserializeJson(d, r) || !d.is<JsonArray>() || !d.as<JsonArray>().size()) return false;
+  double at = atof(d[0]["at"] | "0");
+  return !St::timeOk || (double)nowMs() - at < 120000;
+}
+static void voiceFail(const char *t) { Voice::Answer a; a.ok = false; a.say = t; Voice::answer(a); }
+static void voiceAsk(uint8_t *adpcm, size_t bytes) {
+  if (!vk.length()) { free(adpcm); voiceFail("כדי לדבר איתי צריך לחבר אותי שוב לאפליקציה (קוד חדש)"); return; }
+  if (!brainAlive()) { free(adpcm); voiceFail("המוח שלי בשרת לא עונה כרגע"); return; }
+  size_t o = 0;
+  mbedtls_base64_encode(nullptr, 0, &o, adpcm, bytes);
+  char *b = (char *)ps_malloc(o + 1);
+  if (!b) { free(adpcm); voiceFail("אין לי מספיק זיכרון לזה"); return; }
+  mbedtls_base64_encode((uint8_t *)b, o + 1, &o, adpcm, bytes);
+  b[o] = 0;
+  free(adpcm);
+  uint8_t h[32];
+  mbedtls_sha256((const uint8_t *)b, o, h, 0);
+  char hx[33];
+  for (int i = 0; i < 16; i++) sprintf(hx + i * 2, "%02x", h[i]);
+  uint64_t at = nowMs();
+  String id = String((uint32_t)(at / 1000), 36) + String(esp_random() % 1000000, 36);
+  String q = String("~voice:") + hx;
+  String sig = hmacSig(id + "|" + q);
+  String docId = owner + "_" + uid, ats = String((double)at, 0);
+  String body;
+  body.reserve(o + 600);
+  body = "{\"grp\":\"" + grp + "\",\"coll\":\"brainask\",\"id\":\"" + docId + "\",\"data\":{\"owner\":\"" + owner + "\",\"dev\":\"" + uid +
+         "\",\"label\":\"המסך העגול\",\"id\":\"" + id + "\",\"q\":\"" + q + "\",\"sig\":\"" + sig + "\",\"rate\":16000,\"enc\":\"ima\",\"at\":" + ats + ",\"audio\":\"";
+  body += b;
+  body += "\"},\"at\":" + ats + ",\"created_by\":\"" + uid + "\"}";
+  free(b);
+  req("POST", String(SB_URL) + "/rest/v1/docs", body, "resolution=merge-duplicates,return=minimal");
+  body = String();
+  if (lastCode < 200 || lastCode >= 300) { voiceFail("לא הצלחתי לשלוח את השאלה"); return; }
+  String ansUrl = String(SB_URL) + "/rest/v1/docs?grp=eq." + grp + "&coll=eq.brainans&id=eq.ans_" + enc(owner) + "_" + enc(uid);
+  uint32_t t0 = millis();
+  bool got = false;
+  while (millis() - t0 < 40000) {   // speech takes the brain a few seconds more than text
+    delay(900);
+    web.handleClient();
+    String r = req("GET", ansUrl + "&select=rid:data->>id");
+    if (lastCode == 200 && r.indexOf(id) >= 0) { got = true; break; }
+  }
+  // the question's audio is no longer needed on the server
+  req("POST", String(SB_URL) + "/rest/v1/docs", "{\"grp\":\"" + grp + "\",\"coll\":\"brainask\",\"id\":\"" + docId + "\",\"data\":{\"owner\":\"" + owner +
+      "\",\"dev\":\"" + uid + "\",\"id\":\"" + id + "\",\"q\":\"\",\"at\":" + ats + "},\"at\":" + ats + ",\"created_by\":\"" + uid + "\"}", "resolution=merge-duplicates,return=minimal");
+  if (!got) { voiceFail("חשבתי יותר מדי זמן ולא הגעתי לתשובה"); return; }
+  String r = req("GET", ansUrl + "&select=data");
+  JsonDocument d;
+  if (lastCode != 200 || deserializeJson(d, r) || !d.is<JsonArray>() || !d.as<JsonArray>().size()) { voiceFail("התשובה לא הגיעה אליי"); return; }
+  r = String();
+  JsonObject x = d[0]["data"];
+  Voice::Answer a;
+  if (x["none"] | 0) { voiceFail("לא הצלחתי לחשוב על זה עכשיו. אולי עוד רגע"); return; }
+  a.ok = true;
+  a.say = x["say"] | "";
+  a.heard = x["heard"] | "";
+  a.mood = x["mood"] | "";
+  for (JsonObject t : x["dev"].as<JsonArray>()) {
+    String n = t["name"] | "";
+    if (n == "buddy_action") { if (a.acts.length()) a.acts += ","; a.acts += (const char *)(t["args"]["act"] | ""); }
+  }
+  const char *au = x["audio"] | "";
+  size_t al = strlen(au);
+  if (al > 16) {
+    size_t cap = al * 3 / 4 + 4, got2 = 0;
+    uint8_t *raw = (uint8_t *)ps_malloc(cap);
+    if (raw && mbedtls_base64_decode(raw, cap, &got2, (const uint8_t *)au, al) == 0 && got2) {
+      a.pcm = (int16_t *)ps_malloc(got2 * 4);
+      if (a.pcm) { Adpcm::decode(raw, got2, a.pcm); a.n = got2 * 2; }
+    }
+    if (raw) free(raw);
+  }
+  if (!a.say.length()) a.say = "...";
+  Voice::answer(a);
 }
 
 /* ---------- updates over the air ---------- */
@@ -463,6 +603,7 @@ static void task(void *) {
   grp = pf.getString("grp", "");
   bid = pf.getString("bid", "");
   owner = pf.getString("owner", "");
+  vk = pf.getString("vk", "");
   St::paired = grp.length() && bid.length();
   String c = pf.getString("cfg", "");
   if (c.length()) applyCfg(c);
@@ -510,6 +651,8 @@ static void task(void *) {
         if (!St::outHearts.empty()) { to = St::outHearts.front(); St::outHearts.pop_front(); }
         xSemaphoreGive(St::lock);
         if (to.length()) sendHeart(to);
+        uint8_t *ab; size_t an;
+        if (Voice::pending(ab, an)) voiceAsk(ab, an);
       }
       if (!lastOtaCheck || millis() - lastOtaCheck > 3 * 3600000UL || (St::wantUpdate && millis() - lastOtaCheck > 60000)) otaCheck();
       if (St::updateReady && (St::wantUpdate || millis() - bootMs < 120000)) { St::wantUpdate = false; otaRun(); }

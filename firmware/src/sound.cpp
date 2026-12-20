@@ -1,6 +1,7 @@
 #include "sound.h"
 #include "config.h"
 #include <ESP_I2S.h>
+#include "es7210.h"
 extern "C" {
 #include "es8311.h"
 }
@@ -11,6 +12,11 @@ static QueueHandle_t q = nullptr;
 static volatile int vol = 55;
 static volatile bool muted = false;
 static const int RATE = 16000;
+static bool micReady = false;
+struct Clip { int16_t *pcm; size_t n; };
+static QueueHandle_t cq = nullptr;
+static volatile bool clipStop = false, clipOn = false;
+static volatile float lvl = 0;
 
 struct Tone { float f0, f1, ms, amp; uint8_t wave; float vib; };  // wave 0 sine, 1 soft square, 2 noise
 static void render(const Tone &t) {
@@ -39,10 +45,34 @@ static void render(const Tone &t) {
   }
 }
 static void seq(std::initializer_list<Tone> ts) { for (auto &t : ts) render(t); }
+static void playClip(const Clip &c) {
+  static int16_t buf[256 * 2];
+  clipOn = true; clipStop = false;
+  float g = 1.4f * vol / 55.f;
+  for (size_t i = 0; i < c.n && !clipStop && !muted;) {
+    size_t n = min((size_t)256, c.n - i);
+    float e = 0;
+    for (size_t k = 0; k < n; k++, i++) {
+      float f = 1;
+      if (i < 160) f = i / 160.f;                       // no click at the start
+      if (c.n - i < 320) f = (c.n - i) / 320.f;         // fade out, never a hard cut
+      int v = (int)(c.pcm[i] * g * f);
+      v = constrain(v, -32767, 32767);
+      buf[k * 2] = buf[k * 2 + 1] = (int16_t)v;
+      e += (float)v * v;
+    }
+    lvl = lvl * .6f + .4f * fminf(1, sqrtf(e / n) / 6000.f);
+    i2s.write((uint8_t *)buf, n * 4);
+  }
+  free(c.pcm);
+  lvl = 0; clipOn = false;
+}
 static void task(void *) {
   Snd s;
+  Clip c;
   for (;;) {
-    if (xQueueReceive(q, &s, portMAX_DELAY) != pdTRUE) continue;
+    if (cq && xQueueReceive(cq, &c, 0) == pdTRUE) { playClip(c); continue; }
+    if (xQueueReceive(q, &s, pdMS_TO_TICKS(30)) != pdTRUE) continue;
     if (muted || vol <= 0) continue;
     switch (s) {
       case S_CHIRP: seq({{1400, 2200, 70, .7f, 0, 0}, {2000, 2600, 60, .6f, 0, 0}}); break;
@@ -75,11 +105,41 @@ bool begin() {
   if (es8311_init(h, &clk, ES8311_RESOLUTION_16, ES8311_RESOLUTION_16) != ESP_OK) return false;
   es8311_sample_frequency_config(h, clk.mclk_frequency, clk.sample_frequency);
   es8311_voice_volume_set(h, 75, nullptr);
+  micReady = ES7210::begin(30);
   q = xQueueCreate(6, sizeof(Snd));
+  cq = xQueueCreate(2, sizeof(Clip));
   xTaskCreatePinnedToCore(task, "snd", 4096, nullptr, 2, nullptr, 0);
   return true;
 }
-void play(Snd s) { if (q && !muted) xQueueSend(q, &s, 0); }
+void play(Snd s) { if (q && !muted && !clipOn) xQueueSend(q, &s, 0); }
+void playPcm(int16_t *pcm, size_t n) {
+  Clip c = {pcm, n};
+  if (!cq || muted || xQueueSend(cq, &c, 0) != pdTRUE) { free(pcm); return; }
+  clipOn = true;
+}
+void stopPcm() { clipStop = true; Clip c; while (cq && xQueueReceive(cq, &c, 0) == pdTRUE) free(c.pcm); }
+bool talking() { return clipOn; }
+float level() { return lvl; }
+bool micOk() { return micReady; }
+bool mic(int16_t *out, size_t n) {
+  if (!micReady) return false;
+  static int16_t st[512 * 2];
+  static int side = -1;                     // which channel has the voice: picked once from the first second
+  static float eL = 0, eR = 0;
+  static uint32_t seen = 0;
+  for (size_t i = 0; i < n;) {
+    size_t k = min((size_t)512, n - i);
+    size_t got = i2s.readBytes((char *)st, k * 4);
+    if (got < k * 4) return false;
+    for (size_t j = 0; j < k; j++) {
+      int16_t l = st[j * 2], r = st[j * 2 + 1];
+      if (side < 0) { eL += fabsf(l); eR += fabsf(r); if (++seen > RATE) side = eR > eL * 1.5f ? 1 : 0; }
+      out[i + j] = side == 1 ? r : side == 0 ? l : (int16_t)((l + r) / 2);
+    }
+    i += k;
+  }
+  return true;
+}
 void volume(int v) { vol = constrain(v, 0, 100); }
 void mute(bool m) { muted = m; }
 }  // namespace Sound
