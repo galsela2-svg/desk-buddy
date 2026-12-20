@@ -41,13 +41,29 @@ let vLast='';
 async function vaultPush(force){if(!on()||!crypto.subtle)return;const o={};VAULT.forEach(k=>o[k]=LS.get(k));const j=JSON.stringify(o);if(!force&&j===vLast)return;
   try{const s=S(),at=Date.now(),d=await enc(await aesKey(vkRaw()),new TextEncoder().encode(j));
     const r=await s.client.from('docs').upsert({grp:s.group,coll:'vault',id:bid+'_'+s.uid,data:{...d,at},at,created_by:s.uid,updated_at:new Date().toISOString()});if(!r.error)vLast=j}catch(e){}}
-async function makeCode(mine,ttl){if(!on())throw new Error('off');const s=S(),my=String(mine||'').toUpperCase().replace(/[^A-Z0-9]/g,''),code=/^[A-Z0-9]{4,12}$/.test(my)?my:String(Math.floor(100000+Math.random()*900000)); /* Gal 2026-12-13: own fixed code, easier to remember */await push(true);await vaultPush(true);
-  const r=await s.client.from('docs').upsert({grp:s.group,coll:'link',id:code,data:{bid,exp:Date.now()+(+ttl>0?+ttl:10*6e4),kw:await enc(await codeKey(s.group+'-'+code,s.group),ub64(vkRaw()))},at:Date.now(),created_by:s.uid,updated_at:new Date().toISOString()});
-  if(r.error)throw r.error;if(!(+ttl>0))setTimeout(()=>{s.client.from('docs').delete().eq('grp',s.group).eq('coll','link').eq('id',code).then(()=>{},()=>{})},10*6e4);return s.group+'-'+code}
-async function useCode(txt){const m=String(txt||'').toUpperCase().replace(/\s/g,'').match(/^([A-Z0-9]+)-([A-Z0-9]{4,12})$/);if(!m)return'bad';
-  const s=S();await s.ready;if(s.group!==m[1]){const ok=await s.join(m[1]);if(!ok)return'group'}
-  const r=await s.client.from('docs').select('data').eq('grp',m[1]).eq('coll','link').eq('id',m[2]).maybeSingle();const d=r.data&&r.data.data;if(!d||d.exp<Date.now())return'code';
-  if(d.kw&&crypto.subtle){try{const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(d.kw.iv)},await codeKey(m[1]+'-'+m[2],m[1]),ub64(d.kw.ct));LS.set('buddyVaultK1',b64(raw))}catch(e){}}bid=d.bid;LS.set('buddyId1',bid);LS.set('buddyProfAt1','0');await pull();return'ok'}
+const FOREVER=4102444800000; /* year 2100: own fixed codes never expire (Gal 2026-12-20) */
+const MK='buddyMyCode1',myCode=()=>{const v=String(LS.get(MK)||'').toUpperCase().replace(/[^A-Z0-9]/g,'');return /^[A-Z0-9]{4,12}$/.test(v)?v:''};
+async function linkDoc(code,exp){const s=S();return s.client.from('docs').upsert({grp:s.group,coll:'link',id:code,data:{bid,exp,g:s.group,perm:exp>=FOREVER?1:0,kw:await enc(await codeKey(s.group+'-'+code,s.group),ub64(vkRaw()))},at:Date.now(),created_by:s.uid,updated_at:new Date().toISOString()})}
+async function makeCode(mine,ttl){if(!on())throw new Error('off');const s=S(),my=String(mine||'').toUpperCase().replace(/[^A-Z0-9]/g,''),own=/^[A-Z0-9]{4,12}$/.test(my),code=own?my:String(Math.floor(100000+Math.random()*900000));await push(true);await vaultPush(true);
+  const perm=own&&!(+ttl>0); /* Gal 2026-12-20: your own code works always, a new screen needs only it (no phone) */
+  const r=await linkDoc(code,perm?FOREVER:Date.now()+(+ttl>0?+ttl:10*6e4));
+  if(r.error)throw r.error;if(!perm&&!(+ttl>0))setTimeout(()=>{s.client.from('docs').delete().eq('grp',s.group).eq('coll','link').eq('id',code).then(()=>{},()=>{})},10*6e4);return s.group+'-'+code}
+/* keep the fixed code's link doc right: after a group code change, a new buddy id or if it was removed */
+async function ensureMine(force){const c=myCode();if(!c||!on())return'';const s=S();
+  try{const r=await s.client.from('docs').select('data,created_by').eq('grp',s.group).eq('coll','link').eq('id',c).maybeSingle();const d=r.data&&r.data.data;
+    if(r.data&&r.data.created_by!==s.uid)return'taken';
+    if(force||!d||d.bid!==bid||d.g!==s.group||!(d.exp>=FOREVER)){await vaultPush(true);const w=await linkDoc(c,FOREVER);if(w.error)return'err'}return'ok'}catch(e){return'err'}}
+/* set / change / clear your fixed code. Returns 'ok' | 'code' (bad format) | 'taken' (someone else in the group uses it) | 'off' | 'err' */
+async function setMyCode(v){v=String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(v&&!/^[A-Z0-9]{4,12}$/.test(v))return'code';if(!on())return'off';const s=S(),old=myCode();
+  if(v){const r=await s.client.from('docs').select('created_by').eq('grp',s.group).eq('coll','link').eq('id',v).maybeSingle();if(r.data&&r.data.created_by!==s.uid)return'taken'}
+  if(old&&old!==v)await s.client.from('docs').delete().eq('grp',s.group).eq('coll','link').eq('id',old).then(()=>{},()=>{});
+  LS.set(MK,v||null);if(!v)return'ok';return await ensureMine(true)}
+function splitCode(txt,last){const t=String(txt||'').toUpperCase().replace(/[\u200e\u200f]/g,'').split(/[^A-Z0-9]+/).filter(Boolean);
+  if(t.length===2&&t.every(x=>/^[A-Z0-9]{4,12}$/.test(x)))return t;if(t.length===1&&last&&/^[A-Z0-9]{4,12}$/.test(t[0]))return[last,t[0]];return null}
+async function useCode(txt,code2){const m=splitCode(code2?txt+'-'+code2:txt);if(!m)return'bad';
+  const s=S();await s.ready;let g=m[0];if(s.group!==g){let ok=await s.join(g);if(!ok){try{const w=await s.client.functions.invoke('buddy',{body:{op:'where',g}});const nc=w.data&&w.data.code;if(nc&&nc!==g){g=nc;ok=await s.join(g)}}catch(e){}}if(!ok)return'group'}
+  const r=await s.client.from('docs').select('data').eq('grp',g).eq('coll','link').eq('id',m[1]).maybeSingle();const d=r.data&&r.data.data;if(!d||d.exp<Date.now())return'code';
+  if(d.kw&&crypto.subtle){try{const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(d.kw.iv)},await codeKey(g+'-'+m[1],g),ub64(d.kw.ct));LS.set('buddyVaultK1',b64(raw))}catch(e){}}bid=d.bid;LS.set('buddyId1',bid);LS.set('buddyProfAt1','0');await pull();return'ok'}
 async function screens(){if(!on())return[];const s=S();const r=await s.client.from('docs').select('id,data,at').eq('grp',s.group).eq('coll','prof').like('id',bid+'_%').order('at',{ascending:false});return(r.data||[]).map(x=>({me:x.data.dev===s.uid,kind:x.data.kind,at:x.at}))}
 function card(){const host=document.getElementById('s-friends');if(!host||document.getElementById('cloudCard'))return;
   const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
@@ -56,7 +72,7 @@ function card(){const host=document.getElementById('s-friends');if(!host||docume
   const head=el('div','it');const lb=el('div','lb','המסכים של '+nm());const sm=el('small','',DEF);lb.append(sm);head.append(lb);
   const add=el('div','it');const al=el('div','lb','לחבר מסך נוסף');const as=el('small','','מקבלים קוד ומקלידים אותו במסך החדש (10 דקות). החיבורים והמפתחות עוברים אליו לבד, מוצפנים.');al.append(as);const ab=el('button','','קוד חיבור');ab.type='button';add.append(al,ab);
   const jn=el('div','it');jn.style.borderBottom='0';const jl=el('label','lb','המסך הזה שייך לבאדי קיים');jl.htmlFor='cloudCode';jl.append(el('small','','מקלידים את קוד החיבור מהמסך האחר'));
-  const row=el('div');row.style.cssText='display:flex;gap:8px;align-items:center';const inp=el('input');inp.id='cloudCode';inp.placeholder='ABC123-123456';inp.autocomplete='off';inp.autocapitalize='characters';
+  const row=el('div');row.style.cssText='display:flex;gap:8px;align-items:center';const inp=el('input');inp.id='cloudCode';inp.placeholder='קבוצה-קוד';inp.autocomplete='off';inp.autocapitalize='characters';
   inp.style.cssText='width:170px;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--ink);direction:ltr;text-align:center';
   const jb=el('button','','חיבור');jb.type='button';row.append(inp,jb);jn.append(jl,row);const hm=el('div','it');const hl=el('div','lb','מצב בית');hl.append(el('small','','מסך גדול עם שעון, מזג אוויר, כפתורי הבית, יומן ורשימת קניות. פותחים בטאבלט ומוסיפים למסך הבית.'));const ha=el('a','btnlink','לפתוח');ha.href='home.html?home=1';hm.append(hl,ha);box.append(head,add,hm,jn);
   const g=document.getElementById('grpCard');host.insertBefore(box,g&&g.parentNode===host?g.nextSibling:host.firstChild);
@@ -64,9 +80,9 @@ function card(){const host=document.getElementById('s-friends');if(!host||docume
   async function draw(){const L=await screens();const K={app:'אפליקציה',web:'דפדפן',home:'מסך בית'};sm.textContent=L.length?('מסכים: '+L.map(x=>(K[x.kind]||x.kind)+(x.me?' (זה)':'')).join(' · ')+(status?' · '+status:'')):DEF}
   ab.onclick=async()=>{ab.disabled=true;try{const c=await makeCode();as.textContent='הקוד: '+c+' . מקלידים אותו במסך החדש, באותו מקום. עובד 10 דקות.'}catch(e){as.textContent='צריך חיבור לשרת כדי ליצור קוד'}ab.disabled=false};
   jb.onclick=async()=>{jb.disabled=true;const r=await useCode(inp.value);jb.disabled=false;
-    if(r==='ok'){toast('מחובר! טוען...');setTimeout(()=>location.reload(),700)}else toast(r==='bad'?'הקוד צריך להיראות כמו ABC123-123456':r==='group'?'לא מצאתי את הקבוצה':'הקוד לא נכון או שפג תוקפו')};
+    if(r==='ok'){toast('מחובר! טוען...');setTimeout(()=>location.reload(),700)}else toast(r==='bad'?'מקלידים קוד קבוצה ואחריו קוד פיקורו, למשל GAL-2580':r==='group'?'לא מצאתי את הקבוצה':'הקוד לא נכון או שפג תוקפו')};
   draw();setInterval(()=>{if(!host.hidden)draw()},20000)}
-window.BuddyCloud={vaultKey:()=>vkRaw(),vault:vaultPush,get id(){return bid},push,pull,makeCode,useCode,screens,get status(){return status}};
-const go=()=>{card();const s=S();if(!s)return;s.ready.then(()=>{sync();setInterval(sync,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()})})};
+window.BuddyCloud={vaultKey:()=>vkRaw(),vault:vaultPush,get id(){return bid},push,pull,makeCode,useCode,splitCode,ensureMine,setMyCode,get myCode(){return myCode()},screens,get status(){return status}};
+const go=()=>{card();const s=S();if(!s)return;s.ready.then(()=>{sync();setTimeout(()=>ensureMine(),4000);setInterval(sync,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()})})};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();
 })();

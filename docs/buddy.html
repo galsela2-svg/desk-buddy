@@ -34,6 +34,7 @@ body.awake .corner{opacity:.28}
 .card ol{margin:0 0 16px;padding-inline-start:22px;color:#c9c1d4;font-size:16px}
 .card ol b{color:#f4f1f8}
 .row{display:flex;gap:10px;align-items:center}
+#pairForm .pl{display:block;font-size:15px;margin:10px 0 4px;text-align:start}#pairForm .pi{width:100%;box-sizing:border-box;font:600 22px ui-monospace,Menlo,monospace;direction:ltr;text-align:center;letter-spacing:.1em;text-transform:uppercase}#pairForm .pb{width:100%;margin-top:14px}.ph{font-size:13px;opacity:.75;margin-top:14px}
 input{flex:1;min-width:0;font:inherit;font-size:20px;padding:12px 14px;border-radius:16px;border:1px solid rgba(255,255,255,.16);background:#1e1b25;color:#fff;direction:ltr;text-align:center;letter-spacing:.08em}
 button.b{font:inherit;font-size:17px;font-weight:600;padding:12px 20px;border-radius:16px;border:0;background:#9ff3e1;color:#07070b;min-height:48px}
 button.g{font:inherit;font-size:16px;padding:12px 16px;border-radius:16px;border:1px solid rgba(255,255,255,.14);background:transparent;color:#f4f1f8;min-height:48px;width:100%;text-align:start}
@@ -56,13 +57,15 @@ a.g{display:block;text-decoration:none;box-sizing:border-box}a.g[hidden]{display
 <div class="sheet" id="pairSheet" hidden role="dialog" aria-modal="true" aria-labelledby="pairT">
  <div class="card">
   <h1 id="pairT">שלום! עוד לא יודע של מי אני</h1>
-  <p>כדי שהמסך הזה יהיה הבאדי שלך:</p>
-  <ol>
-   <li>בטלפון, פותחים את <b>האפליקציה של הבאדי</b></li>
-   <li>הגדרות ← <b>להפוך מסך לבאדי</b></li>
-   <li>סורקים את הריבוע עם המצלמה של המסך הזה, או מקלידים כאן את הקוד</li>
-  </ol>
-  <form class="row" id="pairForm"><input id="pairIn" placeholder="ABC123-123456" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="קוד חיבור"><button class="b" type="submit">חיבור</button></form>
+  <p>מקלידים את הקודים שבחרת, וזהו:</p>
+  <form id="pairForm">
+   <label for="pairGrp" class="pl">קוד הקבוצה</label>
+   <input id="pairGrp" class="pi" placeholder="GAL1" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="next">
+   <label for="pairIn" class="pl">קוד הפיקורו</label>
+   <input id="pairIn" class="pi" placeholder="2580" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go">
+   <button class="b pb" type="submit">חיבור</button>
+  </form>
+  <p class="ph">עוד לא בחרת קודים? בטלפון: הגדרות, <b>להפוך מסך לבאדי</b>, "הקודים הקבועים שלך". אפשר גם לסרוק משם את הריבוע עם המצלמה של המסך הזה.</p>
   <div class="msg" id="pairMsg" role="status" aria-live="polite"></div>
  </div>
 </div>
@@ -82,12 +85,12 @@ a.g{display:block;text-decoration:none;box-sizing:border-box}a.g[hidden]{display
  </div>
 </div>
 
-<script src="brain.js?v=20261220e"></script>
-<script src="otp.js?v=20261220e"></script>
-<script src="screen.js?v=20261220e"></script>
-<script src="voice.js?v=20261220e"></script>
-<script src="radio.js?v=20261220e"></script>
-<script src="news.js?v=20261220e"></script>
+<script src="brain.js?v=20261220f"></script>
+<script src="otp.js?v=20261220f"></script>
+<script src="screen.js?v=20261220f"></script>
+<script src="voice.js?v=20261220f"></script>
+<script src="radio.js?v=20261220f"></script>
+<script src="news.js?v=20261220f"></script>
 <script src="display-mode.js?v=4"></script>
 </body>
 </html>
