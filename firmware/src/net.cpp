@@ -16,11 +16,7 @@
 #include <deque>
 #include "voice.h"
 #include "adpcm.h"
-#include "mbedtls/base64.h"
-#include "mbedtls/md.h"
-#include "mbedtls/pkcs5.h"
-#include "mbedtls/gcm.h"
-#include "mbedtls/sha256.h"
+#include "crypto.h"
 
 /* ---------------- shared state ---------------- */
 namespace St {
@@ -118,45 +114,26 @@ static bool session() {
    With it the device signs its questions to the brain, so only the owner's own screens can use the brain's connections. ---------- */
 static String vk;   // base64url, 32 bytes
 static String b64url(const uint8_t *b, size_t n) {
-  size_t o = 0;
-  mbedtls_base64_encode(nullptr, 0, &o, b, n);
-  char *t = (char *)malloc(o + 1);
-  if (!t) return "";
-  mbedtls_base64_encode((uint8_t *)t, o + 1, &o, b, n);
-  t[o] = 0;
-  String r(t);
-  free(t);
-  r.replace("+", "-"); r.replace("/", "_");
-  while (r.endsWith("=")) r.remove(r.length() - 1);
-  return r;
+  char t[Crypto::b64len(64) + 1];
+  if (n > 64) return "";
+  Crypto::b64enc(b, n, t, true);
+  return String(t);
 }
-static size_t unb64(String t, uint8_t *out, size_t cap) {
-  t.replace("-", "+"); t.replace("_", "/");
-  while (t.length() % 4) t += "=";
-  size_t o = 0;
-  if (mbedtls_base64_decode(out, cap, &o, (const uint8_t *)t.c_str(), t.length()) != 0) return 0;
-  return o;
-}
+static size_t unb64(const String &t, uint8_t *out, size_t cap) { return Crypto::b64dec(t.c_str(), t.length(), out, cap); }
 static String unwrapVault(const String &code, const String &g, const String &ivB, const String &ctB) {
   if (!ivB.length() || !ctB.length()) return "";
   uint8_t key[32], iv[16], ct[64], pt[48];
   size_t ivn = unb64(ivB, iv, sizeof iv), ctn = unb64(ctB, ct, sizeof ct);
   if (ivn != 12 || ctn != 48) return "";   // 32-byte key + 16-byte tag
   String salt = "buddy-vault:" + g;
-  if (mbedtls_pkcs5_pbkdf2_hmac_ext(MBEDTLS_MD_SHA256, (const uint8_t *)code.c_str(), code.length(), (const uint8_t *)salt.c_str(), salt.length(),
-                                    150000, 32, key) != 0) return "";
-  mbedtls_gcm_context gc;
-  mbedtls_gcm_init(&gc);
-  int r = mbedtls_gcm_setkey(&gc, MBEDTLS_CIPHER_ID_AES, key, 256);
-  if (!r) r = mbedtls_gcm_auth_decrypt(&gc, 32, iv, 12, nullptr, 0, ct + 32, 16, ct, pt);
-  mbedtls_gcm_free(&gc);
-  return r ? "" : b64url(pt, 32);
+  Crypto::pbkdf2((const uint8_t *)code.c_str(), code.length(), (const uint8_t *)salt.c_str(), salt.length(), 150000, key);
+  if (!Crypto::gcmDecrypt(key, iv, ct, 32, ct + 32, pt)) return "";
+  return b64url(pt, 32);
 }
 static String hmacSig(const String &msg) {
   uint8_t k[40], out[32];
-  size_t kn = unb64(vk, k, sizeof k);
-  if (kn != 32) return "";
-  mbedtls_md_hmac(mbedtls_md_info_from_type(MBEDTLS_MD_SHA256), k, 32, (const uint8_t *)msg.c_str(), msg.length(), out);
+  if (unb64(vk, k, sizeof k) != 32) return "";
+  Crypto::hmac256(k, 32, (const uint8_t *)msg.c_str(), msg.length(), out);
   return b64url(out, 32);
 }
 
@@ -347,15 +324,13 @@ static void voiceFail(const char *t) { Voice::Answer a; a.ok = false; a.say = t;
 static void voiceAsk(uint8_t *adpcm, size_t bytes) {
   if (!vk.length()) { free(adpcm); voiceFail("כדי לדבר איתי צריך לחבר אותי שוב לאפליקציה (קוד חדש)"); return; }
   if (!brainAlive()) { free(adpcm); voiceFail("המוח שלי בשרת לא עונה כרגע"); return; }
-  size_t o = 0;
-  mbedtls_base64_encode(nullptr, 0, &o, adpcm, bytes);
+  size_t o = Crypto::b64len(bytes);
   char *b = (char *)ps_malloc(o + 1);
   if (!b) { free(adpcm); voiceFail("אין לי מספיק זיכרון לזה"); return; }
-  mbedtls_base64_encode((uint8_t *)b, o + 1, &o, adpcm, bytes);
-  b[o] = 0;
+  o = Crypto::b64enc(adpcm, bytes, b, false);
   free(adpcm);
   uint8_t h[32];
-  mbedtls_sha256((const uint8_t *)b, o, h, 0);
+  Crypto::sha256((const uint8_t *)b, o, h);
   char hx[33];
   for (int i = 0; i < 16; i++) sprintf(hx + i * 2, "%02x", h[i]);
   uint64_t at = nowMs();
@@ -406,7 +381,7 @@ static void voiceAsk(uint8_t *adpcm, size_t bytes) {
   if (al > 16) {
     size_t cap = al * 3 / 4 + 4, got2 = 0;
     uint8_t *raw = (uint8_t *)ps_malloc(cap);
-    if (raw && mbedtls_base64_decode(raw, cap, &got2, (const uint8_t *)au, al) == 0 && got2) {
+    if (raw && (got2 = Crypto::b64dec(au, al, raw, cap)) > 0) {
       a.pcm = (int16_t *)ps_malloc(got2 * 4);
       if (a.pcm) { Adpcm::decode(raw, got2, a.pcm); a.n = got2 * 2; }
     }
