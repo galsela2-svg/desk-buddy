@@ -93,9 +93,10 @@ function modes(){if(document.getElementById('bDots'))return;
   const P=[['buddy','פיקורו'],['set','הגדרות'],['brain','המוח']];
   function seg(id){const g=document.createElement('div');g.className='bSeg';g.id=id;g.setAttribute('role','radiogroup');g.setAttribute('aria-label','חלקי פיקורו');
     for(const[k,l]of P){const b=document.createElement('button');b.type='button';b.dataset.m=k;b.textContent=l;b.setAttribute('role','radio');b.onclick=e=>{e.stopPropagation();pop.hidden=true;go(k)};g.append(b)}SEGS.push(g);paint();return g}
-  function paint(){for(const g of SEGS)for(const b of g.children){b.setAttribute('aria-checked',String(b.dataset.m===cur));if(b.dataset.m==='brain'){b.disabled=!brainOk;b.title=brainOk?'':'המוח נפתח רק בטלפון השרת'}}}
+  function paint(){for(const g of SEGS)for(const b of g.children){b.setAttribute('aria-checked',String(b.dataset.m===cur));if(b.dataset.m==='brain')b.title='המוח רץ בטלפון השרת'}}
   const wake=async on=>{try{if(on&&!wl&&'wakeLock'in navigator){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}if(!on&&wl){wl.release();wl=null}}catch(_){}};
-  function go(k,keep){if(k==='brain'&&!brainOk)k='set';const was=cur;cur=k;const bd=document.body;bd.classList.toggle('bfs',k==='buddy');bd.classList.toggle('bbrain',k==='brain');bd.classList.toggle('bset',k==='set');
+  /* Gal 2026-12-21: the brain was greyed out even on the server (Chrome blocks the quiet check), so it is always offered */
+  function go(k,keep){const was=cur;cur=k;const bd=document.body;bd.classList.toggle('bfs',k==='buddy');bd.classList.toggle('bbrain',k==='brain');bd.classList.toggle('bset',k==='set');
     try{const th=document.getElementById('t-home');if(k==='buddy'&&th&&th.hidden&&typeof window.show==='function')window.show('home');if(k==='set'&&was&&was!=='set'&&typeof window.show==='function')window.show('me')}catch(_){}
     if(k==='brain'){if(!fr){fr=document.createElement('iframe');fr.id='bBrain';fr.title='המוח של פיקורו';fr.src=BR+'?embed=1';document.body.append(fr)}else try{fr.contentWindow.postMessage({buddy:'refresh'},'*')}catch(_){}}
     paint();wake(k!=='set');
@@ -116,7 +117,7 @@ function modes(){if(document.getElementById('bDots'))return;
   const q=location.search,want=/[?&]fs=1/.test(q)?'buddy':(q.match(/[?&]mode=(buddy|set|brain)/)||[])[1]||(()=>{try{return localStorage.getItem(MK)}catch(_){return''}})()||'set';
   /* the brain answers only on the server phone itself */
   const probe=()=>new Promise(r=>{const c=new AbortController();setTimeout(()=>c.abort(),2500);fetch(BR+'state',{mode:'no-cors',cache:'no-store',signal:c.signal}).then(()=>r(true),()=>r(false))});
-  cur=want==='brain'?'set':want;go(cur,true);probe().then(ok=>{brainOk=ok;paint();if(ok&&want==='brain')go('brain')})}
+  cur=want;go(cur,true);probe().then(ok=>{brainOk=ok})}
 
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();

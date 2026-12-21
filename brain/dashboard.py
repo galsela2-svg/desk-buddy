@@ -207,9 +207,21 @@ def start(get_state):
             self.send_response(code)
             self.send_header('Content-Type', ctype)
             self.send_header('Cache-Control', 'no-store')
+            # the Pikoro app (https://galsela2-svg.github.io) shows this page inside it and checks /state (Chrome local-network rules)
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.send_header('Access-Control-Allow-Private-Network', 'true')
             self.send_header('Content-Length', str(len(body)))
             self.end_headers()
             self.wfile.write(body)
+
+        def do_OPTIONS(self):
+            self.send_response(204)
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.send_header('Access-Control-Allow-Methods', 'GET, OPTIONS')
+            self.send_header('Access-Control-Allow-Headers', '*')
+            self.send_header('Access-Control-Allow-Private-Network', 'true')
+            self.send_header('Content-Length', '0')
+            self.end_headers()
 
         def do_GET(self):
             if self.path.startswith('/state'):
