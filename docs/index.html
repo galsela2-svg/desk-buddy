@@ -26,17 +26,17 @@
 <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash-1242x2208.png">
 <script src="config.js"></script>
 <script src="supabase.js"></script>
-<script src="server.js?v=20261221k"></script>
-<script src="cloud.js?v=20261221k"></script>
-<script src="brain.js?v=20261221k"></script>
-<script src="otp.js?v=20261221k"></script>
-<script src="live.js?v=20261221k"></script>
-<script src="wide.js?v=20261221k"></script>
+<script src="server.js?v=20261221l"></script>
+<script src="cloud.js?v=20261221l"></script>
+<script src="brain.js?v=20261221l"></script>
+<script src="otp.js?v=20261221l"></script>
+<script src="live.js?v=20261221l"></script>
+<script src="wide.js?v=20261221l"></script>
 <script src="qr.js"></script>
-<script src="screenlink.js?v=20261221k"></script>
-<script src="watchlink.js?v=20261221k"></script>
-<script src="einklink.js?v=20261221k"></script>
-<script src="settings-layout.js?v=20261221k"></script>
+<script src="screenlink.js?v=20261221l"></script>
+<script src="watchlink.js?v=20261221l"></script>
+<script src="einklink.js?v=20261221l"></script>
+<script src="settings-layout.js?v=20261221l"></script>
 
 <meta name="claude:search" content="אפליקציה כהה ויחידה לבאדי שולחני עם מסך עגול ועיניים מונפשות. במסך הבית רואים את הבאדי חי ומה הוא עושה עכשיו, מפעילים אותו בלחיצה (לבבות, דגדוג, חיבוק, ריקוד, פוקוס, שינה, ביקור), ושולחים לחברים הודעות שמורות, לבבות, כיף, הזמנה לאוכל ותמונת מצב, או שולחים את הבאדי לחבק, ללטף, לעשות פרצוף או לקרוא לבאדי של חבר. בהגדרות כותבים את השם שלך ובוחרים פנייה בזכר או בנקבה, ובוחרים לבאדי שם, אופי, עיניים, צורת גוף (10 צורות עם תצוגה חיה), צבע טבעת להודעות, הודעות שמורות, מזג אוויר לפי עיר ומה כל מחווה על המסך עושה.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -583,14 +583,14 @@ body:has(#t-home:not([hidden])) .wrap,body:has(#meRoot:not([hidden])) .wrap{heig
 
 <div id="pool" hidden><div class="buddy" id="buddy"><svg id="stand" viewBox="-15 -15 130 130" aria-hidden="true"></svg><canvas id="scr" aria-label="תצוגה חיה של הבאדי. נגיעה משמחת אותו"></canvas></div></div>
 
-<script src="look.js?v=20261221k"></script>
-<script src="figure.js?v=20261221k"></script>
-<script src="noodle-data.js?v=20261221k"></script>
-<script src="jelly.js?v=20261221k"></script>
-<script src="noodle.js?v=20261221k"></script>
-<script src="voice.js?v=20261221k"></script>
-<script src="radio.js?v=20261221k"></script>
-<script src="news.js?v=20261221k"></script>
+<script src="look.js?v=20261221l"></script>
+<script src="figure.js?v=20261221l"></script>
+<script src="noodle-data.js?v=20261221l"></script>
+<script src="jelly.js?v=20261221l"></script>
+<script src="noodle.js?v=20261221l"></script>
+<script src="voice.js?v=20261221l"></script>
+<script src="radio.js?v=20261221l"></script>
+<script src="news.js?v=20261221l"></script>
 <script>
 
 {
@@ -785,7 +785,7 @@ rounds=local.rounds;shots=local.shots;renderSnap();
  DB.collection('rounds').orderBy('at','desc').limit(10).onSnapshot(q=>{clearTimeout(live);rounds=q.docs.map(d=>({id:d.id,...d.data()})).filter(r=>typeof r.at==='number');renderSnap();loadNames()},()=>{});
  DB.collection('shots').orderBy('at','desc').limit(60).onSnapshot(q=>{shots=q.docs.map(d=>d.data()).filter(x=>x&&typeof x.at==='number');renderSnap();loadNames()},()=>{});
  DB.collection('members').onSnapshot(q=>{members=q.docs.map(d=>({id:d.id,...d.data()}));renderSnap();loadNames();
-  const m=members.find(x=>x.id===ME);if((!m||m.buddy!==st.name)&&!joinBusy){joinBusy=true;DB.doc('members/'+ME).set({buddy:st.name||'',joined:m?.joined||Date.now()}).catch(()=>{}).finally(()=>joinBusy=false)}},()=>{});
+  const m=members.find(x=>x.id===ME);const myBid=(window.BuddyCloud&&window.BuddyCloud.id)||'';if((!m||m.buddy!==st.name||(myBid&&m.bid!==myBid))&&!joinBusy){joinBusy=true;DB.doc('members/'+ME).set({buddy:st.name||'',bid:myBid,joined:m?.joined||Date.now()}).catch(()=>{}).finally(()=>joinBusy=false)}},()=>{});
 })();
 let joinBusy=false;
 C.addEventListener('click',()=>{setExpr(Math.random()<.5?'happy':'love',1400);mouth('grin',1400)});
@@ -800,7 +800,8 @@ const hmN=d=>d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
 const DEMOST=[['in','במשרד'],['busy','בפגישה'],['off','עוד לא הגיע'],['focus','בפוקוס']];
 let MSDB=null,REAL=false;
 const myId=()=>REAL?ME:'me';
-function people(){if(REAL)return members.filter(m=>m.id!==ME).map((m,i)=>{const L=(window.__looks||{})[m.id]||{};return{id:m.id,n:names[m.id]||m.buddy||'חבר/ה',buddy:m.buddy||'',c:L.eye||EYECOLS[(i+2)%EYECOLS.length],es:L.st||'',st:null}});
+/* Gal 2026-12-21: one buddy can run the app on two devices (iPhone + the Android screen): same bid = the same buddy, listed once, never as a friend of itself */
+function people(){if(REAL){const myB=(window.BuddyCloud&&window.BuddyCloud.id)||'',seen=new Set();return members.filter(m=>m.id!==ME&&!(myB&&m.bid===myB)).sort((a,b)=>(a.joined||0)-(b.joined||0)).filter(m=>!m.bid||!seen.has(m.bid)&&seen.add(m.bid)).map((m,i)=>{const L=(window.__looks||{})[m.id]||{};return{id:m.id,n:names[m.id]||m.buddy||'חבר/ה',buddy:m.buddy||'',c:L.eye||EYECOLS[(i+2)%EYECOLS.length],es:L.st||'',st:null}})}
  return st.friends.map((f,i)=>({id:'f'+i,n:f.n,buddy:'',c:f.c,st:DEMOST[i%DEMOST.length]}))}
 const person=id=>id==='all'?{id:'all',n:'כולם'}:people().find(p=>p.id===id)||{id,n:id===myId()?'את/ה':'חבר/ה',c:'#ccc'};
 function avatar(col,size=104,es){const c=document.createElement('canvas');c.width=c.height=size;c.className='av';c.style.setProperty('--ring',col);c.setAttribute('aria-hidden','true');
