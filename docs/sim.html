@@ -737,7 +737,7 @@ let POKES=[],EODJ=0;
 function screenThings(){const L=[],c=bcfg(),rn=clkMin(),calOn=showCal&&!fb&&now>=focusEnd;
  if(c.eodOn!==false&&rn>=360&&rn<=eodMin()+60){const at=eodMin(),left=at-rn;L.push({k:'eod',a:ang(at),R:200,c:hexRGB(c.eodCol,'255,179,71'),w:left>0&&left<=(+c.eodLead||30)?3:1.5,
   say:left<=0?pick(['נגמר היום! הביתה','הנקודה אומרת: יאללה הביתה','זהו, סוף יום. ראיתי!']):left<=(+c.eodLead||30)?pick(['עוד '+inDur(left)+' וזהו!','הטבעת כמעט ריקה...','מחזיק אצבעות לנקודה הזאת']):pick(['עוד '+inDur(left)+' לנקודה','מתי כבר מגיעים לנקודה?','בדקתי: עוד '+inDur(left)])})}
- if(calOn){L.push({k:'now',a:ang(rn),R:205,c:'255,255,255',w:1,say:pick(['השעה '+hm(rn),'הנקודה הלבנה זזה! השעה '+hm(rn),'טיק טק, '+hm(rn)])});
+ if(calOn){L.push({k:'now',a:ang(rn),R:205,c:'255,255,255',w:1,say:pick(['השעה '+hm(rn|0),'הנקודה הלבנה זזה! השעה '+hm(rn|0),'טיק טק, '+hm(rn|0)])});
   const nx=MEET.find(m=>m[1]>rn);if(nx){const live=nx[0]<=rn;L.push({k:'meet',a:(ang(nx[0])+ang(Math.min(nx[1],nx[0]+90)))/2,R:205,c:nx[3]||'120,200,255',w:live?1:2,
    say:live?pick(['עכשיו '+(nx[2]||'פגישה')+'. אני בשקט','ששש... '+(nx[2]||'פגישה')]):pick([(nx[2]||'פגישה')+' בעוד '+inDur(nx[0]-rn),'הקשת הזאת? '+(nx[2]||'פגישה')+' ב-'+hm(nx[0])])})}}
  try{if(arcOn()){const I=arcText();if(I.length)L.push({k:'top',a:-Math.PI/2,R:190,c:I[0].c||'255,211,77',w:1.5,say:pick(['היום: '+I[0].t,'מה כתוב פה למעלה? '+I[0].t])})}}catch(e){}
@@ -745,12 +745,36 @@ function screenThings(){const L=[],c=bcfg(),rn=clkMin(),calOn=showCal&&!fb&&now>
  return L}
 function pokeThing(t,later){const x=M+Math.cos(t.a)*(t.R+12),y=M+Math.sin(t.a)*(t.R+12);POKES.push({x,y,c:t.c,t:now});if(t.k==='eod')EODJ=now;tone(1200,1700,.08,'sine',.05);if(t.say)setTimeout(()=>{if(mode==='idle')toastS(t.say,2600)},later||0)}
 function drawPokes(){POKES=POKES.filter(p=>now-p.t<900);for(const p of POKES){const q=(now-p.t)/900;X.save();X.strokeStyle=`rgba(${p.c},${(1-q)*.9})`;X.lineWidth=3*(1-q)+1;X.beginPath();X.arc(p.x,p.y,6+q*26,0,7);X.stroke();X.restore()}}
-window.__notice=()=>HAB.notice();HAB.notice=function(){const L=screenThings();if(!L.length)return HAB.curious();let tot=L.reduce((a,t)=>a+t.w,0),r=Math.random()*tot,t=L[0];for(const x of L){if((r-=x.w)<=0){t=x;break}}
- busyU=now+3600;say('<b>שם לב</b> למשהו על המסך ובודק אותו');const gx2=Math.cos(t.a)*1.1,gy2=Math.sin(t.a)*1.1;
- gzU=now+1400;gzx=gx2;gzy=gy2;tmp('surprised',350);
- const reach=Math.random()<.55;
- seq([[900,()=>{if(reach&&blobGo('tapit',{ang:t.a,R:t.R-40,force:1}))setTimeout(()=>pokeThing(t,1700),760);else{tmp('happy',900);hop(14);gzU=now+1200;gzx=gx2;gzy=gy2;setTimeout(()=>pokeThing(t),250)}}],
-  [1800,()=>{tmp(t.k==='eod'&&t.w>2?'excited':'happy',900)}]])};
+/* Gal 2026-12-21: several little touch stories (shy poke then laugh, boop, triple poke, zap, sneak, hug, stare-off) */
+const tkf=(K,q,o)=>{let i=0;while(i<K.length-2&&q>K[i+1][0])i++;const a=K[i],b=K[i+1],f=io2(cl01((q-a[0])/((b[0]-a[0])||1))),d=a[1]+(b[1]-a[1])*f,ao=(a[2]||0)+((b[2]||0)-(a[2]||0))*f,tr=(a[3]||0)+((b[3]||0)-(a[3]||0))*f;return{d:d+Math.sin(now/38)*tr,ao}};
+const tpath=K=>(q,B,o)=>{const R=o.R||170,k=tkf(K,q,o),an=o.ang+k.ao*(o.side||1),bk=sstep(.86,1,q),d=k.d*R;return{x:Math.cos(an)*d*(1-bk)+B.x*bk,y:Math.sin(an)*d*(1-bk)+B.y*bk,s:.5+(B.s-.5)*bk}};
+const TJ={jel:{k:55,d:3,soft:.9},tr:{k:12,neck:6},rk:12,rd:4.5,det:85,mw:[.03,.9]};
+Object.assign(BPRE,{
+ tapshy:{...TJ,d:3600,path:tpath([[0,0],[.14,.3,0,5],[.3,.32,0,7],[.42,.6,0,4],[.56,.62,0,6],[.62,1.02],[.68,.3,0,2],[.82,.1],[1,0]])},
+ tap3:{...TJ,d:3000,path:tpath([[0,0],[.2,.92],[.28,1.02],[.34,.86],[.41,1.02],[.47,.86],[.54,1.03],[.66,.9],[.86,.2],[1,0]])},
+ tapzap:{...TJ,d:2900,path:tpath([[0,0],[.25,.96],[.33,1.02],[.38,.2,0,9],[.6,.15,0,5],[.86,.1],[1,0]])},
+ tapsneak:{...TJ,d:4400,path:tpath([[0,0],[.2,.75,.5],[.45,.85,.25],[.55,.95,.08],[.6,1.02,0],[.68,.6,-.5],[.8,.55,-.55],[.88,.2],[1,0]])},
+ taphug:{...TJ,d:3900,path:tpath([[0,0],[.22,.98],[.3,1.04,0,1.5],[.62,1.04,0,1.5],[.7,.95],[.88,.2],[1,0]])}
+});
+let NTC=0;
+function tapLaugh(n=1){tmp('glee',1500);toastS(n>1?'חי חי חי':'חי חי',1400);seq([[0,()=>hop(9)],[190,()=>hop(6)],[190,()=>hop(9)],[200,()=>hop(4)]]);tone(900,1100,.08,'sine',.04);tone(1000,1250,.08,'sine',.04,.2);tone(950,1200,.08,'sine',.04,.42)}
+function tapZap(t){POKES.push({x:M+Math.cos(t.a)*(t.R+12),y:M+Math.sin(t.a)*(t.R+12),c:'255,240,140',t:now+120});glowSet('255,235,120',.9);tone(2400,600,.12,'square',.05);tone(1800,500,.1,'sawtooth',.03,.05)}
+window.__notice=k=>HAB.notice(k);HAB.notice=function(force){const L=screenThings();if(!L.length)return HAB.curious();let tot=L.reduce((a,t)=>a+t.w,0),r=Math.random()*tot,t=L[0];for(const x of L){if((r-=x.w)<=0){t=x;break}}
+ busyU=now+8000;const gx2=Math.cos(t.a)*1.1,gy2=Math.sin(t.a)*1.1,look=ms=>{gzU=now+ms;gzx=gx2;gzy=gy2};look(1500);
+ const SC=[['shy',3],['boop',2],['triple',2],['zap',1.5],['sneak',1.5],['hug',t.k==='song'||t.k==='eod'?2:1],['stare',1.5]].filter(x=>x[0]!==NTC);
+ let k=force&&SC.find(x=>x[0]===force)?force:null;if(!k){let w=SC.reduce((a,x)=>a+x[1],0)*Math.random();for(const x of SC)if((w-=x[1])<=0){k=x[0];break}}NTC=k;
+ const go=(p,at,after)=>{if(blobGo(p,{ang:t.a,R:t.R-40,force:1,side:Math.random()<.5?1:-1})){for(const ms of[].concat(at))setTimeout(()=>{POKES.push({x:M+Math.cos(t.a)*(t.R+12),y:M+Math.sin(t.a)*(t.R+12),c:t.c,t:now});if(t.k==='eod')EODJ=now;tone(1200,1700,.08,'sine',.05)},ms);return true}
+  tmp('happy',900);hop(14);look(1200);setTimeout(()=>pokeThing(t),250);return false};
+ const sayT=ms=>{if(t.say)setTimeout(()=>{if(mode==='idle')toastS(t.say,2600)},ms)};
+ say('<b>שם לב</b> למשהו על המסך ובודק אותו');
+ if(k==='shy'){tmp('worried',650);seq([[700,()=>{look(4000);go('tapshy',2230)}],[3500,()=>{tapLaugh(2);setTimeout(()=>toastS('זה לא נושך!',1700),1300)}]]);sayT(6400)}
+ else if(k==='boop'){tmp('surprised',350);seq([[900,()=>{if(go('tapit',760))sayT(1700)}],[1800,()=>tmp(t.k==='eod'&&t.w>2?'excited':'happy',900)]])}
+ else if(k==='triple'){tmp('skeptic',850);seq([[900,()=>go('tap3',[840,1230,1620])],[3000,()=>{tmp('glee',1200);toastS('עוד פעם!',1300)}]]);sayT(5400)}
+ else if(k==='zap'){tmp('surprised',350);seq([[900,()=>{go('tapzap',960);setTimeout(()=>tapZap(t),960)}],[1000,()=>{tmp('surprised',600);hop(22)}],[1900,()=>{tmp('confused',1000);toastS('אאוץ\', זה חשמלי',1600)}],[1500,()=>tapLaugh(1)]])}
+ else if(k==='sneak'){tmp('mischief',850);seq([[900,()=>{look(4600);go('tapsneak',2640)}],[4500,()=>{tmp('mischief',1300);toastS('לא הייתי פה',1500)}]]);sayT(7000)}
+ else if(k==='hug'){tmp('love',850);seq([[900,()=>{look(4200);go('taphug',[1170,2400])}],[1500,()=>toastS('שלי.',1300)],[2500,()=>tmp('love',1200)]]);sayT(6000)}
+ else{tmp('skeptic',1500);look(3600);seq([[1300,()=>tmp('skeptic',1200)],[1100,()=>{POKES.push({x:M+Math.cos(t.a)*(t.R+12),y:M+Math.sin(t.a)*(t.R+12),c:t.c,t:now});if(t.k==='eod')EODJ=now;tone(700,1400,.06,'sine',.04)}],[250,()=>{tmp('surprised',600);hop(24)}],[800,()=>{tmp('mischief',1300);toastS('ראיתי אותך זז',1600)}]]);sayT(5200)}
+};
 
 function habit(n){if(poop&&!n){nextHabit=now+8000;return}if(!gate(2,'habit')){nextHabit=now+R(6000,10000);return}if(!n&&now-uT>90000&&Math.random()<.5&&blobGo('bored')){nextHabit=now+R(14000,26000);return}nextHabit=now+R(12000,26000);if(!n){const r=Math.random();if(r<.3)n='bored';else if(r<.5)n=pick(['glass','knock','peek','escape','wipe']);else if(r<.6)n=pick(['leak','mirror','hide'])}if(n)return HAB[n]();if(Math.random()<.3&&holReact())return;{const nm=nowMin();if(nm<630&&Math.random()<.3){fbGo(pick(MORNING));return}if(Math.random()<.12){fbGo(pick(['dance','stretch','shrug','cheer']));return}}{const h=curHol();if(h&&h.k==='fest'&&Math.random()<.3){glowSet(h.t.includes('עצמאות')?'90,150,255':'255,200,90',.7);tmp('excited',900);hop(14);toastS(h.t.split(' · ')[0],2200);return}}
  const t=nowMin();const pool=['sneeze','hiccup','fly','doze','yawn','curious'];
