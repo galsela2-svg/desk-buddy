@@ -126,7 +126,7 @@ async function stTok(){if(ST.tok&&Date.now()<ST.exp-30000)return ST.tok;if(Date.
 async function stApi(path,method='GET',body){const t=await stTok();if(!t)throw new Error('notok');const go=pp=>fetch('https://api.spotify.com/v1/me'+pp,{method,headers:{Authorization:'Bearer '+t,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});let r=await go(path);
   /* Gal 2026-12-20: has Premium. A refused player command = no active device / restricted action: retry once on the device, never say "Premium only" */
   if((r.status===403||r.status===404)&&method!=='GET'&&path.startsWith('/player')){try{const dj=await (await fetch('https://api.spotify.com/v1/me/player/devices',{headers:{Authorization:'Bearer '+t}})).json();const dv=(dj.devices||[]).find(x=>x.is_active)||(dj.devices||[])[0];if(dv&&dv.id)r=await go(path+(path.includes('?')?'&':'?')+'device_id='+encodeURIComponent(dv.id))}catch(_){}}
-  if(r.status===401){ST.tok='';throw new Error('notok')}if(r.status===403&&(path.includes('library')||path.includes('tracks')))throw new Error('scope');if(!r.ok&&r.status!==204&&r.status!==202)throw new Error('x');
+  if(r.status===401){ST.tok='';throw new Error('notok')}if(r.status===403&&(path.includes('library')||path.includes('tracks')||path.includes('playlists')))throw new Error('scope');if(!r.ok&&r.status!==204&&r.status!==202)throw new Error('x');
   return r.status===200&&(r.headers.get('content-type')||'').includes('json')?r.json():null}
 async function stLib(m,id){const u=encodeURIComponent('spotify:track:'+id);try{return await stApi((m==='GET'?'/library/contains':'/library')+'?uris='+u,m)}catch(e){if(e.message==='notok'||e.message==='scope')throw e;return await stApi((m==='GET'?'/tracks/contains':'/tracks')+'?ids='+id,m)}}
 async function stLiked(id){if(id in ST.liked)return ST.liked[id];try{const a=await stLib('GET',id);ST.liked[id]=Array.isArray(a)&&a[0]?1:0}catch(e){ST.liked[id]=-1}return ST.liked[id]}
@@ -154,8 +154,8 @@ async function stAct(k,o){if(!(await stTok()))return false;
   else if(k==='pl'&&o&&/^spotify:/.test(String(o.uri||'')))await stApi('/player/play','PUT',{context_uri:String(o.uri)});
   return true}
 /* the owner's playlists as covers on the remote (Gal 2026-12-20) */
-async function stLists(){ST.plAt=Date.now();try{const j=await stApi('/playlists?limit=20');const L=((j&&j.items)||[]).filter(x=>x&&x.uri).map(x=>({n:x.name||'',uri:x.uri,img:(x.images&&x.images.length?(x.images[x.images.length>1?1:0]||x.images[0]).url:'')||''}));if(L.length)sprPost({buddy:'voice',k:'spl',L})}catch(_){}}
-addEventListener('message',async e=>{const f=frame();if(!f||e.source!==f.contentWindow)return;const d=e.data;if(!d||d.buddy!=='sp'||!sb||!P||!OWNER)return;
+async function stLists(){ST.plAt=Date.now();try{const j=await stApi('/playlists?limit=20');const L=((j&&j.items)||[]).filter(x=>x&&x.uri).map(x=>({n:x.name||'',uri:x.uri,img:(x.images&&x.images.length?(x.images[x.images.length>1?1:0]||x.images[0]).url:'')||''}));sprPost({buddy:'voice',k:'spl',L,err:L.length?'':'none'})}catch(e){sprPost({buddy:'voice',k:'spl',L:[],err:/scope/.test(String(e&&e.message))?'scope':'x'})}}
+addEventListener('message',async e=>{const f=frame();if(!f||e.source!==f.contentWindow)return;const d=e.data;if(!d||d.buddy!=='sp'||!sb||!P||!OWNER)return;if(d.k==='lists'){stLists();return}
   if(!['toggle','next','prev','like','shuf','pl'].includes(d.k))return;
   let done=false;try{done=await stAct(d.k,d)}catch(er){if(er.message!=='notok'){sprPost({buddy:'voice',k:'spr',err:er.message==='scope'?'scope':'x'});done=true}}
   if(!done&&(d.k==='shuf'||d.k==='pl'))return;

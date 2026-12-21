@@ -238,16 +238,16 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=20261221g"></script>
-<script src="figure.js?v=20261221g"></script>
+<script src="look.js?v=20261221h"></script>
+<script src="figure.js?v=20261221h"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=20261221g"></script>
-<script src="noodle-data.js?v=20261221g"></script>
-<script src="jelly.js?v=20261221g"></script>
-<script src="noodle.js?v=20261221g"></script>
-<script src="news.js?v=20261221g"></script>
-<script src="side.js?v=20261221g"></script>
+<script src="anim.js?v=20261221h"></script>
+<script src="noodle-data.js?v=20261221h"></script>
+<script src="jelly.js?v=20261221h"></script>
+<script src="noodle.js?v=20261221h"></script>
+<script src="news.js?v=20261221h"></script>
+<script src="side.js?v=20261221h"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -973,7 +973,7 @@ const GA={
  quiet:()=>{if(window.parent!==window){try{window.parent.postMessage({buddy:'quiet'},'*')}catch(_){}}else{const on=!window.__qm;window.__qm=on;toastS(on?'מצב שקט. מעכשיו אני רק כותב.':'חזרתי לדבר!',2200)}},
  blob:()=>{BLB=null;blobSpin()},
  body:()=>{if(typeof stepBack==='function')stepBack()},
- dance:()=>fbGo('dance'),
+ dance:()=>fbGo(danceK()),
  snapshot:()=>startSnap('me'),
  none:()=>{}};
 function doG(g,x,y){const a=gmap(g);if(a==='none')return true;if(a!=='tickle'&&a!=='react')calmLaugh();if(busyAny()&&g!=='tap')snapHome();if(mode==='sleep'&&a!=='sleep'&&a!=='react'){wake('נגיעה <b>העירה</b> אותו.')}(GA[a]||GA.react)(x,y);return true}
@@ -1235,6 +1235,17 @@ const FB={
    const ph=(e-700)/560,w=Math.sin((e-700)/130);return{arms:[2.3+.45*w,2.3-.45*w],y:hopY(ph%1,22),squash:landSq(ph),lean:.12*Math.sin((e-700)/560*Math.PI),mouth:'open',happy:1}}},
  cheer:{d:3800,txt:'יששש! 🎉',ring:'255,211,77',p:e=>KF(e,[[0,{squash:1,arms:[.2,.2]}],[350,{squash:.8,arms:[.6,.6],y:0}],[650,{squash:1.15,arms:[2.8,2.8],y:-70},eob],[950,{squash:1,y:-20}],[1150,{squash:.85,y:0}],[1350,{squash:.8,arms:[.8,.8]}],[1650,{squash:1.15,arms:[2.8,2.8],y:-80},eob],[2000,{squash:.86,y:0}],[2300,{squash:1,arms:[2.2,.3],mouth:'open'}],[2600,{arms:[2.9,.3],y:-8}],[2900,{arms:[2.2,.3],y:0}],[3200,{arms:[2.9,.3],y:-8}],[3800,{arms:[.3,.3],y:0}]])},
  dance:{d:6500,txt:'♪ ♫',p:e=>{const b=e/400,beat=b%1,step=Math.floor(b/2)%2?1:-1;return{squash:beat<.15?.9:1+.04*Math.sin(beat*Math.PI),y:hopY(beat,10),lean:.22*Math.sin(b*Math.PI/2),x:42*Math.sin(b*Math.PI/4),flip:Math.sin(b*Math.PI/4)<0,arms:[1.4+1.2*Math.sin(b*Math.PI),1.4-1.2*Math.sin(b*Math.PI)],happy:1,mouth:Math.floor(b)%4===3?'open':undefined}}},
+ /* Gal 2026-12-21: ten more dances, each its own style; danceK() picks one at random (never the same twice in a row) */
+ danceTw:{d:6500,txt:'♪ טוויסט',p:e=>{const b=e/300,s1=Math.sin(b*Math.PI);return{lean:.32*s1,squash:.9+.05*Math.cos(b*Math.PI*2),y:-4+3*Math.sin(b*Math.PI*2),x:8*Math.sin(b*Math.PI/4),arms:[1.5-.9*s1,1.5+.9*s1],happy:1,mouth:Math.floor(b)%6===5?'open':undefined}}},
+ danceDi:{d:6800,txt:'♪ דיסקו',p:e=>{const b=e/450,i=Math.floor(b),up=i%2===0,q=eob(Math.min(1,(b%1)/.35)),sd=Math.floor(i/4)%2?1:-1;return{arms:sd>0?[up?.2+2.7*q:2.9-2.7*q,.5]:[.5,up?.2+2.7*q:2.9-2.7*q],lean:.16*sd*(up?q:1-q),y:hopY(b%1,8),x:20*sd,flip:sd<0,happy:1,mouth:up?'open':undefined}}},
+ danceRo:{d:6600,txt:'♪ רובוט',p:e=>{const i=Math.floor(e/330),P=[[0,1.6],[1.6,1.6],[1.6,0],[3,0],[3,3],[1.6,3],[0,0],[1.6,1.6]][i%8],j=(e%330)<60?3:0;return{arms:P,lean:(i%4<2?.1:-.1),x:(i%8<4?-14:14),y:-j,squash:1-(j?.03:0),mouth:'flat'}}},
+ danceSa:{d:7000,txt:'♪ סלסה',p:e=>{const b=e/380,k=Math.floor(b)%4,ph=b%1,sx=[1,0,-1,0][k],w=Math.sin(b*Math.PI);return{x:26*sx*(k%2?1-ph:ph)+ (k%2?26*sx:0)*0,lean:.2*w,squash:1+.04*Math.sin(b*Math.PI*2),y:hopY(ph,5),arms:[1.2+.8*w,2.2-.8*w],flip:w<0,happy:1}}},
+ danceHo:{d:7000,txt:'♪ הורה',p:e=>{const b=e/350,ph=b%1,dir=Math.floor(b/8)%2?-1:1,xs=((b%8)/8)*2-1;return{x:dir*60*xs,flip:dir<0,y:hopY(ph,26),squash:landSq(ph),arms:[2.5+.25*Math.sin(b*Math.PI),2.5-.25*Math.sin(b*Math.PI)],lean:.1*dir,happy:1,mouth:'open'}}},
+ danceMw:{d:7200,txt:'♪ הליכת ירח',p:e=>{const q=(e%3600)/3600,dir=Math.floor(e/3600)%2?1:-1,st=(e/450)%1;return{x:dir*(-70+140*q),flip:dir>0,lean:-.12,squash:1-.04*Math.abs(Math.sin(st*Math.PI)),y:-3*Math.abs(Math.sin(st*Math.PI)),arms:[.5+.5*Math.sin(st*Math.PI*2),.5-.5*Math.sin(st*Math.PI*2)],mouth:'o'}}},
+ danceWv:{d:6500,txt:'♪ גל',p:e=>{const b=e/520,w=Math.sin(b*Math.PI*2);return{squash:1+.16*w,y:-10*Math.max(0,w),lean:.12*Math.sin(b*Math.PI*2-1.2),arms:[1.5+1.3*Math.sin(b*Math.PI*2-.6),1.5+1.3*Math.sin(b*Math.PI*2-2.2)],happy:1}}},
+ dancePo:{d:6000,txt:'♪ קפצני',p:e=>{const b=e/420,ph=b%1,top=Math.sin(ph*Math.PI);return{y:hopY(ph,48),squash:landSq(ph)*(ph<.1?.88:1),arms:[.2+2.7*top,.2+2.7*top],x:12*Math.sin(b*Math.PI/2),lean:.06*Math.sin(b*Math.PI),mouth:top>.7?'open':undefined,happy:1}}},
+ danceSp:{d:6400,txt:'♪ פירואט',p:e=>{const b=e/240,ph=(e%2400)/2400,lift=Math.sin(ph*Math.PI);return{flip:Math.floor(b)%2===1,sc:1-.08*Math.abs(Math.cos(b*Math.PI)),y:-26*lift,squash:1.08,arms:[2.85,2.85],lean:.04*Math.sin(b*Math.PI),happy:1}}},
+ danceWa:{d:7600,txt:'♪ ואלס',p:e=>{const b=e/600,w=Math.sin(b*Math.PI*2/3);return{x:55*Math.sin(b*Math.PI/3),lean:.24*w,squash:1+.03*Math.sin(b*Math.PI*2),y:-6*Math.abs(Math.sin(b*Math.PI)),arms:[2.1+.5*w,1.0-.5*w],flip:Math.cos(b*Math.PI/3)<0,happy:1}}},
  stretch:{d:5200,txt:'אאאה... מתיחה 🧘',p:e=>KF(e,[[0,{arms:[0,0],squash:1}],[500,{squash:.9,arms:[.3,.3]}],[1900,{arms:[2.95,2.95],squash:1.18,lean:-.08,mouth:'o'}],[3100,{arms:[2.95,2.95],squash:1.2,lean:.08,mouth:'o'}],[3500,{arms:[2.6,2.6],squash:.92,lean:0}],[3800,{arms:[.3,.3],squash:1.04}],[4100,{squash:.97}],[4400,{squash:1,arms:[0,0],happy:1}]])},
  shrug:{d:3200,txt:'¯\\_(ツ)_/¯',p:e=>KF(e,[[0,{arms:[0,0]}],[200,{squash:.94}],[450,{arms:[1.5,1.5],squash:1.04,y:-8,lean:.14,mouth:'flat'},eob],[1900,{arms:[1.45,1.45],y:-6,lean:.18,mouth:'flat'}],[2500,{arms:[0,0],squash:.97,y:0,lean:0}],[2800,{squash:1}]])},
  bye:{d:6500,txt:'ביי! נתראה מחר 👋',p:e=>{if(e<3000){const w=Math.sin(e/140);return{arms:[0,2.4+.45*w],lean:.06*w,happy:1,mouth:'open'}}if(e<3400)return KF(e-3000,[[0,{squash:1}],[200,{squash:.88,lean:.15}],[400,{squash:1,lean:.25}]]);const q=(e-3400)/3100;return{pose:'run',flip:true,x:q*260,sc:1-q*.75,y:hopY(((e-3400)/260)%1,8)}}},
@@ -1244,8 +1255,9 @@ const FB={
  point:{d:5200,txt:'פגישה בעוד 5 דקות! ⏰',ring:'120,200,255',p:e=>{const n=nowMin()+5,hA=((Math.floor(n/60)%12)+(n%60)/60)/12*2*Math.PI,mA=(n%60)/60*2*Math.PI,q=eob(Math.min(1,Math.max(0,(e-300)/900))),rest=Math.PI;/* human clock: short arm = hour, long arm = minutes (of the meeting) */return{hands:[rest+(hA-rest)*q,rest+(mA-rest)*q+(e<1200?0:.03*Math.sin(e/200))],squash:e<300?1-.1*(e/300):1,mouth:e>1200&&e<2600?'o':undefined,look:0}}},
  love:{d:4400,txt:'❤️',ring:'255,110,170',p:e=>e<700?KF(e,[[0,{}],[300,{squash:.9}],[700,{arms:[2.95,2.95],squash:1.06,happy:1},eob]]):{arms:[2.95,2.95],lean:.12*Math.sin(e/500),y:hopY(((e-700)/900)%1,6),happy:1,heart:1}},
  nap:{d:6500,txt:'נמנום קטן... 💤',p:e=>e<900?KF(e,[[0,{}],[400,{arms:[2.4,2.4],squash:1.12,mouth:'o'}],[900,{squash:.9}]]):{pose:'sleep',squash:1+.03*Math.sin(e/700)}}};
-const FBN={call:'קורא לך (מנופף, העיגול מהבהב)',cheer:'קופץ משמחה',dance:'רוקד',stretch:'מתמתח',shrug:'מושך בכתפיים',bye:'מנופף ביי והולך',hello:'רץ פנימה ואומר בוקר טוב',drink:'שותה משהו',hungry:'משפשף בטן רעבה',point:'מצביע על השעון',love:'שולח לב בידיים',nap:'נשכב לנמנם'};
-function fbGo(k,cb){if(faint)return;if(!gate(2,'fb:'+k))return;if(scene||stay||runHome)return;if(mode==='sleep'&&k!=='hello')return;fb={k,t0:now,d:FB[k].d,cb};busyU=now+FB[k].d+500;if(FB[k].ring)flash=null;toastS(FB[k].txt,FB[k].d-800);
+const FBN={call:'קורא לך (מנופף, העיגול מהבהב)',cheer:'קופץ משמחה',dance:'רוקד',danceTw:'רוקד טוויסט',danceDi:'רוקד דיסקו',danceRo:'רוקד כמו רובוט',danceSa:'רוקד סלסה',danceHo:'רוקד הורה',danceMw:'עושה הליכת ירח',danceWv:'רוקד גלים',dancePo:'קופץ כמו בהופעה',danceSp:'מסתובב כמו בבלט',danceWa:'רוקד ואלס',stretch:'מתמתח',shrug:'מושך בכתפיים',bye:'מנופף ביי והולך',hello:'רץ פנימה ואומר בוקר טוב',drink:'שותה משהו',hungry:'משפשף בטן רעבה',point:'מצביע על השעון',love:'שולח לב בידיים',nap:'נשכב לנמנם'};
+const isDance=k=>/^dance/.test(k||'');let lastDance='';function danceK(){const K=Object.keys(FB).filter(k=>isDance(k)&&k!==lastDance);return lastDance=K[Math.floor(Math.random()*K.length)]}
+function fbGo(k,cb){if(k==='dance')k=danceK();if(faint)return;if(!gate(2,'fb:'+k))return;if(scene||stay||runHome)return;if(mode==='sleep'&&k!=='hello')return;fb={k,t0:now,d:FB[k].d,cb};busyU=now+FB[k].d+500;if(FB[k].ring)flash=null;toastS(FB[k].txt,FB[k].d-800);
  if(k==='call'){chime&&chime()}say(`<b>גוף מלא: ${FBN[k]}</b>. הוא נסוג אחורה, הופך לדמות ומתנועע. הקשה מחזירה אותו לעיניים.`)}
 function fbEnd(tapped){const f=fb;fb=null;tmp('happy',700);hop(10);if(f&&f.cb)f.cb(tapped)}
 const RB=window.BuddyNoodle,RBM={call:'Wave',cheer:'Jump',dance:'Dance',bye:'Wave',hello:'Wave'},isRobot=()=>/^robot/.test(animal);
@@ -1255,13 +1267,13 @@ function drawRobDemo(){if(DEMOACT[robDemo.c]&&RB.act){const e=(now-robDemo.t0)/1
  const walk=/Walk|Run/.test(robDemo.c),x=walk?M-150+((e*120)%300):M;RB.draw(X,robDemo.c,Math.min(e,reps===1?d-.001:e),x,M+170,250,eyeCol,{loop:reps>1,blink:blinkFrac(),kind:myKind()})}
 function drawFB(){const f=fb,e=now-f.t0;if(e>f.d){fbEnd(false);return}const D=FB[f.k],p=D.p(e)||{},OUT=1300,IN=1000,outQ=Math.max(0,1-(f.d-e)/OUT),zq=outQ>0?eio(outQ):(e<IN?1-eio(e/IN):0),k=1-zq;
  let sc=1.45*(p.sc||1);const gx0=M+(p.x||0),gy=M+140+(p.y||0),HH=sc*FIGK*112,hfr=(RB&&RB.headFrac)||.78,FH=HH/hfr,hd=f.hd||[gx0,gy-HH,FH*.248],hx=hd[0],hy=hd[1],eo=hd[2]*.38,qo=zq,Z=1+qo*2.6;
- X.save();(RING[f.k]||(()=>{}))(e,Math.min(1,e/500)*(1-outQ));X.restore();
+ X.save();(RING[isDance(f.k)?'dance':f.k]||(()=>{}))(e,Math.min(1,e/500)*(1-outQ));X.restore();
  X.save();if(zq>0){X.translate(hx+(M-hx)*qo,hy+(M-hy)*qo);X.scale(Z,Z);X.translate(-hx,-hy)}X.globalAlpha=k;const jl=(f.jolt&&now-f.jolt<600?-.2*Math.sin((now-f.jolt)/600*Math.PI):0);
  if(D.act&&RB&&RB.ok&&RB.act){const r=RB.act(X,D.act,e/1000,gx0,gy,FH,eyeCol,{kind:myKind(),lean:jl,armK:Math.min(1,k*1.3),extra:holId(curHol())==='purim'?'party':undefined,...(f.jolt&&now-f.jolt<900?{mouth:'o',eyeH:1.15,eyeY:0,happy:false}:{})});if(r)f.hd=r.head}
- else{if(D.morning)drawMorningProps(f,p,gx0,gy,sc,e,0);const rc=!D.morning?(p.pose==='run'?'Running':RBM[f.k]):null;if(rc&&RB&&RB.ok)RB.draw(X,rc,e/1000,gx0,gy,FH,eyeCol,{flip:!!p.flip,blink:blinkFrac(),kind:myKind(),armK:Math.min(1,k*1.3)});else drawBody(X,animal,gx0,gy,sc,eyeCol,{...p,ph:0,lean:(p.lean||0)+jl,armK:Math.min(1,k*1.3)});if(D.morning)drawMorningProps(f,p,gx0,gy,sc,e,1)}
+ else{if(D.morning)drawMorningProps(f,p,gx0,gy,sc,e,0);const rc=!D.morning?(p.pose==='run'?'Running':(RBM[f.k]||(isDance(f.k)?'Dance':null))):null;if(rc&&RB&&RB.ok)RB.draw(X,rc,e/1000,gx0,gy,FH,eyeCol,{flip:!!p.flip,blink:blinkFrac(),kind:myKind(),armK:Math.min(1,k*1.3)});else drawBody(X,animal,gx0,gy,sc,eyeCol,{...p,ph:0,lean:(p.lean||0)+jl,armK:Math.min(1,k*1.3)});if(D.morning)drawMorningProps(f,p,gx0,gy,sc,e,1)}
  if(p.heart){X.fillStyle='#ff6fae';heart(gx0,gy-sc*FIGK*190,34+6*Math.sin(now/150))}
  X.restore();X.save();if(zq>0){X.fillStyle=eyeCol;X.shadowColor=eyeCol;X.shadowBlur=20;X.globalAlpha=Math.min(1,zq*1.6);const bx=hx+(M-hx)*qo,by=hy+(M-hy)*qo,er=hd[2];for(const sd of[-1,1]){const zx=bx+sd*eo*Z,zw=er*.28*Z,zh=er*.5*Z,cx=zx+(M+sd*86-zx)*qo,cy=by+er*.02*Z+(M-by-er*.02*Z)*qo,w=zw+(96-zw)*qo,h=zh+(118-zh)*qo;rr(cx-w/2,cy-h/2,w,h,Math.min(w,h)/2*.7);X.fill()}X.globalAlpha=1;X.shadowBlur=0}
- if(f.k==='dance'&&Math.random()<.05)parts.push({k:'ha',t:pick(['♪','♫']),x:M+R(-120,120),y:M-60,vx:R(-15,15),vy:-50,l:1.4,s:30,c:eyeCol});
+ if(isDance(f.k)&&Math.random()<.05)parts.push({k:'ha',t:pick(['♪','♫']),x:M+R(-120,120),y:M-60,vx:R(-15,15),vy:-50,l:1.4,s:30,c:eyeCol});
  X.restore()}
 
 /* ---------- "תמונת מצב!" snapshot round ---------- */
@@ -1305,7 +1317,7 @@ Object.assign(FB,{
 Object.assign(FBN,{coffee:'יושב עם רגליים למעלה ושותה קפה',slump:'שפוף ועייף עם קפה',paper:'קורא עיתון',toilet:'יושב בשירותים ומשחק בטלפון'});
 const FBANNOY={_:['רגע! אני באמצע! 😤','אוף, בדיוק כשהיה כיף','מה? מה? אני עסוק!','שניה... עוד שניה...'],dance:['אל תעצור/י לי את הקצב! 💃','רגע, זה החלק הכי טוב בשיר'],stretch:['אאאי, באמצע מתיחה!','רגע, עוד לא התיישרתי'],nap:['זזזז... עוד חמש דקות 😴','מממ... מי זה?'],drink:['גלוג... רגע, אני שותה! 💧'],hungry:['אני רעב, אל תדבר איתי 🍽️'],bye:['אני כבר בדרך הביתה! 👋'],hello:['רגע, עוד לא נכנסתי!'],coffee:['לא לפני הקפה הראשון! ☕😤','שששש... אני מתעורר','דקה! רק לגימה אחת'],slump:['עוד חמש דקות... 😩','אני מת, תחזור/י אחרי הקפה','זזזז... 😴'],paper:['רגע, אני באמצע כתבה! 📰','שששש... זה החלק המעניין','את/ה רואה שאני קורא?'],toilet:['תפוס!!! 🚽😳','אפשר קצת פרטיות?!','דפוק/ה בדלת לפחות!']};
 function fbTap(){const f=fb,D=FB[f.k];if(f.k==='call'){fbEnd(true);return}
- if(!f.annoyed||now-f.annoyed>8000){f.annoyed=now;f.t0=Math.min(f.t0,now-1000);f.d=Math.max(f.d,now-f.t0+6000);toastS(pick(FBANNOY[f.k]||FBANNOY._),2200);f.jolt=now;emo.blush=f.k==='toilet'?1:emo.blush;tone(f.k==='toilet'?900:300,f.k==='toilet'?1200:220,.12,'triangle',.05);
+ if(!f.annoyed||now-f.annoyed>8000){f.annoyed=now;f.t0=Math.min(f.t0,now-1000);f.d=Math.max(f.d,now-f.t0+6000);toastS(pick(FBANNOY[isDance(f.k)?'dance':f.k]||FBANNOY._),2200);f.jolt=now;emo.blush=f.k==='toilet'?1:emo.blush;tone(f.k==='toilet'?900:300,f.k==='toilet'?1200:220,.12,'triangle',.05);
   say(`הפרעת לו באמצע (${FBN[f.k]}) אז הוא <b>מגיב בצורה מצחיקה</b>. הקשה נוספת או לחיצה ארוכה = התעקשת, והוא חוזר לעניין.`);return}
  const cb=f.cb;stopAll();callHome();setTimeout(()=>toastS('טוב טוב, הגעתי! מה צריך? 👀',1800),2500);if(cb)cb(true);say('<b>התעקשת</b>: הוא עוזב הכול ורץ מהר מרחוק אליך, גדל, וחוזר למצב עיניים.')}
 function drawMorningProps(f,p,x,gy,sc,e,stage){const col=eyeCol;X.save();X.strokeStyle=col;X.lineWidth=4;X.lineCap='round';X.lineJoin='round';X.shadowColor=col;X.shadowBlur=8;const sh=(p.seatH||46)*sc;
@@ -1528,10 +1540,10 @@ const RWX={d:null,at:0,city:'',busy:0};
 function rwxCode(c,pr){return c>=95?['⛈️','סערה','rain']:c>=71&&c<=77?['🌨️','שלג','cold']:c>=51||pr>0?['🌧️','גשום','rain']:c>=45?['🌫️','ערפל','sun']:c===3?['☁️','מעונן','sun']:c===2?['⛅','מעונן חלקית','sun']:['☀️','בהיר','sun']}
 async function realWx(force){const city=(cityName||'קבוצת יבנה').trim();if(RWX.busy||(!force&&RWX.d&&RWX.city===city&&Date.now()-RWX.at<9e5))return;RWX.busy=1;
  try{let lat=31.817,lon=34.722;if(!/יבנה/.test(city)){const g=await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=he&name='+encodeURIComponent(city))).json();if(g.results&&g.results[0]){lat=g.results[0].latitude;lon=g.results[0].longitude}}
-  const w=await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,precipitation,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&hourly=precipitation_probability&timezone=Asia%2FJerusalem&forecast_days=4`)).json();
+  const w=await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,precipitation,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&hourly=precipitation_probability&timezone=Asia%2FJerusalem&forecast_days=8`)).json();
   const T=Math.round(w.current.temperature_2m),code=w.current.weather_code,pr=w.current.precipitation||0,mx=Math.round(w.daily.temperature_2m_max[0]),mn=Math.round(w.daily.temperature_2m_min[0]),pp=w.daily.precipitation_probability_max[0]||0;
   let rainAt='';try{const h=w.hourly,cur=w.current.time.slice(0,13);for(let i=0;i<h.time.length;i++)if(h.time[i].slice(0,13)>=cur&&h.precipitation_probability[i]>=50){rainAt=h.time[i].slice(11,16);break}}catch(e){}
-  const k=rwxCode(code,pr);let days=[];try{const D=w.daily;days=[1,2,3].filter(i=>D.time[i]).map(i=>({d:D.time[i],mx:Math.round(D.temperature_2m_max[i]),mn:Math.round(D.temperature_2m_min[i]),pp:D.precipitation_probability_max[i]||0,ic:rwxCode(D.weather_code[i],0)[0]}))}catch(_){}
+  const k=rwxCode(code,pr);let days=[];try{const D=w.daily;days=[1,2,3,4,5,6,7].filter(i=>D.time[i]).map(i=>({d:D.time[i],mx:Math.round(D.temperature_2m_max[i]),mn:Math.round(D.temperature_2m_min[i]),pp:D.precipitation_probability_max[i]||0,ic:rwxCode(D.weather_code[i],0)[0]}))}catch(_){}
   RWX.d={T,mx,mn,pp,code,ic:(!w.current.is_day&&k[0]==='☀️')?'🌙':k[0],sky:k[1],rainAt,days};RWX.at=Date.now();RWX.city=city;
   const st=mx>=31?'hot':mx<=13?'cold':k[2];if(simT<0&&st!==wx){try{weather(st)}catch(e){wx=st}}}catch(e){}RWX.busy=0}
 setTimeout(()=>realWx(),1500);setInterval(()=>realWx(),9e5);
@@ -2424,7 +2436,7 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
  function music(){const S=L2.mus;if(!S)return;if(!S.ph||now>S.ph.u){const on=!S.ph||!S.ph.on;S.ph={on,u:now+(on?R(14000,28000):R(15000,35000))}}
   if(!S.nx)S.nx=now+R(20000,40000);
   if(now>S.nx&&!S.talk){S.nx=now+R(45000,90000);if(mode==='idle'&&!busyAny()&&!BLB&&typeof uT!=='undefined'&&now-uT>4000){const r=Math.random();
-   if(r<.22)fbGo('dance');else if(r<.34)fbGo('guitar');else if(r<.44&&blobGo('stroll',{force:true,dir:Math.random()<.5?-1:1})){}else if(r<.52){try{blobGo('excited')}catch(_){}}else if(r<.72){HAB.drum();setTimeout(()=>tmp('glee',3000),60);toastS(pick(['איזה קטע!','השיר הזה!','מתופף לך פה']),1500)}else{S.lost={t0:now};tmp('happy',3800)}}}
+   if(r<.22)fbGo(danceK());else if(r<.34)fbGo('guitar');else if(r<.44&&blobGo('stroll',{force:true,dir:Math.random()<.5?-1:1})){}else if(r<.52){try{blobGo('excited')}catch(_){}}else if(r<.72){HAB.drum();setTimeout(()=>tmp('glee',3000),60);toastS(pick(['איזה קטע!','השיר הזה!','מתופף לך פה']),1500)}else{S.lost={t0:now};tmp('happy',3800)}}}
   if(S.talk){/* talk radio: he listens. head a little to the side, slow nods, sometimes reacts to what he hears */if(mode!=='idle'||busyAny())return;if(!S.tk)S.tk={nx:now+R(25000,50000),nod:now+R(3000,7000)};
    if(now>S.tk.nx){S.tk.nx=now+R(40000,90000);if(!BLB&&typeof uT!=='undefined'&&now-uT>4000){const r=Math.random();if(r<.35){tmp('surprised',1400);hop(8);toastS(pick(['באמת?!','מה הוא אמר?','וואו.']),1500)}else if(r<.65){tmp('happy',2200);toastS(pick(['חחח','הממ, נכון.','צודק!']),1400)}else{S.tk.think={t0:now};toastS(pick(['הממ...','מעניין...']),1500)}}}
    const th=S.tk.think&&now-S.tk.think.t0<2600;if(now>S.tk.nod){S.tk.nod=now+R(4000,9000);S.tk.n0=now}const ne=now-(S.tk.n0||0),nod=ne<900?Math.sin(ne/900*Math.PI*2)*5*(1-ne/900):0;oy=Math.max(oy,nod);gzx=th?-.4:.5;gzy=th?-.55:-.15;gzU=now+150;return}
@@ -2554,8 +2566,8 @@ const rmWant=()=>!!(SPR&&(rmPref()!=='off'||RMH.force===SPR.id)&&RMH.hid!==SPR.i
 setInterval(()=>{try{if(mode==='remote'&&!rmWant()){back();return}/* Gal 2026-12-14: music playing wakes him up, so the song shows */if(mode==='sleep'&&rmWant()&&SPR.playing&&!busyAny()&&!stay){wake('המוזיקה <b>העירה</b> אותו.');return}if(mode==='idle'&&rmWant()&&now>(RMH.brkU||0)&&!BLB&&!busyAny()&&!fb&&!stay&&!scene&&!poop){mode='remote';RMH.t0=now;tmp('glee',900);hop(10)}
  /* Gal 2026-12-14: during a song he sometimes leaves the buttons for a walk around the screen, or turns into the figure for a little dance; then the buttons come back */
  if(mode==='remote'&&SPR&&SPR.playing){if(!RMH.nb)RMH.nb=now+R(25000,45000);if(now>RMH.nb&&now-uT>15000&&!busyAny()&&!stay&&!scene){RMH.nb=now+R(40000,80000);back();RMH.brkU=now+3000;
-   const r=Math.random();if(r<.4){fbGo('dance');RMH.brkU=now+((FB.dance&&FB.dance.d)||6500)+800}else if(blobGo('stroll',{force:true,dir:Math.random()<.5?-1:1})){RMH.brkU=now+9500}else{fbGo('dance');RMH.brkU=now+7300}}}}catch(_){}},400);
-window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent===window)return;if(/^https?:$/.test(location.protocol)&&e.origin!==location.origin)return;const d=e.data;if(d&&d.buddy==='voice'&&d.k==='spl'&&Array.isArray(d.L)){SPL=d.L.filter(x=>x&&x.uri).slice(0,8).map(x=>({n:String(x.n||'').slice(0,40),img:/^https:\/\//.test(String(x.img||''))?String(x.img):'',uri:String(x.uri)}));return}if(!d||d.buddy!=='voice'||d.k!=='spr')return;
+   const r=Math.random();if(r<.4){const dk=danceK();fbGo(dk);RMH.brkU=now+((FB[dk]&&FB[dk].d)||6500)+800}else if(blobGo('stroll',{force:true,dir:Math.random()<.5?-1:1})){RMH.brkU=now+9500}else{const dk=danceK();fbGo(dk);RMH.brkU=now+((FB[dk]&&FB[dk].d)||6500)+800}}}}catch(_){}},400);
+window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent===window)return;if(/^https?:$/.test(location.protocol)&&e.origin!==location.origin)return;const d=e.data;if(d&&d.buddy==='voice'&&d.k==='spl'&&Array.isArray(d.L)){SPLE=d.err||'';SPL=d.L.filter(x=>x&&x.uri).slice(0,8).map(x=>({n:String(x.n||'').slice(0,40),img:/^https:\/\//.test(String(x.img||''))?String(x.img):'',uri:String(x.uri)}));return}if(!d||d.buddy!=='voice'||d.k!=='spr')return;
  if(d.err==='premium')return;/* Gal 2026-12-20: has Premium; never show that message */if(d.err){const et=d.err==='scope'?'בשביל הלב מחברים מחדש את ספוטיפיי בהגדרות':d.err==='nosp'?'ספוטיפיי לא מחובר':'ספוטיפיי לא ענה, נסה שוב';if(SPR&&RMH.p&&RMH.p.k==='like'&&now-RMH.p.t<8000&&SPR.liked!==-1)SPR.liked=SPR.liked===1?0:1;/* failed: heart back as it was */
   if(mode==='remote'){RMH.err={t:et,u:now+3200}}else toastS(et,2600);tmp('sad',900);return}
  if(d.off){SPR=null;return}
@@ -2579,7 +2591,7 @@ const RML={plB:{by:0,pr:44,px:126,tr:58,hy:98,hx:72,hr:21,ty:140,ay:160,ly:194,l
  ring:{by:0,pr:34,px:88,tr:46,hy:70,hx:48,hr:17,ring:1},big:{by:0,pr:54,px:152,tr:76,hy:126,hx:80,hr:25,ly:-140,ls:42}};
 const rmL=()=>RML[rmView()],rmY=()=>M+rmL().by,RMB={prev:()=>[M-rmL().px,rmY(),rmL().pr],toggle:()=>[M,rmY(),rmL().tr],next:()=>[M+rmL().px,rmY(),rmL().pr],like:()=>[M+rmL().hx,M+rmL().hy,rmL().hr],shuf:()=>[M-rmL().hx,M+rmL().hy,rmL().hr],close:()=>[M+150,M-112,20]};
 /* playlists (voice.js / screen.js send {k:'spl',L:[{n,img,uri}]}) */
-let SPL=[];const PLI={};function plImg(u){if(!u)return null;let im=PLI[u];if(!im){im=PLI[u]=new Image();im.crossOrigin='anonymous';im.src=u}return im.complete&&im.naturalWidth?im:null}
+let SPL=[],SPLE='';const PLI={};function plImg(u){if(!u)return null;let im=PLI[u];if(!im){im=PLI[u]=new Image();im.crossOrigin='anonymous';im.src=u}return im.complete&&im.naturalWidth?im:null}
 function plPos(){const L=rmL();if(L.ring&&SPL.length){/* ring: from upper right, clockwise under the buttons, to upper left; the top stays free for the eyes and the close button */const n=Math.min(SPL.length,10),a0=-22*Math.PI/180,a1=202*Math.PI/180,R=176,st=n>1?(a1-a0)/(n-1):0,sz=Math.min(23,R*st/2-4||23);return SPL.slice(0,n).map((p,i)=>{const a=n>1?a0+i*st:Math.PI/2;return{p,x:M+Math.cos(a)*R,y:M+Math.sin(a)*R,r:sz}})}if(!L.ly||!SPL.length)return[];const g=L.ls+10,yy=Math.abs(L.ly)+L.ls/2+6,ch=2*Math.sqrt(Math.max(0,M*M-yy*yy))-24,n=Math.max(1,Math.min(SPL.length,5,Math.floor((ch-L.ls)/g)+1)),x0=M-(n-1)*g/2;return SPL.slice(0,n).map((p,i)=>({p,x:x0+i*g,y:M+L.ly,r:L.ls/2}))}
 function drawPl(a){const c=X;for(const o of plPos()){c.save();c.globalAlpha=a*(RMH.pl&&RMH.pl.u===o.p.uri&&now-RMH.pl.t<1500?1:.92);const im=plImg(o.p.img),sz=o.r*2,hot=RMH.pl&&RMH.pl.u===o.p.uri&&now-RMH.pl.t<1500;
   c.beginPath();c.roundRect(o.x-o.r,o.y-o.r,sz,sz,9);c.save();c.clip();if(im)c.drawImage(im,o.x-o.r,o.y-o.r,sz,sz);else{c.fillStyle='rgba(255,255,255,.12)';c.fillRect(o.x-o.r,o.y-o.r,sz,sz);c.fillStyle='#fff';c.font='600 16px Rubik,system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText((o.p.n||'?').slice(0,1),o.x,o.y+1)}c.restore();
@@ -2617,7 +2629,7 @@ function rmTap(x,y){const hit=k=>{const[bx,by,r]=RMB[k]();return Math.hypot(x-bx
   toHost(k==='shuf'?{buddy:'sp',k,on:!!SPR.shuf}:{buddy:'sp',k});if(window.parent===window)say('בסימולטור הכפתור רק מדגים. באפליקציה הוא שולט בספוטיפיי.');return}
  /* Gal 2026-12-20: a tap on the song area (below the buttons, or the top row in the big view) switches the view; the choice is kept.
     A tap anywhere else that isn't a button = back to the plain buddy for this song */
- {const L=rmL(),sy=M+L.by+L.tr+14;if(y>sy||rmView()==='big'&&y<M+L.by-L.tr-10){const v=rmNextView();hop(6);try{tone(660,880,.05,'sine',.03)}catch(_){}say('תצוגת שלט: <b>'+({plB:'כפתורים, פלייליסטים ושם השיר',plBn:'כפתורים ופלייליסטים',btn:'רק כפתורים',big:'כפתורים גדולים ופלייליסטים למעלה',ring:'כפתורים קטנים וטבעת פלייליסטים'})[v]+'</b>. נשמר לפעם הבאה.');return}}
+ {const L=rmL(),sy=M+L.by+L.tr+14;if(y>sy||rmView()==='big'&&y<M+L.by-L.tr-10){const v=rmNextView();hop(6);try{tone(660,880,.05,'sine',.03)}catch(_){}say('תצוגת שלט: <b>'+({plB:'כפתורים, פלייליסטים ושם השיר',plBn:'כפתורים ופלייליסטים',btn:'רק כפתורים',big:'כפתורים גדולים ופלייליסטים למעלה',ring:'כפתורים קטנים וטבעת פלייליסטים'})[v]+'</b>. נשמר לפעם הבאה.'+(rmHasPl()?'':SPLE==='x'?' הפלייליסטים לא נטענו, ננסה שוב.':' כדי לראות פלייליסטים, מחברים מחדש את ספוטיפיי בהגדרות.'));if(!rmHasPl())try{parent.postMessage({buddy:'sp',k:'lists'},'*')}catch(_){}return}}
  if(Math.abs(x-M)<200&&Math.abs(y-M)<200){RMH.hid=SPR?SPR.id:'';back()}}
 /* ---------- schedule (Gal 2026-12-13): next meeting in small letters at the top of the buddy; tap = today + tomorrow.
    voice.js reads Google Calendar (BuddyVoice.sched, events to the end of tomorrow) and posts {k:'sched',ev}. ---------- */
