@@ -478,12 +478,12 @@ let lastSong='';async function spPoll(){if(SP.ref&&!SP.srv)spHandOver();if(!SP.r
 let SPR={id:'',liked:{},pausedAt:0};
 async function spLib(method,id){await spTokOk();const u='spotify:track:'+id;
  let r=await fetch('https://api.spotify.com/v1/me/library'+(method==='GET'?'/contains':'')+'?uris='+encodeURIComponent(u),{method,headers:{Authorization:'Bearer '+SP.tok}});
- if(!r.ok&&r.status!==401)r=await fetch('https://api.spotify.com/v1/me/tracks'+(method==='GET'?'/contains':'')+'?ids='+id,{method,headers:{Authorization:'Bearer '+SP.tok}}); /* older API */
+ /* /me/tracks save/remove/contains were removed by Spotify (Feb 2026): /me/library only. 403 = the sign-in lacks user-library-modify, so a reconnect fixes it */
  if(r.status===401||r.status===403)throw new Error('scope');if(!r.ok)throw new Error('lib '+r.status);if(method!=='GET')return true;const a=await r.json().catch(()=>null);return!!(Array.isArray(a)&&a[0])}
 function sprSend(j){const it=j&&j.item;if(!it||it.type&&it.type!=='track'){if(SPR.id){SPR.id='';sim('spr',{off:1})}return}
  const playing=!!j.is_playing;if(playing)SPR.pausedAt=0;else if(!SPR.pausedAt)SPR.pausedAt=Date.now();
  if(!playing&&Date.now()-SPR.pausedAt>15*6e4){if(SPR.id){SPR.id='';sim('spr',{off:1})}return} /* paused for long: back to the plain buddy */
- const id=it.id,nw=id!==SPR.id;SPR.id=id;SPR.pl=playing;const send=()=>sim('spr',{id,title:it.name||'',artist:(it.artists||[]).map(a=>a.name).join(', '),album:(it.album&&it.album.name)||'',playing,liked:SPR.liked[id]===undefined?-1:SPR.liked[id]?1:0,shuf:j.shuffle_state==null?undefined:!!j.shuffle_state,prog:+j.progress_ms||0,dur:+it.duration_ms||0,ts:Date.now()});
+ const id=it.id,nw=id!==SPR.id;SPR.id=id;SPR.pl=playing;const send=()=>sim('spr',{id,title:it.name||'',artist:(it.artists||[]).map(a=>a.name).join(', '),album:(it.album&&it.album.name)||'',playing,liked:SPR.liked[id]===undefined?-1:SPR.liked[id]?1:0,shuf:j.shuffle_state==null&&j.smart_shuffle==null?undefined:!!(j.shuffle_state||j.smart_shuffle),/* Gal 2026-12-21: smart shuffle counts too */prog:+j.progress_ms||0,dur:+it.duration_ms||0,ts:Date.now()});
  send();if(nw&&SPR.liked[id]===undefined)spLib('GET',id).then(v=>{SPR.liked[id]=v;if(SPR.id===id)send()},()=>{});if(nw)spLists()}
 /* Gal 2026-12-20: the owner's playlists as a row of covers on the remote; a tap plays one */
 let SPL={at:0,L:null};async function spLists(force){if(SPL.L&&!force&&Date.now()-SPL.at<10*6e4){sim('spl',{L:SPL.L});return}try{await spTokOk();const r=await fetch('https://api.spotify.com/v1/me/playlists?limit=20',{headers:{Authorization:'Bearer '+SP.tok}});if(!r.ok)return;const j=await r.json();
