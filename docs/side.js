@@ -14,7 +14,7 @@ body.embed .buddy{will-change:transform}
 body.embed.side{--bw:min(94vh,56vw)}
 body.embed.side .stage{justify-content:flex-end;padding-right:max(2vw,env(safe-area-inset-right))}
 body.embed.side .buddy{width:var(--bw)}
-#sideP{container-type:inline-size;--acc:#9ff3e1;--ink:#f5f2f8;--mute:#aaa3b6;--card:rgba(255,255,255,.07);--line:rgba(255,255,255,.09);
+#sideP{container-type:inline-size;--acc:#9ff3e1;--ink:#f5f2f8;--mute:#aaa3b6;--card:rgba(255,255,255,.115);--line:rgba(255,255,255,.14);
  position:fixed;z-index:3;top:0;bottom:0;left:0;right:calc(var(--bw,0px) + max(2vw,env(safe-area-inset-right)) + 2.5vw);
  display:flex;flex-direction:column;justify-content:center;gap:clamp(10px,2.8vh,22px);
  padding:max(12px,env(safe-area-inset-top)) 0 calc(max(8px,env(safe-area-inset-bottom)) + 44px) max(4vw,env(safe-area-inset-left));
@@ -27,14 +27,15 @@ body.side.arrived #sideP{visibility:visible;opacity:1;transform:none;transition:
 #sideP .hd{display:flex;align-items:center;justify-content:space-between;gap:12px}
 #sideP .t{font:600 clamp(40px,min(16vmin,18cqi),120px)/1 Rubik,system-ui,sans-serif;direction:ltr;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 #sideP .d{color:var(--mute);font-size:.8em;margin-top:.3em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#sideP .wx{flex:none;background:var(--card);border-radius:18px;padding:.45em .8em;text-align:center;min-width:4.6em}
+#sideP .wx{flex:none;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:.45em .8em;text-align:center;min-width:4.6em}
 #sideP .wx .n{font-size:1.45em;font-weight:500;line-height:1.1;direction:ltr;white-space:nowrap}
 #sideP .wx .r{color:var(--mute);font-size:.72em;direction:ltr;white-space:nowrap}
 #sideP .tabs{display:flex;gap:8px}
 #sideP .tabs button{flex:1;text-align:center;padding:.45em .6em;border-radius:999px;background:var(--card);color:var(--mute);font-size:.86em;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #sideP .tabs button[aria-selected="true"]{background:color-mix(in srgb,var(--acc) 22%,transparent);color:var(--ink)}
+#sideP .wx{cursor:pointer;-webkit-tap-highlight-color:transparent}#sideP .wx:active{transform:scale(.97)}#sideP .wx .n .ic{margin-inline-end:.18em}#sideP.wk .cards{display:none}#sideP:not(.wk) #spWk{display:none}#sideP #spWk{flex:0 1 auto;max-height:none;cursor:pointer}#sideP .wd{display:grid;grid-template-columns:3.2em 1.6em 1fr auto;align-items:center;gap:.5em;min-height:1.8em;border-bottom:1px solid var(--line);white-space:nowrap}#sideP .wd:last-child{border-bottom:0}#sideP .wd .dn{color:var(--mute)}#sideP .wd .tt{direction:ltr;text-align:end;font-variant-numeric:tabular-nums}#sideP .wd .pp{color:#8fc8ff;font-size:.8em;direction:ltr}
 #sideP .cards{display:flex;flex-direction:column;gap:10px;min-height:0;flex:0 1 auto;overflow:hidden}
-#sideP .cd{background:var(--card);border-radius:20px;padding:.55em .9em;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;max-height:32vh}
+#sideP .cd{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:.55em .9em;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;max-height:32vh}
 #sideP #spCal{flex:0 1 auto}#sideP #spTk{flex:0 8 auto;min-height:3.2em}
 #sideP.short{gap:8px}#sideP.short .t{font-size:clamp(36px,min(13vmin,16cqi),64px)}#sideP.short .cd{max-height:none;padding:.35em .85em}#sideP.short .cd .k{margin:.1em 0 .15em}#sideP.short .ev{min-height:1.85em}#sideP.short .tk{min-height:1.95em}#sideP.short .tom{display:none}
 #sideP .cd::-webkit-scrollbar{display:none}
@@ -80,9 +81,15 @@ function build(){
    '<div class="tabs" role="tablist" id="spTabs"><button type="button" role="tab" id="tbCal" aria-controls="spCal"></button><button type="button" role="tab" id="tbTk" aria-controls="spTk"></button></div>'+
    '<div class="cards"><div class="cd" id="spCal" role="tabpanel"><div class="k" id="spCalK">היום</div><div id="spCalL"></div></div>'+
    '<div class="cd" id="spTk" role="tabpanel"><div class="k" id="spTkK">משימות</div><div id="spTkL"></div></div></div>'+
+   '<div class="cd" id="spWk" role="button" tabindex="0" aria-label="תחזית לשבוע, נגיעה סוגרת"><div class="k">תחזית לשבוע</div><div id="spWkL"></div></div>'+
    '<div id="spTick" hidden role="button" tabindex="0" aria-label="כותרות ynet, נגיעה פותחת על הבאדי"><span class="lb">ynet</span><div class="vp"><div class="tr" id="spTickT"></div></div></div>';
   document.body.append(P);
-  const tick=P.querySelector('#spTick'),openN=()=>{try{H.openNews()}catch(_){}};tick.addEventListener('click',openN);tick.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openN()}});
+  const tick=P.querySelector('#spTick'),openN=()=>{try{H.openNews()}catch(_){}};tick.addEventListener('click',openN);{const W=P.querySelector('#spWx'),WK=P.querySelector('#spWk');let wkT=0;
+ /* Gal 2026-12-21: tap the weather = a week ahead (closes on tap or after 25 s, the schedule comes back) */
+ const wk=on=>{clearTimeout(wkT);P.classList.toggle('wk',on);if(on){fillWk();wkT=setTimeout(()=>wk(false),25000)}};
+ W.setAttribute('role','button');W.tabIndex=0;W.setAttribute('aria-label','מזג אוויר, נגיעה פותחת תחזית לשבוע');
+ W.addEventListener('click',()=>wk(!P.classList.contains('wk')));WK.addEventListener('click',()=>wk(false));
+ [W,WK].forEach(b=>b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();b.click()}}))}tick.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openN()}});
   P.querySelector('#tbCal').onclick=()=>setTab('cal');P.querySelector('#tbTk').onclick=()=>setTab('tk');
   P.querySelector('#spTkL').addEventListener('click',e=>{const b=e.target.closest('.tk');if(!b||b.classList.contains('done'))return;b.classList.add('done');b.setAttribute('aria-pressed','true');
     const V=pv();setTimeout(()=>{try{V&&V.doneTask&&V.doneTask(b.dataset.t)}catch(_){}tkKey='';drawTasks(V)},1100)});
@@ -105,11 +112,15 @@ function clock(){
 /* Gal 2026-12-21: the schedule must always be on screen, never behind a tab: both cards, stacked, the schedule gets more room */
 function layout(){const P=$('sideP');if(!P)return;P.classList.add('tall');$('spTabs').hidden=true;$('spCal').hidden=false;$('spTk').hidden=!nTk;P.classList.toggle('short',innerHeight<560)}
 let calAt=0,calEv=null,calNone=false,newsAt=0,newsKey='',calKey='',tkKey='',nTk=0,nCal=0;
+function fillWk(){const D=H&&H.wx(),L=(D&&D.days)||[],DN=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'],o=$('spWkL');o.textContent='';
+ if(!L.length){const n=el('div');n.className='ev';n.textContent='התחזית עוד לא הגיעה';o.append(n);return}
+ L.forEach((x,i)=>{const r=el('div');r.className='wd';const dt=new Date(x.d+'T12:00:00'),c=[[i===0?'מחר':DN[dt.getDay()],'dn'],[x.ic||'','ic'],[x.pp>=30?x.pp+'%☂':'','pp'],['\u2066'+x.mn+'°–'+x.mx+'°\u2069','tt']];
+  c.forEach(([t,k])=>{const s=el('span');s.className=k;s.textContent=t;r.append(s)});o.append(r)})}
 function fill(){
   if(!H)return;clock();
   try{const c=H.col();if(/^#/.test(c))$('sideP').style.setProperty('--acc',c)}catch(_){}
   const D=H.wx();
-  if(D){$('spWxT').textContent=D.T+'° '+(D.ic||'');$('spWxS').textContent='\u2066'+D.mn+'°–'+D.mx+'°\u2069'+(D.pp>=30?' · '+D.pp+'%☂':'');$('spWx').title=(H.city()||'')+(D.sky?' · '+D.sky:'')+(D.rainAt?' · גשם ב-'+D.rainAt:'');$('spWx').hidden=false}
+  if(D){$('spWxT').innerHTML='<span class="ic">'+(D.ic||'')+'</span>'+D.T+'°';$('spWxS').textContent='\u2066'+D.mn+'°–'+D.mx+'°\u2069'+(D.pp>=30?' · '+D.pp+'%☂':'');$('spWx').title=(H.city()||'')+(D.sky?' · '+D.sky:'')+(D.rainAt?' · גשם ב-'+D.rainAt:'');$('spWx').hidden=false}
   else $('spWx').hidden=true;
   const V=pv();
   if(V&&(V.sched||V.cal)&&Date.now()-calAt>5*6e4){calAt=Date.now();Promise.resolve(V.sched?V.sched():V.cal()).then(L=>{calEv=Array.isArray(L)?L:null;calNone=!calEv;drawCal()},()=>{calNone=true;drawCal()})}
