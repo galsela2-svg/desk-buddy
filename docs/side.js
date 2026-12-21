@@ -46,6 +46,12 @@ body.side.arrived #sideP{visibility:visible;opacity:1;transform:none;transition:
 #sideP .ev b{flex:none;font-weight:500;direction:ltr;font-variant-numeric:tabular-nums;color:var(--mute);min-width:3em;text-align:right}
 #sideP .ev span{overflow:hidden;text-overflow:ellipsis;flex:1}
 #sideP .ev.now b{color:var(--acc)}
+/* Gal 2026-12-21: 15 min before a meeting its row shows the minutes left and blinks red until "ראיתי" */
+#sideP .ev em{flex:none;font-style:normal;font-size:.8em;color:#ff8a80;direction:rtl}
+#sideP .ev .seen{flex:none;font:inherit;font-size:.78em;color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:.25em .9em;min-height:2em;cursor:pointer}
+#sideP .ev.al{border-radius:10px;padding-inline:.4em;animation:spAl 1.1s ease-in-out infinite}
+@keyframes spAl{0%,100%{background:rgba(255,60,60,.08)}50%{background:rgba(255,60,60,.42)}}
+@media (prefers-reduced-motion:reduce){#sideP .ev.al{animation:none;background:rgba(255,60,60,.3)}}
 /* Gal 2026-12-21: the calendar colour is a vertical bar on the right of the row, not a dot on the left */#sideP .ev i{flex:none;width:4px;height:1.35em;border-radius:2px;margin-inline-end:-.25em}#sideP .ev.nc{padding-inline-start:calc(4px + .55em)}
 #sideP .ad{display:flex;flex-wrap:wrap;gap:.35em;padding:.3em 0}
 #sideP .ad span{font-size:.76em;color:#ffd88a;background:rgba(255,216,138,.12);border-radius:999px;padding:.12em .7em;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
@@ -91,7 +97,7 @@ function build(){
  W.addEventListener('click',()=>wk(!P.classList.contains('wk')));WK.addEventListener('click',()=>wk(false));
  [W,WK].forEach(b=>b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();b.click()}}))}tick.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openN()}});
   P.querySelector('#tbCal').onclick=()=>setTab('cal');P.querySelector('#tbTk').onclick=()=>setTab('tk');
-  P.querySelector('#spTkL').addEventListener('click',e=>{const b=e.target.closest('.tk');if(!b||b.classList.contains('done'))return;b.classList.add('done');b.setAttribute('aria-pressed','true');
+  P.querySelector('#spCalL').addEventListener('click',e=>{if(!e.target.closest('[data-seen]'))return;try{H&&H.malSeen&&H.malSeen()}catch(_){}calKey='';drawCal()});$('spTkL').addEventListener('click',e=>{const b=e.target.closest('.tk');if(!b||b.classList.contains('done'))return;b.classList.add('done');b.setAttribute('aria-pressed','true');
     const V=pv();setTimeout(()=>{try{V&&V.doneTask&&V.doneTask(b.dataset.t)}catch(_){}tkKey='';drawTasks(V)},1100)});
 }
 function setTab(t){tab=t;try{localStorage.setItem(TABK,t)}catch(_){}layout()}
@@ -143,11 +149,12 @@ function drawCal(){
   const ev=calEv.filter(e=>e&&+e.s&&+e.e),T=ev.filter(e=>!isAll(e)&&e.e>n&&e.s<de(1)).sort((a,b)=>a.s-b.s),W=ev.filter(e=>!isAll(e)&&e.s>=de(1)&&e.s<de(2)).sort((a,b)=>a.s-b.s),
     AT=ev.filter(e=>isAll(e)&&e.s<de(1)&&e.e>de(0)),AW=ev.filter(e=>isAll(e)&&e.s<de(2)&&e.e>de(1));
   const BV=pv(),bd=k=>{try{return(BV&&BV.bdays&&BV.bdays(k))||[]}catch(_){return[]}};
-  const key=JSON.stringify([T.map(e=>[e.s,e.t,e.s<=n]),W.map(e=>[e.s,e.t]),AT.map(e=>e.t),AW.map(e=>e.t),bd(0),bd(1)]);if(key===calKey)return;calKey=key;
+  let AL=null;try{AL=H&&H.mal&&H.mal()}catch(_){}const soon=T.find(e=>e.s>n&&e.s-n<=15*6e4),mins=soon?Math.max(1,Math.ceil((soon.s-n)/6e4)):0;
+  const key=JSON.stringify([AL&&[AL.s,AL.t],soon&&[soon.s,mins],T.map(e=>[e.s,e.t,e.s<=n]),W.map(e=>[e.s,e.t]),AT.map(e=>e.t),AW.map(e=>e.t),bd(0),bd(1)]);if(key===calKey)return;calKey=key;
   L.textContent='';nCal=T.length;$('tbCal').textContent='היום'+(T.length?' · '+T.length:'');
   const chips=[...bd(0).map(x=>'🎈 '+x.n),...AT.map(x=>x.t||'כל היום')];if(chips.length){const w=el('div','ad');for(const c of chips)w.append(el('span',null,c));L.append(w)}
   if(!T.length)L.append(el('div','mu','אין עוד פגישות היום'));
-  for(const e of T){const r=el('div','ev'+(e.s<=n?' now':''));r.append(el('b',null,e.s<=n?'עכשיו':hm(e.s)),el('span',null,e.t||'פגישה'));const c=/^#[0-9a-f]{6}$/i.test(String(e.c||''))?e.c:'';if(c){const d=el('i');d.style.background=c;r.prepend(d)}else r.classList.add('nc');L.append(r)}
+  for(const e of T){const r=el('div','ev'+(e.s<=n?' now':''));r.append(el('b',null,e.s<=n?'עכשיו':hm(e.s)),el('span',null,e.t||'פגישה'));if(e===soon)r.append(el('em',null,'בעוד '+mins+' דק׳'));if(AL&&AL.s===+e.s&&AL.t===String(e.t||'פגישה').slice(0,70)){r.classList.add('al');const sb=el('button','seen','ראיתי');sb.type='button';sb.dataset.seen='1';r.append(sb)}const c=/^#[0-9a-f]{6}$/i.test(String(e.c||''))?e.c:'';if(c){const d=el('i');d.style.background=c;r.prepend(d)}else r.classList.add('nc');L.append(r)}
   const tm=[...bd(1).map(x=>'🎈 '+x.n),...AW.map(x=>x.t||'כל היום'),...W.slice(0,2).map(e=>'\u2066'+hm(e.s)+'\u2069 '+(e.t||'פגישה'))];
   L.append(el('div','tom','מחר: '+(tm.length?tm.join(' · ')+(W.length>2?' · +'+(W.length-2):''):'פנוי')));
 }

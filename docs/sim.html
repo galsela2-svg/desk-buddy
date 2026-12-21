@@ -238,16 +238,16 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=20261221w"></script>
-<script src="figure.js?v=20261221w"></script>
+<script src="look.js?v=20261221x"></script>
+<script src="figure.js?v=20261221x"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=20261221w"></script>
-<script src="noodle-data.js?v=20261221w"></script>
-<script src="jelly.js?v=20261221w"></script>
-<script src="noodle.js?v=20261221w"></script>
-<script src="news.js?v=20261221w"></script>
-<script src="side.js?v=20261221w"></script>
+<script src="anim.js?v=20261221x"></script>
+<script src="noodle-data.js?v=20261221x"></script>
+<script src="jelly.js?v=20261221x"></script>
+<script src="noodle.js?v=20261221x"></script>
+<script src="news.js?v=20261221x"></script>
+<script src="side.js?v=20261221x"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -301,7 +301,7 @@ const BPRE={
   return{x:B.x+(Math.sin(t*1.5*o.dir)*140)*e,y:B.y+(Math.sin(t*2)*95-b*14)*e,s:B.s+(.5-B.s)*e}}},
  ring:{jel:{k:60,d:3,soft:.95},tr:{k:26,neck:5},d:2700,rk:42,rd:6,det:115,path:(q,B,o)=>{const r=165*sstep(0,.16,q)*(1-sstep(.84,1,q)),a=o.a0+io2(cl01((q-.08)/.84))*Math.PI*3*o.dir;return{x:Math.cos(a)*r,y:Math.sin(a)*r,s:.5+(B.s-.5)*sstep(.84,1,q),ra:a}}}};
 const BLG={last:-1e9,bored:-1e9,hist:[]};
-function blobGo(p,o={}){const P=BPRE[p];if(!P||BLB)return false;if(now<chatU&&p!=='swipe')return false;const two=BL.eyeLayout(eyeStyle).length===2;
+function blobGo(p,o={}){const P=BPRE[p];if(!P||BLB)return false;if(p!=='swipe'&&malHold())return false;if(now<chatU&&p!=='swipe')return false;const two=BL.eyeLayout(eyeStyle).length===2;
  const md=p==='msg'?mode==='msg':(p==='tour'||p==='hugclock')?mode==='info':mode==='idle';if(!two||!md||busyAny()||poop||spec||covered)return false;
  if(!o.force&&p!=='swipe'){BLG.hist=BLG.hist.filter(t=>now-t<3600000);if(now-BLG.last<45000||BLG.hist.length>=6)return false;
   if(p==='bored'&&(now-uT<90000||now-BLG.bored<600000))return false}
@@ -695,7 +695,7 @@ function update(dt){if(typeof nbUpdate==='function')nbUpdate(dt);
  if(scene&&mode!=='idle'){endScene()}
  if(alertQ.length&&curLv()<4){alertQ.shift()()}
  if(dayRun||(window.__brainOn&&Date.now()<window.__brainOn)){}else if(!scene&&!BLB&&present&&mode==='idle'&&!petting&&!fly&&now>nextScene&&now>busyU&&!covered){startScene();return}
- if(!dayRun&&!(window.__brainOn&&Date.now()<window.__brainOn)&&!scene&&present&&mode==='idle'&&!petting&&!fly&&!BLB&&!LEAK&&now>nextHabit&&now>busyU)habit()}
+ if(!dayRun&&!(window.__brainOn&&Date.now()<window.__brainOn)&&!scene&&present&&mode==='idle'&&!petting&&!fly&&!BLB&&!LEAK&&now>nextHabit&&now>busyU&&!malHold())habit()}
 function loop(t){const dt=Math.min(.05,(t-now)/1000||0);now=t;update(dt);updWorld();planTick();draw();drawMini();requestAnimationFrame(loop)}
 
 const HAB={
@@ -822,7 +822,7 @@ function tap(x,y){if(BLB){if(BLB.p==='hide'){toastS('מצאת אותי!',1400);s
   msgRead();back();msg=null;envOpen=null;tmp('happy',900);say('סגרת את ההודעה והיא סומנה כנקראה. החלקה שמאלה מראה הודעות קודמות.');return}
  if(mode==='hist'){back();say('סגרת את ההיסטוריה.');return}
  if(mode==='info'){back();return}
- if(mode==='remote'){rmTap(x,y);return}if(mode==='idle'&&SPR&&SPR.playing&&(rmHidden()||y>M+140)){/* Gal 2026-12-14: tap on the song = big buttons */rmHide(false);RMH.det=null;if(rmPref()==='off')RMH.force=SPR.id;if(!busyAny()){mode='remote';RMH.t0=now}return}
+ if(mode==='remote'){rmTap(x,y);return}if(mode==='idle'&&SPR&&SPR.playing&&!malHold()&&(rmHidden()||y>M+140)){/* Gal 2026-12-14: tap on the song = big buttons */rmHide(false);RMH.det=null;if(rmPref()==='off')RMH.force=SPR.id;if(!busyAny()){mode='remote';RMH.t0=now}return}
  if(mode==='sched'){back();return}if(mode==='idle'&&schedHit(x,y)){openSched();return}if(mode==='home'){homeTap(x,y);return}if(mode==='news'){newsTap();return}if(mode==='otp'){otpTap();return}
  if(mode==='qpick'||mode==='qto'){qTap(x,y);return}
  if(mode==='idle'&&poopTap(x,y))return;
@@ -1270,7 +1270,7 @@ const FB={
  nap:{d:6500,txt:'נמנום קטן... 💤',p:e=>e<900?KF(e,[[0,{}],[400,{arms:[2.4,2.4],squash:1.12,mouth:'o'}],[900,{squash:.9}]]):{pose:'sleep',squash:1+.03*Math.sin(e/700)}}};
 const FBN={call:'קורא לך (מנופף, העיגול מהבהב)',cheer:'קופץ משמחה',dance:'רוקד',danceTw:'רוקד טוויסט',danceDi:'רוקד דיסקו',danceRo:'רוקד כמו רובוט',danceSa:'רוקד סלסה',danceHo:'רוקד הורה',danceMw:'עושה הליכת ירח',danceWv:'רוקד גלים',dancePo:'קופץ כמו בהופעה',danceSp:'מסתובב כמו בבלט',danceWa:'רוקד ואלס',stretch:'מתמתח',shrug:'מושך בכתפיים',bye:'מנופף ביי והולך',hello:'רץ פנימה ואומר בוקר טוב',drink:'שותה משהו',hungry:'משפשף בטן רעבה',point:'מצביע על השעון',love:'שולח לב בידיים',nap:'נשכב לנמנם'};
 const isDance=k=>/^dance/.test(k||'');let lastDance='';function danceK(){const K=Object.keys(FB).filter(k=>isDance(k)&&k!==lastDance);return lastDance=K[Math.floor(Math.random()*K.length)]}
-function fbGo(k,cb){if(k==='dance')k=danceK();if(faint)return;if(!gate(2,'fb:'+k))return;if(scene||stay||runHome)return;if(mode==='sleep'&&k!=='hello')return;fb={k,t0:now,d:FB[k].d,cb};busyU=now+FB[k].d+500;if(FB[k].ring)flash=null;toastS(FB[k].txt,FB[k].d-800);
+function fbGo(k,cb){if(k==='dance')k=danceK();if(faint||malHold())return;if(!gate(2,'fb:'+k))return;if(scene||stay||runHome)return;if(mode==='sleep'&&k!=='hello')return;fb={k,t0:now,d:FB[k].d,cb};busyU=now+FB[k].d+500;if(FB[k].ring)flash=null;toastS(FB[k].txt,FB[k].d-800);
  if(k==='call'){chime&&chime()}say(`<b>גוף מלא: ${FBN[k]}</b>. הוא נסוג אחורה, הופך לדמות ומתנועע. הקשה מחזירה אותו לעיניים.`)}
 function fbEnd(tapped){const f=fb;fb=null;tmp('happy',700);hop(10);if(f&&f.cb)f.cb(tapped)}
 const RB=window.BuddyNoodle,RBM={call:'Wave',cheer:'Jump',dance:'Dance',bye:'Wave',hello:'Wave'},isRobot=()=>/^robot/.test(animal);
@@ -1830,7 +1830,7 @@ const SC={
 /* Gal 2026-12-20: "may visit friends" (goVisit) and "friends may visit me" (hostVisit) are enforced for every way a visit starts */
 let visitAsk=0; /* the owner asked for this visit right now (button / voice), so it goes even with the setting off */
 function visitOK(k){if(visitAsk)return true;const c=bcfg(),fr=Array.isArray(c.friends)?c.friends:[],allOff=fr.length>0&&fr.every(f=>f&&f.visit===false);/* run / tag also take him off to the friends' screens, so they count as going out */if(k==='stayOut'||k==='visit'||k==='run'||k==='tag')return c.goVisit!==false&&!allOff;if(k==='stayIn')return c.hostVisit!==false&&!allOff;return true}
-function startScene(k){if(k&&!visitOK(k)){lastState='';return}if(!k){const ok=Object.keys(SC).filter(x=>x!=='plot'&&visitOK(x));k=ok.length?pick(ok):null;if(!k)return}if(!gate(3,'scene:'+(k||'auto'))){nextScene=now+R(12000,20000);return}if(scene)endScene();if(mode!=='idle'||!present||petting){say('הם משחקים רק כשהבאדי שלך פנוי ואת/ה ליד השולחן.');return}
+function startScene(k){if(malHold()){lastState='';return}if(k&&!visitOK(k)){lastState='';return}if(!k){const ok=Object.keys(SC).filter(x=>x!=='plot'&&visitOK(x));k=ok.length?pick(ok):null;if(!k)return}if(!gate(3,'scene:'+(k||'auto'))){nextScene=now+R(12000,20000);return}if(scene)endScene();if(mode!=='idle'||!present||petting){say('הם משחקים רק כשהבאדי שלך פנוי ואת/ה ליד השולחן.');return}
  if(k==='plot')k=null;/* Gal 2026-12-14: no whispered secrets between buddies */k=k||pick(Object.keys(SC).filter(x=>x!=='plot'));A.me.col=eyeCol;A.me.gx=gx;A.me.gy=gy;scene=k;nextScene=now+R(40000,75000);const[,d,f]=SC[k];f();at(d,()=>{endScene();tmp('happy',900)})}
 function setStyle(id){eyeStyle=id;A.me.st=id;store.st=id;save();document.querySelectorAll('[data-st]').forEach(b=>b.classList.toggle('on',b.dataset.st===id));say(`סגנון עיניים: <b>${(BL.EYE_STYLES.find(x=>x[0]===id)||[,''])[1]}</b>`)}
 function drawStyles(){const G=BL.GROUPS;$('styles').innerHTML=Object.keys(G).map(g=>`<div class="grp">${G[g]}</div><div class="sty">`+BL.EYE_STYLES.filter(x=>x[2]===g).map(([id,l])=>`<button data-st="${id}" class="${id===eyeStyle?'on':''}"><canvas width="144" height="92" data-pv="${id}"></canvas>${l}</button>`).join('')+'</div>').join('');
@@ -2070,7 +2070,7 @@ Object.assign(HAB,{
  rainCatch(){if(wx!=='rain')weather('rain');let k=0;const tr=()=>{if(mode==='card'&&k===0)back();if(mode==='idle'&&!busyAny())startCatch();else if(k++<25)setTimeout(tr,300)};setTimeout(tr,900)},
  angryBall(){if(blobGo('angryB',{force:1})){tmp('angry',2300);emo.grump=1;setTimeout(()=>emo.grump=0,1900);toastS('גררר',1200);say('<b>כועס</b>: מתכווץ לכדור קטן וקשה ורועד, ואז נמס בחזרה.')}},
  whirl(){if(blobGo('whirl',{force:1})){say('<b>משועמם</b>: מסתובב למערבולת ואז מסוחרר.');setTimeout(()=>{special('dizzy',2200);toastS('הכל מסתובב...',1800)},3350)}},
- tower(){if(blobGo('tower',{force:1})){say('<b>מגדל</b>: נמתח למעלה, מתנדנד וקורס בצחוק.');setTimeout(()=>toastS('תראו כמה אני גבוה!',1400),900);setTimeout(()=>{toastS('חחח',1500);tmp('happy',1500);smile('grin',1400);parts.push({k:'ha',t:'חח',x:M+40,y:M+60,vx:20,vy:-70,l:1.2,s:34,c:'#fff'})},2700)}},
+ tower(){if(blobGo('tower',{force:1})){say('<b>מגדל</b>: נמתח למעלה, מתנדנד וקורס בצחוק.');setTimeout(()=>{toastS('חחח',1500);tmp('happy',1500);smile('grin',1400);parts.push({k:'ha',t:'חח',x:M+40,y:M+60,vx:20,vy:-70,l:1.2,s:34,c:'#fff'})},2700)}},
  wander(){startWander()},
  fogDraw(){startFog()},
  squish(){startSquish()},
@@ -2086,7 +2086,7 @@ Object.assign(NEWHAB,{whirl:'מערבולת משעמום',tower:'מגדל שקו
   if(wx==='rain'&&r<.45)n=pick(['rainCatch','rainCatch','fbUmbrella']);
   else if(wx==='cold'&&r<.3)n='fbHug';
   else if(t>=720&&t<=810&&r<.12)n='fbPaper';
-  else if(r<.24)n=pick(['whirl','tower','wander','fogDraw','squish','slideEdge','mirror2','fbJacks','whirl','tower']);}
+  else if(r<.24)n=pick(['whirl','wander','fogDraw','squish','slideEdge','mirror2','fbJacks','whirl']);}
  return h0(n)}}
 // angry -> sometimes the hard little ball
 function onAngry(){if(!BLB&&now-lastAngB>40000&&Math.random()<.5){lastAngB=now;setTimeout(()=>{if(blobGo('angryB')){emo.grump=Math.max(emo.grump,.9);setTimeout(()=>emo.grump=0,1900)}},80)}}
@@ -2464,7 +2464,7 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
  const SBX=M-128,SBY=M-128;/* Gal: a stop button always on screen while music plays (radio or Spotify) */
  function drawStop(){const S=L2.mus;if(!S||mode!=='idle')return;const c=X,a=Math.min(1,(now-S.t0)/600)*.9,col=S.src==='radio'?'255,176,64':'30,215,96';c.save();c.globalAlpha=a;c.fillStyle='rgba(20,18,26,.85)';c.strokeStyle=`rgba(${col},.9)`;c.lineWidth=2.5;c.shadowColor=`rgba(${col},.5)`;c.shadowBlur=8;c.beginPath();c.arc(SBX,SBY,19,0,7);c.fill();c.stroke();c.shadowBlur=0;c.fillStyle='#fff';c.beginPath();c.roundRect?c.roundRect(SBX-6.5,SBY-6.5,13,13,2.5):c.rect(SBX-6.5,SBY-6.5,13,13);c.fill();c.restore()}
  {const _ts=tap;tap=function(x,y){if(L2.mus&&mode==='idle'&&!fb&&!stay&&Math.hypot(x-SBX,y-SBY)<32){const was=L2.mus;L2.mus=null;toHost({buddy:'radio',k:'stop',src:was.src||'spotify'});tmp('happy',1200);hop(8);return}return _ts.apply(this,arguments)}}
- function drawMus(){const S=L2.mus;if(!S||mode==='sleep'||mode==='remote')return;const e=now-S.t0,a=Math.min(1,e/600),cv=musStrip(S),W=cv.width,H=cv.height,r=M-44,c=X;
+ function drawMus(){const S=L2.mus;if(!S||mode==='sleep'||mode==='remote')return;if(malHold()&&(rmHidden()||rmView()==='bare'))return;const e=now-S.t0,a=Math.min(1,e/600),cv=musStrip(S),W=cv.width,H=cv.height,r=M-44,c=X;
   c.save();c.globalAlpha=a*.9;for(let x=0;x<W;x+=2){const th=Math.PI/2+(W/2-x-1)/r;c.save();c.translate(M+Math.cos(th)*r,M+Math.sin(th)*r);c.rotate(th-Math.PI/2);c.drawImage(cv,x,0,2,H,-1,-H/2,2.4,H);c.restore()}c.restore()}
  // Gal: quiet mode shows a small plaster where a mouth would be, until swiped down again
  // Gal: quiet mode = small red dot at the upper side of the screen with a muted-speaker icon
@@ -2577,7 +2577,7 @@ const rmPref=()=>{try{const v=(JSON.parse(localStorage.getItem('buddyCfg1')||'{}
 const rmDet=()=>RMH.det!=null?RMH.det:rmPref()==='full';
 /* Gal 2026-12-21: the remote stays the way he left it, also for the next song and the next time music starts: closed stays closed (buddyRmHide1), open comes back in the last view (buddyRmView1) */
 const rmHidden=()=>{try{return localStorage.getItem('buddyRmHide1')==='1'}catch(_){return false}},rmHide=h=>{try{h?localStorage.setItem('buddyRmHide1','1'):localStorage.removeItem('buddyRmHide1')}catch(_){}};
-const rmWant=()=>!!(SPR&&(rmPref()!=='off'||RMH.force===SPR.id)&&!rmHidden());
+const rmWant=()=>!!(SPR&&(rmPref()!=='off'||RMH.force===SPR.id)&&!rmHidden()&&!malHold());
 setInterval(()=>{try{if(mode==='remote'&&!rmWant()){back();return}/* Gal 2026-12-14: music playing wakes him up, so the song shows */if(mode==='sleep'&&rmWant()&&SPR.playing&&!busyAny()&&!stay){wake('המוזיקה <b>העירה</b> אותו.');return}if(mode==='idle'&&rmWant()&&now>(RMH.brkU||0)&&!BLB&&!busyAny()&&!fb&&!stay&&!scene&&!poop){mode='remote';RMH.t0=now;tmp('glee',900);hop(10)}
  /* Gal 2026-12-14: during a song he sometimes leaves the buttons for a walk around the screen, or turns into the figure for a little dance; then the buttons come back */
  if(mode==='remote'&&SPR&&SPR.playing){if(!RMH.nb)RMH.nb=now+R(25000,45000);if(now>RMH.nb&&now-uT>15000&&!busyAny()&&!stay&&!scene){RMH.nb=now+R(40000,80000);back();RMH.brkU=now+3000;
@@ -2693,14 +2693,21 @@ function malRing(){const x=MAL.x;if(!x||fb)return;const n=Date.now(),mins=(x.s-n
  const P=mins>10?2600:mins>5?1300:650,lo=mins>10?.18:mins>5?.28:.4,hi=mins>10?.55:mins>5?.8:1,w=mins>10?6:mins>5?7:9,ph=.5-.5*Math.cos(2*Math.PI*(n%P)/P);
  X.save();X.lineWidth=w;X.strokeStyle=`rgba(${rgb},${lo+(hi-lo)*ph})`;X.shadowColor=`rgba(${rgb},.9)`;X.shadowBlur=6+12*ph;X.beginPath();X.arc(M,M,M-w/2-1,0,7);X.stroke();X.restore()}
 function malBig(){return!!MAL.x&&!malSeen(MAL.x)&&mode==='idle'&&!fb&&!scene&&!robDemo&&!runHome&&!busyAny()}
-function malTick(){MAL.x=malNext();const on=malBig();MAL.a+=((on?1:0)-MAL.a)*.08;if(MAL.a<.002)MAL.a=0;if(on)lookAt(M-150,M-30);if(!on)MAL.btn=null}
-function malXf(){const a=MAL.a,e=a*a*(3-2*a),k=1-.58*e;return{k,tx:M+128*e-k*M,ty:M+8*e-k*M}}
-function drawMal(){if(!MAL.x||MAL.a<.05)return;const x=MAL.x,n=Date.now(),mins=Math.max(1,Math.ceil((x.s-n)/6e4)),c=bcfg(),col=calHex(c.mtgAlCol)||'#ff4d4d',cx=M-62;
+/* Gal 2026-12-21: while the alert waits for "ראיתי" nothing takes it off the screen (no habits, scenes, dances; the Spotify remote steps back to the song line,
+   or to nothing when the song was hidden). Now and then the alert moves: text left / right / middle with Pikoro above / text up and Pikoro under it reaching for "ראיתי" */
+function malHold(){try{return!!MAL.x&&!malSeen(MAL.x)}catch(_){return false}}
+const MALY=[{cx:-62,y0:-104,px:128,py:8,k:.42,lx:-150,ly:-30},{cx:62,y0:-104,px:-128,py:8,k:.42,lx:150,ly:-30},{cx:0,y0:-34,px:0,py:-146,k:.32,lx:0,ly:120},{cx:0,y0:-152,px:0,py:118,k:.34,lx:0,ly:-40,reach:1}];
+function malLay(){const x=MAL.x;if(!x)return MALY[0];return MALY[(Math.floor(Date.now()/22000)+(x.s/6e4|0))%MALY.length]}
+function malTick(){MAL.x=malNext();const on=malBig();MAL.a+=((on?1:0)-MAL.a)*.08;if(MAL.a<.002)MAL.a=0;if(!on)MAL.btn=null;
+ const L=malLay();if(!MAL.p)MAL.p={...L};const P=MAL.p,f=MAL.a<.05?1:.045;for(const k of['cx','y0','px','py','k','lx','ly'])P[k]+=(L[k]-P[k])*f;P.reach=L.reach;
+ if(on){if(P.reach&&MAL.btn){const ph=(now%2600)/2600;lookAt(M+P.cx,MAL.btn.y);P.bob=ph<.35?Math.sin(ph/.35*Math.PI)*26:0;if(ph<.02&&now-(MAL.lt||0)>1500){MAL.lt=now;tmp('focus',700)}}else{P.bob=0;lookAt(M+P.lx,M+P.ly)}}}
+function malXf(){const a=MAL.a,e=a*a*(3-2*a),P=MAL.p||MALY[0],k=1-(1-P.k)*e;return{k,tx:M+P.px*e-k*M,ty:M+(P.py-(P.bob||0))*e-k*M}}
+function drawMal(){if(!MAL.x||MAL.a<.05)return;const x=MAL.x,n=Date.now(),mins=Math.max(1,Math.ceil((x.s-n)/6e4)),c=bcfg(),col=calHex(c.mtgAlCol)||'#ff4d4d',P=MAL.p||MALY[0],cx=M+P.cx,Y0=M+P.y0;
  X.save();X.globalAlpha=Math.min(1,MAL.a*1.4);X.direction='rtl';X.textAlign='center';X.textBaseline='middle';
- X.font='500 17px Rubik,system-ui';X.fillStyle=col;X.fillText('בעוד '+mins+' דק׳',cx,M-104);
+ X.font='500 17px Rubik,system-ui';X.fillStyle=col;X.fillText('בעוד '+mins+' דק׳',cx,Y0);
  let L=wrap2(x.t,32,250);X.font='600 32px Rubik,system-ui';if(L.length>1||X.measureText(L[0]).width>250){L=wrap2(x.t,26,250);X.font='600 26px Rubik,system-ui'}
- X.fillStyle='#fff';L.slice(0,2).forEach((t,i)=>{let s2=t;while(s2.length>2&&X.measureText(s2).width>250)s2=s2.slice(0,-1);X.fillText(s2,cx,M-62+i*34)});
- const y2=M-62+Math.min(2,L.length)*34;X.font='500 18px Rubik,system-ui';X.fillStyle='#c9d6ea';X.fillText('⁦'+hmT(x.s)+'–'+hmT(x.e)+'⁩',cx,y2);
+ X.fillStyle='#fff';L.slice(0,2).forEach((t,i)=>{let s2=t;while(s2.length>2&&X.measureText(s2).width>250)s2=s2.slice(0,-1);X.fillText(s2,cx,Y0+42+i*34)});
+ const y2=Y0+42+Math.min(2,L.length)*34;X.font='500 18px Rubik,system-ui';X.fillStyle='#c9d6ea';X.fillText('⁦'+hmT(x.s)+'–'+hmT(x.e)+'⁩',cx,y2);
  const by=y2+56;X.fillStyle='rgba(255,255,255,.12)';X.strokeStyle='rgba(255,255,255,.35)';X.lineWidth=1.5;X.beginPath();X.roundRect(cx-62,by-22,124,44,22);X.fill();X.stroke();
  X.font='500 19px Rubik,system-ui';X.fillStyle='#fff';X.fillText('ראיתי',cx,by+1);X.restore();MAL.btn={x:cx,y:by}}
 function drawMeetHi(x,live,c){const n=Date.now(),sz={s:18,m:22,l:27}[c.mtgHiSize]||22,st=c.mtgHiStyle||'pill',y=nextY()+sz*.55+6,mins=Math.max(0,Math.ceil((x.s-n)/6e4)),half=Math.sqrt(Math.max(0,M*M-(y-M)**2))-18,col=x.c||'#9fd0ff';
@@ -2730,7 +2737,7 @@ function drawSched(){if(now>schedU){back();return}
  X.restore();
  if(schMax()>0){const f=SCHS/schMax();X.fillStyle='rgba(255,255,255,.25)';X.beginPath();X.roundRect(M+156,top+10+f*220,4,40,2);X.fill()}}
 /* side mode hook (wide-screen thread, shared/side.js): spare width at the side = buddy hops right, info panel on its left */
-window.__simSide={wx:()=>RWX.d,city:()=>cityName,col:()=>eyeCol,ILT,lookAt,hop,openNews:()=>openNews(),idle:()=>mode==='idle'&&!busyAny()};
+window.__simSide={mal:()=>MAL.x&&!malSeen(MAL.x)?{s:MAL.x.s,t:MAL.x.t}:null,malSeen:()=>{if(MAL.x){malSetSeen(MAL.x);MAL.btn=null}},wx:()=>RWX.d,city:()=>cityName,col:()=>eyeCol,ILT,lookAt,hop,openNews:()=>openNews(),idle:()=>mode==='idle'&&!busyAny()};
 if(EMBED){$('status')&&($('status').style.display='none')}
 newPlan();drawCols();drawEars();drawTraits();drawStyles();syncBtns();requestAnimationFrame(loop);
 }
