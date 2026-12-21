@@ -10,12 +10,17 @@ const css=`
 body.bfs{overflow:hidden}
 body.bfs #live.sim{position:fixed;inset:0;z-index:900;width:auto;height:auto;max-width:none;aspect-ratio:auto;margin:0;border-radius:0;background:#000;box-shadow:none}
 body.bfs #live.sim iframe{border-radius:0}
-#bModes{position:fixed;z-index:960;top:max(10px,env(safe-area-inset-top));inset-inline-start:max(10px,env(safe-area-inset-left));display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(20,18,26,.72);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:opacity .4s}
-#bModes button{width:40px;height:40px;border-radius:50%;border:0;background:transparent;color:#f4f1f8;font:600 18px/1 system-ui;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:.7}
-#bModes button[aria-pressed=true]{background:rgba(255,255,255,.16);opacity:1}
-#bModes button:focus-visible{outline:2px solid #fff;outline-offset:1px}
-body.bfs #bModes:not(:hover):not(:focus-within){opacity:.45}
-body:not(.bfs):not(.bbrain) #bModes{top:calc(env(safe-area-inset-top) + 36px);inset-inline-start:auto;left:72px}body:not(.bfs):not(.bbrain) #bModes button{width:36px;height:36px;font-size:16px}
+/* Gal 2026-12-21: the part switch is a normal small 3-way toggle: in the settings list, and under ⋮ in Pikoro / brain */
+.bSeg{display:flex;gap:2px;padding:3px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);font:500 14px/1 Rubik,system-ui,sans-serif}
+.bSeg button{flex:1;min-width:0;padding:9px 10px;border:0;border-radius:9px;background:transparent;color:var(--ink,#f4f1f8);font:inherit;cursor:pointer;white-space:nowrap}
+.bSeg button[aria-checked=true]{background:rgba(255,255,255,.18);font-weight:600}
+.bSeg button:disabled{opacity:.35;cursor:default}
+.bSeg button:focus-visible{outline:2px solid #fff;outline-offset:1px}
+#bSegSet{margin:4px 0 14px}
+#bDots{position:fixed;z-index:961;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));width:36px;height:36px;border-radius:50%;border:0;background:rgba(20,18,26,.55);color:#f4f1f8;font:700 20px/1 system-ui;display:none;align-items:center;justify-content:center;cursor:pointer;opacity:.6}
+body.bfs #bDots,body.bbrain #bDots{display:flex}
+#bPop{position:fixed;z-index:962;top:calc(max(10px,env(safe-area-inset-top)) + 44px);left:max(10px,env(safe-area-inset-left));width:min(300px,calc(100vw - 20px));padding:8px;border-radius:14px;background:#1b1a22;border:1px solid rgba(255,255,255,.12);box-shadow:0 10px 30px rgba(0,0,0,.5);direction:rtl}
+#bPop[hidden]{display:none}
 body.bbrain{overflow:hidden}
 #bBrain{position:fixed;inset:0;z-index:950;border:0;width:100%;height:100%;background:#0b0a10;display:none}
 body.bbrain #bBrain{display:block}
@@ -83,26 +88,35 @@ function start(){
 /* Gal 2026-12-21: ONE app with three parts, each reachable from the others, no new sign-in:
    פיקורו (full screen) · הגדרות (this app) · המוח (the brain dashboard, http://localhost:8790 on the server phone, shown inside the app).
    The last part is kept, so the server phone opens straight back into Pikoro. ?fs=1 = Pikoro, ?mode=brain / ?mode=set. */
-function modes(){if(document.getElementById('bModes'))return;
-  const BR='http://localhost:8790/',MK='buddyMode1',bar=document.createElement('div');bar.id='bModes';bar.setAttribute('role','group');bar.setAttribute('aria-label','חלקי פיקורו');
-  const B={},mk=(k,ic,l)=>{const b=document.createElement('button');b.type='button';b.textContent=ic;b.title=l;b.setAttribute('aria-label',l);b.onclick=e=>{e.stopPropagation();go(k)};bar.append(b);B[k]=b};
-  mk('buddy','◉','פיקורו במסך מלא');mk('set','⚙','הגדרות ושליטה');mk('brain','🧠','המוח של פיקורו');B.brain.hidden=true;
-  let fr=null,wl=null,cur='';
+function modes(){if(document.getElementById('bDots'))return;
+  const BR='http://localhost:8790/',MK='buddyMode1',SEGS=[];let brainOk=false,fr=null,wl=null,cur='';
+  const P=[['buddy','פיקורו'],['set','הגדרות'],['brain','המוח']];
+  function seg(id){const g=document.createElement('div');g.className='bSeg';g.id=id;g.setAttribute('role','radiogroup');g.setAttribute('aria-label','חלקי פיקורו');
+    for(const[k,l]of P){const b=document.createElement('button');b.type='button';b.dataset.m=k;b.textContent=l;b.setAttribute('role','radio');b.onclick=e=>{e.stopPropagation();pop.hidden=true;go(k)};g.append(b)}SEGS.push(g);paint();return g}
+  function paint(){for(const g of SEGS)for(const b of g.children){b.setAttribute('aria-checked',String(b.dataset.m===cur));if(b.dataset.m==='brain'){b.disabled=!brainOk;b.title=brainOk?'':'המוח נפתח רק בטלפון השרת'}}}
   const wake=async on=>{try{if(on&&!wl&&'wakeLock'in navigator){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}if(!on&&wl){wl.release();wl=null}}catch(_){}};
-  function go(k,keep){if(k==='brain'&&B.brain.hidden)k='set';cur=k;const bd=document.body;bd.classList.toggle('bfs',k==='buddy');bd.classList.toggle('bbrain',k==='brain');bd.classList.toggle('bset',k==='set');
-    if(k==='buddy'){try{const th=document.getElementById('t-home');if(th&&th.hidden){if(typeof window.show==='function')window.show('home');else{const h=document.querySelector('[data-home]');if(h)h.click()}}}catch(_){}}
+  function go(k,keep){if(k==='brain'&&!brainOk)k='set';const was=cur;cur=k;const bd=document.body;bd.classList.toggle('bfs',k==='buddy');bd.classList.toggle('bbrain',k==='brain');bd.classList.toggle('bset',k==='set');
+    try{const th=document.getElementById('t-home');if(k==='buddy'&&th&&th.hidden&&typeof window.show==='function')window.show('home');if(k==='set'&&was&&was!=='set'&&typeof window.show==='function')window.show('me')}catch(_){}
     if(k==='brain'){if(!fr){fr=document.createElement('iframe');fr.id='bBrain';fr.title='המוח של פיקורו';fr.src=BR+'?embed=1';document.body.append(fr)}else try{fr.contentWindow.postMessage({buddy:'refresh'},'*')}catch(_){}}
-    for(const x in B)B[x].setAttribute('aria-pressed',String(x===k));wake(k!=='set');
+    paint();wake(k!=='set');
     try{if(k==='buddy'&&document.documentElement.requestFullscreen&&!document.fullscreenElement&&!keep)document.documentElement.requestFullscreen().catch(()=>{});if(k!=='buddy'&&document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(_){}
     try{localStorage.setItem(MK,k)}catch(_){}}
-  document.body.append(bar);
-  addEventListener('message',e=>{const d=e.data;if(d&&d.buddy==='mode'&&B[d.m]&&/^http:\/\/(localhost|127\.0\.0\.1):8790$/.test(e.origin))go(d.m)});
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cur!=='set')go('set')});
+  /* ⋮ in Pikoro full screen and in the brain */
+  const dots=document.createElement('button');dots.type='button';dots.id='bDots';dots.textContent='⋮';dots.setAttribute('aria-label','מעבר בין החלקים');dots.setAttribute('aria-expanded','false');
+  const pop=document.createElement('div');pop.id='bPop';pop.hidden=true;pop.append(seg('bSegPop'));
+  dots.onclick=e=>{e.stopPropagation();pop.hidden=!pop.hidden;dots.setAttribute('aria-expanded',String(!pop.hidden))};
+  document.addEventListener('click',e=>{if(!pop.hidden&&!pop.contains(e.target))pop.hidden=true});
+  document.body.append(dots,pop);
+  /* in the settings list, on top */
+  const putSet=()=>{const r=document.getElementById('meRoot');if(!r)return false;if(!document.getElementById('bSegSet')){const g=seg('bSegSet');const gl=r.querySelector('ul.glist');gl?gl.before(g):r.prepend(g)}return true};
+  if(!putSet()){let n=0;const t=setInterval(()=>{if(putSet()||++n>40)clearInterval(t)},500)}
+  addEventListener('message',e=>{const d=e.data;if(d&&d.buddy==='mode'&&P.some(x=>x[0]===d.m)&&/^http:\/\/(localhost|127\.0\.0\.1):8790$/.test(e.origin))go(d.m)});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!pop.hidden)pop.hidden=true;else if(cur!=='set')go('set')}});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cur!=='set')wake(true)});
   const q=location.search,want=/[?&]fs=1/.test(q)?'buddy':(q.match(/[?&]mode=(buddy|set|brain)/)||[])[1]||(()=>{try{return localStorage.getItem(MK)}catch(_){return''}})()||'set';
   /* the brain answers only on the server phone itself */
   const probe=()=>new Promise(r=>{const c=new AbortController();setTimeout(()=>c.abort(),2500);fetch(BR+'state',{mode:'no-cors',cache:'no-store',signal:c.signal}).then(()=>r(true),()=>r(false))});
-  go(want==='brain'?'set':want,true);probe().then(ok=>{B.brain.hidden=!ok;if(ok&&want==='brain')go('brain')})}
+  cur=want==='brain'?'set':want;go(cur,true);probe().then(ok=>{brainOk=ok;paint();if(ok&&want==='brain')go('brain')})}
 
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
