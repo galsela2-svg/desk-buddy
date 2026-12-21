@@ -45,7 +45,7 @@ body.side.arrived #sideP{visibility:visible;opacity:1;transform:none;transition:
 #sideP .ev b{flex:none;font-weight:500;direction:ltr;font-variant-numeric:tabular-nums;color:var(--mute);min-width:3em;text-align:right}
 #sideP .ev span{overflow:hidden;text-overflow:ellipsis;flex:1}
 #sideP .ev.now b{color:var(--acc)}
-#sideP .ev i{flex:none;width:.5em;height:.5em;border-radius:50%}
+/* Gal 2026-12-21: the calendar colour is a vertical bar on the right of the row, not a dot on the left */#sideP .ev i{flex:none;width:4px;height:1.35em;border-radius:2px;margin-inline-end:-.25em}#sideP .ev.nc{padding-inline-start:calc(4px + .55em)}
 #sideP .ad{display:flex;flex-wrap:wrap;gap:.35em;padding:.3em 0}
 #sideP .ad span{font-size:.76em;color:#ffd88a;background:rgba(255,216,138,.12);border-radius:999px;padding:.12em .7em;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 #sideP .mu{color:var(--mute);font-size:.86em;padding:.5em 0}
@@ -136,7 +136,7 @@ function drawCal(){
   L.textContent='';nCal=T.length;$('tbCal').textContent='היום'+(T.length?' · '+T.length:'');
   const chips=[...bd(0).map(x=>'🎈 '+x.n),...AT.map(x=>x.t||'כל היום')];if(chips.length){const w=el('div','ad');for(const c of chips)w.append(el('span',null,c));L.append(w)}
   if(!T.length)L.append(el('div','mu','אין עוד פגישות היום'));
-  for(const e of T){const r=el('div','ev'+(e.s<=n?' now':''));r.append(el('b',null,e.s<=n?'עכשיו':hm(e.s)),el('span',null,e.t||'פגישה'));const c=/^#[0-9a-f]{6}$/i.test(String(e.c||''))?e.c:'';if(c){const d=el('i');d.style.background=c;r.append(d)}L.append(r)}
+  for(const e of T){const r=el('div','ev'+(e.s<=n?' now':''));r.append(el('b',null,e.s<=n?'עכשיו':hm(e.s)),el('span',null,e.t||'פגישה'));const c=/^#[0-9a-f]{6}$/i.test(String(e.c||''))?e.c:'';if(c){const d=el('i');d.style.background=c;r.prepend(d)}else r.classList.add('nc');L.append(r)}
   const tm=[...bd(1).map(x=>'🎈 '+x.n),...AW.map(x=>x.t||'כל היום'),...W.slice(0,2).map(e=>'\u2066'+hm(e.s)+'\u2069 '+(e.t||'פגישה'))];
   L.append(el('div','tom','מחר: '+(tm.length?tm.join(' · ')+(W.length>2?' · +'+(W.length-2):''):'פנוי')));
 }
