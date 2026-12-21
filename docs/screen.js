@@ -128,7 +128,7 @@ async function stApi(path,method='GET',body){const t=await stTok();if(!t)throw n
   if((r.status===403||r.status===404)&&method!=='GET'&&path.startsWith('/player')){try{const dj=await (await fetch('https://api.spotify.com/v1/me/player/devices',{headers:{Authorization:'Bearer '+t}})).json();const dv=(dj.devices||[]).find(x=>x.is_active)||(dj.devices||[])[0];if(dv&&dv.id)r=await go(path+(path.includes('?')?'&':'?')+'device_id='+encodeURIComponent(dv.id))}catch(_){}}
   if(r.status===401){ST.tok='';throw new Error('notok')}if(r.status===403&&(path.includes('library')||path.includes('tracks')))throw new Error('scope');if(!r.ok&&r.status!==204&&r.status!==202)throw new Error('x');
   return r.status===200&&(r.headers.get('content-type')||'').includes('json')?r.json():null}
-async function stLib(m,id){const u=encodeURIComponent('spotify:track:'+id);try{return await stApi((m==='GET'?'/library/contains':'/library')+'?uris='+u,m)}catch(e){if(e.message==='notok')throw e;return await stApi((m==='GET'?'/tracks/contains':'/tracks')+'?ids='+id,m)}}
+async function stLib(m,id){const u=encodeURIComponent('spotify:track:'+id);try{return await stApi((m==='GET'?'/library/contains':'/library')+'?uris='+u,m)}catch(e){if(e.message==='notok'||e.message==='scope')throw e;return await stApi((m==='GET'?'/tracks/contains':'/tracks')+'?ids='+id,m)}}
 async function stLiked(id){if(id in ST.liked)return ST.liked[id];try{const a=await stLib('GET',id);ST.liked[id]=Array.isArray(a)&&a[0]?1:0}catch(e){ST.liked[id]=-1}return ST.liked[id]}
 let stPaused=0;
 function sprPost(d){const f=frame();if(loaded&&f&&f.contentWindow){try{f.contentWindow.postMessage(d,location.origin)}catch(e){}}}
@@ -139,7 +139,7 @@ async function spNowPoll(){if(document.hidden||!sb||!P||!OWNER)return;
     if(pl)stPaused=0;else if(!stPaused)stPaused=Date.now();
     musShow(pl?{on:1,title,artist,bpm:0,until:Date.now()+Math.max(0,(+it.duration_ms||0)-(+j.progress_ms||0))+8000}:{on:0});
     if(!pl&&Date.now()-stPaused>15*6e4){sprPost({buddy:'voice',k:'spr',off:1});return}
-    const prog=+j.progress_ms||0,dur=+it.duration_ms||0,ts=Date.now(),send=()=>sprPost({buddy:'voice',k:'spr',id,title,artist,album:'',playing:pl,liked:id in ST.liked?ST.liked[id]:-1,shuf:j.shuffle_state==null?undefined:!!j.shuffle_state,prog,dur,ts});send();if(!(id in ST.liked))stLiked(id).then(send);return}catch(e){if(e.message!=='notok')return}}
+    const prog=+j.progress_ms||0,dur=+it.duration_ms||0,ts=Date.now(),send=()=>sprPost({buddy:'voice',k:'spr',id,title,artist,album:'',playing:pl,liked:id in ST.liked?ST.liked[id]:-1,shuf:j.shuffle_state==null&&j.smart_shuffle==null?undefined:!!(j.shuffle_state||j.smart_shuffle),prog,dur,ts});send();if(!(id in ST.liked))stLiked(id).then(send);return}catch(e){if(e.message!=='notok')return}}
   if(Date.now()<spSrvOff)return;try{const r=await sb.functions.invoke('buddy',{body:{op:'spnow',grp:P.grp,owner:OWNER,liked:1}});
   if(r.error||!r.data||!r.data.ok){if(r.error)spSrvOff=Date.now()+3e5;return}const d=r.data;if(d.none)return;
   musShow(d.on?{on:1,title:d.title,artist:d.artist,bpm:0,until:Date.now()+Math.max(0,(d.dur||0)-(d.prog||0))+8000}:{on:0});

@@ -102,7 +102,7 @@ function fill(){
   drawCal();drawTasks(V);
   $('spCols').classList.toggle('one',$('spCal').hidden||$('spTk').hidden);
   const m=window.__L2&&window.__L2.mus;
-  $('spMus').hidden=!m;if(m)$('spMus').textContent=(m.src==='radio'?'רדיו · ':'♪ ')+m.title+(m.artist?' · '+m.artist:'');
+  /* Gal 2026-12-21: what is playing shows on Pikoro himself, not in the panel */$('spMus').hidden=true;
   if(window.BuddyNews&&Date.now()-newsAt>10*6e4){newsAt=Date.now();window.BuddyNews.get().then(drawTick,()=>{})}
 }
 function drawTick(L){
