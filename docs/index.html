@@ -26,17 +26,17 @@
 <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash-1242x2208.png">
 <script src="config.js"></script>
 <script src="supabase.js"></script>
-<script src="server.js?v=20261221u"></script>
-<script src="cloud.js?v=20261221u"></script>
-<script src="brain.js?v=20261221u"></script>
-<script src="otp.js?v=20261221u"></script>
-<script src="live.js?v=20261221u"></script>
-<script src="wide.js?v=20261221u"></script>
+<script src="server.js?v=d9a1e3d12f4a"></script>
+<script src="cloud.js?v=d9a1e3d12f4a"></script>
+<script src="brain.js?v=d9a1e3d12f4a"></script>
+<script src="otp.js?v=d9a1e3d12f4a"></script>
+<script src="live.js?v=d9a1e3d12f4a"></script>
+<script src="wide.js?v=d9a1e3d12f4a"></script>
 <script src="qr.js"></script>
-<script src="screenlink.js?v=20261221u"></script>
-<script src="watchlink.js?v=20261221u"></script>
-<script src="einklink.js?v=20261221u"></script>
-<script src="settings-layout.js?v=20261221u"></script>
+<script src="screenlink.js?v=d9a1e3d12f4a"></script>
+<script src="watchlink.js?v=d9a1e3d12f4a"></script>
+<script src="einklink.js?v=d9a1e3d12f4a"></script>
+<script src="settings-layout.js?v=d9a1e3d12f4a"></script>
 
 <meta name="claude:search" content="אפליקציה כהה ויחידה לבאדי שולחני עם מסך עגול ועיניים מונפשות. במסך הבית רואים את הבאדי חי ומה הוא עושה עכשיו, מפעילים אותו בלחיצה (לבבות, דגדוג, חיבוק, ריקוד, פוקוס, שינה, ביקור), ושולחים לחברים הודעות שמורות, לבבות, כיף, הזמנה לאוכל ותמונת מצב, או שולחים את הבאדי לחבק, ללטף, לעשות פרצוף או לקרוא לבאדי של חבר. בהגדרות כותבים את השם שלך ובוחרים פנייה בזכר או בנקבה, ובוחרים לבאדי שם, אופי, עיניים, צורת גוף (10 צורות עם תצוגה חיה), צבע טבעת להודעות, הודעות שמורות, מזג אוויר לפי עיר ומה כל מחווה על המסך עושה.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -461,7 +461,7 @@ body:has(#t-home:not([hidden])) .wrap,body:has(#meRoot:not([hidden])) .wrap{heig
  <div class="it col"><div class="lb">צבע משני<small>הצבע של הטבעת סביב המסך ושל אפקטים כשהוא שמח, חושב, מקשיב או חוגג. "משתנה" = צבע שונה לכל מצב.</small></div><div class="sw" id="accCols"></div></div>
  <div class="it col"><div class="lb">סגנון עיניים</div><div class="eyes" id="eyeStyles"></div></div>
  <div class="it col"><div class="lb">צבע שני<small>צבע האישון או הקשתית בסגנונות שיש להם.</small></div><div class="sw" id="eyeCols2"></div></div>
- <div class="it col"><div class="lb">תוספות לעיניים</div><div class="chips" id="extras"><button data-ex="lashes">ריסים</button><button data-ex="brows">גבות</button><button data-ex="sparkle">ניצוץ</button></div></div>
+ <div class="it col"><div class="lb">תוספות לעיניים<small>אישונים: נקודה כהה ורכה שמראה לאן הוא מסתכל, ומתרחבת כשהוא מתלהב ומתכווצת כשהוא נבהל או כועס.</small></div><div class="chips" id="extras"><button data-ex="lashes">ריסים</button><button data-ex="brows">גבות</button><button data-ex="sparkle">ניצוץ</button><button data-ex="pupils">אישונים</button></div></div>
  <div class="it col"><div class="lb">פה<small>לפעמים מופיע לו פה: חיוך כשמגיעים, צחוק כשמדגדגים, "או" כשמופתע.</small></div><div class="seg" data-k="mouthFreq"><button data-v="never">אף פעם</button><button data-v="some">לפעמים</button><button data-v="often">הרבה</button></div></div>
  <div class="it"><div class="lb">לא בטוח/ה? <small>מגריל שילוב של עיניים, צבעים ותוספות. אפשר ללחוץ שוב ושוב.</small></div><button id="shuffle">ערבב לי מראה</button></div>
  <div class="it col"><label for="f-size">גודל עיניים</label><input type="range" id="f-size" data-k="eyeSize" min="80" max="120"></div>
@@ -585,19 +585,19 @@ body:has(#t-home:not([hidden])) .wrap,body:has(#meRoot:not([hidden])) .wrap{heig
 
 <div id="pool" hidden><div class="buddy" id="buddy"><svg id="stand" viewBox="-15 -15 130 130" aria-hidden="true"></svg><canvas id="scr" aria-label="תצוגה חיה של הבאדי. נגיעה משמחת אותו"></canvas></div></div>
 
-<script src="look.js?v=20261221u"></script>
-<script src="figure.js?v=20261221u"></script>
-<script src="noodle-data.js?v=20261221u"></script>
-<script src="jelly.js?v=20261221u"></script>
-<script src="noodle.js?v=20261221u"></script>
-<script src="voice.js?v=20261221u"></script>
-<script src="radio.js?v=20261221u"></script>
-<script src="news.js?v=20261221u"></script>
+<script src="look.js?v=d9a1e3d12f4a"></script>
+<script src="figure.js?v=d9a1e3d12f4a"></script>
+<script src="noodle-data.js?v=d9a1e3d12f4a"></script>
+<script src="jelly.js?v=d9a1e3d12f4a"></script>
+<script src="noodle.js?v=d9a1e3d12f4a"></script>
+<script src="voice.js?v=d9a1e3d12f4a"></script>
+<script src="radio.js?v=d9a1e3d12f4a"></script>
+<script src="news.js?v=d9a1e3d12f4a"></script>
 <script>
 
 {
 const $=id=>document.getElementById(id);
-const DEF={name:'פיקורו',ownerName:'',ownerG:'m',blobShape:'classic',mischief:55,habits:'mid',bodyFreq:'mid',type:'cat',eye:'#9ff3e1',eye2:'#2b2140',lashes:false,brows:false,sparkle:true,eyeStyle:'soft',eyeSize:100,stand:'#ece5d8',glow:'ring',nightDim:true,
+const DEF={name:'פיקורו',ownerName:'',ownerG:'m',blobShape:'classic',mischief:55,habits:'mid',bodyFreq:'mid',type:'cat',eye:'#9ff3e1',eye2:'#2b2140',lashes:false,brows:false,sparkle:true,pupils:true,eyeStyle:'soft',eyeSize:100,stand:'#ece5d8',glow:'ring',nightDim:true,
  spRemote:'full', play:'low',goVisit:true,hostVisit:true,groupMsg:true,images:true,
  friends:[{n:'בן/בת הזוג',t:'dog',c:'#ff9ecf',visit:true,msg:true},{n:'נועה',t:'monkey',c:'#ffc46b',visit:true,msg:true},{n:'איתי',t:'robot1',c:'#79c8ff',visit:true,msg:true},{n:'מאיה',t:'robot2',c:'#b6f27a',visit:false,msg:true}],
  sound:true,volume:55,voice:'animal',quietFrom:'22:00',quietTo:'08:00',quietMeet:true,noise:true,
@@ -646,7 +646,7 @@ function eyes(c,cx,cy,k,o){const BL=window.BuddyLook,E=o.E;OX.clearRect(0,0,466,
   OX.fillStyle=o.col;OX.strokeStyle=o.col;
   if(o.x==='love'){heart(OX,x,y+8,Math.min(w,h0)*1.25*(1+.06*Math.sin(o.t/140)));continue}
   if(E.top>.93){OX.lineWidth=9;OX.lineCap='round';OX.beginPath();OX.arc(x,y-h0*.25,Math.min(w,150)*.42,.25*Math.PI,.75*Math.PI);OX.stroke();continue}
-  OX.save();BL.drawEye(OX,o.style,x,y,w,h,34*sc,{col:o.col,col2:o.col2,gx:o.gx,gy:o.gy,side,t:o.t/1000,sparkle:o.sparkle,lashes:o.lashes});OX.restore();
+  OX.save();BL.drawEye(OX,o.style,x,y,w,h,34*sc,{col:o.col,col2:o.col2,gx:o.gx,gy:o.gy,side,t:o.t/1000,sparkle:o.sparkle,lashes:o.lashes,pupil:o.pupils,dil:o.dil});OX.restore();
   OX.save();OX.globalCompositeOperation='destination-out';OX.fillStyle='#000';
   if(!/^pw/.test(o.style)&&(E.top>.01||Math.abs(E.tilt)>.01)){const yt=y-h/2+E.top*h,kk=E.tilt*h*.45,xi=x-side*(w/2+8),xo=x+side*(w/2+8);OX.beginPath();OX.moveTo(xi,yt+kk);OX.lineTo(xo,yt-kk);OX.lineTo(xo,y-h);OX.lineTo(xi,y-h);OX.fill()}
   if(E.bot>.01){OX.beginPath();OX.ellipse(x,y+h/2+h*(.55-E.bot),w*.85,h*.55,0,0,7);OX.fill()}
@@ -673,7 +673,7 @@ function frame(t){const dt=Math.min(.05,(t-t0)/1000||0);t0=t;
  const W=C.width,k=W/466;X.setTransform(k,0,0,k,0,0);X.clearRect(0,0,466,466);X.save();X.beginPath();X.arc(233,233,233,0,7);X.clip();X.fillStyle='#000';X.fillRect(0,0,466,466);
  const col=st.eye;
  if((st.glow!=='none'||t<ringPrevU)&&(view==='eyes')){const rp=t<ringPrevU,col=rp?(st.msgRing||'#ffd34d'):st.eye,a=st.glow==='ring'||rp?.32+.22*Math.sin(t/500):.14,g=X.createRadialGradient(233,233,180,233,233,233);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,col+Math.round(a*255).toString(16).padStart(2,'0'));X.fillStyle=g;X.fillRect(0,0,466,466)}
- const o={style:st.eyeStyle,col,col2:st.eye2,sparkle:st.sparkle,lashes:st.lashes,brows:st.brows,E,bl:f==='asleep'?0:blink,gx,gy,x:f,t,dil};
+ const o={style:st.eyeStyle,col,col2:st.eye2,sparkle:st.sparkle,lashes:st.lashes,brows:st.brows,pupils:st.pupils,E,bl:f==='asleep'?0:blink,gx,gy,x:f,t,dil};
  X.font='500 22px Rubik,system-ui';X.textAlign='center';X.textBaseline='middle';X.direction='rtl';
  if(view==='eyes'){eyes(X,233,233,st.eyeSize/100,o);{const mf=st.mouthFreq||'some';if(mf!=='never'&&t>mouthNext&&!mouthK&&f!=='asleep'){mouthNext=t+(mf==='often'?30000:75000)*(.6+Math.random()*.8);mouth(['smile','cat','smile'][Math.floor(Math.random()*3)],1500)}
   const on=mouthK&&t<mouthU&&f!=='asleep';mouthA+=((on?1:0)-mouthA)*Math.min(1,dt*7);if(!on&&mouthA<.03){mouthK=mouthKeep;mouthKeep=null;if(mouthK)mouthU=t+1400}
@@ -696,7 +696,7 @@ function frame(t){const dt=Math.min(.05,(t-t0)/1000||0);t0=t;
 function typeIcon(t){return`<svg viewBox="-18 -18 136 136" aria-hidden="true">${standSvg(t,st.stand)}<circle cx="50" cy="50" r="42" fill="#000"/><rect x="28" y="40" width="14" height="18" rx="6" fill="${st.eye}"/><rect x="58" y="40" width="14" height="18" rx="6" fill="${st.eye}"/></svg>`}
 function drawTypes(){$('types').innerHTML=TYPES.map(([k,l])=>`<button data-type="${k}" class="${st.type===k?'on':''}">${typeIcon(k)}${l}</button>`).join('')}
 function drawEyeStyles(){$('eyeStyles').innerHTML=Object.entries(GROUPS).map(([g,gl])=>`<p class="grp">${gl}</p>`+EYES.filter(e=>e[2]===g).map(([k,l])=>`<button data-es="${k}" class="${st.eyeStyle===k?'on':''}"><canvas width="160" height="100" data-ec="${k}"></canvas>${l}</button>`).join('')).join('');
- document.querySelectorAll('[data-ec]').forEach(cv=>{const c=cv.getContext('2d');c.fillStyle='#000';rr(c,0,0,160,100,14);c.fill();c.save();c.translate(80,50);c.scale(.48,.48);c.translate(-233,-233);eyes(c,233,233,1,{style:cv.dataset.ec,col:st.eye,col2:st.eye2,sparkle:st.sparkle,lashes:st.lashes,brows:st.brows,E:P.neutral,bl:0,gx:0,gy:0,x:'neutral',t:0,dil:0});c.restore()})}
+ document.querySelectorAll('[data-ec]').forEach(cv=>{const c=cv.getContext('2d');c.fillStyle='#000';rr(c,0,0,160,100,14);c.fill();c.save();c.translate(80,50);c.scale(.48,.48);c.translate(-233,-233);eyes(c,233,233,1,{style:cv.dataset.ec,col:st.eye,col2:st.eye2,sparkle:st.sparkle,lashes:st.lashes,brows:st.brows,pupils:st.pupils,E:P.neutral,bl:0,gx:0,gy:0,x:'neutral',t:0,dil:0});c.restore()})}
 function drawFig(){const cur=(st.fig&&st.fig.nk)||nkind(st.type);$('figPresets').innerHTML=NKINDS.map(([k,l])=>`<button data-nk="${k}" class="${cur===k?'on':''}">${l}</button>`).join('');$('figParts').innerHTML='';return;const F=window.BuddyFigure;$('figPresets').innerHTML=Object.entries(F.PRESET_NAMES).map(([k,l])=>`<button data-fp="${k}">${l}</button>`).join('');
  $('figParts').innerHTML=Object.entries(F.PARTS).map(([k,[l,opts]])=>`<div class="it col"><div class="lb">${l}</div><div class="chips">${opts.map(([v,ol])=>`<button data-fpart="${k}" data-v="${v}" class="${st.fig[k]===v?'on':''}">${ol}</button>`).join('')}</div></div>`).join('')}
 function drawHol(){const F=window.BuddyFigure,today=F.holidayOn(new Date());
