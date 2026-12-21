@@ -154,7 +154,12 @@ async function stAct(k,o){if(!(await stTok()))return false;
   else if(k==='pl'&&o&&/^spotify:/.test(String(o.uri||'')))await stApi('/player/play','PUT',{context_uri:String(o.uri)});
   return true}
 /* the owner's playlists as covers on the remote (Gal 2026-12-20) */
-async function stLists(){ST.plAt=Date.now();try{const j=await stApi('/playlists?limit=20');const L=((j&&j.items)||[]).filter(x=>x&&x.uri).map(x=>({n:x.name||'',uri:x.uri,img:(x.images&&x.images.length?(x.images[x.images.length>1?1:0]||x.images[0]).url:'')||''}));sprPost({buddy:'voice',k:'spl',L,err:L.length?'':'none'})}catch(e){sprPost({buddy:'voice',k:'spl',L:[],err:/scope/.test(String(e&&e.message))?'scope':'x'})}}
+/* Gal 2026-12-21: Spotify may be signed in (with the playlist permission) on another app device of this buddy, e.g. the Android
+   app next to this screen. When the owner's sign-in can't read playlists, ask those devices' sign-ins for the list */
+const plMap=j=>((j&&j.items)||[]).filter(x=>x&&x.uri).map(x=>({n:x.name||'',uri:x.uri,img:(x.images&&x.images.length?(x.images[x.images.length>1?1:0]||x.images[0]).url:'')||''}));
+async function stListsOther(){for(const u of OWN){if(u===OWNER||u===uid)continue;try{const r=await sb.functions.invoke('buddy',{body:{op:'sptokfor',grp:P.grp,owner:u}});const t=r.data&&r.data.ok&&r.data.tok;if(!t)continue;
+  const q=await fetch('https://api.spotify.com/v1/me/playlists?limit=20',{headers:{Authorization:'Bearer '+t}});if(!q.ok)continue;const L=plMap(await q.json());if(L.length)return L}catch(_){}}return null}
+async function stLists(){ST.plAt=Date.now();try{const L2=await (async()=>{try{const j=await stApi('/playlists?limit=20');const L=plMap(j);return L.length?L:null}catch(e){return null}})()||await stListsOther();if(L2){sprPost({buddy:'voice',k:'spl',L:L2});return}}catch(_){}try{const j=await stApi('/playlists?limit=20');const L=((j&&j.items)||[]).filter(x=>x&&x.uri).map(x=>({n:x.name||'',uri:x.uri,img:(x.images&&x.images.length?(x.images[x.images.length>1?1:0]||x.images[0]).url:'')||''}));sprPost({buddy:'voice',k:'spl',L,err:L.length?'':'none'})}catch(e){sprPost({buddy:'voice',k:'spl',L:[],err:/scope/.test(String(e&&e.message))?'scope':'x'})}}
 addEventListener('message',async e=>{const f=frame();if(!f||e.source!==f.contentWindow)return;const d=e.data;if(!d||d.buddy!=='sp'||!sb||!P||!OWNER)return;if(d.k==='lists'){stLists();return}
   if(!['toggle','next','prev','like','shuf','pl'].includes(d.k))return;
   let done=false;try{done=await stAct(d.k,d)}catch(er){if(er.message!=='notok'){sprPost({buddy:'voice',k:'spr',err:er.message==='scope'?'scope':'x'});done=true}}
