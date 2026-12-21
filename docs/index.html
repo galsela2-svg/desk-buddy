@@ -26,17 +26,17 @@
 <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash-1242x2208.png">
 <script src="config.js"></script>
 <script src="supabase.js"></script>
-<script src="server.js?v=014a70411033"></script>
-<script src="cloud.js?v=014a70411033"></script>
-<script src="brain.js?v=014a70411033"></script>
-<script src="otp.js?v=014a70411033"></script>
-<script src="live.js?v=014a70411033"></script>
-<script src="wide.js?v=014a70411033"></script>
+<script src="server.js?v=c80620451c3f"></script>
+<script src="cloud.js?v=c80620451c3f"></script>
+<script src="brain.js?v=c80620451c3f"></script>
+<script src="otp.js?v=c80620451c3f"></script>
+<script src="live.js?v=c80620451c3f"></script>
+<script src="wide.js?v=c80620451c3f"></script>
 <script src="qr.js"></script>
-<script src="screenlink.js?v=014a70411033"></script>
-<script src="watchlink.js?v=014a70411033"></script>
-<script src="einklink.js?v=014a70411033"></script>
-<script src="settings-layout.js?v=014a70411033"></script>
+<script src="screenlink.js?v=c80620451c3f"></script>
+<script src="watchlink.js?v=c80620451c3f"></script>
+<script src="einklink.js?v=c80620451c3f"></script>
+<script src="settings-layout.js?v=c80620451c3f"></script>
 
 <meta name="claude:search" content="אפליקציה כהה ויחידה לבאדי שולחני עם מסך עגול ועיניים מונפשות. במסך הבית רואים את הבאדי חי ומה הוא עושה עכשיו, מפעילים אותו בלחיצה (לבבות, דגדוג, חיבוק, ריקוד, פוקוס, שינה, ביקור), ושולחים לחברים הודעות שמורות, לבבות, כיף, הזמנה לאוכל ותמונת מצב, או שולחים את הבאדי לחבק, ללטף, לעשות פרצוף או לקרוא לבאדי של חבר. בהגדרות כותבים את השם שלך ובוחרים פנייה בזכר או בנקבה, ובוחרים לבאדי שם, אופי, עיניים, צורת גוף (10 צורות עם תצוגה חיה), צבע טבעת להודעות, הודעות שמורות, מזג אוויר לפי עיר ומה כל מחווה על המסך עושה.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -585,14 +585,14 @@ body:has(#t-home:not([hidden])) .wrap,body:has(#meRoot:not([hidden])) .wrap{heig
 
 <div id="pool" hidden><div class="buddy" id="buddy"><svg id="stand" viewBox="-15 -15 130 130" aria-hidden="true"></svg><canvas id="scr" aria-label="תצוגה חיה של הבאדי. נגיעה משמחת אותו"></canvas></div></div>
 
-<script src="look.js?v=014a70411033"></script>
-<script src="figure.js?v=014a70411033"></script>
-<script src="noodle-data.js?v=014a70411033"></script>
-<script src="jelly.js?v=014a70411033"></script>
-<script src="noodle.js?v=014a70411033"></script>
-<script src="voice.js?v=014a70411033"></script>
-<script src="radio.js?v=014a70411033"></script>
-<script src="news.js?v=014a70411033"></script>
+<script src="look.js?v=c80620451c3f"></script>
+<script src="figure.js?v=c80620451c3f"></script>
+<script src="noodle-data.js?v=c80620451c3f"></script>
+<script src="jelly.js?v=c80620451c3f"></script>
+<script src="noodle.js?v=c80620451c3f"></script>
+<script src="voice.js?v=c80620451c3f"></script>
+<script src="radio.js?v=c80620451c3f"></script>
+<script src="news.js?v=c80620451c3f"></script>
 <script>
 
 {
@@ -661,7 +661,7 @@ const C=$('scr'),X=C.getContext('2d');
 let holPrev=null,holPrevU=0;const TODAYHOL=window.BuddyFigure.holidayOn(new Date());
 let view='eyes',expr=null,exprU=0,t0=0;let mouthK=null,mouthU=0,mouthA=0,mouthNext=7000,mouthKeep=null;
 function mouth(k,ms=1500){if((st.mouthFreq||'some')==='never')return;if(mouthK&&mouthA>.5&&k!==mouthK){mouthKeep=k}else mouthK=k;mouthU=t0+ms}const E={...P.neutral};let bl=0,blT=2500,gx=0,gy=0,tgx=0,tgy=0,sacT=0,misT=6000,dil=0;
-Object.defineProperty(window,'BuddyPupils',{configurable:true,get:()=>st.pupils!==false});Object.defineProperty(window,'BuddyPupilDil',{configurable:true,get:()=>dil});
+Object.defineProperty(window,'BuddyPupils',{configurable:true,get:()=>st.pupils!==false});Object.defineProperty(window,'BuddySparkle',{configurable:true,get:()=>!!st.sparkle});Object.defineProperty(window,'BuddyPupilDil',{configurable:true,get:()=>dil});
 function size(){const r=C.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2.5);C.width=C.height=Math.round(r.width*d)||466}
 new ResizeObserver(size).observe(C);
 function setExpr(x,ms){expr=x;exprU=ms?t0+ms:Infinity;const mk={happy:'smile',love:'cat',surprised:'o',}[x];if(mk)mouth(mk,ms||2200);document.querySelectorAll('#exps button').forEach(b=>b.classList.toggle('on',b.dataset.x===x&&!ms))}

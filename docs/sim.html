@@ -238,16 +238,16 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=014a70411033"></script>
-<script src="figure.js?v=014a70411033"></script>
+<script src="look.js?v=c80620451c3f"></script>
+<script src="figure.js?v=c80620451c3f"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=014a70411033"></script>
-<script src="noodle-data.js?v=014a70411033"></script>
-<script src="jelly.js?v=014a70411033"></script>
-<script src="noodle.js?v=014a70411033"></script>
-<script src="news.js?v=014a70411033"></script>
-<script src="side.js?v=014a70411033"></script>
+<script src="anim.js?v=c80620451c3f"></script>
+<script src="noodle-data.js?v=c80620451c3f"></script>
+<script src="jelly.js?v=c80620451c3f"></script>
+<script src="noodle.js?v=c80620451c3f"></script>
+<script src="news.js?v=c80620451c3f"></script>
+<script src="side.js?v=c80620451c3f"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -388,7 +388,7 @@ function heart(x,y,s){X.beginPath();X.moveTo(x,y+s*.35);X.bezierCurveTo(x-s*.7,y
 function drop(x,y,s){X.beginPath();X.moveTo(x,y-s*.6);X.bezierCurveTo(x+s*.15,y-s*.3,x+s*.45,y,x+s*.45,y+s*.2);X.arc(x,y+s*.2,s*.45,0,Math.PI);X.bezierCurveTo(x-s*.45,y,x-s*.15,y-s*.3,x,y-s*.6);X.fill()}
 /* Pupil size follows the feeling (Gal 2026-12-21): wide when excited, happy or in bliss, pinpoint when scared or angry.
    Eases in and out (~0.6 s) so it never snaps. */
-Object.defineProperty(window,'BuddyPupils',{configurable:true,get:()=>pupils});Object.defineProperty(window,'BuddyPupilDil',{configurable:true,get:()=>pupilDil()});
+Object.defineProperty(window,'BuddyPupils',{configurable:true,get:()=>pupils});Object.defineProperty(window,'BuddySparkle',{configurable:true,get:()=>sparkle});Object.defineProperty(window,'BuddyPupilDil',{configurable:true,get:()=>pupilDil()});
 const PUPD={excited:.8,happy:.45,surprised:-.75,angry:-.7,worried:-.45,focus:-.25,sad:.35,sleepy:.4,mischief:.1,skeptic:-.2,confused:.1,squeeze:.3,press:.2,tall:-.3};let PDv=0,PDt=0;
 function pupilDil(){if(PDt===now)return PDv;const dt=Math.min(.1,Math.max(0,(now-(PDt||now))/1000));PDt=now;let f='neutral';try{f=face()}catch(e){}
  let tg=(PUPD[f]||0)+(emo.bliss||0)*.6+(emo.laugh||0)*.3-(emo.grump||0)*.5-(emo.tremble||0)*.6;if(mode==='five')tg=Math.max(tg,.8);tg=Math.max(-1,Math.min(1,tg));PDv+=(tg-PDv)*Math.min(1,dt*4);return PDv}
@@ -434,7 +434,7 @@ function drawJellyEyes(){const BJ=window.BuddyJelly,Ls=BL.eyeLayout(eyeStyle);if
  X.save();X.fillStyle=ecol||eyeCol;BJ.path(X,JE);X.fill();BJ.trailPath(X,JE,c=>c.fill());
  /* pupils stay in the merged blob too (Gal 2026-12-21: if pupils are on, they are in everything): two pupils that drift together as the eyes melt */
  if(pupils&&BL.pupilAt&&JE.p.length){let mx=0,my=0;for(const q of JE.p){mx+=q.x;my+=q.y}mx/=JE.p.length;my/=JE.p.length;let hw=0,hh=0;for(const q of JE.p){hw=Math.max(hw,Math.abs(q.x-mx));hh=Math.max(hh,Math.abs(q.y-my))}
-  const ew=E.w*L.w*s,R=Math.min(ew*(.25+.12*pupilDil()),hh*.5,hw*.32),sp=Math.max(R*1.1,Math.min(hw-R*1.5,(a-ew*.5)*.95)),py=my+Math.max(-.3,Math.min(.3,gy))*hh*.3;X.save();BJ.path(X,JE);X.clip();for(const sd of[-1,1])BL.pupilAt(X,mx+sd*sp+Math.max(-.3,Math.min(.3,gx))*hw*.3,py,R,ecol||eyeCol,Math.min(1,(mk-.42)/.2));X.restore()}
+  const ew=E.w*L.w*s,R=Math.min(ew*(.25+.12*pupilDil()),hh*.5,hw*.32),sp=Math.max(R*1.1,Math.min(hw-R*1.5,(a-ew*.5)*.95)),py=my+Math.max(-.3,Math.min(.3,gy))*hh*.3;X.save();BJ.path(X,JE);X.clip();for(const sd of[-1,1]){const px=mx+sd*sp+Math.max(-.3,Math.min(.3,gx))*hw*.3,pa=Math.min(1,(mk-.42)/.2);BL.pupilAt(X,px,py,R,ecol||eyeCol,pa);if(sparkle&&BL.pupilShine)BL.pupilShine(X,px,py,R,pa)}X.restore()}
  X.restore();return true}
 function drawRemnant(){const mk=Math.min(1,MG.k);if(mk<.45||spec||mode==='sleep')return;const a=EYC[0],b=EYC[1];if(!a||!b||a.f!==now)return;
  const cx=(a.x+b.x)/2,cy=(a.y+b.y)/2,d=Math.hypot(EBR.x-cx,EBR.y-cy),bh=Math.min(a.h,b.h),r=bh*.2*Math.min(1,d/(bh*.5))*Math.min(1,(mk-.45)/.3);if(d<bh*.3||r<1)return;
