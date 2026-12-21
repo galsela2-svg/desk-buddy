@@ -7,13 +7,18 @@
 const css=`
 /* Gal 2026-12-21: from the control app straight to Pikoro full screen (same look as the phone turned sideways) */
 #live.sim{position:relative}
-#bFull{position:absolute;top:8px;inset-inline-start:8px;z-index:5;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(20,18,26,.6);color:#f4f1f8;font:600 18px/1 system-ui;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-#live:not(.sim) #bFull{display:none}
 body.bfs{overflow:hidden}
 body.bfs #live.sim{position:fixed;inset:0;z-index:900;width:auto;height:auto;max-width:none;aspect-ratio:auto;margin:0;border-radius:0;background:#000;box-shadow:none}
 body.bfs #live.sim iframe{border-radius:0}
-body.bfs #bFull{position:fixed;top:max(12px,env(safe-area-inset-top));inset-inline-start:max(12px,env(safe-area-inset-left));z-index:901;opacity:.55}
-@media (orientation:landscape) and (max-height:560px){body:not(.bfs) #bFull{display:none}}
+#bModes{position:fixed;z-index:960;top:max(10px,env(safe-area-inset-top));inset-inline-start:max(10px,env(safe-area-inset-left));display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(20,18,26,.72);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:opacity .4s}
+#bModes button{width:40px;height:40px;border-radius:50%;border:0;background:transparent;color:#f4f1f8;font:600 18px/1 system-ui;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:.7}
+#bModes button[aria-pressed=true]{background:rgba(255,255,255,.16);opacity:1}
+#bModes button:focus-visible{outline:2px solid #fff;outline-offset:1px}
+body.bfs #bModes:not(:hover):not(:focus-within){opacity:.45}
+body:not(.bfs):not(.bbrain) #bModes{top:calc(env(safe-area-inset-top) + 36px);inset-inline-start:auto;left:72px}body:not(.bfs):not(.bbrain) #bModes button{width:36px;height:36px;font-size:16px}
+body.bbrain{overflow:hidden}
+#bBrain{position:fixed;inset:0;z-index:950;border:0;width:100%;height:100%;background:#0b0a10;display:none}
+body.bbrain #bBrain{display:block}
 #wideClock,#wideHome{display:none}
 @media (min-width:700px){
  body:has(#t-home:not([hidden])) .wrap{max-width:none;width:100%;padding-left:max(28px,env(safe-area-inset-left));padding-right:max(28px,env(safe-area-inset-right))}
@@ -52,10 +57,10 @@ body.bfs #bFull{position:fixed;top:max(12px,env(safe-area-inset-top));inset-inli
 /* phone turned sideways (Gal 2026-12-13): the home tab becomes the buddy alone, full screen; with the spare width
    the buddy hops to the side and shows its info panel (shared/side.js inside the sim). Turn back = normal app. */
 @media (orientation:landscape) and (max-height:560px){
- body:has(#t-home:not([hidden])){overflow:hidden}
- body:has(#t-home:not([hidden])) #t-home .stage2{container-type:normal}
- body:has(#t-home:not([hidden])) #live.sim{position:fixed;inset:0;z-index:900;width:auto;height:auto;max-width:none;aspect-ratio:auto;margin:0;border-radius:0;background:#000;box-shadow:none}
- body:has(#t-home:not([hidden])) #live.sim iframe{border-radius:0}
+ body:not(.bset):has(#t-home:not([hidden])){overflow:hidden}
+ body:not(.bset):has(#t-home:not([hidden])) #t-home .stage2{container-type:normal}
+ body:not(.bset):has(#t-home:not([hidden])) #live.sim{position:fixed;inset:0;z-index:900;width:auto;height:auto;max-width:none;aspect-ratio:auto;margin:0;border-radius:0;background:#000;box-shadow:none}
+ body:not(.bset):has(#t-home:not([hidden])) #live.sim iframe{border-radius:0}
 }
 #wideHome{align-items:center;gap:6px;margin-top:10px;border:1px solid var(--line,rgba(255,255,255,.12));background:transparent;color:var(--ink,#f4f1f8);border-radius:16px;padding:8px 14px;font:inherit;font-size:14px;text-decoration:none}
 `;
@@ -73,15 +78,31 @@ function start(){
   const tick=()=>{const n=new Date();let heb='';try{heb=hebDay(n)}catch(e){}t.textContent=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
     d.textContent=new Intl.DateTimeFormat('he-IL',{weekday:'long',day:'numeric',month:'long'}).format(n)+(heb?' · '+heb:'')};
   tick();setInterval(tick,10e3);
-  const live=document.getElementById('live');
-  if(live&&!document.getElementById('bFull')){const b=document.createElement('button');b.type='button';b.id='bFull';
-   const set=on=>{document.body.classList.toggle('bfs',on);b.textContent=on?'✕':'⛶';b.setAttribute('aria-label',on?'יציאה ממסך מלא':'פיקורו במסך מלא');b.title=b.getAttribute('aria-label');
-    try{if(on&&document.documentElement.requestFullscreen&&!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{});if(!on&&document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(_){}};
-   b.addEventListener('click',e=>{e.stopPropagation();set(!document.body.classList.contains('bfs'))});
-   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('bfs'))set(false)});
-   document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('bfs'))set(false)});
-   /* buddy.html ⋮ "שליטה בפיקורו" can come back with ?fs=1 */
-   live.append(b);set(/[?&]fs=1/.test(location.search))}
+  modes();
 }
+/* Gal 2026-12-21: ONE app with three parts, each reachable from the others, no new sign-in:
+   פיקורו (full screen) · הגדרות (this app) · המוח (the brain dashboard, http://localhost:8790 on the server phone, shown inside the app).
+   The last part is kept, so the server phone opens straight back into Pikoro. ?fs=1 = Pikoro, ?mode=brain / ?mode=set. */
+function modes(){if(document.getElementById('bModes'))return;
+  const BR='http://localhost:8790/',MK='buddyMode1',bar=document.createElement('div');bar.id='bModes';bar.setAttribute('role','group');bar.setAttribute('aria-label','חלקי פיקורו');
+  const B={},mk=(k,ic,l)=>{const b=document.createElement('button');b.type='button';b.textContent=ic;b.title=l;b.setAttribute('aria-label',l);b.onclick=e=>{e.stopPropagation();go(k)};bar.append(b);B[k]=b};
+  mk('buddy','◉','פיקורו במסך מלא');mk('set','⚙','הגדרות ושליטה');mk('brain','🧠','המוח של פיקורו');B.brain.hidden=true;
+  let fr=null,wl=null,cur='';
+  const wake=async on=>{try{if(on&&!wl&&'wakeLock'in navigator){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}if(!on&&wl){wl.release();wl=null}}catch(_){}};
+  function go(k,keep){if(k==='brain'&&B.brain.hidden)k='set';cur=k;const bd=document.body;bd.classList.toggle('bfs',k==='buddy');bd.classList.toggle('bbrain',k==='brain');bd.classList.toggle('bset',k==='set');
+    if(k==='buddy'){try{const th=document.getElementById('t-home');if(th&&th.hidden){if(typeof window.show==='function')window.show('home');else{const h=document.querySelector('[data-home]');if(h)h.click()}}}catch(_){}}
+    if(k==='brain'){if(!fr){fr=document.createElement('iframe');fr.id='bBrain';fr.title='המוח של פיקורו';fr.src=BR+'?embed=1';document.body.append(fr)}else try{fr.contentWindow.postMessage({buddy:'refresh'},'*')}catch(_){}}
+    for(const x in B)B[x].setAttribute('aria-pressed',String(x===k));wake(k!=='set');
+    try{if(k==='buddy'&&document.documentElement.requestFullscreen&&!document.fullscreenElement&&!keep)document.documentElement.requestFullscreen().catch(()=>{});if(k!=='buddy'&&document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(_){}
+    try{localStorage.setItem(MK,k)}catch(_){}}
+  document.body.append(bar);
+  addEventListener('message',e=>{const d=e.data;if(d&&d.buddy==='mode'&&B[d.m]&&/^http:\/\/(localhost|127\.0\.0\.1):8790$/.test(e.origin))go(d.m)});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cur!=='set')go('set')});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cur!=='set')wake(true)});
+  const q=location.search,want=/[?&]fs=1/.test(q)?'buddy':(q.match(/[?&]mode=(buddy|set|brain)/)||[])[1]||(()=>{try{return localStorage.getItem(MK)}catch(_){return''}})()||'set';
+  /* the brain answers only on the server phone itself */
+  const probe=()=>new Promise(r=>{const c=new AbortController();setTimeout(()=>c.abort(),2500);fetch(BR+'state',{mode:'no-cors',cache:'no-store',signal:c.signal}).then(()=>r(true),()=>r(false))});
+  go(want==='brain'?'set':want,true);probe().then(ok=>{B.brain.hidden=!ok;if(ok&&want==='brain')go('brain')})}
+
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
