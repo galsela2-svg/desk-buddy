@@ -123,7 +123,7 @@ function fill(){
   if(D){$('spWxT').innerHTML='<span class="ic">'+(D.ic||'')+'</span>'+D.T+'°';$('spWxS').textContent='\u2066'+D.mn+'°–'+D.mx+'°\u2069'+(D.pp>=30?' · '+D.pp+'%☂':'');$('spWx').title=(H.city()||'')+(D.sky?' · '+D.sky:'')+(D.rainAt?' · גשם ב-'+D.rainAt:'');$('spWx').hidden=false}
   else $('spWx').hidden=true;
   const V=pv();
-  if(V&&(V.sched||V.cal)&&Date.now()-calAt>5*6e4){calAt=Date.now();Promise.resolve(V.sched?V.sched():V.cal()).then(L=>{calEv=Array.isArray(L)?L:null;calNone=!calEv;drawCal()},()=>{calNone=true;drawCal()})}
+  if(V&&(V.sched||V.cal)&&Date.now()-calAt>30000){calAt=Date.now();/* Gal 2026-12-21: a new meeting showed on Pikoro but not here; ask every 30 s (the app keeps the list fresh, so this is cheap) */Promise.resolve(V.sched?V.sched():V.cal()).then(L=>{calEv=Array.isArray(L)?L:null;calNone=!calEv;drawCal()},()=>{calNone=true;drawCal()})}
   drawCal();drawTasks(V);layout();
   if(window.BuddyNews&&Date.now()-newsAt>10*6e4){newsAt=Date.now();window.BuddyNews.get().then(drawTick,()=>{})}
 }
