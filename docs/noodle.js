@@ -129,7 +129,7 @@
     for(const sd of[-1,1]){const ex=sd*hr*.38+look*hr*.22,ey=hr*.02+(o.eyeY||0)*hr;ctx.beginPath();
       if(o.happy){ctx.lineWidth=lw*1.6;ctx.arc(ex,ey+eh*.15,ew*.75,Math.PI*1.1,Math.PI*1.9);ctx.stroke()}
       else if(o.pose==='sleep'){ctx.lineWidth=lw*1.4;ctx.arc(ex,ey-eh*.1,ew*.7,Math.PI*.15,Math.PI*.85);ctx.stroke()}
-      else{if(ctx.roundRect)ctx.roundRect(ex-ew/2,ey-eh/2,ew,eh,Math.min(ew,eh)/2);else ctx.rect(ex-ew/2,ey-eh/2,ew,eh);ctx.fill()}}
+      else{if(ctx.roundRect)ctx.roundRect(ex-ew/2,ey-eh/2,ew,eh,Math.min(ew,eh)/2);else ctx.rect(ex-ew/2,ey-eh/2,ew,eh);ctx.fill();if(window.BuddyLook&&BuddyLook.pupil)BuddyLook.pupil(ctx,'pill',ex,ey,ew,eh,Math.min(ew,eh)/2,{pupil:o.pupil,gx:Math.max(-1,Math.min(1,look*1.6)),gy:0,side:sd},ec);ctx.fillStyle=ec}}
     if(o.mouth){ctx.lineWidth=lw*1.2;ctx.beginPath();const my=hr*.45,mx=look*hr*.2;if(o.mouth==='open'||o.mouth==='o'){ctx.ellipse(mx,my,hr*.11,hr*(o.mouth==='o'?.11:.08),0,0,7);ctx.fill()}else if(o.mouth==='flat'){ctx.moveTo(mx-hr*.12,my);ctx.lineTo(mx+hr*.12,my);ctx.stroke()}else{ctx.arc(mx,my-hr*.08,hr*.14,.2*Math.PI,.8*Math.PI);ctx.stroke()}}
     ctx.restore();
     // arms in front of the body (holding things, pointing): own outline, clipped base melts into the blob edge
@@ -163,7 +163,7 @@
     for(const sd of[-1,1]){const ex=sd*hr*.38+look*hr*.22,ey=hr*.02+(o.eyeY||0)*hr;ctx.beginPath();
       if(o.happy){ctx.lineWidth=lw*1.6;ctx.lineCap='round';ctx.arc(ex,ey+eh*.15,ew*.75,Math.PI*1.1,Math.PI*1.9);ctx.stroke()}
       else if(o.pose==='sleep'){ctx.lineWidth=lw*1.4;ctx.lineCap='round';ctx.arc(ex,ey-eh*.1,ew*.7,Math.PI*.15,Math.PI*.85);ctx.stroke()}
-      else{if(ctx.roundRect)ctx.roundRect(ex-ew/2,ey-eh/2,ew,eh,Math.min(ew,eh)/2);else ctx.rect(ex-ew/2,ey-eh/2,ew,eh);ctx.fill()}}
+      else{if(ctx.roundRect)ctx.roundRect(ex-ew/2,ey-eh/2,ew,eh,Math.min(ew,eh)/2);else ctx.rect(ex-ew/2,ey-eh/2,ew,eh);ctx.fill();if(window.BuddyLook&&BuddyLook.pupil)BuddyLook.pupil(ctx,'pill',ex,ey,ew,eh,Math.min(ew,eh)/2,{pupil:o.pupil,gx:Math.max(-1,Math.min(1,look*1.6)),gy:0,side:sd},ec);ctx.fillStyle=ec}}
     if(o.mouth){ctx.lineWidth=lw*1.2;ctx.beginPath();const my=hr*.45,mx=look*hr*.2;if(o.mouth==='open'||o.mouth==='o'){ctx.ellipse(mx,my,hr*.11,hr*(o.mouth==='o'?.11:.08),0,0,7);ctx.fill()}else if(o.mouth==='flat'){ctx.moveTo(mx-hr*.12,my);ctx.lineTo(mx+hr*.12,my);ctx.stroke()}else{ctx.arc(mx,my-hr*.08,hr*.14,.2*Math.PI,.8*Math.PI);ctx.stroke()}}
     ctx.restore();
     parts.filter(p=>!p.leg&&ov(p)).forEach(p=>p.draw());
