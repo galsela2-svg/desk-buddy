@@ -932,7 +932,17 @@ function calDraw(){const L=$('bvCalL');if(!L)return;L.textContent='';const A=XC.
   const t=document.createElement('span');t.textContent=c.n+(c.def?' (ראשי)':'');t.style.cssText='flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
   cb.onchange=()=>{const cur=A.filter(x=>on(x.id)).map(x=>x.id);const nx=cb.checked?[...new Set([...cur,c.id])]:cur.filter(x=>x!==c.id);if(!nx.length){cb.checked=true;$('bvCalRes').textContent='צריך להשאיר לפחות יומן אחד.';return}XC.cals=nx;saveX();$('bvCalRes').textContent='נשמר. הבאדי יתעדכן תוך רגע.';CAL.at=0;SCH.at=0;try{calSched(true);calEvents(true)}catch(_){}};
   r.append(cb,dot,t);L.append(r)}
- if(!A.length)L.textContent='לא נמצאו יומנים.'}
+ if(!A.length)L.textContent='לא נמצאו יומנים.';malCalDraw()}
+/* Gal 2026-12-21: pick which calendars give the 15-minute meeting alert (buddyCfg1.mtgAlCals, empty = all shown calendars) */
+function malCalDraw(){const L=document.getElementById('mtgAlCals');if(!L)return;L.textContent='';const A=(XC.calL||[]).filter(c=>Array.isArray(XC.cals)&&XC.cals.length?XC.cals.includes(c.id):c.sel);
+ if(!A.length){L.textContent=XC.gUrl?'טוען את רשימת היומנים...':'קודם מחברים את גוגל בחיבורים.';if(XC.gUrl&&!malCalDraw.t){malCalDraw.t=1;try{calList(true)}catch(_){}}return}
+ const cur=()=>{const v=cfg().mtgAlCals;return Array.isArray(v)?v:[]};
+ for(const c of A){const r=document.createElement('label');r.style.cssText='display:flex;align-items:center;gap:10px;min-height:44px;padding:0 10px;border-radius:12px;background:var(--bg,#0E0D12);border:1px solid var(--line,#2D2935);cursor:pointer';
+  const cb=document.createElement('input');cb.type='checkbox';cb.checked=cur().includes(c.id);cb.style.cssText='width:20px;height:20px;flex:none;accent-color:'+(c.c||'#9ff3e1');
+  const dot=document.createElement('span');dot.style.cssText='width:14px;height:14px;border-radius:50%;flex:none;background:'+(c.c||'#78c8ff');
+  const t=document.createElement('span');t.textContent=c.n+(c.def?' (ראשי)':'');t.style.cssText='flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+  cb.onchange=()=>{const v=cur().filter(x=>x!==c.id);if(cb.checked)v.push(c.id);cfgSet('mtgAlCals',v)};r.append(cb,dot,t);L.append(r)}}
+setTimeout(malCalDraw,1500);
 /* schedule to the end of tomorrow for the buddy (next meeting at the top, today+tomorrow list, side panel) */
 let SCH={at:0,ev:null};async function calSched(force){if(!XC.gUrl){sim('sched',{err:'nocal'});return null}if(!force&&Date.now()-SCH.at<5*6e4){if(SCH.ev)sim('sched',{ev:SCH.ev});return SCH.ev}
  try{const e2=new Date();e2.setHours(0,0,0,0);e2.setDate(e2.getDate()+2);const d0=new Date();d0.setHours(0,0,0,0);let j=null;try{j=await gcall('range',{from:+d0,to:+e2});if(j&&Array.isArray(j.events))j.events=j.events.filter(x=>x&&+x.e>+d0&&+x.s<+e2).map(x=>({t:x.t,s:x.s,e:x.e,c:x.c,cal:x.cal,all:x.all?1:0}));else j=null}catch(_){j=null}
