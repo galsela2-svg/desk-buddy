@@ -238,16 +238,16 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=20261221x"></script>
-<script src="figure.js?v=20261221x"></script>
+<script src="look.js?v=86c93b7314e1"></script>
+<script src="figure.js?v=86c93b7314e1"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=20261221x"></script>
-<script src="noodle-data.js?v=20261221x"></script>
-<script src="jelly.js?v=20261221x"></script>
-<script src="noodle.js?v=20261221x"></script>
-<script src="news.js?v=20261221x"></script>
-<script src="side.js?v=20261221x"></script>
+<script src="anim.js?v=86c93b7314e1"></script>
+<script src="noodle-data.js?v=86c93b7314e1"></script>
+<script src="jelly.js?v=86c93b7314e1"></script>
+<script src="noodle.js?v=86c93b7314e1"></script>
+<script src="news.js?v=86c93b7314e1"></script>
+<script src="side.js?v=86c93b7314e1"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -2540,8 +2540,10 @@ function edgePull(p){if(!p||p.long||!['idle','sleep','focus'].includes(mode)||no
    (Settings > הבית דרך אלקסה). Tap a device = toggle it (green ring = on). Runs through the app's voice module (BuddyVoice.homeRun). ---------- */
 let HM={devs:[],sel:null,st:{},last:0};try{HM.st=JSON.parse(localStorage.getItem('buddyHomeSt1')||'{}')}catch(_){}
 const BVh=()=>{try{return window.parent!==window&&window.parent.BuddyVoice}catch(_){return null}};
-const HMI={tv:'📺',ac:'❄️',light:'💡'};
-function openHome(){if(free())ret=mode;const V=BVh();HM.devs=[];try{HM.devs=(V&&V.homeDevs&&V.homeDevs())||[]}catch(_){}HM.sel=null;HM.last=now;mode='home';tmp('excited',700);hop(10);
+const HMI={tv:'📺',ac:'❄️',light:'💡',cam:'📷'};
+/* Tuya cameras (Gal 2026-12-21): pwa/cams.js in the page around the buddy lists them; a tap opens the live video there */
+const BCm=()=>{try{return window.parent!==window&&window.parent.BuddyCams}catch(_){return null}};
+function openHome(){if(free())ret=mode;const V=BVh();HM.devs=[];try{HM.devs=(V&&V.homeDevs&&V.homeDevs())||[]}catch(_){}try{const C=BCm();if(C&&C.items)HM.devs=HM.devs.concat(C.items())}catch(_){}HM.sel=null;HM.last=now;mode='home';tmp('excited',700);hop(10);
  say(HM.devs.length?'<b>בית חכם</b>: נגיעה במכשיר מדליקה או מכבה אותו. החלקה סוגרת.':'אין עדיין מכשירים. מוסיפים אותם באפליקציה: הגדרות, "הבית דרך אלקסה".')}
 const homePos=i=>ringPos(HM.devs.length,i,HM.devs.length>6?162:150);
 function drawHome(){HM.last=HM.last||now;if(now-HM.last>30000){HM.sel=null;back();return}const L=HM.devs;
@@ -2566,7 +2568,7 @@ function homeTap(x,y){HM.last=now;const L=HM.devs;if(!L.length){back();return}
  const i=L.findIndex((_,j)=>{const[a,b]=homePos(j);return Math.hypot(x-a,y-b)<46});
  if(i<0){if(Math.hypot(x-M,y-M)<70)back();return}
  /* Gal 2026-12-13: one tap = switch it (on if it was off or unknown, off if it was on) */
- const g=L[i];{const[a,b]=homePos(i);lookAt(a,b)}homeRun(g,g.on&&g.off?(HM.st[g.k]==='on'?'off':'on'):g.on?'on':'off')}
+ const g=L[i];{const[a,b]=homePos(i);lookAt(a,b)}if(g.cam){const C=BCm();if(C){C.open(g.cam);tmp('excited',900);hop(10);back()}return}homeRun(g,g.on&&g.off?(HM.st[g.k]==='on'?'off':'on'):g.on?'on':'off')}
 /* ---------- Spotify remote (Gal 2026-12-13): while Spotify plays the buddy turns into a remote by default.
    Big prev / play-pause / next, a heart like Spotify's, song + artist below. App setting buddyCfg1.spRemote:
    'full' (default) = buttons + details, 'buttons' = buttons only, 'off' = the plain buddy. On screen: tap the details

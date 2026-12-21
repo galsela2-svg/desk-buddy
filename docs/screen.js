@@ -266,7 +266,7 @@ $('mUnpair').onclick=async()=>{if(!confirm('לנתק את המסך הזה מהב
 const canHear=!!(window.SpeechRecognition||window.webkitSpeechRecognition);
 if(canHear){const b=$('micBtn');b.hidden=false;b.onclick=()=>{awake();try{window.BuddyVoice&&window.BuddyVoice.listen()}catch(e){}}}
 
-window.BuddyScreen={get paired(){return P},get owner(){return OWNER},get friends(){return friends},pair:tryPair};
+window.BuddyScreen={get paired(){return P},get client(){return sb},get owner(){return OWNER},get friends(){return friends},pair:tryPair};
 /* Gal 2026-12-21: on the server phone (the brain answers on localhost) there is only ONE app: this screen hands over to it
    (index.html takes this screen's buddy, see cloud.js adopt) and opens it in Pikoro full screen */
 if(P&&!/[?&]stay=1/.test(location.search)){const c=new AbortController();setTimeout(()=>c.abort(),2500);

@@ -315,6 +315,7 @@ async function handle(q,via){q=String(q||'').trim();if(!q)return;if(talkU>Date.n
  /* Gal 2026-12-14: the server is Pikoro's brain. When it is up, every question and request goes there (pwa/brain.js);
     it thinks with all the connections and sends back what to say + what only this screen does (radio, timer, reminder...) */
  if(!r)r=noVisit(q); /* settings change stays on this phone, before the brain */
+ /* Tuya cameras (pwa/cams.js): "תראה לי את המצלמה בסלון" opens the live video on this screen, before the brain */ if(!r&&window.BuddyCams){try{r=window.BuddyCams.handle(q)}catch(e){}}
  if(!r&&window.BuddyBrain&&window.BuddyBrain.alive){sim('think');r=await window.BuddyBrain.ask(q).catch(()=>null)}
  /* radio (radio.js) */ if(!r&&window.BuddyRadio){try{r=window.BuddyRadio.handle(q)}catch(e){}}
  if(!r&&homeMatch(normVerb(q))&&q.split(/\s+/).length<=8){const hm=homeMatch(normVerb(q)),hr=await homeCmd(hm.say);r=hr&&hr.ok?{say:pick(['בוצע! ','סגור, ','עשיתי. '])+hm.say.replace(/^ת(דליק|כבה)/,(m,v)=>v==='דליק'?'הדלקתי':'כיביתי')+'.',mood:'happy'}:{say:'ניסיתי, אבל הבית לא ענה לי. אולי הקישור בהגדרות לא נכון?',mood:'sad'}}

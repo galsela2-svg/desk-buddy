@@ -13,8 +13,15 @@
 //   StoreNext") POSTs the message to  .../functions/v1/buddy?sms=TOKEN . We pull the code out of the text and write it,
 //   encrypted with a key made from TOKEN, to docs coll 'otp' id <owner uid> in the owner's groups. Only the owner's own
 //   screens hold TOKEN (vault 'buddySms1'), so friends in the group can't read it. smsoff turns the link off.
+// Tuya cameras on Pikoro (Gal 2026-12-21: "watch my Tuya cameras from Pikoro, anywhere"):
+//   Secrets TUYA_ID + TUYA_SECRET (Access ID/Secret of a Tuya IoT cloud project linked to Gal's Smart Life / Tuya app),
+//   TUYA_HOST (optional, default openapi.tuyaeu.com = Central Europe). The project needs the free "IoT Video Live Stream"
+//   service. camlist = the cameras; camstream = a fresh HLS link for one camera (Tuya's link lives a few minutes), plus a
+//   relay link through this function (GET ?cam=...) for browsers that Tuya's video server blocks (CORS).
+//   Only the cameras' owner may watch: the first person who asks for the list becomes the owner (camforget resets),
+//   plus invisible buddy screens of a group the owner is in (same rule as the Spotify remote).
 // Storage: group 'buddy-private' (service role only, no members): coll 'sp' id uid, coll 'fwd' id OLDCODE,
-//   coll 'sms' id sha256(TOKEN) {uid}, coll 'smsu' id uid {h}.
+//   coll 'sms' id sha256(TOKEN) {uid}, coll 'smsu' id uid {h}, coll 'cam' id 'owner' {uid}.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
@@ -231,11 +238,106 @@ async function smsIn(req: Request, u: URL) {
   return json({ ok: n > 0, groups: n });
 }
 
+/* ---------- Tuya cameras ---------- */
+const TUYA_ID = Deno.env.get('TUYA_ID') || '', TUYA_SECRET = Deno.env.get('TUYA_SECRET') || '';
+const TUYA_HOST = (Deno.env.get('TUYA_HOST') || 'openapi.tuyaeu.com').replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+const RELAY_BASE = (Deno.env.get('SUPABASE_URL') || '').replace(/\/+$/, '') + '/functions/v1/buddy';
+const RELAY_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || 'x';
+const enc = new TextEncoder();
+const sha256 = async (t: string) => hex(await crypto.subtle.digest('SHA-256', enc.encode(t)));
+async function hmac(key: string, t: string) {
+  const k = await crypto.subtle.importKey('raw', enc.encode(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return hex(await crypto.subtle.sign('HMAC', k, enc.encode(t)));
+}
+let TT = { tok: '', exp: 0 };
+async function tuya(method: string, path: string, body?: Obj, noTok = false): Promise<Obj> {
+  if (!TUYA_ID || !TUYA_SECRET) throw new Error('notuya');
+  if (!noTok && Date.now() > TT.exp - 60000) {
+    const r = await tuya('GET', '/v1.0/token?grant_type=1', undefined, true);
+    if (!r.success) { TT = { tok: '', exp: 0 }; throw new Error('tuya ' + (r.code || '') + ' ' + (r.msg || '')); }
+    const x = r.result as Obj;
+    TT = { tok: String(x.access_token), exp: Date.now() + Number(x.expire_time || 3600) * 1000 };
+  }
+  // Tuya's signature: HMAC-SHA256(client_id + access_token + t + nonce + METHOD\nsha256(body)\n\npath?sorted-query)
+  const [p0, q0] = path.split('?');
+  const q = q0 ? q0.split('&').sort().join('&') : '';
+  const b = body ? JSON.stringify(body) : '';
+  const t = String(Date.now()), nonce = crypto.randomUUID().replace(/-/g, '');
+  const sts = method + '\n' + (await sha256(b)) + '\n\n' + p0 + (q ? '?' + q : '');
+  const tok = noTok ? '' : TT.tok;
+  const sign = (await hmac(TUYA_SECRET, TUYA_ID + tok + t + nonce + sts)).toUpperCase();
+  const h: Record<string, string> = { client_id: TUYA_ID, sign, t, nonce, sign_method: 'HMAC-SHA256', 'Content-Type': 'application/json' };
+  if (tok) h.access_token = tok;
+  const r = await fetch('https://' + TUYA_HOST + p0 + (q ? '?' + q : ''), { method, headers: h, body: b || undefined });
+  const j = await r.json().catch(() => ({ success: false, msg: 'http ' + r.status }));
+  if (!j.success && /token/i.test(String(j.msg || '')) && !noTok) TT = { tok: '', exp: 0 };
+  return j as Obj;
+}
+const CAM_CATS = new Set(['sp', 'dghsxj', 'sp_wnq', 'sxt', 'ipc']);
+async function camList() {
+  const out: Obj[] = [];
+  let key = '', raw: Obj[] = [];
+  for (let i = 0; i < 5; i++) {
+    const r = await tuya('GET', '/v1.0/iot-01/associated-users/devices?size=100' + (key ? '&last_row_key=' + encodeURIComponent(key) : ''));
+    if (!r.success) throw new Error('tuya ' + (r.code || '') + ' ' + (r.msg || ''));
+    const x = (r.result || {}) as Obj;
+    raw = raw.concat((x.devices || []) as Obj[]);
+    if (!x.has_more || !x.last_row_key) break;
+    key = String(x.last_row_key);
+  }
+  for (const d of raw) {
+    const cat = String(d.category || '');
+    if (CAM_CATS.has(cat) || /cam|מצלמ|ipc/i.test(String(d.name || '') + ' ' + String(d.product_name || '')))
+      out.push({ id: d.id, name: String(d.name || d.product_name || 'מצלמה'), online: !!d.online, cat });
+  }
+  return { cams: out, all: raw.length };
+}
+async function relaySig(host: string, exp: number) { return (await hmac(RELAY_KEY, 'cam|' + host + '|' + exp)).slice(0, 32); }
+async function relayUrl(base: string, u: string, exp: number) {
+  const host = new URL(u).host;
+  return base + '?cam=' + encodeURIComponent(u) + '&e=' + exp + '&s=' + (await relaySig(host, exp));
+}
+async function camOwner(uid: string, grp: string, claim: boolean): Promise<string | null> {
+  const o = await get(PRIV, 'cam', 'owner');
+  if (!o || !o.uid) { if (!claim) return null; await put(PRIV, 'cam', 'owner', { uid }); return uid; }
+  const owner = String(o.uid);
+  if (uid === owner) return owner;
+  // an invisible buddy screen of a group the owner is in
+  if (grp && (await member(grp, uid)) && (await member(grp, owner)) && !(await get(grp, 'members', uid))) return owner;
+  return null;
+}
+async function camRelay(url: URL) {
+  const u = url.searchParams.get('cam') || '', exp = Number(url.searchParams.get('e') || 0), s = url.searchParams.get('s') || '';
+  let t: URL;
+  try { t = new URL(u); } catch { return new Response('bad', { status: 400, headers: cors }); }
+  if (t.protocol !== 'https:' || !exp || Date.now() > exp || s !== (await relaySig(t.host, exp))) return new Response('expired', { status: 403, headers: cors });
+  const r = await fetch(t.href);
+  const ct = r.headers.get('content-type') || '';
+  const base = RELAY_BASE;
+  if (/mpegurl/i.test(ct) || /\.m3u8(\?|$)/i.test(t.pathname + t.search)) {
+    // playlist: send every link inside it through this relay too
+    const txt = await r.text();
+    const lines = await Promise.all(txt.split('\n').map(async (ln) => {
+      const l = ln.trim();
+      if (!l) return ln;
+      if (l.startsWith('#')) {
+        const m = l.match(/URI="([^"]+)"/);
+        if (!m) return ln;
+        return l.replace(m[0], 'URI="' + (await relayUrl(base, new URL(m[1], t).href, exp)) + '"');
+      }
+      return relayUrl(base, new URL(l, t).href, exp);
+    }));
+    return new Response(lines.join('\n'), { status: r.status, headers: { ...cors, 'Content-Type': 'application/vnd.apple.mpegurl', 'Cache-Control': 'no-store' } });
+  }
+  return new Response(r.body, { status: r.status, headers: { ...cors, 'Content-Type': ct || 'video/mp2t', 'Cache-Control': 'no-store' } });
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   try {
     const url = new URL(req.url);
     if (url.searchParams.has('sms')) { await priv(); return await smsIn(req, url); }
+    if (url.searchParams.has('cam')) return await camRelay(url);
     const jwt = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
     const u = jwt ? await admin.auth.getUser(jwt) : null;
     const uid = u && u.data && u.data.user && u.data.user.id;
@@ -291,6 +393,31 @@ Deno.serve(async (req) => {
         NOW.delete(owner);
         if (r.status === 403) return json({ ok: false, err: 'premium' });
         return json({ ok: r.status < 300 });
+      }
+      case 'camlist': {
+        if (!TUYA_ID) return json({ ok: false, err: 'notuya' });
+        const owner = await camOwner(uid, clean(b.grp), !!b.claim);
+        if (!owner) return json({ ok: false, err: 'owner' }, 403);
+        const L = await camList();
+        return json({ ok: true, mine: owner === uid, ...L });
+      }
+      case 'camstream': {
+        const owner = await camOwner(uid, clean(b.grp), false);
+        if (!owner) return json({ ok: false, err: 'owner' }, 403);
+        const id = String(b.id || '').replace(/[^A-Za-z0-9_-]/g, '');
+        if (!id) return json({ ok: false, err: 'args' }, 400);
+        const r = await tuya('POST', '/v1.0/devices/' + id + '/stream/actions/allocate', { type: 'hls' });
+        if (!r.success) return json({ ok: false, err: 'tuya', code: r.code, msg: r.msg });
+        const u = String(((r.result || {}) as Obj).url || '');
+        if (!/^https:\/\//.test(u)) return json({ ok: false, err: 'nourl' });
+        const exp = Date.now() + 2 * 3600 * 1000;
+        return json({ ok: true, url: u, relay: await relayUrl(RELAY_BASE, u, exp) });
+      }
+      case 'camforget': {
+        const o = await get(PRIV, 'cam', 'owner');
+        if (o && o.uid && String(o.uid) !== uid) return json({ ok: false, err: 'owner' }, 403);
+        await admin.from('docs').delete().eq('grp', PRIV).eq('coll', 'cam').eq('id', 'owner');
+        return json({ ok: true });
       }
       case 'mkgroup': return await mkgroup(uid, b);
       case 'recode': return await recode(uid, b);
