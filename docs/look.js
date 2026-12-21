@@ -59,9 +59,11 @@ function dot(c,x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,Math.max(.5,r)
 const PUPIL_OK={soft:1,round:1,pill:1,square:1,lash:1};
 function eyeClip(c,style,cx,cy,w,h,r){c.beginPath();if(style==='round'){c.ellipse(cx,cy,w/2,h/2,0,0,TAU)}else{const k=style==='pill'?w/2:style==='square'?Math.min(8,Math.min(w,h)*.08):r;rr(c,cx-w/2,cy-h/2,w,h,k)}}
 function softPupil(c,style,cx,cy,w,h,r,o,col,gx,gy,side){
- const open=Math.max(0,Math.min(1,(h/w-.14)/.26));if(open<=0)return;const dil=Math.max(-1,Math.min(1,o.dil??window.BuddyPupilDil??0));
+ const open=Math.max(0,Math.min(1,(h/w-.14)/.26));if(open<=0)return false;const dil=Math.max(-1,Math.min(1,o.dil??window.BuddyPupilDil??0));
  const R=w*(.25+.12*dil),x=cx+Math.max(-1,Math.min(1,gx))*w*.2,y=cy+h*.04+Math.max(-1,Math.min(1,gy))*h*.18;
- c.save();eyeClip(c,style,cx,cy,w,h,r);c.clip();pupilAt(c,x,y,R,col,open);c.restore()}
+ c.save();eyeClip(c,style,cx,cy,w,h,r);c.clip();pupilAt(c,x,y,R,col,open);c.restore();if(o.sparkle)pupilShine(c,x,y,R,open);return true}
+/* Gal 2026-12-21: with pupils the shine sits ON the pupil edge: a big one upper-left and a small one lower-right, each half on the pupil, half outside */
+function pupilShine(c,x,y,R,a){c.save();c.shadowBlur=0;c.globalAlpha*=(a??1);const d=R*.72;dot(c,x-d,y-d,R*.36,'rgba(255,255,255,.95)');dot(c,x+d,y+d,R*.17,'rgba(255,255,255,.85)');c.restore()}
 /* bare pupil (iris halo + dark soft disc) at x,y with radius R; the caller clips it to its eye or blob */
 function pupilAt(c,x,y,R,col,a){c.save();c.shadowBlur=0;c.globalAlpha*=(a??1);
  const gi=c.createRadialGradient(x,y,R*.8,x,y,R*1.55),ic=shade(col,-.35);gi.addColorStop(0,ic.replace('rgb(','rgba(').replace(')',',.45)'));gi.addColorStop(1,ic.replace('rgb(','rgba(').replace(')',',0)'));c.fillStyle=gi;c.fillRect(x-R*2,y-R*2,R*4,R*4);
@@ -70,8 +72,8 @@ function pupilAt(c,x,y,R,col,a){c.save();c.shadowBlur=0;c.globalAlpha*=(a??1);
 function drawEye(c,style,cx,cy,w,h,r,o){
  const col=o.col||'#9ff3e1',c2=o.col2,gx=o.gx||0,gy=o.gy||0,side=o.side||1,m=Math.min(w,h),px=cx+gx*w*.16,py=cy+gy*h*.14,T=(o.t??performance.now()/1000);
  drawShape(c,style,cx,cy,w,h,r,o,col,c2,gx,gy,side,m,px,py,T);
- {const pu=o.pupil??window.BuddyPupils;if(pu&&PUPIL_OK[style])softPupil(c,style,cx,cy,w,h,r,o,col,gx,gy,side)}
- if(o.sparkle&&!/^(pw|hero|superT|wildG|glare|shoujo|pie)/.test(style)){dot(c,cx-w*.2,cy-h*.22,m*.1,'rgba(255,255,255,.9)');dot(c,cx+w*.14,cy+h*.18,m*.045,'rgba(255,255,255,.8)')}
+ let hasP=false;{const pu=o.pupil??window.BuddyPupils;if(pu&&PUPIL_OK[style])hasP=!!softPupil(c,style,cx,cy,w,h,r,o,col,gx,gy,side)}
+ if(o.sparkle&&!hasP&&!/^(pw|hero|superT|wildG|glare|shoujo|pie)/.test(style)){dot(c,cx-w*.2,cy-h*.22,m*.1,'rgba(255,255,255,.9)');dot(c,cx+w*.14,cy+h*.18,m*.045,'rgba(255,255,255,.8)')}
  if(o.lashes&&style!=='lash'){c.save();c.strokeStyle=c2||col;c.lineWidth=Math.max(2,m*.06);c.lineCap='round';for(let i=0;i<3;i++){const x=cx+side*(w*.08+i*w*.16);c.beginPath();c.moveTo(x,cy-h/2+2);c.lineTo(x+side*m*.12,cy-h/2-m*.2);c.stroke()}c.restore()}}
 function drawShape(c,style,cx,cy,w,h,r,o,col,c2,gx,gy,side,m,px,py,T){
  c.save();c.fillStyle=col;c.strokeStyle=col;const P2=c2||'#0b0b0b';
@@ -203,6 +205,6 @@ function drawBody(c,an,x,y,s,o={}){
  head(look*4,sit?-100:-104+br*.6,50,0);
  c.restore()}
 /* pupil on any eye drawn outside drawEye (full-body blob): on when o.pupil, or window.BuddyPupils when o.pupil is not given */
-function pupil(c,style,cx,cy,w,h,r,o,col){const pu=o.pupil??window.BuddyPupils;if(pu)softPupil(c,style,cx,cy,w,h,r,o,col,o.gx||0,o.gy||0,o.side||1)}
-window.BuddyLook={EYE_STYLES,GROUPS,ANIMALS,layout,eyeLayout,drawEye,drawBrow,drawBody,shade,pupil,pupilAt};
+function pupil(c,style,cx,cy,w,h,r,o,col){const pu=o.pupil??window.BuddyPupils;if(pu)softPupil(c,style,cx,cy,w,h,r,Object.assign({sparkle:window.BuddySparkle},o),col,o.gx||0,o.gy||0,o.side||1)}
+window.BuddyLook={EYE_STYLES,GROUPS,ANIMALS,layout,eyeLayout,drawEye,drawBrow,drawBody,shade,pupil,pupilAt,pupilShine};
 })();
