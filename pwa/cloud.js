@@ -93,7 +93,7 @@ async function adopt(s){let P=null;try{P=JSON.parse(localStorage.getItem('scr:bu
   for(const k of[...SYNC,...VAULT,'buddyVaultK1']){const v=localStorage.getItem('scr:'+k);if(v!=null)LS.set(k,v)}
   LS.set('buddyTour1','1');bid=P.bid;LS.set('buddyId1',bid);LS.set('buddyProfAt1','0');
   if(s.group!==P.grp){const ok=await s.join(P.grp);if(!ok)return false}
-  LS.set('buddyAdopt1',P.bid);location.replace(location.pathname);return true}
+  LS.set('buddyAdopt1',P.bid);location.replace(location.pathname+(/[?&]fs=1/.test(location.search)?'?fs=1':''));return true}
 const go=()=>{card();const s=S();if(!s)return;s.ready.then(async()=>{try{if(await adopt(s))return}catch(e){}sync();setTimeout(()=>ensureMine(),4000);setInterval(sync,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()})})};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();
 })();
