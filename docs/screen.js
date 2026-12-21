@@ -254,10 +254,6 @@ try{const d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFulls
  b.onclick=()=>{try{const r=f.call(d,{navigationUI:'hide'});if(r&&r.catch)r.catch(()=>{})}catch(e){}b.remove()};document.body.append(b);setTimeout(()=>b.remove(),20000)}}catch(e){}
 try{if(/[?&]from=brain/.test(location.search))localStorage.setItem('fromBrain1','1');const lh=/^(localhost|127\.0\.0\.1)$/.test(location.hostname);if(localStorage.getItem('fromBrain1')||lh)$('mBrain').hidden=false}catch(e){}
 $('mFull').onclick=()=>{const d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;if(f){try{f.call(d)}catch(e){}$('menuSheet').hidden=true}else{$('mTip').hidden=false;$('mTip').textContent='באייפד: שיתוף ← הוסף למסך הבית. פותחים מהאייקון והוא במסך מלא.'}};
-/* Gal 2026-12-21: "שליטה בפיקורו" must open MY app, not a new one. On iPhone/iPad every home-screen icon (and Safari) keeps its own
-   storage, so index.html opened from here starts empty. There we explain instead: the installed Pikoro app has ⛶ = this same full screen. */
-{const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
- $('mCtl').onclick=e=>{if(!IOS)return;e.preventDefault();$('mTip').hidden=false;$('mTip').textContent='באייפון כל אייקון במסך הבית שומר הגדרות משלו, ולכן מכאן נפתחת אפליקציה ריקה. פותחים את אפליקציית פיקורו הרגילה מהמסך הבית: שם יש את כל ההגדרות שלך, והכפתור ⛶ בפינת פיקורו מגדיל אותו למסך מלא, ו-✕ מחזיר להגדרות.'}}
 $('mInstall').onclick=()=>{$('mTip').hidden=false;$('mTip').textContent='אייפד/אייפון: ב-Safari, כפתור השיתוף ← "הוסף למסך הבית". אנדרואיד/מחשב: תפריט הדפדפן ← "התקנה". כדי שהמסך לא ייכבה: הגדרות ← תצוגה ובהירות ← נעילה אוטומטית ← אף פעם.'};
 $('mUnpair').onclick=async()=>{if(!confirm('לנתק את המסך הזה מהבאדי?'))return;try{if(sb&&P)await sb.from('group_members').delete().eq('grp',P.grp).eq('user_id',uid)}catch(e){}LS.set(PK,null);LS.set('buddyCfg1',null);LS.set('buddyMem1',null);location.reload()};
 

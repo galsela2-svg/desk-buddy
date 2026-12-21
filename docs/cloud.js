@@ -83,6 +83,17 @@ function card(){const host=document.getElementById('s-friends');if(!host||docume
     if(r==='ok'){toast('מחובר! טוען...');setTimeout(()=>location.reload(),700)}else toast(r==='bad'?'מקלידים קוד קבוצה ואחריו קוד פיקורו, למשל GAL-2580':r==='group'?'לא מצאתי את הקבוצה':'הקוד לא נכון או שפג תוקפו')};
   draw();setInterval(()=>{if(!host.hidden)draw()},20000)}
 window.BuddyCloud={vaultKey:()=>vkRaw(),vault:vaultPush,get id(){return bid},push,pull,makeCode,useCode,splitCode,ensureMine,setMyCode,get myCode(){return myCode()},screens,get status(){return status}};
-const go=()=>{card();const s=S();if(!s)return;s.ready.then(()=>{sync();setTimeout(()=>ensureMine(),4000);setInterval(sync,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()})})};
+/* Gal 2026-12-21: on the Android that is a Pikoro screen, "שליטה בפיקורו" (buddy.html ⋮) must open HIS buddy, not a new one,
+   with no new sign-in. The screen (buddy.html, keys stored with the 'scr:' prefix) already holds the group, the buddy id, the settings
+   and the decrypted connections, so a fresh app here takes them over and becomes one more device of the same buddy (settings sync both ways via 'prof'). */
+async function adopt(s){let P=null;try{P=JSON.parse(localStorage.getItem('scr:buddyScreen1')||'null')}catch(e){}
+  if(!P||!P.grp||!P.bid||LS.get('buddyAdopt1')===P.bid)return false;
+  const from=/[?&]from=screen/.test(location.search),fresh=!LS.get('buddyCfg1')||!s.group;
+  if(!(fresh||(from&&s.group===P.grp)))return false;
+  for(const k of[...SYNC,...VAULT,'buddyVaultK1']){const v=localStorage.getItem('scr:'+k);if(v!=null)LS.set(k,v)}
+  LS.set('buddyTour1','1');bid=P.bid;LS.set('buddyId1',bid);LS.set('buddyProfAt1','0');
+  if(s.group!==P.grp){const ok=await s.join(P.grp);if(!ok)return false}
+  LS.set('buddyAdopt1',P.bid);location.replace(location.pathname);return true}
+const go=()=>{card();const s=S();if(!s)return;s.ready.then(async()=>{try{if(await adopt(s))return}catch(e){}sync();setTimeout(()=>ensureMine(),4000);setInterval(sync,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()})})};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();
 })();
