@@ -238,16 +238,16 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=20261221q"></script>
-<script src="figure.js?v=20261221q"></script>
+<script src="look.js?v=20261221r"></script>
+<script src="figure.js?v=20261221r"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=20261221q"></script>
-<script src="noodle-data.js?v=20261221q"></script>
-<script src="jelly.js?v=20261221q"></script>
-<script src="noodle.js?v=20261221q"></script>
-<script src="news.js?v=20261221q"></script>
-<script src="side.js?v=20261221q"></script>
+<script src="anim.js?v=20261221r"></script>
+<script src="noodle-data.js?v=20261221r"></script>
+<script src="jelly.js?v=20261221r"></script>
+<script src="noodle.js?v=20261221r"></script>
+<script src="news.js?v=20261221r"></script>
+<script src="side.js?v=20261221r"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -2595,7 +2595,7 @@ const rmL=()=>RML[rmView()],rmY=()=>M+rmL().by,RMB={prev:()=>[M-rmL().px,rmY(),r
 /* playlists (voice.js / screen.js send {k:'spl',L:[{n,img,uri}]}) */
 /* Gal 2026-12-21: liked songs and the Spotify DJ are always first in the playlists (drawn covers; 'liked' is resolved by the host to spotify:user:<id>:collection) */
 const SPL0=[{n:'שירים שאהבתי',img:'',uri:'liked',k:'liked'},{n:'DJ',img:'',uri:'spotify:playlist:37i9dQZF1EYkqdzj48dyYq',k:'dj'}];let SPL=SPL0.slice(),SPLE='';const PLI={};function plImg(u){if(!u)return null;let im=PLI[u];if(!im){im=PLI[u]=new Image();im.crossOrigin='anonymous';im.src=u}return im.complete&&im.naturalWidth?im:null}
-function plPos(){const L=rmL();if(L.arc&&SPL.length){/* arc along the top rim, from upper right (first = liked songs, RTL) to upper left */const n=Math.min(SPL.length,7),a0=328*Math.PI/180,a1=212*Math.PI/180,R=176,st=n>1?(a1-a0)/(n-1):0,sz=Math.min(24,n>1?R*st/2-3:24);return SPL.slice(0,n).map((p,i)=>{const a=n>1?a0+i*st:1.5*Math.PI;return{p,x:M+Math.cos(a)*R,y:M+Math.sin(a)*R,r:sz}})}if(L.ring&&SPL.length){/* ring: from upper right, clockwise under the buttons, to upper left; the top stays free for the eyes and the close button */const n=Math.min(SPL.length,10),a0=-22*Math.PI/180,a1=202*Math.PI/180,R=176,st=n>1?(a1-a0)/(n-1):0,sz=Math.min(23,R*st/2-4||23);return SPL.slice(0,n).map((p,i)=>{const a=n>1?a0+i*st:Math.PI/2;return{p,x:M+Math.cos(a)*R,y:M+Math.sin(a)*R,r:sz}})}if(!L.ly||!SPL.length)return[];const g=L.ls+10,yy=Math.abs(L.ly)+L.ls/2+6,ch=2*Math.sqrt(Math.max(0,M*M-yy*yy))-24,n=Math.max(1,Math.min(SPL.length,5,Math.floor((ch-L.ls)/g)+1)),x0=M-(n-1)*g/2;return SPL.slice(0,n).map((p,i)=>({p,x:x0+i*g,y:M+L.ly,r:L.ls/2}))}
+function plPos(){const L=rmL();if(L.arc&&SPL.length){/* arc along the top rim, centred at the top, first (liked songs) on the right (RTL); few covers stay close together */const n=Math.min(SPL.length,7),R=176,st=Math.min(116/Math.max(1,n-1),19)*Math.PI/180,sz=Math.min(24,R*st/2-3);return SPL.slice(0,n).map((p,i)=>{const a=1.5*Math.PI+((n-1)/2-i)*st;return{p,x:M+Math.cos(a)*R,y:M+Math.sin(a)*R,r:sz}})}if(L.ring&&SPL.length){/* ring: from upper right, clockwise under the buttons, to upper left; the top stays free for the eyes and the close button */const n=Math.min(SPL.length,10),a0=-22*Math.PI/180,a1=202*Math.PI/180,R=176,st=n>1?(a1-a0)/(n-1):0,sz=Math.min(23,R*st/2-4||23);return SPL.slice(0,n).map((p,i)=>{const a=n>1?a0+i*st:Math.PI/2;return{p,x:M+Math.cos(a)*R,y:M+Math.sin(a)*R,r:sz}})}if(!L.ly||!SPL.length)return[];const g=L.ls+10,yy=Math.abs(L.ly)+L.ls/2+6,ch=2*Math.sqrt(Math.max(0,M*M-yy*yy))-24,n=Math.max(1,Math.min(SPL.length,5,Math.floor((ch-L.ls)/g)+1)),x0=M-(n-1)*g/2;return SPL.slice(0,n).map((p,i)=>({p,x:x0+i*g,y:M+L.ly,r:L.ls/2}))}
 function drawPl(a){const c=X;for(const o of plPos()){c.save();c.globalAlpha=a*(RMH.pl&&RMH.pl.u===o.p.uri&&now-RMH.pl.t<1500?1:.92);const im=plImg(o.p.img),sz=o.r*2,hot=RMH.pl&&RMH.pl.u===o.p.uri&&now-RMH.pl.t<1500;
   c.beginPath();c.roundRect(o.x-o.r,o.y-o.r,sz,sz,9);c.save();c.clip();if(im)c.drawImage(im,o.x-o.r,o.y-o.r,sz,sz);else if(o.p.k){const g=c.createLinearGradient(o.x-o.r,o.y-o.r,o.x+o.r,o.y+o.r);if(o.p.k==='liked'){g.addColorStop(0,'#4b1fd6');g.addColorStop(1,'#a3c4f3')}else{g.addColorStop(0,'#0d7377');g.addColorStop(1,'#1ed7a0')}c.fillStyle=g;c.fillRect(o.x-o.r,o.y-o.r,sz,sz);c.fillStyle='#fff';if(o.p.k==='liked')heart(o.x,o.y+1,o.r*1.05);else{c.font='800 '+Math.round(o.r*.8)+'px Rubik,system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText('DJ',o.x,o.y+1)}}else{c.fillStyle='rgba(255,255,255,.12)';c.fillRect(o.x-o.r,o.y-o.r,sz,sz);c.fillStyle='#fff';c.font='600 16px Rubik,system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText((o.p.n||'?').slice(0,1),o.x,o.y+1)}c.restore();
   c.lineWidth=hot?3:1;c.strokeStyle=hot?'#1ed760':'rgba(255,255,255,.18)';c.beginPath();c.roundRect(o.x-o.r,o.y-o.r,sz,sz,9);c.stroke();c.restore()}}
