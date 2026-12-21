@@ -5,6 +5,15 @@
 (function(){
 'use strict';
 const css=`
+/* Gal 2026-12-21: from the control app straight to Pikoro full screen (same look as the phone turned sideways) */
+#live.sim{position:relative}
+#bFull{position:absolute;top:8px;inset-inline-start:8px;z-index:5;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(20,18,26,.6);color:#f4f1f8;font:600 18px/1 system-ui;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#live:not(.sim) #bFull{display:none}
+body.bfs{overflow:hidden}
+body.bfs #live.sim{position:fixed;inset:0;z-index:900;width:auto;height:auto;max-width:none;aspect-ratio:auto;margin:0;border-radius:0;background:#000;box-shadow:none}
+body.bfs #live.sim iframe{border-radius:0}
+body.bfs #bFull{position:fixed;top:max(12px,env(safe-area-inset-top));inset-inline-start:max(12px,env(safe-area-inset-left));z-index:901;opacity:.55}
+@media (orientation:landscape) and (max-height:560px){body:not(.bfs) #bFull{display:none}}
 #wideClock,#wideHome{display:none}
 @media (min-width:700px){
  body:has(#t-home:not([hidden])) .wrap{max-width:none;width:100%;padding-left:max(28px,env(safe-area-inset-left));padding-right:max(28px,env(safe-area-inset-right))}
@@ -64,6 +73,15 @@ function start(){
   const tick=()=>{const n=new Date();let heb='';try{heb=hebDay(n)}catch(e){}t.textContent=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
     d.textContent=new Intl.DateTimeFormat('he-IL',{weekday:'long',day:'numeric',month:'long'}).format(n)+(heb?' · '+heb:'')};
   tick();setInterval(tick,10e3);
+  const live=document.getElementById('live');
+  if(live&&!document.getElementById('bFull')){const b=document.createElement('button');b.type='button';b.id='bFull';
+   const set=on=>{document.body.classList.toggle('bfs',on);b.textContent=on?'✕':'⛶';b.setAttribute('aria-label',on?'יציאה ממסך מלא':'פיקורו במסך מלא');b.title=b.getAttribute('aria-label');
+    try{if(on&&document.documentElement.requestFullscreen&&!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{});if(!on&&document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(_){}};
+   b.addEventListener('click',e=>{e.stopPropagation();set(!document.body.classList.contains('bfs'))});
+   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('bfs'))set(false)});
+   document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('bfs'))set(false)});
+   /* buddy.html ⋮ "שליטה בפיקורו" can come back with ?fs=1 */
+   live.append(b);set(/[?&]fs=1/.test(location.search))}
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
