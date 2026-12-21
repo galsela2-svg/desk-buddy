@@ -1,0 +1,122 @@
+/* Tuya cameras on Pikoro (Gal 2026-12-21: "connect my Tuya cameras so I can watch them from Pikoro, anywhere").
+   The Supabase function "buddy" holds the Tuya keys and asks Tuya for a live HLS link (ops camlist / camstream).
+   This file: the camera list (cached), a full-screen live viewer, the settings card (app only), the cameras in the
+   buddy's smart-home ring (sim asks window.BuddyCams.items()) and the spoken/typed "תראה לי את המצלמה בסלון".
+   Plays HLS natively on iPhone/iPad Safari, with hls.js elsewhere (loaded only when a camera opens). When Tuya's
+   video server refuses the browser (CORS), it plays through the function's relay link instead. */
+(function(){
+'use strict';
+const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+const KEY='buddyCams1';
+let CAMS=[];try{CAMS=JSON.parse(LS.get(KEY)||'[]')||[]}catch(e){CAMS=[]}
+const el=(t,css,x)=>{const e=document.createElement(t);if(css)e.style.cssText=css;if(x!=null)e.textContent=x;return e};
+
+/* ---------- server ---------- */
+function ctx(){const S=window.BuddyScreen;if(S&&S.paired&&S.client)return{c:S.client,grp:S.paired.grp,ready:Promise.resolve()};
+  const B=window.BuddyServer;if(B&&B.client)return{c:B.client,get grp(){return B.group},ready:B.ready};return null}
+async function call(body){const x=ctx();if(!x)throw new Error('אין חיבור לשרת');await x.ready;
+  const r=await x.c.functions.invoke('buddy',{body:{...body,grp:x.grp}});
+  let d=r.data;if(!d&&r.error&&r.error.context&&r.error.context.json){try{d=await r.error.context.json()}catch(e){}}
+  if(!d)throw new Error('השרת לא ענה');return d}
+const ERR={notuya:'המפתחות של Tuya עוד לא הוכנסו לשרת.',owner:'רק מי שחיבר את המצלמות יכול לצפות בהן.',signin:'אין חיבור לשרת.',nourl:'המצלמה לא החזירה וידאו.'};
+function why(d){if(!d)return'משהו השתבש.';if(d.err==='tuya'){const m=String(d.msg||'');
+  if(/permission|not subscribe|service/i.test(m)||d.code===1106||d.code===28841105)return'צריך להפעיל ב-Tuya את השירות IoT Video Live Stream.';
+  if(/offline/i.test(m))return'המצלמה לא מחוברת לרשת כרגע.';return'Tuya ענו: '+(m||d.code||'שגיאה')}
+  if(/^tuya/.test(String(d.err||''))){const m=String(d.err);if(/sign invalid|1004/.test(m))return'ה-Access ID או ה-Secret בשרת לא נכונים.';if(/data center|2406|2009/.test(m))return'מרכז הנתונים בשרת לא תואם לחשבון. בודקים את TUYA_HOST.';return m}
+  return ERR[d.err]||String(d.err||'משהו השתבש.')}
+async function refresh(claim){const d=await call({op:'camlist',claim:!!claim});if(!d.ok)throw new Error(why(d));
+  CAMS=(d.cams||[]).map(c=>({id:c.id,name:c.name,online:c.online}));LS.set(KEY,JSON.stringify(CAMS));return{cams:CAMS,all:d.all||0}}
+
+/* ---------- viewer ---------- */
+let V=null;
+function hlsLib(){if(window.Hls)return Promise.resolve(window.Hls);return new Promise((ok,no)=>{const s=document.createElement('script');s.src='vendor/hls.light.min.js';s.onload=()=>ok(window.Hls);s.onerror=()=>no(new Error('hls'));document.head.append(s)})}
+function build(){if(V)return V;
+  const o=el('div','position:fixed;inset:0;z-index:2147483000;background:#09080d;display:flex;flex-direction:column;color:#fff;font-family:Rubik,system-ui,sans-serif;direction:rtl;touch-action:manipulation');
+  o.setAttribute('role','dialog');o.setAttribute('aria-label','מצלמה');
+  const top=el('div','display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px');
+  const name=el('div','flex:1;font-size:19px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap');
+  const live=el('span','font-size:12px;font-weight:700;letter-spacing:.5px;padding:3px 8px;border-radius:99px;background:#d33a4a;display:none','LIVE');
+  const mute=el('button','width:44px;height:44px;border-radius:50%;border:0;background:#25222e;color:#fff;font-size:19px','🔇');mute.setAttribute('aria-label','קול');
+  const x=el('button','width:44px;height:44px;border-radius:50%;border:0;background:#25222e;color:#fff;font-size:22px','✕');x.setAttribute('aria-label','סגירה');
+  top.append(name,live,mute,x);
+  const stage=el('div','flex:1;position:relative;display:flex;align-items:center;justify-content:center;min-height:0');
+  const vid=el('video','width:100%;height:100%;object-fit:contain;background:#000');vid.playsInline=true;vid.muted=true;vid.autoplay=true;vid.setAttribute('playsinline','');vid.setAttribute('webkit-playsinline','');
+  const st=el('div','position:absolute;inset:auto 20px;text-align:center;font-size:17px;line-height:1.5;color:#cfd6e4;pointer-events:none');
+  const again=el('button','position:absolute;bottom:24px;padding:12px 22px;border-radius:99px;border:0;background:#9ff3e1;color:#09080d;font-size:16px;font-weight:700;display:none','לנסות שוב');
+  stage.append(vid,st,again);
+  const bar=el('div','display:flex;gap:8px;overflow-x:auto;padding:10px 14px calc(env(safe-area-inset-bottom,0px) + 12px)');
+  o.append(top,stage,bar);
+  x.onclick=close;mute.onclick=()=>{vid.muted=!vid.muted;mute.textContent=vid.muted?'🔇':'🔊';if(!vid.muted)vid.play().catch(()=>{})};
+  again.onclick=()=>V.id&&play(V.id);
+  vid.addEventListener('playing',()=>{st.textContent='';live.style.display='';again.style.display='none'});
+  vid.addEventListener('waiting',()=>{if(V&&V.on)st.textContent='טוען...'});
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&V&&V.on)close()});
+  document.addEventListener('visibilitychange',()=>{if(!V||!V.on)return;if(document.hidden)stop();else if(V.id)play(V.id)});
+  V={o,name,live,vid,st,again,bar,mute,hls:null,id:null,on:false,n:0};return V}
+function chips(){const v=V;v.bar.textContent='';v.bar.style.display=CAMS.length>1?'flex':'none';
+  for(const c of CAMS){const b=el('button','flex:none;padding:10px 16px;border-radius:99px;border:1px solid #3a3546;font-size:15px;color:#fff;background:'+(c.id===v.id?'#3b3550':'transparent'),c.name);b.onclick=()=>play(c.id);v.bar.append(b)}}
+function stop(){const v=V;if(!v)return;if(v.hls){try{v.hls.destroy()}catch(e){}v.hls=null}try{v.vid.pause();v.vid.removeAttribute('src');v.vid.load()}catch(e){}v.live.style.display='none'}
+function fail(t){const v=V;stop();v.st.textContent=t;v.again.style.display=''}
+async function attach(url){const v=V,vid=v.vid,n=v.n;
+  if(vid.canPlayType('application/vnd.apple.mpegurl')){return new Promise((ok,no)=>{const off=()=>{vid.removeEventListener('playing',y);vid.removeEventListener('error',z);clearTimeout(t)};
+    const y=()=>{off();ok()},z=()=>{off();no(new Error('media'))},t=setTimeout(()=>{off();no(new Error('slow'))},20000);
+    vid.addEventListener('playing',y);vid.addEventListener('error',z);vid.src=url;vid.play().catch(()=>{})})}
+  const Hls=await hlsLib();if(!Hls||!Hls.isSupported())throw new Error('nohls');if(n!==v.n)return;
+  return new Promise((ok,no)=>{const h=new Hls({lowLatencyMode:true,liveSyncDurationCount:2,manifestLoadingMaxRetry:2,fragLoadingMaxRetry:3});v.hls=h;let done=0;
+    const t=setTimeout(()=>{if(!done){done=1;no(new Error('slow'))}},20000);
+    h.on(Hls.Events.FRAG_BUFFERED,()=>{if(!done){done=1;clearTimeout(t);ok()}});
+    h.on(Hls.Events.ERROR,(e,d)=>{if(!d||!d.fatal)return;if(!done){done=1;clearTimeout(t);no(new Error('hls '+d.type))}else if(V&&V.on&&V.id&&v.hls===h)play(V.id)});
+    h.loadSource(url);h.attachMedia(vid);vid.play().catch(()=>{})})}
+async function play(id){const v=build(),c=CAMS.find(x=>x.id===id)||{id,name:'מצלמה'};v.id=id;v.on=true;const n=++v.n;
+  if(!v.o.isConnected)document.body.append(v.o);
+  v.name.textContent=c.name;chips();stop();v.again.style.display='none';v.st.textContent='מתחבר ל'+c.name+'...';
+  let d;try{d=await call({op:'camstream',id})}catch(e){if(n===v.n)fail(e.message||'אין חיבור לשרת');return}
+  if(n!==v.n)return;if(!d.ok){fail(why(d));return}
+  const L=[d.url,d.relay].filter(Boolean);
+  for(const u of L){try{await attach(u);if(n!==v.n)stop();return}catch(e){if(n!==v.n)return;stop();v.st.textContent='עוד רגע...'}}
+  fail(c.online===false?c.name+' לא מחוברת לרשת כרגע.':'לא הצלחתי לפתוח את הווידאו של '+c.name+'.')}
+function close(){if(!V)return;V.on=false;V.n++;stop();V.o.remove();V.id=null}
+function find(t){t=String(t||'');if(!t)return CAMS[0]||null;const byId=CAMS.find(c=>c.id===t);if(byId)return byId;
+  const q=t.replace(/[^\u0590-\u05FFa-z0-9 ]/gi,' ').toLowerCase();
+  let best=null,bs=0;for(const c of CAMS){const w=c.name.toLowerCase().split(/\s+/).filter(x=>x.length>1);let s=0;for(const x of w){const y=x.replace(/^ה/,'');if(q.includes(y))s+=y.length}if(s>bs){bs=s;best=c}}
+  return best||null}
+async function open(t){if(!CAMS.length){try{await refresh(false)}catch(e){}}
+  const c=find(t)||CAMS[0];if(!c){build();if(!V.o.isConnected)document.body.append(V.o);V.on=true;V.name.textContent='מצלמות';V.bar.style.display='none';fail('עוד לא חיברנו מצלמות. מחברים באפליקציה: הגדרות, חיבורים, מצלמות.');V.again.style.display='none';return}
+  play(c.id)}
+
+/* ---------- voice / typed ---------- */
+function handle(q){q=String(q||'');if(!/מצלמ/.test(q))return null;
+  if(!/(?:ת?ראה|תראי|הראה|תפתח|תפתחי|פתח|תציג|תציגי|להציג|לראות|מה (?:רואים|קורה|יש)|תן לי|תני לי|^ה?מצלמ)/.test(q))return null;
+  if(!ctx())return null;
+  const c=find(q.replace(/מצלמ\S*/g,''));const any=c||CAMS[0];
+  if(!any){open('');return{say:'עוד לא חיברנו מצלמות. מחברים בהגדרות, חיבורים, מצלמות.',mood:'sad'}}
+  open(any.id);return{say:'פותח את המצלמה, '+any.name+'.',mood:'focus'}}
+
+/* ---------- buddy's smart-home ring ---------- */
+const items=()=>CAMS.map(c=>({k:'cam|'+c.id,dev:'cam',label:c.name.slice(0,14),cam:c.id}));
+
+/* ---------- settings card (phone app) ---------- */
+function card(){if(window.BuddyScreen||!window.BuddyServer||document.getElementById('bvCams'))return;
+  let anchor=null;for(const it of document.querySelectorAll('.it')){const l=it.querySelector('.lb');if(l&&l.textContent.trim().startsWith('הבית דרך אלקסה')){anchor=it;break}}
+  if(!anchor)return;
+  const it=el('div');it.className='it col';it.id='bvCams';
+  const lb=el('div');lb.className='lb';lb.textContent='מצלמות (Tuya)';const sm=el('small',null,'צופים במצלמות של הבית מכל מקום: מהאפליקציה, מהבאדי ("תראה לי את המצלמה בסלון") ומהתפריט של הבית החכם.');lb.append(sm);
+  const btn=el('button','margin-top:8px;width:100%');btn.type='button';
+  const res=el('div','margin-top:6px;font-size:14px;font-weight:600');
+  const list=el('div','margin-top:8px;display:grid;gap:6px');
+  it.append(lb,btn,res,list);anchor.after(it);
+  const draw=()=>{btn.textContent=CAMS.length?'רענון רשימת המצלמות':'חיבור המצלמות';list.textContent='';
+    for(const c of CAMS){const b=el('button','width:100%;text-align:right',(c.online===false?'⚪ ':'🟢 ')+c.name);b.type='button';b.onclick=()=>play(c.id);list.append(b)}};
+  btn.onclick=async()=>{btn.disabled=true;res.textContent='בודק...';res.style.color='';
+    try{const r=await refresh(true);res.textContent=r.cams.length?('מצאתי '+r.cams.length+' מצלמות. נגיעה במצלמה פותחת אותה.'):(r.all?'יש '+r.all+' מכשירים בחשבון, אבל אף אחד מהם לא מצלמה.':'החשבון מחובר, אבל אין בו מכשירים. מקשרים את אפליקציית Smart Life בפרויקט של Tuya.');res.style.color=r.cams.length?'#2f9e63':''}
+    catch(e){res.textContent=e.message||'משהו השתבש.';res.style.color='#d33a4a'}
+    btn.disabled=false;draw()};
+  draw()}
+let tries=0;const iv=setInterval(()=>{card();if(++tries>120||document.getElementById('bvCams'))clearInterval(iv)},500);
+document.addEventListener('click',()=>setTimeout(card,50),true);
+
+/* refresh the list quietly once a day, so new cameras show up */
+setTimeout(()=>{const t=+(LS.get(KEY+'at')||0);if(CAMS.length&&Date.now()-t>864e5){LS.set(KEY+'at',String(Date.now()));refresh(false).catch(()=>{})}},8000);
+
+window.BuddyCams={open,close,handle,items,refresh,get list(){return CAMS}};
+})();
