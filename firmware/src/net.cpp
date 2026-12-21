@@ -372,6 +372,8 @@ static void voiceAsk(uint8_t *adpcm, size_t bytes) {
   a.say = x["say"] | "";
   a.heard = x["heard"] | "";
   a.mood = x["mood"] | "";
+  a.found = x["found"]["text"] | "";
+  a.found.replace("\n", " · ");
   for (JsonObject t : x["dev"].as<JsonArray>()) {
     String n = t["name"] | "";
     if (n == "buddy_action") { if (a.acts.length()) a.acts += ","; a.acts += (const char *)(t["args"]["act"] | ""); }
