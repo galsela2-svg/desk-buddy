@@ -238,16 +238,16 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=d2ad6758943b"></script>
-<script src="figure.js?v=d2ad6758943b"></script>
+<script src="look.js?v=20261221b"></script>
+<script src="figure.js?v=20261221b"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=d2ad6758943b"></script>
-<script src="noodle-data.js?v=d2ad6758943b"></script>
-<script src="jelly.js?v=d2ad6758943b"></script>
-<script src="noodle.js?v=d2ad6758943b"></script>
-<script src="news.js?v=d2ad6758943b"></script>
-<script src="side.js?v=d2ad6758943b"></script>
+<script src="anim.js?v=20261221b"></script>
+<script src="noodle-data.js?v=20261221b"></script>
+<script src="jelly.js?v=20261221b"></script>
+<script src="noodle.js?v=20261221b"></script>
+<script src="news.js?v=20261221b"></script>
+<script src="side.js?v=20261221b"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -1342,11 +1342,12 @@ function topTap(){const L=topItems();if(!L.length||store.topOff)return false;con
  L.forEach(i=>topSeen[i.key]=now);topAsk=now;say('הקשה על הסימון הקטן למעלה <b>מגדילה אותו לרגע</b>. הקשה נוספת מסתירה אותו להיום.');return true}
 /* ---------- distinct ring light per full-body situation ---------- */
 function ringDots(n,f){for(let i=0;i<n;i++){const an=-Math.PI/2+i/n*Math.PI*2,r=f(i,an);if(!r)continue;X.fillStyle=r[0];X.beginPath();X.arc(M+Math.cos(an)*214,M+Math.sin(an)*214,r[1],0,7);X.fill()}}
+function myPal(){const e=hexRGB(eyeCol,'159,243,225');return[e,window.__acc&&window.__acc!==e?window.__acc:'255,255,255']}
 function ringArc(a0,a1,col,w=8){X.strokeStyle=col;X.lineWidth=w;X.lineCap='round';X.beginPath();X.arc(M,M,214,a0,a1);X.stroke()}
 const RING={
  call:(e,k)=>ringDots(24,(i)=>{const on=(Math.floor(now/90)+i)%6<2;return[`rgba(255,211,77,${(on?1:.18)*k})`,on?8:4]}), // fast gold chase
- cheer:(e,k)=>ringDots(30,(i)=>{const f=Math.sin(now/60+i*1.3)>.3;return[`hsla(${(i*12+now/4)%360},95%,65%,${(f?1:.3)*k})`,f?8:4]}), // rainbow sparkle
- dance:(e,k)=>{const beat=Math.floor(e/250)%2;for(let q=0;q<4;q++)ringArc(q*Math.PI/2+.1,(q+1)*Math.PI/2-.1,`hsla(${[300,190,50,120][(q+beat)%4]},90%,60%,${((q+beat)%2?1:.25)*k})`,10)}, // disco quarters on the beat
+ dance:(e,k)=>{/* Gal 2026-12-21: the disco colours were ugly. Now his own two colours (eyes + secondary), soft glow that swells with the beat and turns slowly */const P=myPal(),b=.5+.5*Math.cos(e/500*Math.PI),r0=e/2400;X.save();X.shadowBlur=14;for(let q=0;q<4;q++){const c=P[q%2],al=(q%2?b:1-b)*.75+.15;X.shadowColor=`rgba(${c},.8)`;ringArc(r0+q*Math.PI/2+.18,r0+(q+1)*Math.PI/2-.18,`rgba(${c},${al*k})`,8)}X.restore()}, // his colours, soft on the beat
+ cheer:(e,k)=>{const P=myPal();ringDots(30,(i)=>{const f=Math.sin(now/120+i*1.3)>.4;return[`rgba(${P[i%2]},${(f?.95:.3)*k})`,f?7:4]})}, // sparkle in his colours
  stretch:(e,k)=>{const p=Math.min(1,e/3000);ringArc(Math.PI/2-p*Math.PI,Math.PI/2+p*Math.PI,`rgba(170,140,255,${.7*k})`,6)}, // slow purple fill bottom-up
  shrug:(e,k)=>{const s=Math.floor(e/400)%2;ringArc(Math.PI-.5,Math.PI+.5,`rgba(200,200,210,${(s?.9:.2)*k})`,8);ringArc(-.5,.5,`rgba(200,200,210,${(s?.2:.9)*k})`,8)}, // grey side blinks
  bye:(e,k)=>{const p=1-Math.min(1,e/f_d('bye'));ringArc(Math.PI/2-p*Math.PI,Math.PI/2+p*Math.PI,`rgba(255,${120+60*p|0},90,${.8*k})`,8)}, // sunset shrinking
@@ -2543,8 +2544,10 @@ function rmRing(x,y,r,a){const p=rmProg();if(p<0)return;if(RMH.pv==null||Math.ab
 /* Gal 2026-12-20: four views, a tap on the song area switches, the last one is kept (buddyRmView1):
    plB = buttons + playlists row at the bottom + song name, plBn = same without the name, btn = buttons only, big = big buttons + playlists at the top */
 const RMVS=['plB','plBn','btn','big'];
-function rmView(){let v='';try{v=localStorage.getItem('buddyRmView1')||''}catch(_){}return RMVS.includes(v)?v:(rmPref()==='buttons'?'btn':'plB')}
-function rmNextView(){const v=RMVS[(RMVS.indexOf(rmView())+1)%RMVS.length];try{localStorage.setItem('buddyRmView1',v)}catch(_){}RMH.t0=now-200;return v}
+/* Gal 2026-12-21: without playlist covers "plBn" looked exactly like "btn" (a double); then it is skipped */
+const rmHasPl=()=>{try{return!!(SPL&&SPL.length)}catch(_){return false}},rmVS=()=>rmHasPl()?RMVS:RMVS.filter(v=>v!=='plBn');
+function rmView(){let v='';try{v=localStorage.getItem('buddyRmView1')||''}catch(_){}if(v==='plBn'&&!rmHasPl())v='btn';return RMVS.includes(v)?v:(rmPref()==='buttons'?'btn':'plB')}
+function rmNextView(){const VS=rmVS(),v=VS[(VS.indexOf(rmView())+1)%VS.length];try{localStorage.setItem('buddyRmView1',v)}catch(_){}RMH.t0=now-200;return v}
 /* Gal 2026-12-20: play/pause in the very centre, heart + shuffle below it with air around them (was crowded) */
 const RML={plB:{by:0,pr:44,px:126,tr:58,hy:98,hx:72,hr:21,ty:140,ay:160,ly:194,ls:32},plBn:{by:0,pr:46,px:132,tr:62,hy:104,hx:74,hr:22,ly:164,ls:38},
  btn:{by:0,pr:50,px:146,tr:68,hy:128,hx:70,hr:25},big:{by:0,pr:54,px:152,tr:76,hy:126,hx:80,hr:25,ly:-140,ls:42}};
