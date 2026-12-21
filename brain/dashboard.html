@@ -56,11 +56,16 @@
   .go{margin-inline-start:8px;padding:4px 12px;border-radius:999px;border:1px solid var(--acc);color:var(--acc);text-decoration:none;font-weight:600;font-size:clamp(11px,2.4vmin,15px);white-space:nowrap}
   .go:active{background:var(--acc);color:#000}
   #close{margin-top:10px;padding:12px;border-radius:14px;border:1px solid var(--line);background:#16141c;color:var(--tx);font:inherit;font-size:16px}
+  /* Gal 2026-12-21: a clear button to Pikoro full screen */
+  #goFull{position:fixed;left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));z-index:20;display:flex;align-items:center;gap:8px;
+   padding:12px 18px;border-radius:999px;background:var(--acc);color:#0b0a10;font-weight:700;font-size:clamp(14px,3vmin,18px);text-decoration:none;box-shadow:0 6px 24px rgba(0,0,0,.45)}
+  #goFull:focus-visible{outline:3px solid #fff;outline-offset:3px}
 </style>
 </head>
 <body>
+<a id="goFull" href="https://galsela2-svg.github.io/desk-buddy/buddy.html?from=brain&fs=1" aria-label="פיקורו במסך מלא"><span aria-hidden="true">⛶</span>פיקורו במסך מלא</a>
 <div id="zones">
-  <section class="zone" id="zP"><div class="zh"><i></i>פיקורו<span class="zs" id="sumP"></span><a class="go" id="goBuddy" href="https://galsela2-svg.github.io/desk-buddy/buddy.html?from=brain">למסך פיקורו</a></div>
+  <section class="zone" id="zP"><div class="zh"><i></i>פיקורו<span class="zs" id="sumP"></span><a class="go" id="goBuddy" href="https://galsela2-svg.github.io/desk-buddy/buddy.html?from=brain&fs=1">למסך פיקורו</a></div>
     <div class="zg" id="gP">
       <div class="tile" id="t-pik" data-k="pik"></div><div class="tile" id="t-clk" data-k="clk"></div><div class="tile" id="t-tlk" data-k="tlk"></div>
       <div class="tile" id="t-mem" data-k="mem"></div><div class="tile" id="t-act" data-k="act"></div><div class="tile" id="t-scr" data-k="scr"></div>
