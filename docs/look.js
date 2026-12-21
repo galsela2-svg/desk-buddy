@@ -53,9 +53,22 @@ function drawPower(c,style,cx,cy,w,h,side,gx,gy,col,T){
  if(P.bolt){const f=Math.floor(T*12);for(let i=0;i<2;i++){const rr=Math.sin(f*7.1+i*3+side)*.5+.5;if(rr<.35)continue;const x0=cx+side*w*(.2+rr*.5),y0=cy0-H0*(1.1+rr*.3);c.strokeStyle='rgba(180,235,255,.95)';c.lineWidth=Math.max(1.5,H0*.05);c.beginPath();c.moveTo(x0,y0);
    for(let j=1;j<5;j++)c.lineTo(x0+side*w*.08*(j%2?1:-1)*(1+rr),y0+H0*.18*j);c.stroke()}}}
 function dot(c,x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,Math.max(.5,r),0,TAU);c.fill()}
+/* Soft pupils (Gal 2026-12-21): a dark, soft-edged pupil inside the plain filled eye styles, for depth.
+   o.pupil = on, o.dil = -1 (pinpoint: scared, angry) .. 1 (wide: excited, in love). The pupil follows the gaze further
+   than the eye moves, stays inside the eye shape, and fades away as the eye closes so a blink never shows a dark stripe. */
+const PUPIL_OK={soft:1,round:1,pill:1,square:1,lash:1};
+function eyeClip(c,style,cx,cy,w,h,r){c.beginPath();if(style==='round'){c.ellipse(cx,cy,w/2,h/2,0,0,TAU)}else{const k=style==='pill'?w/2:style==='square'?Math.min(8,Math.min(w,h)*.08):r;rr(c,cx-w/2,cy-h/2,w,h,k)}}
+function softPupil(c,style,cx,cy,w,h,r,o,col,gx,gy,side){
+ const open=Math.max(0,Math.min(1,(h/w-.14)/.26));if(open<=0)return;const dil=Math.max(-1,Math.min(1,o.dil||0));
+ const R=w*(.25+.12*dil),x=cx+Math.max(-1,Math.min(1,gx))*w*.2,y=cy+h*.04+Math.max(-1,Math.min(1,gy))*h*.18;
+ c.save();eyeClip(c,style,cx,cy,w,h,r);c.clip();c.globalAlpha*=open;
+ const gi=c.createRadialGradient(x,y,R*.8,x,y,R*1.55),ic=shade(col,-.35);gi.addColorStop(0,ic.replace('rgb(','rgba(').replace(')',',.45)'));gi.addColorStop(1,ic.replace('rgb(','rgba(').replace(')',',0)'));c.fillStyle=gi;c.fillRect(x-R*2,y-R*2,R*4,R*4);
+ const gp=c.createRadialGradient(x,y,0,x,y,R);gp.addColorStop(0,'rgba(6,10,14,.94)');gp.addColorStop(.8,'rgba(6,10,14,.9)');gp.addColorStop(1,'rgba(6,10,14,0)');c.fillStyle=gp;c.beginPath();c.arc(x,y,R,0,TAU);c.fill();
+ c.restore()}
 function drawEye(c,style,cx,cy,w,h,r,o){
  const col=o.col||'#9ff3e1',c2=o.col2,gx=o.gx||0,gy=o.gy||0,side=o.side||1,m=Math.min(w,h),px=cx+gx*w*.16,py=cy+gy*h*.14,T=(o.t??performance.now()/1000);
  drawShape(c,style,cx,cy,w,h,r,o,col,c2,gx,gy,side,m,px,py,T);
+ if(o.pupil&&PUPIL_OK[style])softPupil(c,style,cx,cy,w,h,r,o,col,gx,gy,side);
  if(o.sparkle&&!/^(pw|hero|superT|wildG|glare|shoujo|pie)/.test(style)){dot(c,cx-w*.2,cy-h*.22,m*.1,'rgba(255,255,255,.9)');dot(c,cx+w*.14,cy+h*.18,m*.045,'rgba(255,255,255,.8)')}
  if(o.lashes&&style!=='lash'){c.save();c.strokeStyle=c2||col;c.lineWidth=Math.max(2,m*.06);c.lineCap='round';for(let i=0;i<3;i++){const x=cx+side*(w*.08+i*w*.16);c.beginPath();c.moveTo(x,cy-h/2+2);c.lineTo(x+side*m*.12,cy-h/2-m*.2);c.stroke()}c.restore()}}
 function drawShape(c,style,cx,cy,w,h,r,o,col,c2,gx,gy,side,m,px,py,T){

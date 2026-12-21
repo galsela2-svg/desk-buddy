@@ -238,16 +238,16 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=20261221u"></script>
-<script src="figure.js?v=20261221u"></script>
+<script src="look.js?v=d9a1e3d12f4a"></script>
+<script src="figure.js?v=d9a1e3d12f4a"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=20261221u"></script>
-<script src="noodle-data.js?v=20261221u"></script>
-<script src="jelly.js?v=20261221u"></script>
-<script src="noodle.js?v=20261221u"></script>
-<script src="news.js?v=20261221u"></script>
-<script src="side.js?v=20261221u"></script>
+<script src="anim.js?v=d9a1e3d12f4a"></script>
+<script src="noodle-data.js?v=d9a1e3d12f4a"></script>
+<script src="jelly.js?v=d9a1e3d12f4a"></script>
+<script src="noodle.js?v=d9a1e3d12f4a"></script>
+<script src="news.js?v=d9a1e3d12f4a"></script>
+<script src="side.js?v=d9a1e3d12f4a"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -260,7 +260,7 @@ const R=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length
 let store={};try{store=JSON.parse(localStorage.getItem('buddy')||'{}')}catch(e){}
 const save=()=>{try{localStorage.setItem('buddy',JSON.stringify(store))}catch(e){}};
 const COLS=['#9ff3e1','#f4f4f4','#ffc46b','#ff9ecf','#79c8ff'];
-let eyeCol=store.col||COLS[0],animal=store.an||'cat',muted=!!store.mute,eyeStyle=store.st||'soft',sparkle=!!store.sp,lashes=!!store.la;
+let eyeCol=store.col||COLS[0],animal=store.an||'cat',muted=!!store.mute,eyeStyle=store.st||'soft',sparkle=!!store.sp,lashes=!!store.la,pupils=store.pu!==false;
 const PT=store.p||(store.p={pets:0,tick:0,msgs:0,fives:0,care:0});
 
 const P={neutral:{w:100,h:132,r:38,top:0,tilt:0,bot:.06},happy:{w:104,h:112,r:40,top:0,tilt:0,bot:.42},
@@ -386,6 +386,11 @@ function rr(x,y,w,h,r){X.beginPath();X.roundRect?X.roundRect(x,y,w,h,r):X.rect(x
 const BA=window.BuddyAnim,AN=(n,o)=>BA&&BA.ok?BA.play(n,o):null,AF=(n,x,y,sz,t)=>BA&&BA.ok&&BA.frame(X,n,x,y,sz,t,eyeCol);
 function heart(x,y,s){X.beginPath();X.moveTo(x,y+s*.35);X.bezierCurveTo(x-s*.7,y-s*.1,x-s*.35,y-s*.65,x,y-s*.25);X.bezierCurveTo(x+s*.35,y-s*.65,x+s*.7,y-s*.1,x,y+s*.35);X.fill()}
 function drop(x,y,s){X.beginPath();X.moveTo(x,y-s*.6);X.bezierCurveTo(x+s*.15,y-s*.3,x+s*.45,y,x+s*.45,y+s*.2);X.arc(x,y+s*.2,s*.45,0,Math.PI);X.bezierCurveTo(x-s*.45,y,x-s*.15,y-s*.3,x,y-s*.6);X.fill()}
+/* Pupil size follows the feeling (Gal 2026-12-21): wide when excited, happy or in bliss, pinpoint when scared or angry.
+   Eases in and out (~0.6 s) so it never snaps. */
+const PUPD={excited:.8,happy:.45,surprised:-.75,angry:-.7,worried:-.45,focus:-.25,sad:.35,sleepy:.4,mischief:.1,skeptic:-.2,confused:.1,squeeze:.3,press:.2,tall:-.3};let PDv=0,PDt=0;
+function pupilDil(){if(PDt===now)return PDv;const dt=Math.min(.1,Math.max(0,(now-(PDt||now))/1000));PDt=now;let f='neutral';try{f=face()}catch(e){}
+ let tg=(PUPD[f]||0)+(emo.bliss||0)*.6+(emo.laugh||0)*.3-(emo.grump||0)*.5-(emo.tremble||0)*.6;if(mode==='five')tg=Math.max(tg,.8);tg=Math.max(-1,Math.min(1,tg));PDv+=(tg-PDv)*Math.min(1,dt*4);return PDv}
 function eye(dx,dy,kk){
  const side=dx<0?-1:1;{const mk=MG.k;if(mk){dx=MG.dir===0?dx*(1-.8*mk):(side===MG.dir?dx*(1-.18*mk):dx*(1-1.72*mk))}}
  const i=side<0?0:1,L=BL.layout(eyeStyle),s=lay.s,br=1+Math.sin(now/1400)*(mode==='sleep'?.04:.015),cl=Math.max(blinkFrac(),wink[i]);
@@ -405,7 +410,7 @@ function eye(dx,dy,kk){
  if(!/^pw/.test(eyeStyle)&&(etop>.01||Math.abs(E.tilt)>.01)){const yt=cy-hh/2+etop*hh,k=E.tilt*hh*.45,xi=cx-side*(w/2+4),xo=cx+side*(w/2+4);
   X.beginPath();X.rect(-S,-S,S*3,S*3);X.moveTo(xi,yt+k);X.lineTo(xo,yt-k);X.lineTo(xo,cy-h);X.lineTo(xi,cy-h);X.closePath();X.clip('evenodd')}
  if(E.bot>.01){X.beginPath();X.rect(-S,-S,S*3,S*3);X.ellipse(cx,cy+hh/2+hh*(.55-E.bot),Math.max(ww,w*.6)*.85,hh*.55,0,0,7);X.clip('evenodd')}
- BL.drawEye(X,eyeStyle,cx,cy,w,h,Math.min(E.r*s*kk,w/2,h/2),{col:ecol||eyeCol,gx,gy,side,t:now/1000,sparkle,lashes});
+ BL.drawEye(X,eyeStyle,cx,cy,w,h,Math.min(E.r*s*kk,w/2,h/2),{col:ecol||eyeCol,gx,gy,side,t:now/1000,sparkle,lashes,pupil:pupils,dil:pupilDil()});
  if(w>20&&h>20&&!spec){/* Gal 2026-12-20: the shade jumped side to side with every tiny glance (sign of gx) = flicker. It now follows a slow, smoothed gaze and fades out near the centre. */const sk=side>0?'r':'l',sh=SHD[sk]+=(gx-SHD[sk])*.06,ex=Math.sign(sh)||1,sa=Math.min(1,Math.abs(sh)),g1=X.createLinearGradient(cx-ex*w*.1,cy,cx+ex*w*.62,cy+gy*h*.3);g1.addColorStop(0,'rgba(0,0,0,0)');g1.addColorStop(1,`rgba(0,0,0,${(.12+.4*sa)*Math.min(1,Math.abs(sh)*5)})`);X.globalCompositeOperation='source-atop';X.fillStyle=g1;X.fillRect(cx-w*.7,cy-h*.7,w*1.4,h*1.4);
   const g2=X.createRadialGradient(cx-w*.2-gx*w*.16,cy-h*.26-gy*h*.08,0,cx-w*.2-gx*w*.16,cy-h*.26-gy*h*.08,Math.min(w,h)*.3);g2.addColorStop(0,'rgba(255,255,255,.4)');g2.addColorStop(1,'rgba(255,255,255,0)');X.fillStyle=g2;X.fillRect(cx-w*.7,cy-h*.7,w*1.4,h*1.4);X.globalCompositeOperation='source-over'}
  X.restore()}
@@ -1849,7 +1854,7 @@ function applyCfg(){let c=null;try{c=JSON.parse(localStorage.getItem('buddyCfg1'
  {const an=animOf(c.type);if(an)animal=an}
  if(c.ownerG==='f'||c.ownerG==='m')ownerG=c.ownerG;cityName=(c.city&&String(c.city).trim()&&String(c.city).trim()!=='תל אביב')?String(c.city).trim().slice(0,24):'קבוצת יבנה';if(c.ownerName!=null)ownerName=String(c.ownerName).trim().slice(0,20);
  if(c.blobShape){window.BuddyBlobShape=c.blobShape;store.bs=c.blobShape;try{drawShapes()}catch(e){}}
- if(c.lashes!=null)lashes=!!c.lashes;if(c.sparkle!=null)sparkle=!!c.sparkle;if(c.sound!=null)muted=!c.sound;if(c.msgRing)store.msgRing=c.msgRing;
+ if(c.lashes!=null)lashes=!!c.lashes;if(c.sparkle!=null)sparkle=!!c.sparkle;if(c.pupils!=null)pupils=!!c.pupils;if(c.sound!=null)muted=!c.sound;if(c.msgRing)store.msgRing=c.msgRing;
  const F=c.friends||[];[['p',F[0]],['f',F[1]]].forEach(([id,fr])=>{if(!fr)return;if(fr.c)A[id].col=fr.c;if(fr.bs)FSHAPE[fr.c||A[id].col]=fr.bs;if(fr.n)NAME[id]=fr.n;const an=animOf(fr.t);if(an)ANIM[id]=()=>an});
  try{drawEars();drawCols();drawStyles()}catch(e){}}
 /* ---------- 12 living-blob behaviours (Gal approved 2026-12-08) ---------- */
