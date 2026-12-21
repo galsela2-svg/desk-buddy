@@ -117,6 +117,7 @@ static void closeRead() { reading = false; ringT = 0; tmp(X_HAPPY, 1200); hop(6)
 
 /* ---------------- talking (voice.h): listening pose, thinking, and the spoken answer shown as captions ---------------- */
 static bool answering = false, listenHold = false, hadAudio = false;
+static String foundText;   // web search findings, read after the spoken answer (Gal 2026-12-21)
 static uint32_t talkStart = 0, talkDur = 0, talkEnd = 0;
 static X moodX(const String &m) {
   if (m == "happy") return X_HAPPY; if (m == "love") return X_LOVE; if (m == "mischief") return X_MISCHIEF;
@@ -129,12 +130,19 @@ static void endAnswer(bool more) {
   answering = false;
   Sound::stopPcm();
   closeRead();
+  if (more && foundText.length()) {   // the findings stay on screen: tap or swipe up for the next page
+    String f = foundText; foundText = "";
+    openRead("מה מצאתי", f, cfg.eye, "");
+    return;
+  }
+  foundText = "";
   if (more) Voice::followUp(6000);   // he keeps listening a moment, like a real conversation
 }
 static void gotAnswer(Voice::Answer &a) {
   active();
   if (!a.ok) { if (a.pcm) free(a.pcm); tmp(X_SAD, 2600); look(0, .5f, 1500); say(a.say, 4200); snd(S_SAD); return; }
   String head = a.heard.length() ? (a.heard.length() > 60 ? a.heard.substring(0, 57) + "..." : a.heard) : cfg.name;
+  foundText = a.found;
   openRead(head, a.say, cfg.eye, "");
   if (!reading) { if (a.pcm) free(a.pcm); return; }
   answering = true; ringT = .5f;
@@ -207,6 +215,7 @@ void touch(TouchEv e) {
     rLast = millis();
     if (e == T_TAP || e == T_SWIPE_U) { if (page + 1 < pages()) { page++; rLineT = millis(); } else closeRead(); return; }
     if (e == T_SWIPE_D && page > 0) { page--; rLineT = millis(); return; }
+    if (e == T_LONG && !rFrom.length()) { closeRead(); listenHold = true; Voice::holdStart(); return; }   // his own findings: hold = ask more
     if (e == T_LONG) { St::sendHeart(rFrom); hearts(cfg.ring, 6); snd(S_HEART); say("שלחתי לב בחזרה"); closeRead(); return; }
     if (e == T_SWIPE_L || e == T_SWIPE_R) { closeRead(); return; }
     return;

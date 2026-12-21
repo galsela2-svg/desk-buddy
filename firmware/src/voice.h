@@ -7,7 +7,7 @@ namespace Voice {
 enum VS : uint8_t { V_IDLE, V_LISTEN, V_THINK, V_TALK };
 struct Answer {
   bool ok = false;
-  String say, heard, mood, acts;   // acts: buddy actions the brain asked this screen to do, comma separated
+  String say, heard, mood, acts, found;   // found: web search findings to read on the screen after the answer   // acts: buddy actions the brain asked this screen to do, comma separated
   int16_t *pcm = nullptr;          // speech (16 kHz mono) or null = captions only; whoever takes it frees it
   size_t n = 0;
 };

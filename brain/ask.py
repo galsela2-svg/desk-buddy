@@ -48,6 +48,19 @@ TOOLS = [
 DEVICE = {'set_reminder', 'add_task', 'timer', 'radio', 'buddy_action'}  # done by the screen that asked
 
 
+def screen_text(t, cap=700):
+    """Search findings for a small round screen: no markdown, no links, one short line per option."""
+    t = re.sub(r'\[([^\]]+)\]\([^)]+\)', r'\1', str(t or ''))
+    t = re.sub(r'https?://\S+', '', t)
+    t = re.sub(r'[*_#`>]+', '', t)
+    lines = [re.sub(r'^\s*(?:[-•·]|\d+[.)])\s*', '', l).strip() for l in t.splitlines()]
+    out = '\n'.join(l for l in lines if l)
+    if len(out) > cap:
+        cut = out.rfind('\n', 0, cap)
+        out = out[:cut if cut > cap // 2 else cap].rstrip() + '...'
+    return out
+
+
 def iso_ms(s):
     try:
         return int(datetime.datetime.fromisoformat(str(s)[:19]).timestamp() * 1000)
@@ -336,7 +349,7 @@ class Thinker:
             if w.get('uri') and w.get('title') not in seen:
                 seen.add(w.get('title'))
                 links.append({'t': w.get('title') or 'מקור', 'u': w['uri']})
-        self.found = {'q': q, 'text': text, 'links': links[:6], 'at': int(time.time() * 1000)}
+        self.found = {'q': q, 'text': text, 'links': links[:6], 'at': int(time.time() * 1000), 'screen': screen_text(text)}
         return {'answer': text[:1500], 'sources': [l['t'] for l in links[:6]], 'sent_to_phone': bool(self.b.owner)}
 
     def tell_found(self, f):
@@ -429,6 +442,7 @@ class Thinker:
         out['say'] = no_emo(out['say'])
         if self.found:
             threading.Thread(target=self.tell_found, args=(self.found,), daemon=True).start()
+            out['found'] = {'text': self.found.get('screen') or '', 'links': self.found['links'][:5]}  # shown on the screen that asked (Gal 2026-12-21)
             self.found = None
         self.smem['log'] = (self.smem['log'] + [{'q': q or out.get('heard') or '(בקול)', 'a': out['say'], 'at': int(time.time() * 1000)}])[-60:]
         out['dev'] = self.dev

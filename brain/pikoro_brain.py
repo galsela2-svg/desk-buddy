@@ -589,6 +589,8 @@ class Buddy:
                 d.update({'say': o['say'], 'mood': o.get('mood'), 'dev': o.get('dev') or []})
                 if o.get('heard'):
                     d['heard'] = o['heard']
+                if o.get('found') and o['found'].get('text'):
+                    d['found'] = o['found']
                 if voice:
                     au = speech.tts(o['say'], V, log)
                     if au:
