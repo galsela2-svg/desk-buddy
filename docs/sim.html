@@ -238,16 +238,16 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=03f39e403381"></script>
-<script src="figure.js?v=03f39e403381"></script>
+<script src="look.js?v=d2ad6758943b"></script>
+<script src="figure.js?v=d2ad6758943b"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=03f39e403381"></script>
-<script src="noodle-data.js?v=03f39e403381"></script>
-<script src="jelly.js?v=03f39e403381"></script>
-<script src="noodle.js?v=03f39e403381"></script>
-<script src="news.js?v=03f39e403381"></script>
-<script src="side.js?v=03f39e403381"></script>
+<script src="anim.js?v=d2ad6758943b"></script>
+<script src="noodle-data.js?v=d2ad6758943b"></script>
+<script src="jelly.js?v=d2ad6758943b"></script>
+<script src="noodle.js?v=d2ad6758943b"></script>
+<script src="news.js?v=d2ad6758943b"></script>
+<script src="side.js?v=d2ad6758943b"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -2320,6 +2320,7 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
   else if(k==='talk'){TALKU=now+Math.max(800,+d.ms||2500);chatU=0;chatHold(Math.max(800,+d.ms||2500)+5000);FX.think=null;if(LS&&!LS.out)LS.out=now;const ms=Math.max(800,+d.ms||2500);ringOn('voice',{st:'pulse',c:'255,211,77',prio:7,u:now+ms});gzU=0;if(d.text)toastS(d.text,ms+600);mouthTalk(ms);if(!d.ask)tmp('happy',Math.min(ms,2500))}
   else if(k==='mood'){const mm=d.mood==='focused'?'focus':d.mood;if(MO[mm])tmp(mm==='furious'?'angry':mm,1900);if(mm==='furious')setTimeout(()=>tmp('furious',1400),300);if(d.mood==='excited'||d.mood==='love')hop(22)}
   /* Gal 2026-12-20: a yes/no question stays on the screen as long as its buttons do (it used to vanish after a few seconds) */
+  else if(k==='found'){if(d.text){toastS(d.text,Math.min(9e4,+d.ms||20000));tmp('happy',900)}}
   else if(k==='askq'){const lim=Math.min(6e5,+d.ms||6e5);if(toast&&now<toast.u)toast.u=Math.max(toast.u,now+lim);else if(d.text)toastS(d.text,lim);ASKT=toast}
   else if(k==='askdone'){if(ASKT&&toast===ASKT)toast.u=Math.min(toast.u,now+250);ASKT=null}
   else if(k==='idle'){FX.think=null;if(LS&&!LS.out)LS.out=now;ringOff('voice');gzU=0;clearInterval(tk);tk=null}

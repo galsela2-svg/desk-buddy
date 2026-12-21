@@ -48,7 +48,7 @@ window.BuddyBrain={alive:false,at:0,
       let d=null;try{d=await H.get('brainans','ans_'+own+'_'+me)}catch(e){}
       if(d&&d.id===id){if(d.none)return null;
         for(const x of(d.dev||[]).slice(0,6)){try{if(x&&window.__buddyRunTool)await window.__buddyRunTool(String(x.name),x.args||{})}catch(e){}}
-        return d.say?{say:String(d.say),mood:d.mood||undefined}:null}}
+        return d.say?{say:String(d.say),mood:d.mood||undefined,found:d.found&&d.found.text?{text:String(d.found.text).slice(0,900),links:(d.found.links||[]).slice(0,5)}:undefined}:null}}
     return null}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(poll,300)});
 })();

@@ -322,7 +322,7 @@ async function handle(q,via){q=String(q||'').trim();if(!q)return;if(talkU>Date.n
  if(!r&&V.key&&q.split(/\s+/).length>=9)r=await wt(aiTools(q));
  if(!r)r=local(q);if(r&&r.p){r={say:await r.p,mood:r.mood}}
  if(!r)r=await wt(aiTools(q));if(!r)r=await wt(ai(q));if(!r)r=await wt(aiBackup(q));if(!r&&late){r={say:pick(['לקח לי יותר מדי זמן לחשוב. ננסה שוב?','המוח שלי איטי כרגע. תשאל שוב עוד רגע?']),mood:'sad'};sim('tilt')}if(!r||!r.say){r=fallback();sim('tilt')}
- const bt=beats(r.say);r.say=bt.clean;MEM.log.push({q,a:r.say,at:Date.now()});saveM();speak(r.say);if(!pendingAsk&&ynQ(r.say))askBar(r.say,1);else if(!pendingAsk)clearAsk();if(bt.B.length)playBeats(bt.B,r.say);else if(r.mood&&!r.quiet)sim('mood',{mood:r.mood})
+ const bt=beats(r.say);r.say=bt.clean;MEM.log.push({q,a:r.say,at:Date.now()});saveM();speak(r.say);if(r.found)showFound(r.found);if(!pendingAsk&&ynQ(r.say))askBar(r.say,1);else if(!pendingAsk)clearAsk();if(bt.B.length)playBeats(bt.B,r.say);else if(r.mood&&!r.quiet)sim('mood',{mood:r.mood})
  convo=via==='voice'&&V.convo!==false&&!/^(?:תודה|זהו|ביי|יאללה ביי|סיימנו|לילה טוב|די|שקט)/.test(q);if(convo){const t0=Date.now();const w=()=>{if(!convo||turn)return;const busy=talkU>Date.now()||wBusy||(window.speechSynthesis&&speechSynthesis.speaking);if(busy&&Date.now()-t0<15000)return setTimeout(w,250);setTimeout(()=>{if(convo&&!turn){convo=false;listen(null,1)}},350)};setTimeout(w,600)}return r.say}
 
 /* ---------- L3: ideas from open-source assistants ----------
@@ -667,6 +667,13 @@ const CSS=`
 .bv-sl{width:100%;accent-color:var(--pri,#6E5CF0)}
 .bv-inp{margin-top:8px;width:100%;min-height:46px;border-radius:14px;background:var(--bg,#0E0D12);color:var(--ink,#fff);border:1px solid var(--line,#2D2935);font:inherit;font-size:16px;padding:0 12px;box-sizing:border-box;direction:ltr}`;
 const MIC='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+/* Gal 2026-12-21: web search results also on the screen, not only in Telegram. After he says the short answer,
+   the findings are read on the buddy (paged, eyes read the lines) and stay in the chat with the links. */
+function showFound(f){const t=String(f.text||'').trim();if(!t)return;
+ const log=$('bvLog');if(log){const d=document.createElement('div');d.className='bv-b bv-bot bv-found';d.style.whiteSpace='pre-line';d.textContent=t;
+  for(const l of(f.links||[])){if(!/^https:\/\//.test(l.u||''))continue;const a=document.createElement('a');a.href=l.u;a.target='_blank';a.rel='noopener';a.textContent=l.t||'קישור';a.style.cssText='display:block;margin-top:6px;color:#9ff3e1;text-decoration:underline;font-size:14px';d.appendChild(a)}
+  log.appendChild(d);log.scrollTop=log.scrollHeight}
+ const w=()=>{if(talkU>Date.now()||wBusy)return setTimeout(w,400);sim('found',{text:t.replace(/\n+/g,'. ').replace(/\.\s*\./g,'.').replace(/\d[\d\/:.\-–]*(?: \d[\d\/:.\-–]*)*/g,m=>'\u2066'+m+'\u2069'),ms:Math.min(9e4,4000+t.length*75)})};setTimeout(w,500)}
 function bubble(cls,text,isAsk,vm){const log=$('bvLog');if(!log)return;if((cls==='b'||cls==='v')&&!$('bvCard')?.classList.contains('open'))floatSay(text);const d=document.createElement('div');d.className='bv-b bv-'+({me:'me',s:'sys',b:'bot',v:'bot'}[cls]||'bot');d.textContent=text;
  if(isAsk){const a=document.createElement('div');a.className='bv-ans';a.innerHTML='<button type="button" class="bv-yes" data-bva="כן" aria-label="כן, בוצע">✓</button><button type="button" class="bv-no" data-bva="עוד לא" aria-label="עוד לא">✕</button>';d.appendChild(a)}
  if(vm){const a=document.createElement('div');a.className='bv-ans';const b=document.createElement('button');b.type='button';b.textContent='▶ להשמיע';b.onclick=()=>play(vm);a.appendChild(b);d.appendChild(a)}
