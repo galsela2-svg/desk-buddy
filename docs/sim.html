@@ -238,16 +238,16 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=20261221n"></script>
-<script src="figure.js?v=20261221n"></script>
+<script src="look.js?v=20261221o"></script>
+<script src="figure.js?v=20261221o"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=20261221n"></script>
-<script src="noodle-data.js?v=20261221n"></script>
-<script src="jelly.js?v=20261221n"></script>
-<script src="noodle.js?v=20261221n"></script>
-<script src="news.js?v=20261221n"></script>
-<script src="side.js?v=20261221n"></script>
+<script src="anim.js?v=20261221o"></script>
+<script src="noodle-data.js?v=20261221o"></script>
+<script src="jelly.js?v=20261221o"></script>
+<script src="noodle.js?v=20261221o"></script>
+<script src="news.js?v=20261221o"></script>
+<script src="side.js?v=20261221o"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -2567,7 +2567,7 @@ setInterval(()=>{try{if(mode==='remote'&&!rmWant()){back();return}/* Gal 2026-12
  /* Gal 2026-12-14: during a song he sometimes leaves the buttons for a walk around the screen, or turns into the figure for a little dance; then the buttons come back */
  if(mode==='remote'&&SPR&&SPR.playing){if(!RMH.nb)RMH.nb=now+R(25000,45000);if(now>RMH.nb&&now-uT>15000&&!busyAny()&&!stay&&!scene){RMH.nb=now+R(40000,80000);back();RMH.brkU=now+3000;
    const r=Math.random();if(r<.4){const dk=danceK();fbGo(dk);RMH.brkU=now+((FB[dk]&&FB[dk].d)||6500)+800}else if(blobGo('stroll',{force:true,dir:Math.random()<.5?-1:1})){RMH.brkU=now+9500}else{const dk=danceK();fbGo(dk);RMH.brkU=now+((FB[dk]&&FB[dk].d)||6500)+800}}}}catch(_){}},400);
-window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent===window)return;if(/^https?:$/.test(location.protocol)&&e.origin!==location.origin)return;const d=e.data;if(d&&d.buddy==='voice'&&d.k==='spl'&&Array.isArray(d.L)){SPLE=d.err||'';SPL=d.L.filter(x=>x&&x.uri).slice(0,8).map(x=>({n:String(x.n||'').slice(0,40),img:/^https:\/\//.test(String(x.img||''))?String(x.img):'',uri:String(x.uri)}));return}if(!d||d.buddy!=='voice'||d.k!=='spr')return;
+window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent===window)return;if(/^https?:$/.test(location.protocol)&&e.origin!==location.origin)return;const d=e.data;if(d&&d.buddy==='voice'&&d.k==='spl'&&Array.isArray(d.L)){SPLE=d.err||'';SPL=[...SPL0,...d.L.filter(x=>x&&x.uri&&!/:collection$/.test(x.uri)&&x.uri!==SPL0[1].uri).slice(0,8).map(x=>({n:String(x.n||'').slice(0,40),img:/^https:\/\//.test(String(x.img||''))?String(x.img):'',uri:String(x.uri)}))];return}if(!d||d.buddy!=='voice'||d.k!=='spr')return;
  if(d.err==='premium')return;/* Gal 2026-12-20: has Premium; never show that message */if(d.err){const et=d.err==='scope'?'בשביל הלב מחברים מחדש את ספוטיפיי בהגדרות':d.err==='nosp'?'ספוטיפיי לא מחובר':'ספוטיפיי לא ענה, נסה שוב';if(SPR&&RMH.p&&RMH.p.k==='like'&&now-RMH.p.t<8000&&SPR.liked!==-1)SPR.liked=SPR.liked===1?0:1;/* failed: heart back as it was */
   if(mode==='remote'){RMH.err={t:et,u:now+3200}}else toastS(et,2600);tmp('sad',900);return}
  if(d.off){SPR=null;return}
@@ -2580,10 +2580,11 @@ function rmRing(x,y,r,a){const p=rmProg();if(p<0)return;if(RMH.pv==null||Math.ab
 /* Gal 2026-12-20: four views, a tap on the song area switches, the last one is kept (buddyRmView1):
    plB = buttons + playlists row at the bottom + song name, plBn = same without the name, btn = buttons only, big = big buttons + playlists at the top */
 /* Gal 2026-12-21: only ONE view shows playlists ('pl'): covers on an arc along the top; the other views have no covers */
-const RMVS=['plB','btn','big','pl'];
+/* Gal 2026-12-21 later: no separate 'only buttons' view (big buttons is enough) */
+const RMVS=['plB','big','pl'];
 /* Gal 2026-12-21: without playlist covers "plBn" looked exactly like "btn" (a double); then it is skipped */
 const rmHasPl=()=>{try{return!!(SPL&&SPL.length)}catch(_){return false}},rmVS=()=>rmHasPl()?RMVS:RMVS.filter(v=>v!=='pl');
-function rmView(){let v='';try{v=localStorage.getItem('buddyRmView1')||''}catch(_){}if(v==='plBn'||v==='ring')v='pl';if(v==='pl'&&!rmHasPl())v='btn';return RMVS.includes(v)?v:(rmPref()==='buttons'?'btn':'plB')}
+function rmView(){let v='';try{v=localStorage.getItem('buddyRmView1')||''}catch(_){}if(v==='plBn'||v==='ring')v='pl';if(v==='btn')v='big';if(v==='pl'&&!rmHasPl())v='big';return RMVS.includes(v)?v:(rmPref()==='buttons'?'big':'plB')}
 function rmNextView(){const VS=rmVS(),v=VS[(VS.indexOf(rmView())+1)%VS.length];try{localStorage.setItem('buddyRmView1',v)}catch(_){}RMH.t0=now-200;return v}
 /* Gal 2026-12-20: play/pause in the very centre, heart + shuffle below it with air around them (was crowded) */
 const RML={plB:{by:0,pr:46,px:132,tr:62,hy:104,hx:74,hr:22,ty:150,ay:172},
@@ -2592,10 +2593,11 @@ const RML={plB:{by:0,pr:46,px:132,tr:62,hy:104,hx:74,hr:22,ty:150,ay:172},
  pl:{by:22,pr:42,px:122,tr:56,hy:112,hx:70,hr:20,arc:1},big:{by:0,pr:54,px:152,tr:76,hy:126,hx:80,hr:25}};
 const rmL=()=>RML[rmView()],rmY=()=>M+rmL().by,RMB={prev:()=>[M-rmL().px,rmY(),rmL().pr],toggle:()=>[M,rmY(),rmL().tr],next:()=>[M+rmL().px,rmY(),rmL().pr],like:()=>[M+rmL().hx,M+rmL().hy,rmL().hr],shuf:()=>[M-rmL().hx,M+rmL().hy,rmL().hr],close:()=>rmView()==='pl'?[M+150,M+112,20]:[M+150,M-112,20]};
 /* playlists (voice.js / screen.js send {k:'spl',L:[{n,img,uri}]}) */
-let SPL=[],SPLE='';const PLI={};function plImg(u){if(!u)return null;let im=PLI[u];if(!im){im=PLI[u]=new Image();im.crossOrigin='anonymous';im.src=u}return im.complete&&im.naturalWidth?im:null}
-function plPos(){const L=rmL();if(L.arc&&SPL.length){/* arc along the top rim, from upper left to upper right */const n=Math.min(SPL.length,7),a0=212*Math.PI/180,a1=328*Math.PI/180,R=176,st=n>1?(a1-a0)/(n-1):0,sz=Math.min(24,n>1?R*st/2-3:24);return SPL.slice(0,n).map((p,i)=>{const a=n>1?a0+i*st:1.5*Math.PI;return{p,x:M+Math.cos(a)*R,y:M+Math.sin(a)*R,r:sz}})}if(L.ring&&SPL.length){/* ring: from upper right, clockwise under the buttons, to upper left; the top stays free for the eyes and the close button */const n=Math.min(SPL.length,10),a0=-22*Math.PI/180,a1=202*Math.PI/180,R=176,st=n>1?(a1-a0)/(n-1):0,sz=Math.min(23,R*st/2-4||23);return SPL.slice(0,n).map((p,i)=>{const a=n>1?a0+i*st:Math.PI/2;return{p,x:M+Math.cos(a)*R,y:M+Math.sin(a)*R,r:sz}})}if(!L.ly||!SPL.length)return[];const g=L.ls+10,yy=Math.abs(L.ly)+L.ls/2+6,ch=2*Math.sqrt(Math.max(0,M*M-yy*yy))-24,n=Math.max(1,Math.min(SPL.length,5,Math.floor((ch-L.ls)/g)+1)),x0=M-(n-1)*g/2;return SPL.slice(0,n).map((p,i)=>({p,x:x0+i*g,y:M+L.ly,r:L.ls/2}))}
+/* Gal 2026-12-21: liked songs and the Spotify DJ are always first in the playlists (drawn covers; 'liked' is resolved by the host to spotify:user:<id>:collection) */
+const SPL0=[{n:'שירים שאהבתי',img:'',uri:'liked',k:'liked'},{n:'DJ',img:'',uri:'spotify:playlist:37i9dQZF1EYkqdzj48dyYq',k:'dj'}];let SPL=SPL0.slice(),SPLE='';const PLI={};function plImg(u){if(!u)return null;let im=PLI[u];if(!im){im=PLI[u]=new Image();im.crossOrigin='anonymous';im.src=u}return im.complete&&im.naturalWidth?im:null}
+function plPos(){const L=rmL();if(L.arc&&SPL.length){/* arc along the top rim, from upper right (first = liked songs, RTL) to upper left */const n=Math.min(SPL.length,7),a0=328*Math.PI/180,a1=212*Math.PI/180,R=176,st=n>1?(a1-a0)/(n-1):0,sz=Math.min(24,n>1?R*st/2-3:24);return SPL.slice(0,n).map((p,i)=>{const a=n>1?a0+i*st:1.5*Math.PI;return{p,x:M+Math.cos(a)*R,y:M+Math.sin(a)*R,r:sz}})}if(L.ring&&SPL.length){/* ring: from upper right, clockwise under the buttons, to upper left; the top stays free for the eyes and the close button */const n=Math.min(SPL.length,10),a0=-22*Math.PI/180,a1=202*Math.PI/180,R=176,st=n>1?(a1-a0)/(n-1):0,sz=Math.min(23,R*st/2-4||23);return SPL.slice(0,n).map((p,i)=>{const a=n>1?a0+i*st:Math.PI/2;return{p,x:M+Math.cos(a)*R,y:M+Math.sin(a)*R,r:sz}})}if(!L.ly||!SPL.length)return[];const g=L.ls+10,yy=Math.abs(L.ly)+L.ls/2+6,ch=2*Math.sqrt(Math.max(0,M*M-yy*yy))-24,n=Math.max(1,Math.min(SPL.length,5,Math.floor((ch-L.ls)/g)+1)),x0=M-(n-1)*g/2;return SPL.slice(0,n).map((p,i)=>({p,x:x0+i*g,y:M+L.ly,r:L.ls/2}))}
 function drawPl(a){const c=X;for(const o of plPos()){c.save();c.globalAlpha=a*(RMH.pl&&RMH.pl.u===o.p.uri&&now-RMH.pl.t<1500?1:.92);const im=plImg(o.p.img),sz=o.r*2,hot=RMH.pl&&RMH.pl.u===o.p.uri&&now-RMH.pl.t<1500;
-  c.beginPath();c.roundRect(o.x-o.r,o.y-o.r,sz,sz,9);c.save();c.clip();if(im)c.drawImage(im,o.x-o.r,o.y-o.r,sz,sz);else{c.fillStyle='rgba(255,255,255,.12)';c.fillRect(o.x-o.r,o.y-o.r,sz,sz);c.fillStyle='#fff';c.font='600 16px Rubik,system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText((o.p.n||'?').slice(0,1),o.x,o.y+1)}c.restore();
+  c.beginPath();c.roundRect(o.x-o.r,o.y-o.r,sz,sz,9);c.save();c.clip();if(im)c.drawImage(im,o.x-o.r,o.y-o.r,sz,sz);else if(o.p.k){const g=c.createLinearGradient(o.x-o.r,o.y-o.r,o.x+o.r,o.y+o.r);if(o.p.k==='liked'){g.addColorStop(0,'#4b1fd6');g.addColorStop(1,'#a3c4f3')}else{g.addColorStop(0,'#0d7377');g.addColorStop(1,'#1ed7a0')}c.fillStyle=g;c.fillRect(o.x-o.r,o.y-o.r,sz,sz);c.fillStyle='#fff';if(o.p.k==='liked')heart(o.x,o.y+1,o.r*1.05);else{c.font='800 '+Math.round(o.r*.8)+'px Rubik,system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText('DJ',o.x,o.y+1)}}else{c.fillStyle='rgba(255,255,255,.12)';c.fillRect(o.x-o.r,o.y-o.r,sz,sz);c.fillStyle='#fff';c.font='600 16px Rubik,system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText((o.p.n||'?').slice(0,1),o.x,o.y+1)}c.restore();
   c.lineWidth=hot?3:1;c.strokeStyle=hot?'#1ed760':'rgba(255,255,255,.18)';c.beginPath();c.roundRect(o.x-o.r,o.y-o.r,sz,sz,9);c.stroke();c.restore()}}
 function rmShuf(x,y,r,on){const c=X;c.save();c.translate(x,y);const u=r/22;c.strokeStyle=on?'#1ed760':'rgba(255,255,255,.85)';c.fillStyle=c.strokeStyle;c.lineWidth=2.6*u;c.lineCap='round';c.lineJoin='round';
  c.beginPath();c.moveTo(-12*u,-7*u);c.bezierCurveTo(-2*u,-7*u,2*u,7*u,11*u,7*u);c.moveTo(-12*u,7*u);c.bezierCurveTo(-2*u,7*u,2*u,-7*u,11*u,-7*u);c.stroke();
@@ -2631,7 +2633,7 @@ function rmTap(x,y){const hit=k=>{const[bx,by,r]=RMB[k]();return Math.hypot(x-bx
  /* Gal 2026-12-21: switching views was buggy: the playlist covers sat in the "tap below the buttons" zone (a tap started a
     playlist instead), and other taps closed the remote. Now ANY tap that isn't a button, a cover or ✕ = next view,
     and the new view's name shows for a moment in the song-name slot */
- {const v=rmNextView(),VN={plB:'כפתורים ושם השיר',btn:'רק כפתורים',big:'כפתורים גדולים',pl:'פלייליסטים'};hop(6);try{tone(660,880,.05,'sine',.03)}catch(_){}
+ {const v=rmNextView(),VN={plB:'כפתורים ושם השיר',big:'כפתורים גדולים',pl:'פלייליסטים'};hop(6);try{tone(660,880,.05,'sine',.03)}catch(_){}
   RMH.err={t:VN[v]+(rmHasPl()?'':SPLE==='x'?' · פלייליסטים לא נטענו':' · אין פלייליסטים, לחבר מחדש את ספוטיפיי'),u:now+2200,vw:1};
   if(!rmHasPl())try{parent.postMessage({buddy:'sp',k:'lists'},'*')}catch(_){}}}
 /* ---------- schedule (Gal 2026-12-13): next meeting in small letters at the top of the buddy; tap = today + tomorrow.

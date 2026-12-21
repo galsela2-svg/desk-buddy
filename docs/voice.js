@@ -498,7 +498,7 @@ async function spAct(k,o){if(!SP.ref){if(window.BuddyScreen)return;/* buddy scre
   else if(k==='toggle'){/* Gal 2026-12-14: faster, use the state we already know */let pl=SPR.pl;if(pl==null){const j=await sp('/currently-playing');pl=!!(j&&j.is_playing)}await sp(pl?'/pause':'/play','PUT');SPR.pl=!pl}
   else if(k==='like'&&SPR.id){const id=SPR.id,v=!SPR.liked[id];SPR.liked[id]=v;try{await spLib(v?'PUT':'DELETE',id)}catch(er){SPR.liked[id]=!v;throw er}}
   else if(k==='shuf'){await sp('/shuffle?state='+(o&&o.on!=null?!!o.on:true),'PUT')}
-  else if(k==='pl'&&o&&/^spotify:/.test(String(o.uri||''))){await sp('/play','PUT',{context_uri:String(o.uri)});SPR.pl=true}
+  else if(k==='pl'&&o&&(o.uri==='liked'||/^spotify:/.test(String(o.uri||'')))){let u=String(o.uri);if(u==='liked'){/* liked songs = the user's collection */if(!SP.uid){await spTokOk();const me=await (await fetch('https://api.spotify.com/v1/me',{headers:{Authorization:'Bearer '+SP.tok}})).json().catch(()=>({}));SP.uid=me.id||'';saveSP()}u='spotify:user:'+SP.uid+':collection'}await sp('/play','PUT',{context_uri:u});SPR.pl=true}
  }catch(e){sim('spr',{err:e.message==='scope'?'scope':'fail'})}
  if(k!=='like'){setTimeout(spPoll,250);setTimeout(spPoll,900)}else setTimeout(spPoll,100);setTimeout(spPoll,2500)}
 window.addEventListener('message',e=>{const f=$('simFrame');if(!f||e.source!==f.contentWindow)return;const d=e.data;if(d&&d.buddy==='sp'&&d.k==='lists'){spLists(true);return}if(d&&d.buddy==='sp'&&['next','prev','toggle','like','shuf','pl'].includes(d.k))spAct(d.k,d)});
