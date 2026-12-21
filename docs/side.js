@@ -90,12 +90,15 @@ function build(){
 function setTab(t){tab=t;try{localStorage.setItem(TABK,t)}catch(_){}layout()}
 const $=id=>document.getElementById(id);
 const pv=()=>{try{return window.parent!==window&&window.parent.BuddyVoice}catch(_){return null}};
+function gem(n){const H=['','ק','ר','ש','ת','תק','תר','תש','תת','תתק'],T=['','י','כ','ל','מ','נ','ס','ע','פ','צ'],U=['','א','ב','ג','ד','ה','ו','ז','ח','ט'];let r=H[Math.floor(n/100)]||'';n%=100;if(n===15)r+='טו';else if(n===16)r+='טז';else r+=T[Math.floor(n/10)]+U[n%10];return r.length>1?r.slice(0,-1)+'״'+r.slice(-1):r+'׳'}
+/* Gal 2026-12-21: the Hebrew date in letters (י״א בטבת), not digits */
+const hebDay=(d,o)=>{try{const ps=new Intl.DateTimeFormat('he-IL-u-ca-hebrew',{timeZone:'Asia/Jerusalem',day:'numeric',month:'long',...(o||{})}).formatToParts(d),g=t=>(ps.find(p=>p.type===t)||{}).value||'';return gem(+g('day'))+' '+g('month')}catch(_){return''}};
 const pad=n=>String(n).padStart(2,'0');
 const hm=ms=>{const d=new Date(ms);return pad(d.getHours())+':'+pad(d.getMinutes())};
 function clock(){
   const d=new Date();$('spT').textContent=H&&H.ILT?H.ILT():pad(d.getHours())+':'+pad(d.getMinutes());
   let g='',h='';try{g=d.toLocaleDateString('he-IL',{timeZone:'Asia/Jerusalem',weekday:'long',day:'numeric',month:'long'})}catch(_){}
-  try{h=new Intl.DateTimeFormat('he-IL-u-ca-hebrew',{timeZone:'Asia/Jerusalem',day:'numeric',month:'long'}).format(d)}catch(_){}
+  h=hebDay(d);
   $('spD').textContent=g+(h?' · '+h:'');
 }
 /* short screens: one card at a time with tabs; tall screens: both cards */
