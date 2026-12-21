@@ -151,7 +151,7 @@ async function stAct(k,o){if(!(await stTok()))return false;
   else if(k==='toggle'){let pl=ST.pl;if(pl==null){const j=await stApi('/player/currently-playing');pl=!!(j&&j.is_playing)}await stApi(pl?'/player/pause':'/player/play','PUT');ST.pl=!pl}
   else if(k==='like'){const j=await stApi('/player/currently-playing');const id=j&&j.item&&j.item.id;if(!id)return true;const was=await stLiked(id),v=was===1?0:1;await stLib(v?'PUT':'DELETE',id);ST.liked[id]=v}
   else if(k==='shuf')await stApi('/player/shuffle?state='+(o&&o.on!=null?!!o.on:true),'PUT');
-  else if(k==='pl'&&o&&/^spotify:/.test(String(o.uri||'')))await stApi('/player/play','PUT',{context_uri:String(o.uri)});
+  else if(k==='pl'&&o&&(o.uri==='liked'||/^spotify:/.test(String(o.uri||'')))){let u=String(o.uri);if(u==='liked'){if(!ST.uid){const me=await stApi('').catch(()=>null);ST.uid=(me&&me.id)||''}u='spotify:user:'+ST.uid+':collection'}await stApi('/player/play','PUT',{context_uri:u})}
   return true}
 /* the owner's playlists as covers on the remote (Gal 2026-12-20) */
 /* Gal 2026-12-21: Spotify may be signed in (with the playlist permission) on another app device of this buddy, e.g. the Android
