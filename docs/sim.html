@@ -238,16 +238,16 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=20261221l"></script>
-<script src="figure.js?v=20261221l"></script>
+<script src="look.js?v=20261221m"></script>
+<script src="figure.js?v=20261221m"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=20261221l"></script>
-<script src="noodle-data.js?v=20261221l"></script>
-<script src="jelly.js?v=20261221l"></script>
-<script src="noodle.js?v=20261221l"></script>
-<script src="news.js?v=20261221l"></script>
-<script src="side.js?v=20261221l"></script>
+<script src="anim.js?v=20261221m"></script>
+<script src="noodle-data.js?v=20261221m"></script>
+<script src="jelly.js?v=20261221m"></script>
+<script src="noodle.js?v=20261221m"></script>
+<script src="news.js?v=20261221m"></script>
+<script src="side.js?v=20261221m"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -2617,7 +2617,7 @@ function drawRemote(){if(!SPR)return;const a=Math.min(1,(now-(RMH.t0||0))/350),c
  {const[x,y,r]=RMB.shuf();rmShuf(x,y,r*.9*pr('shuf'),!!SPR.shuf)}
  drawPl(a);
  {const[x,y]=RMB.close();c.save();c.globalAlpha=a*.55;rmIcon('close',x,y,18,'#fff');c.restore()}
- /* errors sit in the song-name slot, never over the eyes (Gal 2026-12-14) */{const L=rmL(),ty=L.ty?M+L.ty:M+L.hy+46;if(RMH.err&&now<RMH.err.u){line1(RMH.err.t,ty,16,'#ffb09a',300)}else if(RMH.pl&&now-RMH.pl.t<1800){line1('מפעיל: '+RMH.pl.n,ty,17,'#1ed760',300)}else if(L.ty){line1(SPR.title||'ספוטיפיי',M+L.ty,21,'#fff',290);if(SPR.artist&&L.ay){c.save();c.globalAlpha=a*.7;line1(SPR.artist,M+L.ay,15,'#b3b3b3',250);c.restore()}}}
+ /* errors sit in the song-name slot, never over the eyes (Gal 2026-12-14) */{const L=rmL(),ty=L.ty?M+L.ty:M+L.hy+46;if(RMH.err&&now<RMH.err.u){line1(RMH.err.t,RMH.err.vw&&rmView()==='big'?M-L.tr-24:ty,16,RMH.err.vw?'#d8d2e6':'#ffb09a',300)}else if(RMH.pl&&now-RMH.pl.t<1800){line1('מפעיל: '+RMH.pl.n,ty,17,'#1ed760',300)}else if(L.ty){line1(SPR.title||'ספוטיפיי',M+L.ty,21,'#fff',290);if(SPR.artist&&L.ay){c.save();c.globalAlpha=a*.7;line1(SPR.artist,M+L.ay,15,'#b3b3b3',250);c.restore()}}}
  c.restore()}
 function rmTap(x,y){const hit=k=>{const[bx,by,r]=RMB[k]();return Math.hypot(x-bx,y-by)<r+12};
  if(hit('close')){RMH.hid=SPR?SPR.id:'';back();say('חזרת לבאדי. נגיעה בשם השיר למטה מחזירה את השלט.');return}
@@ -2627,10 +2627,12 @@ function rmTap(x,y){const hit=k=>{const[bx,by,r]=RMB[k]();return Math.hypot(x-bx
   if(k==='next'||k==='prev'){gzx=k==='next'?.7:-.7;gzy=0;gzU=now+600;hop(6)}
   try{tone(k==='like'?880:620,k==='like'?1320:760,.06,'sine',.04)}catch(_){}
   toHost(k==='shuf'?{buddy:'sp',k,on:!!SPR.shuf}:{buddy:'sp',k});if(window.parent===window)say('בסימולטור הכפתור רק מדגים. באפליקציה הוא שולט בספוטיפיי.');return}
- /* Gal 2026-12-20: a tap on the song area (below the buttons, or the top row in the big view) switches the view; the choice is kept.
-    A tap anywhere else that isn't a button = back to the plain buddy for this song */
- {const L=rmL(),sy=M+L.by+L.tr+14;if(y>sy||rmView()==='big'&&y<M+L.by-L.tr-10){const v=rmNextView();hop(6);try{tone(660,880,.05,'sine',.03)}catch(_){}say('תצוגת שלט: <b>'+({plB:'כפתורים, פלייליסטים ושם השיר',plBn:'כפתורים ופלייליסטים',btn:'רק כפתורים',big:'כפתורים גדולים ופלייליסטים למעלה',ring:'כפתורים קטנים וטבעת פלייליסטים'})[v]+'</b>. נשמר לפעם הבאה.'+(rmHasPl()?'':SPLE==='x'?' הפלייליסטים לא נטענו, ננסה שוב.':' כדי לראות פלייליסטים, מחברים מחדש את ספוטיפיי בהגדרות.'));if(!rmHasPl())try{parent.postMessage({buddy:'sp',k:'lists'},'*')}catch(_){}return}}
- if(Math.abs(x-M)<200&&Math.abs(y-M)<200){RMH.hid=SPR?SPR.id:'';back()}}
+ /* Gal 2026-12-21: switching views was buggy: the playlist covers sat in the "tap below the buttons" zone (a tap started a
+    playlist instead), and other taps closed the remote. Now ANY tap that isn't a button, a cover or ✕ = next view,
+    and the new view's name shows for a moment in the song-name slot */
+ {const v=rmNextView(),VN={plB:'כפתורים, פלייליסטים ושם',plBn:'כפתורים ופלייליסטים',btn:'רק כפתורים',big:'כפתורים גדולים',ring:'טבעת פלייליסטים'};hop(6);try{tone(660,880,.05,'sine',.03)}catch(_){}
+  RMH.err={t:VN[v]+(rmHasPl()?'':SPLE==='x'?' · פלייליסטים לא נטענו':' · אין פלייליסטים, לחבר מחדש את ספוטיפיי'),u:now+2200,vw:1};
+  if(!rmHasPl())try{parent.postMessage({buddy:'sp',k:'lists'},'*')}catch(_){}}}
 /* ---------- schedule (Gal 2026-12-13): next meeting in small letters at the top of the buddy; tap = today + tomorrow.
    voice.js reads Google Calendar (BuddyVoice.sched, events to the end of tomorrow) and posts {k:'sched',ev}. ---------- */
 let SCHED=null,schedU=0,SCHERR='';
