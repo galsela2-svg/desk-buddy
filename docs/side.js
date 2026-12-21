@@ -33,8 +33,10 @@ body.side.arrived #sideP{visibility:visible;opacity:1;transform:none;transition:
 #sideP .tabs{display:flex;gap:8px}
 #sideP .tabs button{flex:1;text-align:center;padding:.45em .6em;border-radius:999px;background:var(--card);color:var(--mute);font-size:.86em;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #sideP .tabs button[aria-selected="true"]{background:color-mix(in srgb,var(--acc) 22%,transparent);color:var(--ink)}
-#sideP .cards{display:flex;flex-direction:column;gap:12px;min-height:0}
-#sideP .cd{background:var(--card);border-radius:20px;padding:.55em .9em;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;max-height:var(--ch,34vh)}
+#sideP .cards{display:flex;flex-direction:column;gap:10px;min-height:0;flex:0 1 auto;overflow:hidden}
+#sideP .cd{background:var(--card);border-radius:20px;padding:.55em .9em;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;max-height:32vh}
+#sideP #spCal{flex:0 1 auto}#sideP #spTk{flex:0 8 auto;min-height:3.2em}
+#sideP.short{gap:8px}#sideP.short .t{font-size:clamp(36px,min(13vmin,16cqi),64px)}#sideP.short .cd{max-height:none;padding:.35em .85em}#sideP.short .cd .k{margin:.1em 0 .15em}#sideP.short .ev{min-height:1.85em}#sideP.short .tk{min-height:1.95em}#sideP.short .tom{display:none}
 #sideP .cd::-webkit-scrollbar{display:none}
 #sideP .cd .k{display:none;font-size:.7em;font-weight:600;color:var(--acc);margin:.15em 0 .35em}
 #sideP.tall .cd .k{display:block}#sideP.tall .tabs{display:none}
@@ -57,9 +59,7 @@ body.side.arrived #sideP{visibility:visible;opacity:1;transform:none;transition:
 #sideP .tk.done span{color:var(--mute);text-decoration:line-through}
 #sideP .tk.done{animation:spGone .5s ease .55s forwards}
 @keyframes spGone{to{opacity:0;transform:translateX(-12px)}}
-#spBrain{position:absolute;left:max(4vw,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));height:36px;display:flex;align-items:center;gap:.35em;color:var(--mute);font-size:.72em;text-decoration:none;z-index:2;padding-inline-end:.7em}
-#spBrain:hover,#spBrain:focus-visible{color:var(--acc)}
-#spTick{position:absolute;left:calc(max(4vw,env(safe-area-inset-left)) + 4.2em);right:0;bottom:max(8px,env(safe-area-inset-bottom));height:36px;display:flex;align-items:center;gap:.6em;cursor:pointer;
+#spTick{position:absolute;left:max(4vw,env(safe-area-inset-left));right:0;bottom:max(8px,env(safe-area-inset-bottom));height:36px;display:flex;align-items:center;gap:.6em;cursor:pointer;
  background:var(--card);border-radius:999px;padding:0 .7em;font-size:.8em}
 #spTick .lb{flex:none;font-size:.78em;font-weight:700;color:#fff;background:#e3262d;border-radius:6px;padding:.05em .45em;direction:ltr}
 #spTick .vp{flex:1;min-width:0;overflow:hidden;direction:ltr;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
@@ -80,7 +80,6 @@ function build(){
    '<div class="tabs" role="tablist" id="spTabs"><button type="button" role="tab" id="tbCal" aria-controls="spCal"></button><button type="button" role="tab" id="tbTk" aria-controls="spTk"></button></div>'+
    '<div class="cards"><div class="cd" id="spCal" role="tabpanel"><div class="k" id="spCalK">היום</div><div id="spCalL"></div></div>'+
    '<div class="cd" id="spTk" role="tabpanel"><div class="k" id="spTkK">משימות</div><div id="spTkL"></div></div></div>'+
-   '<a id="spBrain" href="http://localhost:8790/" target="_top" title="המוח של פיקורו (עובד בטלפון השרת)"><span aria-hidden="true">◎</span>המוח</a>'+
    '<div id="spTick" hidden role="button" tabindex="0" aria-label="כותרות ynet, נגיעה פותחת על הבאדי"><span class="lb">ynet</span><div class="vp"><div class="tr" id="spTickT"></div></div></div>';
   document.body.append(P);
   const tick=P.querySelector('#spTick'),openN=()=>{try{H.openNews()}catch(_){}};tick.addEventListener('click',openN);tick.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openN()}});
@@ -100,10 +99,8 @@ function clock(){
   $('spD').textContent=g+(h?' · '+h:'');
 }
 /* short screens: one card at a time with tabs; tall screens: both cards */
-function layout(){const P=$('sideP');if(!P)return;const tall=innerHeight>=560;P.classList.toggle('tall',tall);
-  const hasT=!!nTk;$('spTabs').hidden=tall||!hasT;const showCal=tall||!hasT||tab==='cal',showTk=hasT&&(tall||tab==='tk');
-  $('spCal').hidden=!showCal;$('spTk').hidden=!showTk;$('tbCal').setAttribute('aria-selected',String(showCal&&!tall));$('tbTk').setAttribute('aria-selected',String(showTk&&!tall));
-  P.style.setProperty('--ch',tall?'30vh':Math.max(110,innerHeight-250)+'px')}
+/* Gal 2026-12-21: the schedule must always be on screen, never behind a tab: both cards, stacked, the schedule gets more room */
+function layout(){const P=$('sideP');if(!P)return;P.classList.add('tall');$('spTabs').hidden=true;$('spCal').hidden=false;$('spTk').hidden=!nTk;P.classList.toggle('short',innerHeight<560)}
 let calAt=0,calEv=null,calNone=false,newsAt=0,newsKey='',calKey='',tkKey='',nTk=0,nCal=0;
 function fill(){
   if(!H)return;clock();
