@@ -238,16 +238,16 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=20261221s"></script>
-<script src="figure.js?v=20261221s"></script>
+<script src="look.js?v=20261221t"></script>
+<script src="figure.js?v=20261221t"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=20261221s"></script>
-<script src="noodle-data.js?v=20261221s"></script>
-<script src="jelly.js?v=20261221s"></script>
-<script src="noodle.js?v=20261221s"></script>
-<script src="news.js?v=20261221s"></script>
-<script src="side.js?v=20261221s"></script>
+<script src="anim.js?v=20261221t"></script>
+<script src="noodle-data.js?v=20261221t"></script>
+<script src="jelly.js?v=20261221t"></script>
+<script src="noodle.js?v=20261221t"></script>
+<script src="news.js?v=20261221t"></script>
+<script src="side.js?v=20261221t"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -562,8 +562,8 @@ function draw(){
  if(now<focusEnd){const p=1-(focusEnd-now)/25000;X.lineWidth=8;X.strokeStyle='rgba(255,255,255,.08)';X.beginPath();X.arc(M,M,222,0,7);X.stroke();X.strokeStyle='#a98bff';X.beginPath();X.arc(M,M,222,-Math.PI/2,-Math.PI/2+p*2*Math.PI);X.stroke()}
  else if(showCal&&!fb&&!['picker','menu','mood','home','sched','qpick','qto','remote','otp'].includes(mode)){X.lineWidth=7;
   /* Gal 2026-12-21: meetings that overlap (even partly) go on a slightly inner ring, one lane per clash */
-  {const ln=[],srt=MEET.slice().sort((p,q)=>p[0]-q[0]||q[1]-p[1]);for(const[a,b,,cc]of srt){let k=ln.findIndex(e=>e<=a);if(k<0){k=ln.length;ln.push(b)}else ln[k]=b;k=Math.min(k,3);
-   X.strokeStyle=b<clkMin()?`rgba(${cc||'120,200,255'},.25)`:`rgba(${cc||'120,200,255'},.8)`;X.lineWidth=k?5:7;X.beginPath();X.arc(M,M,222-k*11,ang(a),ang(b));X.stroke()}X.lineWidth=7}
+  {const ln=[],srt=MEET.slice().sort((p,q)=>p[0]-q[0]||q[1]-p[1]);for(const[a,b,,cc]of srt){let k=ln.findIndex(e=>e<=a);if(k<0){k=ln.length;ln.push(b)}else ln[k]=b;k=Math.min(k,5);
+   X.strokeStyle=b<clkMin()?`rgba(${cc||'120,200,255'},.25)`:`rgba(${cc||'120,200,255'},.8)`;X.lineWidth=k?5:7;X.beginPath();X.arc(M,M,222-k*10,ang(a),ang(b));X.stroke()}X.lineWidth=7}
   const an=ang(clkMin());X.fillStyle='#fff';X.beginPath();X.arc(M+Math.cos(an)*222,M+Math.sin(an)*222,5,0,7);X.fill()}
  drawEod();drawPokes();
  if(mode==='five'){const p=Math.max(0,(fiveEnd-now)/6000);X.lineWidth=8;X.strokeStyle='#ffd34d';X.beginPath();X.arc(M,M,222,-Math.PI/2,-Math.PI/2+p*2*Math.PI);X.stroke()}
