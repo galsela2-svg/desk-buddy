@@ -59,12 +59,24 @@ code{direction:ltr;unicode-bidi:isolate}
 
 <div class="card">
 <h2 style="margin:0 0 8px;font-size:21px">לחבר אותו לאפליקציה</h2>
+<p class="mut" style="margin-top:0">הכי פשוט: דרך הכבל, מהדף הזה. לא צריך לסרוק כלום.</p>
 <ol>
-<li>בטלפון, באפליקציה: הגדרות, מסכים, להפוך מסך לבאדי. שם מופיע קוד.</li>
-<li>סורקים במצלמה של הטלפון את הריבוע שעל המסך העגול (הטלפון צריך להיות על אותו Wi-Fi).</li>
-<li>בדף שנפתח מקלידים את הקוד ולוחצים "שמירה".</li>
-<li>תוך כמה שניות הוא מתעורר עם עיניים, ומעכשיו מקבל את ההודעות שלך.</li>
+<li>בטלפון, באפליקציה: הגדרות, מסכים, להפוך מסך לבאדי, פתיחה. שם מופיע קוד.</li>
+<li>מקלידים כאן את הקוד:</li>
 </ol>
+<input id="pc" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD1234-123456" style="width:100%;font:600 22px ui-monospace,Menlo,monospace;text-align:center;letter-spacing:.05em;padding:12px;border-radius:14px;border:1px solid #3a3545;background:#1e1b25;color:#fff;margin:6px 0 10px">
+<ol start="3">
+<li>הלוח מחובר בכבל למחשב. לוחצים:</li>
+</ol>
+<div class="btn"><button type="button" id="pb" class="big">לחבר דרך הכבל</button></div>
+<ol start="4">
+<li>בחלון של Chrome בוחרים את הלוח, ולוחצים:<br><span class="en">Connect</span></li>
+</ol>
+<p id="pm" role="status" aria-live="polite" style="min-height:28px;font-weight:600;color:var(--acc)"></p>
+<details>
+<summary>או בסריקה מהטלפון</summary>
+<p class="mut">סורקים במצלמה של הטלפון את הריבוע שעל המסך העגול. זה עובד רק כשהטלפון על אותה רשת Wi-Fi כמו הלוח, ובחלק מהמשרדים הרשת חוסמת את זה. בדף שנפתח מקלידים את הקוד ולוחצים "שמירה".</p>
+</details>
 </div>
 
 <div class="card">
@@ -97,5 +109,31 @@ code{direction:ltr;unicode-bidi:isolate}
 <p class="mut">הקוד פתוח במאגר של הפרויקט (תיקייה <span class="en">firmware</span>). כלי ההתקנה: <span class="en">ESP Web Tools</span> (רישיון Apache-2.0).</p>
 </main>
 <script>fetch('firmware/manifest.json',{cache:'no-store'}).then(r=>r.json()).then(m=>{document.getElementById('ver').textContent=m.version}).catch(()=>{document.getElementById('ver').textContent='עוד לא נבנתה'})</script>
+<script>
+(function(){
+const pb=document.getElementById('pb'),pm=document.getElementById('pm'),pc=document.getElementById('pc');
+const say=t=>{pm.textContent=t};
+const T={OK:'מחובר! עוד כמה שניות הוא מתעורר עם עיניים. אפשר לנתק את הכבל.',BAD:'הקוד צריך להיראות כמו ABCD1234-123456',NET:'הלוח לא מגיע לשרת כרגע. מנסים שוב עוד רגע.',GROUP:'לא מצאתי את הקבוצה. בודקים את החלק הראשון של הקוד.',CODE:'הקוד לא נכון או שפג תוקפו (10 דקות). פותחים שוב באפליקציה ומקבלים קוד חדש.',NOWIFI:'הלוח עוד לא מחובר ל-Wi-Fi. מתקינים שוב למעלה ומקלידים את ה-Wi-Fi בסוף.',TIMEOUT:'לא קיבלתי תשובה מהלוח. מנסים שוב.'};
+if(!('serial' in navigator)){pb.disabled=true;say('צריך לפתוח את הדף ב-Chrome במחשב.');return}
+pb.onclick=async()=>{
+  const code=pc.value.toUpperCase().replace(/[^A-Z0-9-]/g,'');
+  if(code.length<4){say('קודם מקלידים את הקוד מהאפליקציה');pc.focus();return}
+  let port;try{port=await navigator.serial.requestPort()}catch(e){say('לא נבחר לוח. לוחצים שוב ובוחרים אותו.');return}
+  pb.disabled=true;say('מתחבר ללוח...');
+  try{await port.open({baudRate:115200})}catch(e){pb.disabled=false;say('הלוח תפוס. סוגרים חלונות אחרים של ההתקנה ומנסים שוב.');return}
+  const enc=new TextEncoder(),dec=new TextDecoder(),w=port.writable.getWriter(),r=port.readable.getReader();
+  let buf='',done=false,sent=false,res=null;const t0=Date.now();
+  const send=s=>w.write(enc.encode('\n'+s+'\n')).catch(()=>{});
+  const tick=setInterval(()=>{if(done)return;if(Date.now()-t0>60000){done=true;res='TIMEOUT';r.cancel().catch(()=>{});return}if(!sent)send('STATUS')},1500);
+  send('STATUS');
+  try{while(!done){const {value,done:d}=await r.read();if(d)break;buf+=dec.decode(value);let k;
+    while((k=buf.indexOf('\n'))>=0){const l=buf.slice(0,k).trim();buf=buf.slice(k+1);
+      if(l.startsWith('PIKORO:STATUS:')){const wifi=/wifi=([^;]*)/.exec(l);if(!sent){if(wifi&&wifi[1]!=='-'){sent=true;say('שולח את הקוד...');send('PAIR '+code)}else if(Date.now()-t0>25000){done=true;res='NOWIFI'}else say('מחכה שהלוח יתחבר ל-Wi-Fi...')}}
+      else if(l.startsWith('PIKORO:PAIR:')){res=l.slice(12);done=true}}}}catch(e){}
+  clearInterval(tick);try{r.releaseLock()}catch(_){}try{w.releaseLock()}catch(_){}try{await port.close()}catch(_){}
+  pb.disabled=false;say(T[res]||('משהו לא הסתדר ('+(res||'?')+'). מנסים שוב.'));
+};
+})();
+</script>
 </body>
 </html>

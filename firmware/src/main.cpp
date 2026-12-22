@@ -88,7 +88,7 @@ void loop() {
   } else if (needPair && !play) {
     String ip;
     xSemaphoreTake(St::lock, portMAX_DELAY); ip = St::ip; xSemaphoreGive(St::lock);
-    setupScreen("http://" + ip + "/", "סורקים כדי לחבר אותי לאפליקציה", "(הטלפון צריך להיות על אותו Wi-Fi)", ip);
+    setupScreen("http://" + ip + "/", "סורקים כדי לחבר אותי לאפליקציה", "או בדף ההתקנה במחשב, דרך הכבל", ip);
     G::brightness(200);
   } else {
     Buddy::draw();
