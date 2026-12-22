@@ -3,8 +3,6 @@
 #include "gfx.h"
 #include <WiFi.h>
 #include <JPEGDEC.h>
-#include "mbedtls/sha1.h"
-#include "mbedtls/base64.h"
 
 namespace Live {
 static const size_t MAXF = 240 * 1024;
@@ -44,6 +42,48 @@ static bool readN(uint8_t *p, size_t n, uint32_t to = 3000) {
   return true;
 }
 
+
+// tiny SHA-1 + base64, only for the WebSocket handshake (this core has no mbedtls sha1 header)
+static uint32_t rol(uint32_t v, int n) { return (v << n) | (v >> (32 - n)); }
+static void sha1(const uint8_t *m, size_t len, uint8_t out[20]) {
+  uint32_t h[5] = {0x67452301, 0xEFCDAB89, 0x98BADCFE, 0x10325476, 0xC3D2E1F0};
+  size_t tot = ((len + 8) / 64 + 1) * 64;
+  uint8_t *b = (uint8_t *)calloc(tot, 1);
+  memcpy(b, m, len);
+  b[len] = 0x80;
+  uint64_t bits = (uint64_t)len * 8;
+  for (int i = 0; i < 8; i++) b[tot - 1 - i] = bits >> (8 * i);
+  for (size_t o = 0; o < tot; o += 64) {
+    uint32_t w[80];
+    for (int i = 0; i < 16; i++) w[i] = (b[o + 4 * i] << 24) | (b[o + 4 * i + 1] << 16) | (b[o + 4 * i + 2] << 8) | b[o + 4 * i + 3];
+    for (int i = 16; i < 80; i++) w[i] = rol(w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16], 1);
+    uint32_t a = h[0], bb = h[1], c = h[2], d = h[3], e = h[4];
+    for (int i = 0; i < 80; i++) {
+      uint32_t f, k;
+      if (i < 20) { f = (bb & c) | (~bb & d); k = 0x5A827999; }
+      else if (i < 40) { f = bb ^ c ^ d; k = 0x6ED9EBA1; }
+      else if (i < 60) { f = (bb & c) | (bb & d) | (c & d); k = 0x8F1BBCDC; }
+      else { f = bb ^ c ^ d; k = 0xCA62C1D6; }
+      uint32_t t = rol(a, 5) + f + e + k + w[i];
+      e = d; d = c; c = rol(bb, 30); bb = a; a = t;
+    }
+    h[0] += a; h[1] += bb; h[2] += c; h[3] += d; h[4] += e;
+  }
+  free(b);
+  for (int i = 0; i < 20; i++) out[i] = h[i / 4] >> (24 - 8 * (i % 4));
+}
+static String b64(const uint8_t *p, size_t n) {
+  static const char T[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  String o;
+  for (size_t i = 0; i < n; i += 3) {
+    uint32_t v = p[i] << 16 | (i + 1 < n ? p[i + 1] << 8 : 0) | (i + 2 < n ? p[i + 2] : 0);
+    o += T[(v >> 18) & 63]; o += T[(v >> 12) & 63];
+    o += i + 1 < n ? T[(v >> 6) & 63] : '=';
+    o += i + 2 < n ? T[v & 63] : '=';
+  }
+  return o;
+}
+
 static bool handshake() {
   String key;
   uint32_t t = millis();
@@ -57,12 +97,8 @@ static bool handshake() {
   if (!key.length()) return false;
   key += "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
   uint8_t sha[20];
-  mbedtls_sha1((const uint8_t *)key.c_str(), key.length(), sha);
-  uint8_t b64[40];
-  size_t ol = 0;
-  mbedtls_base64_encode(b64, sizeof b64, &ol, sha, 20);
-  b64[ol] = 0;
-  cli.print(String("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ") + (char *)b64 + "\r\n\r\n");
+  sha1((const uint8_t *)key.c_str(), key.length(), sha);
+  cli.print(String("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ") + b64(sha, 20) + "\r\n\r\n");
   return true;
 }
 
