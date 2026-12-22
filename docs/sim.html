@@ -238,17 +238,17 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="motion.js?v=af0dbe539b0d"></script>
-<script src="look.js?v=af0dbe539b0d"></script>
-<script src="figure.js?v=af0dbe539b0d"></script>
+<script src="motion.js?v=740a83edf8a0"></script>
+<script src="look.js?v=740a83edf8a0"></script>
+<script src="figure.js?v=740a83edf8a0"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=af0dbe539b0d"></script>
-<script src="noodle-data.js?v=af0dbe539b0d"></script>
-<script src="jelly.js?v=af0dbe539b0d"></script>
-<script src="noodle.js?v=af0dbe539b0d"></script>
-<script src="news.js?v=af0dbe539b0d"></script>
-<script src="side.js?v=af0dbe539b0d"></script>
+<script src="anim.js?v=740a83edf8a0"></script>
+<script src="noodle-data.js?v=740a83edf8a0"></script>
+<script src="jelly.js?v=740a83edf8a0"></script>
+<script src="noodle.js?v=740a83edf8a0"></script>
+<script src="news.js?v=740a83edf8a0"></script>
+<script src="side.js?v=740a83edf8a0"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -267,14 +267,14 @@ const COLS=['#9ff3e1','#f4f4f4','#ffc46b','#ff9ecf','#79c8ff'];
 let eyeCol=store.col||COLS[0],animal=store.an||'cat',muted=!!store.mute,eyeStyle=store.st||'soft',sparkle=!!store.sp,lashes=!!store.la,pupils=store.pu!==false;
 const PT=store.p||(store.p={pets:0,tick:0,msgs:0,fives:0,care:0});
 
-const P={neutral:{w:100,h:132,r:38,top:0,tilt:0,bot:.06},happy:{w:104,h:112,r:40,top:0,tilt:0,bot:.42},
+const P={neutral:{w:100,h:132,r:38,top:.31,tilt:-.07,bot:.06},happy:{w:104,h:112,r:40,top:0,tilt:0,bot:.42},
 sad:{w:94,h:104,r:34,top:.26,tilt:-.5,bot:0},mischief:{w:100,h:100,r:30,top:.3,tilt:.45,bot:.18},
 surprised:{w:118,h:142,r:58,top:0,tilt:0,bot:0},sleepy:{w:100,h:112,r:36,top:.56,tilt:-.1,bot:0},
 focus:{w:106,h:84,r:26,top:.2,tilt:.12,bot:0},asleep:{w:100,h:112,r:36,top:1,tilt:0,bot:0},
 squeeze:{w:106,h:100,r:30,top:.55,tilt:.35,bot:.45},excited:{w:108,h:126,r:44,top:0,tilt:0,bot:.3},
 tall:{w:84,h:150,r:40,top:0,tilt:0,bot:0},press:{w:138,h:96,r:46,top:0,tilt:0,bot:0},worried:{w:92,h:110,r:36,top:.12,tilt:-.3,bot:.08}};
-Object.assign(P,{angry:{w:104,h:100,r:30,top:.36,tilt:.8,bot:.14},skeptic:{w:100,h:114,r:36,top:.2,tilt:.12,bot:0,asym:.4},confused:{w:100,h:122,r:40,top:.06,tilt:-.25,bot:0,asym:-.32}});
-P.mischief.asym=.22;P.surprised.asym=-.08;for(const k in P)P[k].asym=P[k].asym||0;
+Object.assign(P,{angry:{w:104,h:100,r:30,top:.36,tilt:.8,bot:.14},skeptic:{w:100,h:114,r:36,top:.2,tilt:.12,bot:0,asym:.2},confused:{w:100,h:122,r:40,top:.06,tilt:-.25,bot:0,asym:-.17}});
+P.mischief.asym=.13;P.surprised.asym=-.08;for(const k in P)P[k].asym=P[k].asym||0;
 const E={...P.neutral},EV={};for(const n in E)EV[n]=0;let gvx=0,gvy=0,ecol=null,jx=0,jy=0,jvx=0,jvy=0;
 /* Gal 2026-12-19: returns #hex, not rgb(): the eye styles shade this colour and an rgb() string broke them (grey/black flashes in the eyes) */function mixHex(a,b,t){const A=hex2rgb(a).split(',').map(Number),B=hex2rgb(b).split(',').map(Number);return'#'+A.map((v,i)=>Math.max(0,Math.min(255,Math.round(v+(B[i]-v)*t))).toString(16).padStart(2,'0')).join('')}
 let now=0,mode='idle',ret='idle',present=true,awaySince=0,petting=false,bday=false,showCal=true,simT=-1;
@@ -393,14 +393,14 @@ function drop(x,y,s){X.beginPath();X.moveTo(x,y-s*.6);X.bezierCurveTo(x+s*.15,y-
 /* Pupil size follows the feeling (Gal 2026-12-21): wide when excited, happy or in bliss, pinpoint when scared or angry.
    Eases in and out (~0.6 s) so it never snaps. */
 Object.defineProperty(window,'BuddyPupils',{configurable:true,get:()=>pupils});Object.defineProperty(window,'BuddySparkle',{configurable:true,get:()=>sparkle});Object.defineProperty(window,'BuddyPupilDil',{configurable:true,get:()=>pupilDil()});
-const PUPD={excited:.8,happy:.45,surprised:-.75,angry:-.7,worried:-.45,focus:-.25,sad:.35,sleepy:.4,mischief:.1,skeptic:-.2,confused:.1,squeeze:.3,press:.2,tall:-.3};let PDv=0,PDt=0;
+const PUPD={excited:.6,happy:.45,surprised:-.35,angry:-.4,worried:-.1,focus:.1,sad:.35,sleepy:.4,mischief:.1,skeptic:0,confused:.15,squeeze:.3,press:.2,tall:0,neutral:.2};let PDv=0,PDt=0;
 function pupilDil(){if(PDt===now)return PDv;PDt=now;const dt=STG.clock.dt;
  let tg=STG.pose.mix(PUPD)+(emo.bliss||0)*.6+(emo.laugh||0)*.3-(emo.grump||0)*.5-(emo.tremble||0)*.6;if(mode==='five')tg=Math.max(tg,.8);tg=Math.max(-1,Math.min(1,tg));PDv+=(tg-PDv)*BM.damp(4,dt);return PDv}
 function eye(dx,dy,kk){
  const side=dx<0?-1:1;{const mk=MG.k;if(mk){dx=MG.dir===0?dx*(1-.8*mk):(side===MG.dir?dx*(1-.18*mk):dx*(1-1.72*mk))}}
  const i=side<0?0:1,L=BL.layout(eyeStyle),s=lay.s,br=1+STG.breath,LD=GZ.lid[i],cl=Math.max(blinkFrac(i),wink[i]),pump=STG.pump();
  const as=1-side*(E.asym||0)*.45,etop=Math.max(0,Math.min(.9,LD.top)),vx=Math.min(1,Math.abs(jx)),vy=Math.min(1,Math.abs(jy)),sx=Math.min(1.55,Math.max(.75,1+.6*vx-.28*vy+(jx*jvx<0?-.12*vx:0))),sy=Math.min(1.55,Math.max(.75,1+.6*vy-.28*vx));
- const dpN=Math.max(0,side*gx),dpF=Math.max(0,-side*gx),dpA=Math.min(1,Math.abs(gx)),w=E.w*s*L.w*kk*(1-.3*dpN-.06*dpF)*(1-.05*Math.abs(gy))*as*sx*VX.sx*(1-BODY.s*.55)*(1-.07*pump),h=E.h*s*L.h*kk*Math.max(.06,1-cl*.94)*br*as*sy*VX.sy*(1+BODY.s)*(1+.26*pump)*(1-.07*dpN)*(1-.12*Math.max(0,Math.abs(gy)-.2))*(1+VX.cur*Math.max(0,side*gx)*.06)*(1-VX.cur*Math.max(0,-side*gx)*.08);
+ const dpN=Math.max(0,side*gx),dpF=Math.max(0,-side*gx),dpA=Math.min(1,Math.abs(gx)),w=E.w*s*L.w*kk*(1-.3*dpN-.06*dpF)*(1-.05*Math.abs(gy))*as*sx*VX.sx*(1-BODY.s*.55)*(1-.07*pump),h=E.h*s*L.h*kk*Math.max(.06,1-cl*.94)*br*as*sy*VX.sy*(1+BODY.s)*(1+.16*pump)*(1-.07*dpN)*(1-.12*Math.max(0,Math.abs(gy)-.2))*(1+VX.cur*Math.max(0,side*gx)*.06)*(1-VX.cur*Math.max(0,-side*gx)*.08);
  const lag=-Math.sign(jx)*vx*E.w*L.w*.28,lagY=-Math.sign(jy)*vy*E.h*L.h*.22;
  const cx=M+lay.x+(dx+(gx+emoWob())*44+lag+BL.trailEye(GZ,side)-side*dpN*16+side*dpF*4)*s+shakeX(),cy=M+lay.y+(dy+gy*40+lagY)*s+BODY.y+emoBob()*s+dx*s*(VX.tilt+STG.sway);
  EYC[i]={x:cx,y:cy,w,h,f:now};
@@ -412,7 +412,7 @@ function eye(dx,dy,kk){
  {const spd=Math.hypot(gvx*44,gvy*40)*s;if(spd>140){const a0=Math.min(1,(spd-140)/500);X.save();for(let k=3;k>=1;k--){X.globalAlpha=a0*(.5-k*.12);BL.drawEye(X,eyeStyle,cx-gvx*44*s*.014*k,cy-gvy*40*s*.014*k,w*(1-.06*k),h*(1-.1*k),Math.min(E.r*s*kk,w/2,h/2),{col:ecol||eyeCol,gx,gy,side,t:now/1000,pupil:pupils,dil:pupilDil()})}X.restore()}}
  // lids change the eye's own shape (clip), never paint over the screen (Gal)
  const F=L.fill||1,hh=h*F,ww=w*F;X.save();
- const LS=BL.LID_OK[eyeStyle]&&!lashes;let py=0,lidA=1;if(LS){const m=BL.lidShape(X,LD,{cx,cy,w,h,ww,hh,side,top:etop},Math.min(E.r*s*kk*L.w,w/2,h/2));py=(m[0]-cy)*(LD.bot>.2?.25:.55);lidA=Math.max(0,Math.min(1,(m[1]/w-.17)/.13));X.clip()}
+ const LS=BL.LID_OK[eyeStyle]&&!lashes;let py=0,lidA=1;if(LS){const m=BL.lidShape(X,LD,{cx,cy,w,h,ww,hh,side,top:etop},Math.min(E.r*s*kk*L.w,w/2,h/2));py=(m[0]-cy)*(LD.bot>.2?.25:.22);lidA=Math.max(0,Math.min(1,(m[1]/w-.17)/.13));X.clip()}
  else BL.clipLids(X,/^pw/.test(eyeStyle)?{tilt:0,bot:LD.bot}:LD,{cx,cy,w,h,ww,hh,side,top:/^pw/.test(eyeStyle)?0:etop},S);
  BL.drawEye(X,eyeStyle,cx,cy,LS?w*1.04:w,LS?h*1.04:h,LS?1:Math.min(E.r*s*kk,w/2,h/2),{col:ecol||eyeCol,gx,gy,py,lidA,side,t:now/1000,sparkle,lashes,pupil:pupils,dil:pupilDil()});
  if(w>20&&h>20&&!spec){/* Gal 2026-12-20: the shade jumped side to side with every tiny glance (sign of gx) = flicker. It now follows a slow, smoothed gaze and fades out near the centre. */const sk=side>0?'r':'l',sh=SHD[sk]+=(gx-SHD[sk])*BM.damp(3.7,STG.clock.dt),ex=Math.sign(sh)||1,sa=Math.min(1,Math.abs(sh)),g1=X.createLinearGradient(cx-ex*w*.1,cy,cx+ex*w*.62,cy+gy*h*.3);g1.addColorStop(0,'rgba(0,0,0,0)');g1.addColorStop(1,`rgba(0,0,0,${(.12+.4*sa)*Math.min(1,Math.abs(sh)*5)})`);X.globalCompositeOperation='source-atop';X.fillStyle=g1;X.fillRect(cx-w*.7,cy-h*.7,w*1.4,h*1.4);
@@ -642,13 +642,13 @@ const EKEYS=Object.keys(P.neutral),ESP={x:0,v:0};
 function actNow(){if(mode==='sleep')return'sleep';if(voiceAct)return voiceAct;if(mode==='focus'||ret==='focus')return'focus';return busyAny()?'busy':'idle'}
 function stageUp(){const f=face();STG.pose.to(P[f]?f:'neutral',petting&&f==='asleep'?.45:covered?.12:undefined);STG.act.to(actNow());STG.step()}
 /* a sudden feeling also hits the body: a push on the jelly, + stretches up, - squashes */
-STG.pose.onChange=n=>{if(covered)return;const k={surprised:3.4,awe:3.4,excited:2.8,glee:2.4,scared:3,happy:2.2,angry:-2.4,furious:-3,squeeze:-2.4,annoyed:-1.6,sad:-1.4,sleepy:-1,asleep:-1}[n]??1.5;if(k){window.BuddyJelly.kickEnv(BODY,k);if(JE)window.BuddyJelly.impulse(JE,0,-k*70)}};
+STG.pose.onChange=n=>{if(covered)return;const k={surprised:3.4,awe:3.4,excited:2.8,glee:2.4,scared:3,happy:2.2,angry:-2.4,furious:-3,squeeze:-2.4,annoyed:-1.6,sad:-1.4,sleepy:-1,asleep:-1}[n]??0;if(k){window.BuddyJelly.kickEnv(BODY,k*.4);if(JE)window.BuddyJelly.impulse(JE,0,-k*30)}};
 function update(dt){if(typeof nbUpdate==='function')nbUpdate(dt);
- watchdog();envTick();poopTick();emoTick(dt);tickleTick(dt);stageUp();const T=emoShape(STG.pose.mixAll(P,EKEYS,P.neutral));for(const n of EKEYS){const sz=n==='w'||n==='h'||n==='r'||n==='asym';ESP.x=E[n];ESP.v=EV[n];BM.springStep(ESP,'x','v',T[n]??0,sz?260:340,sz?12.5:22,dt);E[n]=ESP.x;EV[n]=ESP.v}
+ watchdog();envTick();poopTick();emoTick(dt);tickleTick(dt);stageUp();const T=emoShape(STG.pose.mixAll(P,EKEYS,P.neutral));for(const n of EKEYS){const sz=n==='w'||n==='h'||n==='r'||n==='asym';ESP.x=E[n];ESP.v=EV[n];BM.springStep(ESP,'x','v',T[n]??0,sz?130:150,sz?19:23,dt);E[n]=ESP.x;EV[n]=ESP.v}
  {const g=Math.min(1,emo.grump*1.4);ecol=g>.02?mixHex(eyeCol,'#ff3b30',g):eyeCol;if(g>.3)shakeA=Math.max(shakeA,3.2*g)}
  for(let i=0;i<2;i++)wink[i]+=((now<winkU[i]?1:0)-wink[i])*Math.min(1,dt*18);
  if(spec&&now>specU)spec=null;
- if(blinkP<0&&now>nextBlink&&E.top<.9&&!spec){blinkP=now;nextBlink=now+R(1800,5500)}
+ if(blinkP<0&&now>nextBlink&&E.top<.9&&!spec){blinkP=now;nextBlink=now+R(3000,7500)}
  if(fly){const p=flyPos();tgx=(p[0]-M)/140;tgy=(p[1]-M)/130}
  else if(now<gzU){tgx=gzx;tgy=gzy}
  else if(mode==='info'&&ISC.g){tgx=ISC.g[0];tgy=ISC.g[1]}
@@ -664,7 +664,7 @@ function update(dt){if(typeof nbUpdate==='function')nbUpdate(dt);
    if(mscan.k%4===0&&now>tmpU)tmp(pick(['skeptic','confused','skeptic']),R(500,900));if(mscan.i===mscan.fav&&Math.random()<.5&&now>tmpU)tmp('happy',500)}
   mscan.a=-Math.PI/2+mscan.i*2*Math.PI/n;tgx=Math.cos(mscan.a)*1.15;tgy=Math.sin(mscan.a)*1.05}
  else if(mode==='focus'){if(now>nextSac){tgx=R(-.15,.15);tgy=.25;nextSac=now+R(2500,6000)}}
- else if(now>nextSac){if(Math.random()<.4){tgx=0;tgy=0}else{tgx=R(-.8,.8);tgy=R(-.5,.45)}if(mode==='idle'&&Math.random()<.18)hop(R(6,14));if(mode==='idle'&&now>tmpU&&Math.random()<.07)tmp(pick(['skeptic','confused','mischief']),R(700,1300));nextSac=now+R(450,2200)}
+ else if(now>nextSac){if(Math.random()<.5){tgx=0;tgy=0}else{tgx=R(-.55,.55);tgy=R(-.25,.3)}if(mode==='idle'&&Math.random()<.06)hop(R(5,9));if(mode==='idle'&&now>tmpU&&Math.random()<.05)tmp(pick(['happy','skeptic','mischief']),R(1500,2400));nextSac=now+R(2200,6000)}
  {BL.stepGaze(GZ,tgx+STG.drift[0],tgy+STG.drift[1],dt);BL.stepLids(GZ,E,STG.clock.t,dt);gx=GZ.x;gy=GZ.y;gvx=GZ.vx;gvy=GZ.vy;jx=GZ.jx;jy=GZ.jy;jvx=GZ.jvx;jvy=GZ.jvy}
  {// liquid merge (Gal): when the eyes travel fast the trailing eye flows into the leading one, then they split with a bounce
   // Gal: never merge on normal gaze moves in the middle; only a fast move that also shrinks toward a side, or a blob moment
@@ -820,7 +820,7 @@ window.__notice=k=>HAB.notice(k);HAB.notice=function(force){const L=screenThings
  else{tmp('skeptic',1500);look(3600);seq([[1300,()=>tmp('skeptic',1200)],[1100,()=>{POKES.push({x:M+Math.cos(t.a)*(t.R+12),y:M+Math.sin(t.a)*(t.R+12),c:t.c,t:now});if(t.k==='eod')EODJ=now;tone(700,1400,.06,'sine',.04)}],[250,()=>{tmp('surprised',600);hop(24)}],[800,()=>{tmp('mischief',1300);toastS('ראיתי אותך זז',1600)}]]);sayT(5200)}
 };
 
-function habit(n){if(poop&&!n){nextHabit=now+8000;return}if(!gate(2,'habit')){nextHabit=now+R(6000,10000);return}if(!n&&now-uT>90000&&Math.random()<.5&&blobGo('bored')){nextHabit=now+R(14000,26000);return}nextHabit=now+R(12000,26000);if(!n){const r=Math.random();if(r<.3)n='bored';else if(r<.5)n=pick(['glass','knock','peek','escape','wipe']);else if(r<.6)n=pick(['leak','mirror','hide'])}if(n)return HAB[n]();if(Math.random()<.3&&holReact())return;{const nm=nowMin();if(nm<630&&Math.random()<.3){fbGo(pick(MORNING));return}if(Math.random()<.12){fbGo(pick(['dance','stretch','shrug','cheer']));return}}{const h=curHol();if(h&&h.k==='fest'&&Math.random()<.3){glowSet(h.t.includes('עצמאות')?'90,150,255':'255,200,90',.7);tmp('excited',900);hop(14);toastS(h.t.split(' · ')[0],2200);return}}
+function habit(n){if(poop&&!n){nextHabit=now+8000;return}if(!gate(2,'habit')){nextHabit=now+R(6000,10000);return}if(!n&&now-uT>90000&&Math.random()<.5&&blobGo('bored')){nextHabit=now+R(28000,55000);return}nextHabit=now+R(26000,55000);if(!n){const r=Math.random();if(r<.3)n='bored';else if(r<.5)n=pick(['glass','knock','peek','escape','wipe']);else if(r<.6)n=pick(['leak','mirror','hide'])}if(n)return HAB[n]();if(Math.random()<.3&&holReact())return;{const nm=nowMin();if(nm<630&&Math.random()<.3){fbGo(pick(MORNING));return}if(Math.random()<.12){fbGo(pick(['dance','stretch','shrug','cheer']));return}}{const h=curHol();if(h&&h.k==='fest'&&Math.random()<.3){glowSet(h.t.includes('עצמאות')?'90,150,255':'255,200,90',.7);tmp('excited',900);hop(14);toastS(h.t.split(' · ')[0],2200);return}}
  const t=nowMin();const pool=['sneeze','hiccup','fly','doze','yawn','curious'];
  {const h=curHol();if(h&&h.k==='mem'){pool.length=0;pool.push('yawn','curious','window','thought')}}if(!(curHol()&&curHol().k==='mem'))pool.push('hum','window','hunt','bounce');if(aff()>=30)pool.push('groom');if(mis()>=35)pool.push('sulk');if(t>=840&&t<=960)pool.push('doze','doze','yawn');if(t<600)pool.push('curious','fly');
  pool.push('back');try{const nt=screenThings().length;if(nt)pool.push('notice','notice');if(nt>2)pool.push('notice')}catch(e){}if(mis()>=25)pool.push('wink','peek','wink');if(mis()>=50)pool.push('boo');if(aff()>=40)pool.push('loveGlance','loveGlance');
@@ -1102,7 +1102,7 @@ function drawRunHome(e){const BN=RB;if(!(BN&&BN.ok&&BN.act)){runHome=null;return
  if(e<1700&&Math.floor(e/160)%2===0){X.save();X.fillStyle='rgba(255,255,255,.14)';X.beginPath();X.ellipse(x+(Math.floor(e/320)%2?1:-1)*FH*.08,gy,FH*.08,FH*.03,0,0,7);X.fill();X.restore()}
  X.save();if(qo>0){X.translate(hd[0]+(M-hd[0])*qo,hd[1]+(M-hd[1])*qo);X.scale(Z,Z);X.translate(-hd[0],-hd[1])}X.globalAlpha=1-Math.min(1,qo*1.35);
  BN.eyesA=1-Math.min(1,qo*9);const r=BN.act(X,e<1700?'runFront':'stand',e/1000*(e<1700?.8+.4*ek:1),x,gy,FH,eyeCol,{kind:myKind(),happy:e>900||undefined,mouth:e<1700?'open':'smile'});BN.eyesA=1;if(r&&qo===0)runHome.hd=r.face||r.head;X.restore();
- if(qo>0){X.save();X.fillStyle=eyeCol;X.shadowColor=eyeCol;X.shadowBlur=20;X.globalAlpha=Math.min(1,qo*9);const er=hd[2],bx=hd[0]+(M-hd[0])*qo,by=hd[1]+(M-hd[1])*qo;for(const sd of[-1,1]){const zx=bx+sd*er*.4*Z,zw=er*.33*Z,zh=er*.56*Z,cx=zx+(M+sd*86-zx)*qo,cy=by+(M-by)*qo,w=zw+(96-zw)*qo,h=zh+(118-zh)*qo;rr(cx-w/2,cy-h/2,w,h,Math.min(w,h)/2*.7);X.fill();BL.pupil(X,'soft',cx,cy,w,h,Math.min(w,h)/2*.7,{gx:0,gy:0,side:sd},eyeCol);X.fillStyle=eyeCol}X.restore()}}
+ if(qo>0){X.save();X.fillStyle=eyeCol;X.shadowColor=eyeCol;X.shadowBlur=20;X.globalAlpha=Math.min(1,qo*9);const er=hd[2],bx=hd[0]+(M-hd[0])*qo,by=hd[1]+(M-hd[1])*qo;for(const sd of[-1,1]){const zx=bx+sd*er*.4*Z,zw=er*.33*Z,zh=er*.56*Z,cx=zx+(M+sd*86-zx)*qo,cy=by+(M-by)*qo,w=zw+(96-zw)*qo,h=zh+(98-zh)*qo;rr(cx-w/2,cy-h/2,w,h,Math.min(w,h)/2*.7);X.fill();BL.pupil(X,'soft',cx,cy,w,h,Math.min(w,h)/2*.7,{gx:0,gy:0,side:sd},eyeCol);X.fillStyle=eyeCol}X.restore()}}
 function stepBack(){if(!gate(2,'stepBack'))return;if(mode!=='idle'||scene){say('הוא מתרחק רק כשהוא פנוי.');return}busyU=now+9800;bodyV={t0:now};say('<b>הוא התרחק צעד אחורה</b>, ואפשר לראות את כל הגוף שלו מסתובב במסך.')}
 function bodyState(e){ // returns placement for elapsed ms
  if(e<700)return null;const k=(a,b)=>Math.min(1,Math.max(0,(e-a)/(b-a)));
@@ -1318,9 +1318,9 @@ function drawFB(){const f=fb,e=now-f.t0;if(e>f.d){fbEnd(false);return}const D=FB
  X.save();(RING[isDance(f.k)?'dance':f.k]||(()=>{}))(e,Math.min(1,e/500)*(1-outQ));X.restore();
  X.save();if(zq>0){X.translate(hx+(M-hx)*qo,hy+(M-hy)*qo);X.scale(Z,Z);X.translate(-hx,-hy)}X.globalAlpha=k;if(RB)RB.eyesA=1-Math.min(1,zq*9);const jl=(f.jolt&&now-f.jolt<600?-.2*Math.sin((now-f.jolt)/600*Math.PI):0);
  if(D.act&&RB&&RB.ok&&RB.act){const r=RB.act(X,D.act,e/1000,gx0,gy,FH,eyeCol,{kind:myKind(),lean:jl,armK:Math.min(1,k*1.3),extra:holId(curHol())==='purim'?'party':undefined,...(f.jolt&&now-f.jolt<900?{mouth:'o',eyeH:1.15,eyeY:0,happy:false}:{})});if(r)f.hd=r.face||r.head}
- else{if(D.morning)drawMorningProps(f,p,gx0,gy,sc,e,0);const rc=!D.morning?(p.pose==='run'?'Running':(RBM[f.k]||(isDance(f.k)?'Dance':null))):null;if(rc&&RB&&RB.ok)RB.draw(X,rc,e/1000,gx0,gy,FH,eyeCol,{flip:!!p.flip,blink:blinkFrac(),kind:myKind(),armK:Math.min(1,k*1.3)}),RB.face&&(f.hd=RB.face);else drawBody(X,animal,gx0,gy,sc,eyeCol,{...p,ph:0,lean:(p.lean||0)+jl,armK:Math.min(1,k*1.3)});if(D.morning)drawMorningProps(f,p,gx0,gy,sc,e,1)}
+ else{if(D.morning)drawMorningProps(f,p,gx0,gy,sc,e,0);const rc=!D.morning?(p.pose==='run'?'Running':(RBM[f.k]||(isDance(f.k)?'Dance':null))):null;if(rc&&RB&&RB.ok)RB.draw(X,rc,e/1000*(rc==='Running'?1:.75),gx0,gy,FH,eyeCol,{flip:!!p.flip,blink:blinkFrac(),kind:myKind(),armK:Math.min(1,k*1.3)}),RB.face&&(f.hd=RB.face);else drawBody(X,animal,gx0,gy,sc,eyeCol,{...p,ph:0,lean:(p.lean||0)+jl,armK:Math.min(1,k*1.3)});if(D.morning)drawMorningProps(f,p,gx0,gy,sc,e,1)}
  if(RB)RB.eyesA=1;if(p.heart){X.fillStyle='#ff6fae';heart(gx0,gy-sc*FIGK*190,34+6*Math.sin(now/150))}
- X.restore();X.save();if(zq>0){X.fillStyle=eyeCol;X.shadowColor=eyeCol;X.shadowBlur=20;X.globalAlpha=Math.min(1,zq*9);const bx=hx+(M-hx)*qo,by=hy+(M-hy)*qo,er=hd[2];for(const sd of[-1,1]){const zx=bx+sd*eo*Z,zw=er*.33*Z,zh=er*.56*Z,cx=zx+(M+sd*86-zx)*qo,cy=by+er*.02*Z+(M-by-er*.02*Z)*qo,w=zw+(96-zw)*qo,h=zh+(118-zh)*qo;rr(cx-w/2,cy-h/2,w,h,Math.min(w,h)/2*.7);X.fill();BL.pupil(X,'soft',cx,cy,w,h,Math.min(w,h)/2*.7,{gx:0,gy:0,side:sd},eyeCol);X.fillStyle=eyeCol}X.globalAlpha=1;X.shadowBlur=0}
+ X.restore();X.save();if(zq>0){X.fillStyle=eyeCol;X.shadowColor=eyeCol;X.shadowBlur=20;X.globalAlpha=Math.min(1,zq*9);const bx=hx+(M-hx)*qo,by=hy+(M-hy)*qo,er=hd[2];for(const sd of[-1,1]){const zx=bx+sd*eo*Z,zw=er*.33*Z,zh=er*.56*Z,cx=zx+(M+sd*86-zx)*qo,cy=by+er*.02*Z+(M-by-er*.02*Z)*qo,w=zw+(96-zw)*qo,h=zh+(98-zh)*qo;rr(cx-w/2,cy-h/2,w,h,Math.min(w,h)/2*.7);X.fill();BL.pupil(X,'soft',cx,cy,w,h,Math.min(w,h)/2*.7,{gx:0,gy:0,side:sd},eyeCol);X.fillStyle=eyeCol}X.globalAlpha=1;X.shadowBlur=0}
  if(isDance(f.k)&&Math.random()<.05)parts.push({k:'ha',t:pick(['♪','♫']),x:M+R(-120,120),y:M-60,vx:R(-15,15),vy:-50,l:1.4,s:30,c:eyeCol});
  X.restore()}
 
@@ -1648,7 +1648,7 @@ function drawKick(){const k=poopKick,e=now-k.t0,kx=k.x??PKX,ky=k.y??PKY,BN=RB,s=
  else if(e<PK.cheer)r=BN.act(X,'kick',(e-PK.kick)/1000,fx0,PKG,PKH,eyeCol,{kind:myKind()});
  else r=BN.act(X,'thumbs',(e-PK.cheer)/1000,fx0,PKG,PKH,eyeCol,{kind:myKind()});
  BN.eyesA=1;if(r&&zq===0)k.hd=r.face||r.head;X.restore();
- if(zq>0){X.save();X.fillStyle=eyeCol;X.shadowColor=eyeCol;X.shadowBlur=20;X.globalAlpha=Math.min(1,zq*9);const er=hd[2],bx=hd[0]+(M-hd[0])*zq,by=hd[1]+(M-hd[1])*zq;for(const sd of[-1,1]){const zx=bx+sd*er*.4*Z,zw=er*.33*Z,zh=er*.56*Z,cx=zx+(M+sd*86-zx)*zq,cy=by+(M-by)*zq,w=zw+(96-zw)*zq,h=zh+(118-zh)*zq;rr(cx-w/2,cy-h/2,w,h,Math.min(w,h)/2*.7);X.fill();BL.pupil(X,'soft',cx,cy,w,h,Math.min(w,h)/2*.7,{gx:0,gy:0,side:sd},eyeCol);X.fillStyle=eyeCol}X.restore()}}
+ if(zq>0){X.save();X.fillStyle=eyeCol;X.shadowColor=eyeCol;X.shadowBlur=20;X.globalAlpha=Math.min(1,zq*9);const er=hd[2],bx=hd[0]+(M-hd[0])*zq,by=hd[1]+(M-hd[1])*zq;for(const sd of[-1,1]){const zx=bx+sd*er*.4*Z,zw=er*.33*Z,zh=er*.56*Z,cx=zx+(M+sd*86-zx)*zq,cy=by+(M-by)*zq,w=zw+(96-zw)*zq,h=zh+(98-zh)*zq;rr(cx-w/2,cy-h/2,w,h,Math.min(w,h)/2*.7);X.fill();BL.pupil(X,'soft',cx,cy,w,h,Math.min(w,h)/2*.7,{gx:0,gy:0,side:sd},eyeCol);X.fillStyle=eyeCol}X.restore()}}
 function poopClean(kicked){poop=null;ringOff('poop');ringOn('clean',{st:'once',c:'160,255,230',u:now+1100,prio:7});fx({k:'shine',d:900});tone(1800,2400,.06,'sine',.03);emo.grump=0;tmp('happy',1200);hop(14);toastS(kicked?'גוווול! ⚽💩':'סוף סוף! ✨',1500);say(kicked?'<b>הבאדי בעט</b> את ההפתעה מחוץ למסך.':'<b>ניקית</b> את ההפתעה. הבאדי מרוצה.')}
 /* ---------- daily plan from Gemini (mocked in the simulator) ---------- */
 const MOODS_D=[{n:'שמח ומלא אנרגיה',f:'happy',e:.85,g:['בוקר!!! איזה יום יפה, בוא נעשה שטויות','קמתי עם המון מרץ היום ☀️']},
@@ -1866,7 +1866,7 @@ const SC={
 let visitAsk=0; /* the owner asked for this visit right now (button / voice), so it goes even with the setting off */
 function visitOK(k){if(visitAsk)return true;const c=bcfg(),fr=Array.isArray(c.friends)?c.friends:[],allOff=fr.length>0&&fr.every(f=>f&&f.visit===false);/* run / tag also take him off to the friends' screens, so they count as going out */if(k==='stayOut'||k==='visit'||k==='run'||k==='tag')return c.goVisit!==false&&!allOff;if(k==='stayIn')return c.hostVisit!==false&&!allOff;return true}
 function startScene(k){if(malHold()){lastState='';return}if(k&&!visitOK(k)){lastState='';return}if(!k){const ok=Object.keys(SC).filter(x=>x!=='plot'&&visitOK(x));k=ok.length?pick(ok):null;if(!k)return}if(!gate(3,'scene:'+(k||'auto'))){nextScene=now+R(12000,20000);return}if(scene)endScene();if(mode!=='idle'||!present||petting){say('הם משחקים רק כשהבאדי שלך פנוי ואת/ה ליד השולחן.');return}
- if(k==='plot')k=null;/* Gal 2026-12-14: no whispered secrets between buddies */k=k||pick(Object.keys(SC).filter(x=>x!=='plot'));A.me.col=eyeCol;A.me.gx=gx;A.me.gy=gy;scene=k;nextScene=now+R(40000,75000);const[,d,f]=SC[k];f();at(d,()=>{endScene();tmp('happy',900)})}
+ if(k==='plot')k=null;/* Gal 2026-12-14: no whispered secrets between buddies */k=k||pick(Object.keys(SC).filter(x=>x!=='plot'));A.me.col=eyeCol;A.me.gx=gx;A.me.gy=gy;scene=k;nextScene=now+R(80000,150000);const[,d,f]=SC[k];f();at(d,()=>{endScene();tmp('happy',900)})}
 function setStyle(id){eyeStyle=id;A.me.st=id;store.st=id;save();document.querySelectorAll('[data-st]').forEach(b=>b.classList.toggle('on',b.dataset.st===id));say(`סגנון עיניים: <b>${(BL.EYE_STYLES.find(x=>x[0]===id)||[,''])[1]}</b>`)}
 function drawStyles(){const G=BL.GROUPS;$('styles').innerHTML=Object.keys(G).map(g=>`<div class="grp">${G[g]}</div><div class="sty">`+BL.EYE_STYLES.filter(x=>x[2]===g).map(([id,l])=>`<button data-st="${id}" class="${id===eyeStyle?'on':''}"><canvas width="144" height="92" data-pv="${id}"></canvas>${l}</button>`).join('')+'</div>').join('');
  document.querySelectorAll('[data-pv]').forEach(cv=>{const c=cv.getContext('2d'),id=cv.dataset.pv,L=BL.layout(id),k=.34;c.fillStyle='#000';c.fillRect(0,0,144,92);for(const[dx,dy,kk]of BL.eyeLayout(id))BL.drawEye(c,id,72+dx*k,46+dy*k,96*k*L.w*kk,118*k*L.h*kk,34*k,{col:eyeCol,side:dx<0?-1:1,t:1})})}

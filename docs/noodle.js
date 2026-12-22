@@ -59,7 +59,7 @@
   // A hand that holds something or points stays exactly where the pose puts it (hold = 1, blended so that it never snaps).
   function followArm(st,s,hx,hy,ex,ey,hold,h,dt){const MO=window.BuddyMotion,A=st.hd[s]||(st.hd[s]={c:[],k:hold?1:0});
     if(!MO){if(!A.p||Math.hypot(A.p[0]-hx,A.p[1]-hy)>h*.6)A.p=[hx,hy];if(hold){A.p[0]=hx;A.p[1]=hy;A.p.v=[0,0]}else spring(A.p,hx,hy,240,17,dt);return[A.p[0],A.p[1],ex,ey]}
-    MO.chain(A.c,[[ex,ey],[hx,hy]],[{k:300,d:19},{k:150,d:9}],dt,{pass:.7,max:h*.6});A.k+=((hold?1:0)-A.k)*MO.damp(16,dt);if(hold&&A.k>.98)A.k=1;
+    MO.chain(A.c,[[ex,ey],[hx,hy]],[{k:240,d:25},{k:130,d:16}],dt,{pass:.7,max:h*.6});A.k+=((hold?1:0)-A.k)*MO.damp(16,dt);if(hold&&A.k>.98)A.k=1;
     const E=A.c[0],H=A.c[1],m=(a,b)=>a+(b-a)*A.k;return[m(H.x,hx),m(H.y,hy),m(E.x,ex),m(E.y,ey)]}
   // ---- arms and hands (Gal 2026-12-22: "his hands don't look good"; before: a ball on a stick) ----
   // One soft jelly shape per arm: wide where it grows out of the body, a little slimmer in the middle, round and full at the end. No wrist, no
@@ -88,7 +88,7 @@
   // the face floats in the jelly: it trails a sudden move by a little and swings back, but never leaves its place by more than a bit
   function followFace(st,p,c,hr,dt){const MO=window.BuddyMotion;if(!MO)return p;const F=st.fc||(st.fc={x:p[0]-c[0],y:p[1]-c[1],vx:0,vy:0,cx:c[0],cy:c[1]}),jump=Math.hypot(c[0]-F.cx,c[1]-F.cy)>hr*2;
     if(!jump){F.x-=(c[0]-F.cx)*.6;F.y-=(c[1]-F.cy)*.6}F.cx=c[0];F.cy=c[1];const tx=p[0]-c[0],ty=p[1]-c[1];
-    MO.springStep(F,'x','vx',tx,210,12,dt);MO.springStep(F,'y','vy',ty,210,12,dt);const ox=F.x-tx,oy=F.y-ty,l=Math.hypot(ox,oy),mx=hr*.2;if(l>mx){F.x=tx+ox/l*mx;F.y=ty+oy/l*mx}
+    MO.springStep(F,'x','vx',tx,150,20,dt);MO.springStep(F,'y','vy',ty,150,20,dt);const ox=F.x-tx,oy=F.y-ty,l=Math.hypot(ox,oy),mx=hr*.2;if(l>mx){F.x=tx+ox/l*mx;F.y=ty+oy/l*mx}
     return[c[0]+F.x,c[1]+F.y]}
   // a push on every full body on the screen now (dx,dy in body heights per second), e.g. a tap on him
   function impulse(dx,dy){const t=nowS();for(const s of BST.values())if(t-s.t<.35&&s.jb)window.BuddyJelly.impulse(s.jb,dx*(s.h||200),dy*(s.h||200))}
@@ -107,21 +107,21 @@
     const x0=x,S=h*NORM,fx=o.flip?-1:1,free=!o.post&&!o.furn&&!o.hold&&o.pose!=='sit'&&o.pose!=='sleep'&&!!window.BuddyMotion;
     const st=bstate(o.key||col,x,y);
     if(free){const q=f[I.Hips],s0=st,a=s0.avg||(s0.avg=[q[0],q[1]]),k=window.BuddyMotion.damp(1.3,s0.dt||.016),lim=h*.075,c=v=>lim*Math.tanh(v/lim);
-      a[0]+=(q[0]-a[0])*k;a[1]+=(q[1]-a[1])*k;x+=c((q[0]-a[0])*S*fx*1.1);y+=c((q[1]-a[1])*S*1.1)}
+      a[0]+=(q[0]-a[0])*k;a[1]+=(q[1]-a[1])*k;x+=c((q[0]-a[0])*S*fx*.45);y+=c((q[1]-a[1])*S*.45)}
     const P=n=>{const p=f[I[n]];return[x+p[0]*S*fx,y+p[1]*S,p[2]]};
     const lw=o.lw||Math.max(2.2,h*.02),armW=h*.05,t=o.t??nowS(),seated=!!o.furn||o.pose==='sit'||o.pose==='sleep';
     const head=P('Head'),top=P('Head_end'),neck=P('Neck'),hips=P('Hips'),hr=hrR*S,hdx=(top[0]-head[0]),hdy=(top[1]-head[1]),hdl=Math.hypot(hdx,hdy)||1;
     const hc=[(head[0]+top[0])/2,(head[1]+top[1])/2],T=[hc[0]+hdx/hdl*hr,hc[1]+hdy/hdl*hr];
     const ux=hips[0]-neck[0],uy=hips[1]-neck[1],ul=Math.hypot(ux,uy)||1,B=[hips[0]+ux/ul*h*.07,hips[1]+uy/ul*h*.07];
-    const hov=seated?0:-(h*.05+h*.026*Math.sin(t*2.3));lastHov=hov;
+    const hov=seated?0:-(h*.05+h*.026*Math.sin(t*1.5));lastHov=hov;
     const SH=SHAPES[o.shape||(typeof window!=='undefined'&&window.BuddyBlobShape)||'classic']||SHAPES.classic,bb0=Math.hypot(T[0]-B[0],T[1]-B[1])/2,ux0=(B[0]-T[0])/(2*bb0||1),uy0=(B[1]-T[1])/(2*bb0||1);
     // body shape (Gal: 10 blob shapes to pick from): width/height scale, squareness, bottom/top fullness. Height grows half up, half down.
-    const C0=[(T[0]+B[0])/2+ux0*bb0*(SH.h-1)*.5,(T[1]+B[1])/2+hov+uy0*bb0*(SH.h-1)*.5],MO=window.BuddyMotion,calm=seated?.5:1,bre=.045*calm*Math.sin(t*2.3+.9),bb=bb0*SH.h*(1+bre),aa=hr*1.22*SH.w*(1-bre*.8), // he breathes: taller and thinner, then lower and wider
-      ang=Math.atan2(T[0]-B[0],-(T[1]-B[1]))*(free?1.3:1)+(MO?.13*calm*MO.fbm(t*.45,51):0);
+    const C0=[(T[0]+B[0])/2+ux0*bb0*(SH.h-1)*.5,(T[1]+B[1])/2+hov+uy0*bb0*(SH.h-1)*.5],MO=window.BuddyMotion,calm=seated?.5:1,bre=.045*calm*Math.sin(t*1.5+.9),bb=bb0*SH.h*(1+bre),aa=hr*1.22*SH.w*(1-bre*.8), // he breathes: taller and thinner, then lower and wider
+      ang=Math.atan2(T[0]-B[0],-(T[1]-B[1]))*(free?1.1:1)+(MO?.1*calm*MO.fbm(t*.22,51):0);
     // per-figure soft body (BuddyJelly): ring of springy points around the goal shape; trailing side soft -> stretches, overshoots, wobbles
     const dt=st.dt;st.h=h;const BJ=window.BuddyJelly;
     const shape=th=>{const c=Math.cos(th),s=Math.sin(th),bot=Math.max(0,s),tp=Math.max(0,-s),sc=Math.sign(c)*Math.pow(Math.abs(c),SH.pw),r=1+.03*BJ.swell(th,t,3);return[aa*sc*(1+SH.bot*bot)*(1-SH.top*tp*tp)*r,bb*s*r]};
-    const jb=st.jb||(st.jb=BJ.create(30));BJ.step(jb,dt,{x:C0[0],y:C0[1],rot:ang,shape,reset:h*1.6},{k:46,d:2.3,soft:.95,smooth:.2,press:1.15,spRef:h*1.5,maxOff:h*.3,kmin:.2});
+    const jb=st.jb||(st.jb=BJ.create(30));BJ.step(jb,dt,{x:C0[0],y:C0[1],rot:ang,shape,reset:h*1.6},{k:46,d:4.2,soft:.8,smooth:.2,press:1.15,spRef:h*1.5,maxOff:h*.3,kmin:.2});
     if(!seated)BJ.trail(jb,dt,{count:4,r0:h*.075,k:55,kd:.86,kA:15,zeta:.6,fuse:3,inset:.58,spVis:h*1.4,sp0:h*.8,leash:.7,gx:0,gy:0,min:h*.036});else jb.tr=[],jb.hist=null;
     const jc=BJ.centroid(jb);let gcx=0,gcy=0;{const ca=Math.cos(ang),sa=Math.sin(ang);for(let i=0;i<30;i++){const q=shape(i/30*Math.PI*2);gcx+=C0[0]+q[0]*ca-q[1]*sa;gcy+=C0[1]+q[0]*sa+q[1]*ca}gcx/=30;gcy/=30}
     const dcx=(jc[0]-gcx)*.8,dcy=(jc[1]-gcy)*.8,tf=p=>[p[0]+dcx,p[1]+dcy];
@@ -146,7 +146,7 @@
       // a free arm never stretches further than this
       if(!keep&&!ov(s)){const dx=H[0]-root[0],dy=H[1]-root[1],l=Math.hypot(dx,dy),mx=h*.33;if(l>mx){H[0]=root[0]+dx/l*mx;H[1]=root[1]+dy/l*mx}}
       const hs=st.hd[s],ta=Math.atan2(H[1]-E[1],H[0]-E[0]);
-      if(hs.a==null){hs.a=ta;hs.av=0}const wrap=v=>Math.atan2(Math.sin(v),Math.cos(v));if(MO){const o={x:wrap(hs.a-ta),v:hs.av};MO.springStep(o,'x','v',0,ov(s)||keep?420:170,ov(s)||keep?34:11,dt);o.x=Math.max(-.9,Math.min(.9,o.x));hs.a=ta+o.x;hs.av=o.v}else hs.a=ta;
+      if(hs.a==null){hs.a=ta;hs.av=0}const wrap=v=>Math.atan2(Math.sin(v),Math.cos(v));if(MO){const o={x:wrap(hs.a-ta),v:hs.av};MO.springStep(o,'x','v',0,ov(s)||keep?420:140,ov(s)||keep?34:17,dt);o.x=Math.max(-.9,Math.min(.9,o.x));hs.a=ta+o.x;hs.av=o.v}else hs.a=ta;
       return{s,an,root,E,H,dir:hs.a,z:(sh[2]+w[2])/2,front:ov(s)}});
     const digit=s=>[o.thumb,o.finger].find(g=>g&&g.s===s),arm=A=>drawArm(ctx,A,h,Math.min(1,armK),col,lw,digit(A.s));
     // kick: a liquid "foot" pseudopod to the kicking ankle
@@ -157,7 +157,7 @@
       pod={an:L2W(sd*aa*.95,bb*.15),E:toW(sd*(aa*1+Math.min(ext*.4,h*.13)),(bb*.15+Hy)/2),H:toW(Hx,Hy)};const far=arms.reduce((a,b)=>toL(a.root)[0]*sd>toL(b.root)[0]*sd?a:b);far.off=1;pod.root=[pod.an[0]+(jc[0]-pod.an[0])*.16,pod.an[1]+(jc[1]-pod.an[1])*.16];pod.dir=Math.atan2(pod.H[1]-pod.E[1],pod.H[0]-pod.E[0])}
     ctx.save();if(o.alpha!=null)ctx.globalAlpha*=o.alpha;ctx.lineCap='round';ctx.lineJoin='round';
     // ground shadow
-    if(!seated&&!o.noShadow){ctx.save();ctx.globalAlpha*=.22-.06*Math.sin(t*2.3);ctx.fillStyle=col;ctx.beginPath();ctx.ellipse(x0,y,h*(.17+.02*Math.sin(t*2.3)),h*.025,0,0,7);ctx.fill();ctx.restore()}
+    if(!seated&&!o.noShadow){ctx.save();ctx.globalAlpha*=.22-.06*Math.sin(t*1.5);ctx.fillStyle=col;ctx.beginPath();ctx.ellipse(x0,y,h*(.17+.02*Math.sin(t*1.5)),h*.025,0,0,7);ctx.fill();ctx.restore()}
     if(o.furn)o.furn(ctx,0);
     ctx.shadowColor=col;ctx.shadowBlur=o.glow??10;
     // ears / hat behind the blob top
@@ -181,14 +181,14 @@
     const E0=followFace(st,tf(hc),jc,hr,dt);ctx.save();ctx.translate(E0[0],E0[1]);ctx.rotate(ang);ctx.shadowColor=col;
     if(o.extra==='party'){ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(-hr*.35,-hr*.92);ctx.lineTo(hr*.05,-hr*1.75);ctx.lineTo(hr*.38,-hr*.9);ctx.closePath();ctx.fillStyle='#000';ctx.fill();ctx.strokeStyle='#ff9ecf';ctx.stroke();ctx.fillStyle='#ffd34d';ctx.beginPath();ctx.arc(hr*.05,-hr*1.77,hr*.1,0,7);ctx.fill()}
     const G=st.gz||(st.gz={x:o.look??.25*fx,y:0,vx:0,vy:0,tx:0,ty:0,n:0,b:t+1.5});
-    if(t>G.n||G.n-t>4){const r=Math.random();G.tx=r<.45?0:(Math.random()*2-1)*.5;G.ty=r<.45?0:(Math.random()*2-1)*.35;G.n=t+.5+Math.random()*1.7}if(G.b-t>7)G.b=t;
-    const calmG=o.look==null?1:.35,tgx=(o.look??.25*fx)+G.tx*calmG,tgy=G.ty*calmG;if(MO){MO.springStep(G,'x','vx',tgx,230,17,dt);MO.springStep(G,'y','vy',tgy,230,17,dt)}else{G.x=tgx;G.y=tgy}
-    let bk=o.blink||0;if(o.blink==null){if(t>G.b+.19)G.b=t+1.6+Math.random()*3.2;const p=(t-G.b)/.19;if(p>0&&p<1)bk=Math.sin(p*Math.PI)}
-    const look=G.x,ec=o.eyeCol||col,ew=hr*.33*(1+.18*bk),eh=hr*.56*(o.eyeH??1)*Math.max(.11,1-bk);ctx.fillStyle=ec;ctx.strokeStyle=ec;ctx.shadowBlur=14;{const u=look*hr*.22,v=hr*.02+(o.eyeY||0)*hr+G.y*hr*.14,ca=Math.cos(ang),sa=Math.sin(ang);lastFace=[E0[0]+u*ca-v*sa,E0[1]+u*sa+v*ca,hr]}const ga=ctx.globalAlpha;ctx.globalAlpha=ga*(window.BuddyNoodle.eyesA??1);
-    for(const sd of[-1,1]){const ex=sd*hr*.4+look*hr*.22,ey=hr*.02+(o.eyeY||0)*hr+G.y*hr*.14;ctx.beginPath();
+    if(t>G.n||G.n-t>4){const r=Math.random();G.tx=r<.5?0:(Math.random()*2-1)*.35;G.ty=r<.5?0:(Math.random()*2-1)*.2;G.n=t+2.2+Math.random()*3.5}if(G.b-t>7)G.b=t;
+    const calmG=o.look==null?1:.35,tgx=(o.look??.25*fx)+G.tx*calmG,tgy=G.ty*calmG;if(MO){MO.springStep(G,'x','vx',tgx,75,16.5,dt);MO.springStep(G,'y','vy',tgy,75,16.5,dt)}else{G.x=tgx;G.y=tgy}
+    let bk=o.blink||0;if(o.blink==null){if(t>G.b+.29)G.b=t+3+Math.random()*4;const p=(t-G.b)/.29;if(p>0&&p<1)bk=Math.sin(p*Math.PI)}
+    const look=G.x,ec=o.eyeCol||col,ew=hr*.33*(1+.18*bk),open=Math.min(1,.8*(o.eyeH??1)),eh=hr*.56*Math.max(.11,open*(1-bk)),lid=Math.max(0,hr*.56*(1-open)*(1-bk)),rb=Math.min(ew,eh)/2,rt=Math.min(rb,Math.max(ew*.3,ew*.5-lid*.8));ctx.fillStyle=ec;ctx.strokeStyle=ec;ctx.shadowBlur=14;{const u=look*hr*.22,v=hr*.02+(o.eyeY||0)*hr+G.y*hr*.14,ca=Math.cos(ang),sa=Math.sin(ang);lastFace=[E0[0]+u*ca-v*sa,E0[1]+u*sa+v*ca,hr]}const ga=ctx.globalAlpha;ctx.globalAlpha=ga*(window.BuddyNoodle.eyesA??1);
+    for(const sd of[-1,1]){const ex=sd*hr*.4+look*hr*.22,ey=hr*.02+(o.eyeY||0)*hr+G.y*hr*.14+(o.happy?0:lid*.3);ctx.beginPath();
       if(o.happy){ctx.lineWidth=lw*1.6;ctx.arc(ex,ey+eh*.15,ew*.75,Math.PI*1.1,Math.PI*1.9);ctx.stroke()}
       else if(o.pose==='sleep'){ctx.lineWidth=lw*1.4;ctx.arc(ex,ey-eh*.1,ew*.7,Math.PI*.15,Math.PI*.85);ctx.stroke()}
-      else{if(ctx.roundRect)ctx.roundRect(ex-ew/2,ey-eh/2,ew,eh,Math.min(ew,eh)/2);else ctx.rect(ex-ew/2,ey-eh/2,ew,eh);ctx.fill();if(window.BuddyLook&&BuddyLook.pupil)BuddyLook.pupil(ctx,'pill',ex,ey,ew,eh,Math.min(ew,eh)/2,{pupil:o.pupil,gx:Math.max(-1,Math.min(1,look*1.6)),gy:G.y,lidA:Math.max(0,Math.min(1,(eh/ew-.25)/.2)),side:sd},ec);ctx.fillStyle=ec}}
+      else{if(ctx.roundRect)ctx.roundRect(ex-ew/2,ey-eh/2,ew,eh,[rt,rt,rb,rb]);else ctx.rect(ex-ew/2,ey-eh/2,ew,eh);ctx.fill();if(window.BuddyLook&&BuddyLook.pupil)BuddyLook.pupil(ctx,'pill',ex,ey,ew,eh,Math.min(ew,eh)/2,{pupil:o.pupil,gx:Math.max(-1,Math.min(1,look*1.6)),gy:G.y,dil:.9,py:-lid*.3,lidA:Math.max(0,Math.min(1,(eh/ew-.25)/.2)),side:sd},ec);ctx.fillStyle=ec}}
     ctx.globalAlpha=ga;
     if(o.mouth){ctx.lineWidth=lw*1.2;ctx.beginPath();const my=hr*.45,mx=look*hr*.2;if(o.mouth==='open'||o.mouth==='o'){ctx.ellipse(mx,my,hr*.11,hr*(o.mouth==='o'?.11:.08),0,0,7);ctx.fill()}else if(o.mouth==='flat'){ctx.moveTo(mx-hr*.12,my);ctx.lineTo(mx+hr*.12,my);ctx.stroke()}else{ctx.arc(mx,my-hr*.08,hr*.14,.2*Math.PI,.8*Math.PI);ctx.stroke()}}
     ctx.restore();
@@ -269,7 +269,7 @@
       set('UpperLeg'+s,[hip[0]+(att[0]-hip[0])/.45,hip[1]+(att[1]+.02-hip[1])/.45],gz);set('LowerLeg'+s,kn.m,gz);set('LowerLeg'+s+'_end',kn.e,gz);set('Foot'+s+'_end',[kn.e[0]+(toe[0]-kn.e[0])/.45,kn.e[1]+(toe[1]-kn.e[1])/.45],gz)}
     if(sp.sq&&sp.sq!==1){const q=sp.sq,w=1/Math.sqrt(q),hx=hip[0]/NORM;for(const p of f){p[1]*=q;p[0]=hx+(p[0]-hx)*w}}
     return f}
-  const bl=t=>{const p=(t+.3)%3.9;return p<.14?Math.sin(p/.14*Math.PI):0},sm=(a,b,v)=>{const q=Math.max(0,Math.min(1,(v-a)/(b-a)));return q*q*(3-2*q)},ob=q=>{const c=1.7;return 1+(c+1)*Math.pow(q-1,3)+c*Math.pow(q-1,2)};
+  const bl=t=>{const p=(t+.3)%5.3;return p<.28?Math.sin(p/.28*Math.PI):0},sm=(a,b,v)=>{const q=Math.max(0,Math.min(1,(v-a)/(b-a)));return q*q*(3-2*q)},ob=q=>{const c=1.7;return 1+(c+1)*Math.pow(q-1,3)+c*Math.pow(q-1,2)};
   const LEGS={L:{knee:[.088,-.115],ankle:[.088,-.012],toe:[.14,0]},R:{knee:[-.088,-.115],ankle:[-.088,-.012],toe:[-.14,0]}};
   const SEAT=y=>({L:{knee:[.1,y+.035],ankle:[.105,-.012],toe:[.15,0]},R:{knee:[-.1,y+.035],ankle:[-.105,-.012],toe:[-.15,0]}});
   // furniture / props drawn in h units around the ground point

@@ -60,7 +60,7 @@ const PUPIL_OK={soft:1,round:1,pill:1,square:1,lash:1};
 function eyeClip(c,style,cx,cy,w,h,r){c.beginPath();if(style==='round'){c.ellipse(cx,cy,w/2,h/2,0,0,TAU)}else{const k=style==='pill'?w/2:style==='square'?Math.min(8,Math.min(w,h)*.08):r;rr(c,cx-w/2,cy-h/2,w,h,k)}}
 function softPupil(c,style,cx,cy,w,h,r,o,col,gx,gy,side){
  const open=Math.max(0,Math.min(1,(h/w-.14)/.26))*(o.lidA??1);if(open<=0)return false;const dil=Math.max(-1,Math.min(1,o.dil??window.BuddyPupilDil??0));
- const R=w*(.25+.12*dil),x=cx+Math.max(-1,Math.min(1,gx))*w*.2,y=cy+h*.04+Math.max(-1,Math.min(1,gy))*h*.18+(o.py||0);
+ const R=w*(.285+.1*dil),x=cx+Math.max(-1,Math.min(1,gx))*w*.2,y=cy+h*.04+Math.max(-1,Math.min(1,gy))*h*.18+(o.py||0);
  c.save();eyeClip(c,style,cx,cy,w,h,r);c.clip();pupilAt(c,x,y,R,col,open);c.restore();if(o.sparkle)pupilShine(c,x,y,R,open);return true}
 /* Gal 2026-12-21: with pupils the shine sits ON the pupil edge: a big one upper-left and a small one lower-right, each half on the pupil, half outside */
 function pupilShine(c,x,y,R,a){c.save();c.shadowBlur=0;c.globalAlpha*=(a??1);const d=R*.72;dot(c,x-d,y-d,R*.36,'rgba(255,255,255,.95)');dot(c,x+d,y+d,R*.17,'rgba(255,255,255,.85)');c.restore()}
@@ -211,9 +211,9 @@ function pupil(c,style,cx,cy,w,h,r,o,col){const pu=o.pupil??window.BuddyPupils;i
    x,y = where he looks (-1..1), jx,jy = jelly wobble of the eye after a fast glance, lid = per-eye lid springs (0 left, 1 right). */
 function createGaze(){return{x:0,y:0,vx:0,vy:0,jx:0,jy:0,jvx:0,jvy:0,lid:[0,1].map(()=>({base:0,vb:0,top:0,vt:0,bot:.06,vo:0,tilt:0,vl:0}))}}
 function stepGaze(G,tx,ty,dt){const S=window.BuddyMotion.springStep,cl=v=>Math.max(-1,Math.min(1,v));
- S(G,'x','vx',tx,210,11.5,dt);S(G,'y','vy',ty,210,11.5,dt);S(G,'jx','jvx',cl(G.vx*.115),300,7,dt);S(G,'jy','jvy',cl(G.vy*.115),300,7,dt);return G}
+ S(G,'x','vx',tx,75,16.5,dt);S(G,'y','vy',ty,75,16.5,dt);S(G,'jx','jvx',cl(G.vx*.08),160,17,dt);S(G,'jy','jvy',cl(G.vy*.08),160,17,dt);return G}
 /* follow-through between the eyes: the one on the far side of a move sets off a moment later (px, side = -1 left / 1 right) */
-const trailEye=(G,side)=>side*G.vx<0?-Math.max(-15,Math.min(15,G.vx*1.7)):0;
+const trailEye=(G,side)=>side*G.vx<0?-Math.max(-9,Math.min(9,G.vx*1.4)):0;
 /* Each eye has its own lids. E = the face pose {top,bot,tilt,asym}. The lid nearer to where he looks leads and the other follows a moment
    later, both rise and fall a little with the gaze, and each droops by its own slow noise, so the two eyes are never exact mirror images. */
 function stepLids(G,E,t,dt){const M=window.BuddyMotion,S=M.springStep;
@@ -223,7 +223,7 @@ function stepLids(G,E,t,dt){const M=window.BuddyMotion,S=M.springStep;
   S(L,'top','vt',E.top+side*(E.asym||0)*.5+follow+droop,k,d,dt);S(L,'bot','vo',E.bot,k*.8,d*.9,dt);S(L,'tilt','vl',E.tilt+.05*M.fbm(t*.19,61+i*9)*live,k,d,dt)}
  return G}
 /* blink of one eye, 0 open .. 1 shut: snaps shut, opens slower; the second eye is a hair behind. e = ms since the blink began, null = done */
-const BLINK={d:190,lag:8};
+const BLINK={d:290,lag:8};
 function blinkAt(e,i){const p=(e-(i?BLINK.lag:0))/BLINK.d;if(p<0)return 0;if(p>=1)return e>BLINK.d+BLINK.lag?null:0;return p<.36?Math.sin(p/.36*Math.PI/2):.5+.5*Math.cos((p-.36)/.64*Math.PI)}
 /* cut the lids out of the eye's own shape (a clip), never paint over the screen. b = {cx,cy,w,h,ww,hh,side,top}, S = canvas size */
 function clipLids(c,L,b,S){const{cx,cy,w,h,ww,hh,side,top}=b;
