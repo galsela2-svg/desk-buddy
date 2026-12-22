@@ -149,10 +149,11 @@ function drawCal(){
   const ev=calEv.filter(e=>e&&+e.s&&+e.e),T=ev.filter(e=>!isAll(e)&&e.e>n&&e.s<de(1)).sort((a,b)=>a.s-b.s),W=ev.filter(e=>!isAll(e)&&e.s>=de(1)&&e.s<de(2)).sort((a,b)=>a.s-b.s),
     AT=ev.filter(e=>isAll(e)&&e.s<de(1)&&e.e>de(0)),AW=ev.filter(e=>isAll(e)&&e.s<de(2)&&e.e>de(1));
   const BV=pv(),bd=k=>{try{return(BV&&BV.bdays&&BV.bdays(k))||[]}catch(_){return[]}};
+  /* packages that wait for pickup (pwa/packs.js) */const PK=(()=>{try{return((BV&&BV.packs&&BV.packs())||[]).filter(p=>p.st==='wait').slice(0,2).map(p=>'📦 '+(p.place||p.shop||'חבילה לאיסוף')+(p.shelf?' · '+p.shelf:''))}catch(_){return[]}})();
   let AL=null;try{AL=H&&H.mal&&H.mal()}catch(_){}const soon=T.find(e=>e.s>n&&e.s-n<=15*6e4),mins=soon?Math.max(1,Math.ceil((soon.s-n)/6e4)):0;
-  const key=JSON.stringify([AL&&[AL.s,AL.t],soon&&[soon.s,mins],T.map(e=>[e.s,e.t,e.s<=n]),W.map(e=>[e.s,e.t]),AT.map(e=>e.t),AW.map(e=>e.t),bd(0),bd(1)]);if(key===calKey)return;calKey=key;
+  const key=JSON.stringify([AL&&[AL.s,AL.t],soon&&[soon.s,mins],T.map(e=>[e.s,e.t,e.s<=n]),W.map(e=>[e.s,e.t]),AT.map(e=>e.t),AW.map(e=>e.t),bd(0),bd(1),PK]);if(key===calKey)return;calKey=key;
   L.textContent='';nCal=T.length;$('tbCal').textContent='היום'+(T.length?' · '+T.length:'');
-  const chips=[...bd(0).map(x=>'🎈 '+x.n),...AT.map(x=>x.t||'כל היום')];if(chips.length){const w=el('div','ad');for(const c of chips)w.append(el('span',null,c));L.append(w)}
+  const chips=[...PK,...bd(0).map(x=>'🎈 '+x.n),...AT.map(x=>x.t||'כל היום')];if(chips.length){const w=el('div','ad');for(const c of chips)w.append(el('span',null,c));L.append(w)}
   if(!T.length)L.append(el('div','mu','אין עוד פגישות היום'));
   for(const e of T){const r=el('div','ev'+(e.s<=n?' now':''));r.append(el('b',null,e.s<=n?'עכשיו':hm(e.s)),el('span',null,e.t||'פגישה'));if(e===soon)r.append(el('em',null,'בעוד '+mins+' דק׳'));if(AL&&AL.s===+e.s&&AL.t===String(e.t||'פגישה').slice(0,70)){r.classList.add('al');const sb=el('button','seen','ראיתי');sb.type='button';sb.dataset.seen='1';r.append(sb)}const c=/^#[0-9a-f]{6}$/i.test(String(e.c||''))?e.c:'';if(c){const d=el('i');d.style.background=c;r.prepend(d)}else r.classList.add('nc');L.append(r)}
   const tm=[...bd(1).map(x=>'🎈 '+x.n),...AW.map(x=>x.t||'כל היום'),...W.slice(0,2).map(e=>'\u2066'+hm(e.s)+'\u2069 '+(e.t||'פגישה'))];

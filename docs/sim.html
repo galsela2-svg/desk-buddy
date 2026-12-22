@@ -238,16 +238,16 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=0da55e060dac"></script>
-<script src="figure.js?v=0da55e060dac"></script>
+<script src="look.js?v=6d92a33d83c7"></script>
+<script src="figure.js?v=6d92a33d83c7"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=0da55e060dac"></script>
-<script src="noodle-data.js?v=0da55e060dac"></script>
-<script src="jelly.js?v=0da55e060dac"></script>
-<script src="noodle.js?v=0da55e060dac"></script>
-<script src="news.js?v=0da55e060dac"></script>
-<script src="side.js?v=0da55e060dac"></script>
+<script src="anim.js?v=6d92a33d83c7"></script>
+<script src="noodle-data.js?v=6d92a33d83c7"></script>
+<script src="jelly.js?v=6d92a33d83c7"></script>
+<script src="noodle.js?v=6d92a33d83c7"></script>
+<script src="news.js?v=6d92a33d83c7"></script>
+<script src="side.js?v=6d92a33d83c7"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -575,7 +575,7 @@ function draw(){
   {const ln=[],srt=MEET.slice().sort((p,q)=>p[0]-q[0]||q[1]-p[1]);for(const[a,b,,cc]of srt){let k=ln.findIndex(e=>e<=a);if(k<0){k=ln.length;ln.push(b)}else ln[k]=b;k=Math.min(k,5);
    X.strokeStyle=b<clkMin()?`rgba(${cc||'120,200,255'},.25)`:`rgba(${cc||'120,200,255'},.8)`;X.lineWidth=k?5:7;X.beginPath();X.arc(M,M,222-k*10,ang(a),ang(b));X.stroke()}X.lineWidth=7}
   const an=ang(clkMin());X.fillStyle='#fff';X.beginPath();X.arc(M+Math.cos(an)*222,M+Math.sin(an)*222,5,0,7);X.fill()}
- malTick();drawEod();drawPokes();
+ malTick();drawEod();drawPack();drawPokes();
  if(mode==='five'){const p=Math.max(0,(fiveEnd-now)/6000);X.lineWidth=8;X.strokeStyle='#ffd34d';X.beginPath();X.arc(M,M,222,-Math.PI/2,-Math.PI/2+p*2*Math.PI);X.stroke()}
  drawAura();malRing();
  if(!['menu','mood','home','sched','picker','snap','info','news','otp','qpick','qto','msg','remote'].includes(mode)&&!fb&&!robDemo&&MAL.a<.3)drawTops();
@@ -756,6 +756,18 @@ function screenThings(){const L=[],c=bcfg(),rn=clkMin(),calOn=showCal&&!fb&&now>
  const mus=window.__L2&&window.__L2.mus;if(mus&&mus.title)L.push({k:'song',a:Math.PI/2,R:180,c:'30,215,96',w:1.5,say:pick(['אוהב את "'+mus.title+'"','מי שר? '+(mus.artist||'לא יודע'),'השיר הזה נעים לי'])});
  return L}
 function pokeThing(t,later){const x=M+Math.cos(t.a)*(t.R+12),y=M+Math.sin(t.a)*(t.R+12);POKES.push({x,y,c:t.c,t:now});if(t.k==='eod')EODJ=now;tone(1200,1700,.08,'sine',.05);if(t.say)setTimeout(()=>{if(mode==='idle')toastS(t.say,2600)},later||0)}
+/* Gal 2026-12-22: a small parcel, low on the left, while a package waits for pickup or arrives today (list from pwa/packs.js). Silent;
+   a tap shows where it is and its number, another tap shows the next one. Setting: packSign */
+let PACKS=[],PACI=0,PACJ=0;const PACX=M-124,PACY=M+126;
+function packOn(){return PACKS.length&&bcfg().packSign!==false&&mode==='idle'&&!fb&&!scene&&!robDemo&&!busyAny()&&MAL.a<.3}
+function packHit(x,y){return packOn()&&Math.hypot(x-PACX,y-PACY)<30}
+function packOpen(){const p=PACKS[PACI++%PACKS.length];PACJ=now;tmp('happy',900);tone(700,980,.07,'sine',.04);
+ showCard({k:p.st==='out'?'מגיעה היום':'חבילה מחכה לך'+(PACKS.length>1?' ('+((PACI-1)%PACKS.length+1)+' מתוך '+PACKS.length+')':''),kc:'#e0a868',t:p.st==='out'?(p.shop||'עם שליח'):(p.place||p.shop||'לאיסוף'),s:p.addr||(p.st==='out'&&p.shop?'עם שליח':''),s2:p.shelf?'מספר לאיסוף: '+p.shelf:'',ms:9000})}
+function drawPack(){if(!packOn())return;const j=now-PACJ<600?Math.sin((now-PACJ)/60)*.16*(1-(now-PACJ)/600):0;X.save();X.translate(PACX,PACY);X.rotate(j);X.globalAlpha=.9;X.lineJoin='round';
+ X.fillStyle='#b9804a';X.beginPath();X.roundRect(-13,-8,26,19,3);X.fill();X.fillStyle='#d79c62';X.beginPath();X.moveTo(-13,-7);X.lineTo(-9,-13);X.lineTo(9,-13);X.lineTo(13,-7);X.closePath();X.fill();
+ X.fillStyle='#f3dcb8';X.fillRect(-3,-13,6,12);
+ if(PACKS.length>1){X.globalAlpha=1;X.fillStyle='#fff';X.beginPath();X.arc(13,-13,8,0,7);X.fill();X.fillStyle='#1a1620';X.font='700 12px Rubik,system-ui';X.textAlign='center';X.textBaseline='middle';X.fillText(PACKS.length,13,-12.5)}
+ X.restore()}
 function drawPokes(){POKES=POKES.filter(p=>now-p.t<900);for(const p of POKES){const q=(now-p.t)/900;X.save();X.strokeStyle=`rgba(${p.c},${(1-q)*.9})`;X.lineWidth=3*(1-q)+1;X.beginPath();X.arc(p.x,p.y,6+q*26,0,7);X.stroke();X.restore()}}
 /* Gal 2026-12-21: several little touch stories (shy poke then laugh, boop, triple poke, zap, sneak, hug, stare-off) */
 const tkf=(K,q,o)=>{let i=0;while(i<K.length-2&&q>K[i+1][0])i++;const a=K[i],b=K[i+1],f=io2(cl01((q-a[0])/((b[0]-a[0])||1))),d=a[1]+(b[1]-a[1])*f,ao=(a[2]||0)+((b[2]||0)-(a[2]||0))*f,tr=(a[3]||0)+((b[3]||0)-(a[3]||0))*f;return{d:d+Math.sin(now/38)*tr,ao}};
@@ -2096,6 +2108,7 @@ function onAngry(){if(!BLB&&now-lastAngB>40000&&Math.random()<.5){lastAngB=now;s
 {const y0=HAB.yawn;HAB.yawn=function(){y0.apply(this,arguments);const to=pick(['p','f']);setTimeout(()=>{if(scene)return;ex(A[to],'sur',1300);props.push({k:'t',t2:'אווהה',x:HOME[to],y:-105,size:26,col:'#aaa',t:now,u:now+1500});setTimeout(()=>ex(A[to],'sq',900),1300)},2600)}}
 // taps: knocking on the rim, fingerprints after a touch, the friend menu
 {const t0=tap;tap=function(x,y){const d=Math.hypot(x-M,y-M);
+ if(packHit(x,y)){packOpen();return}/* before 'knock on the rim' below, which would take it */
  if((WAND||FOG||SQU||MIR2||CATCH)&&mode==='idle'){if(now-(KNK.lt||0)<450){WAND=null;FOG=null;SQU=null;MIR2=null;CATCH=null;BLB=null;busyU=0;tmp('happy',900);hop(14);toastS('הנה אני!',1200);KNK.lt=0;return}KNK.lt=now;toastS(pick(['רגע! אני באמצע!','שניה...']),1200);return}
  if(['fract','frface','frto'].includes(mode)){frTap(x,y);return}
  if(mode==='idle'&&!busyAny()&&!BLB&&!poop&&!PUD&&d>178&&y>90&&!(SPR&&SPR.playing&&y>M+140)){knockIn(x,y);return}
@@ -2355,7 +2368,7 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
  window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent===window)return;if(/^https?:$/.test(location.protocol)&&e.origin!==location.origin)return;const d=e.data;if(!d||d.buddy!=='voice')return;
   uT=now;try{unlock&&unlock()}catch(_){}const k=d.k;
   /* background data (calendar, birthdays, music, weather) must not close an open screen like the smart-home ring (fix 2026-12-13) */
-  if(k!=='idle'&&k!=='mood'&&!['sched','meets','bdays','music','wx','dnd','spr','spt'].includes(k)){if(busyAny())snapHome();if(mode==='sleep')wake('קול <b>העיר</b> אותו.');else if(mode!=='idle'&&mode!=='focus'&&mode!=='msg'){try{back()}catch(_){mode='idle'}}present=true}
+  if(k!=='idle'&&k!=='mood'&&!['sched','meets','bdays','packs','music','wx','dnd','spr','spt'].includes(k)){if(busyAny())snapHome();if(mode==='sleep')wake('קול <b>העיר</b> אותו.');else if(mode!=='idle'&&mode!=='focus'&&mode!=='msg'){try{back()}catch(_){mode='idle'}}present=true}
   if(k==='perk'){perk();return}
   if(k==='quiet'){window.__qm=!!d.on;if(d.silent)return;if(d.on){tmp('sleepy',600);setTimeout(()=>tmp('mischief',900),600);ringOn('quiet',{st:'once',c:'150,150,255',u:now+1200,prio:6});toastS('מצב שקט. מעכשיו אני רק כותב.',2400)}else{tmp('excited',900);hop(18);ringOn('quiet',{st:'once',c:'255,211,77',u:now+1200,prio:6});toastS('חזרתי לדבר!',2000)}return}
   if(k==='nod'){FX.pulse=1;oy=Math.max(oy,9);setTimeout(()=>{oy=Math.max(oy,7)},300);return}
@@ -2660,6 +2673,7 @@ function rmTap(x,y){if(rmL().bare){const v=rmNextView();hop(6);RMH.err={t:RMVN[v
 let SCHED=null,schedU=0,SCHERR='';
 setInterval(()=>{if(SCHED)return;try{const V=window.parent!==window&&window.parent.BuddyVoice;if(V&&V.sched)V.sched()}catch(_){}},20000);
 window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent===window)return;if(/^https?:$/.test(location.protocol)&&e.origin!==location.origin)return;const d=e.data;if(!d||d.buddy!=='voice')return;
+ if(d.k==='packs'&&Array.isArray(d.list)){const s=(v,n)=>String(v||'').slice(0,n),L=d.list.slice(0,9).map(p=>({st:p.st==='out'?'out':'wait',shop:s(p.shop,30),place:s(p.place,40),addr:s(p.addr,50),shelf:s(p.shelf,12),id:s(p.id,30)}));if(L.some(p=>!PACKS.some(q=>q.id===p.id)))PACJ=now;if(L.length!==PACKS.length)PACI=0;PACKS=L}
  if(d.k==='bdays'&&Array.isArray(d.tom))FBDT=d.tom.filter(x=>x&&x.n).map(x=>({n:String(x.n).slice(0,24),heb:!!x.heb}));
  if(d.k==='bdays'&&Array.isArray(d.today)){const nk=JSON.stringify(d.today);if(nk!==JSON.stringify(FBD)){FBD=d.today.filter(x=>x&&x.n).map(x=>({n:String(x.n).slice(0,24),heb:!!x.heb}));if(FBD.length)topSeen.fbd=now}}
  if(d.k==='bdayFx'){try{AN('balloon',{y:M+120,size:150,loops:2,id:'bdb'});setTimeout(()=>{try{burst('c',30,'top')}catch(_){}},500);tmp('excited',1600);hop(26);topSeen.fbd=now}catch(_){}}});
