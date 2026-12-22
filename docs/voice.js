@@ -32,6 +32,10 @@ try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}
 ['pointerdown','touchend','keydown'].forEach(ev=>document.addEventListener(ev,()=>{unlockIOS();ac()},{passive:true}));
 let AC=null;const ac=()=>{if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC};
 function quiet(){try{if(inMeeting())return true}catch(e){}const c=cfg();if(!c.quiet)return false;const n=new Date(),m=n.getHours()*60+n.getMinutes(),p=s=>{const[a,b]=String(s||'').split(':').map(Number);return a*60+(b||0)};const a=p(c.quietFrom||'22:00'),b=p(c.quietTo||'07:00');return a<b?m>=a&&m<b:m>=a||m<b}
+/* how loud he is right now -> the buddy's mouth and body (sim 'level'). Only for sound we make ourselves (creature voice, Gemini voice);
+   Google and phone voices can't be measured, there the buddy makes up a speech rhythm by himself. */
+let LVA=null,LVT=0;function lvTap(node,A){try{if(!LVA||LVA.context!==A){LVA=A.createAnalyser();LVA.fftSize=1024}node.connect(LVA);clearInterval(LVT);const b=new Float32Array(LVA.fftSize);let q=0;
+ LVT=setInterval(()=>{LVA.getFloatTimeDomainData(b);let s=0;for(let i=0;i<b.length;i++)s+=b[i]*b[i];const r=Math.sqrt(s/b.length);q=r>.002?0:q+1;if(q>25||!(talkU>Date.now())){clearInterval(LVT);LVT=0;sim('level',{v:0,src:'voice'});return}sim('level',{v:Math.min(1,r*5),src:'voice'})},45)}catch(e){}}
 /* creature mumble: short syllables, pitch follows the sentence, rises on questions */
 let MN=[];function hush(){MN.forEach(o=>{try{o.stop()}catch(e){}});MN=[];try{speechSynthesis.cancel()}catch(e){}try{gtStop()}catch(e){}try{wStop()}catch(e){}talkU=0}
 /* creature voice: little vowel syllables shaped by formant filters (sounds like a tiny voice, not beeps). Hebrew letters pick the vowel. */
@@ -41,7 +45,7 @@ let NZ=null;function noiseBuf(A){if(NZ)return NZ;NZ=A.createBuffer(1,A.sampleRat
 function mumble(text,ms){const A=ac();if(!A||quiet())return;MN=MN.filter(o=>o._e>A.currentTime);
  const letters=String(text).replace(/[^֐-׿a-zA-Z]/g,'');const n=Math.max(2,Math.min(18,Math.round(letters.length/2.4))),step=Math.min(.17,Math.max(.1,ms/1000/n)),q=/\?\s*$/.test(text),ex=/!\s*$/.test(text);
  const base=230*V.pitch*({calm:.9,drama:1.06}[V.tone]||1);let t=A.currentTime+.03;
- const out=A.createGain();out.gain.value=.55;const lp=A.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3800;out.connect(lp).connect(A.destination);
+ const out=A.createGain();out.gain.value=.55;const lp=A.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3800;out.connect(lp).connect(A.destination);lvTap(lp,A);
  for(let k=0;k<n;k++){const last=k===n-1,ch=letters[Math.floor(k/n*letters.length)]||'א',vw=VOW[vowelOf(ch)],dur=step*(.78+Math.random()*.3);
   const prog=k/Math.max(1,n-1),f=base*(1.08-.16*prog+.07*Math.sin(k*2.1))*(last&&q?1.32:last&&ex?1.15:1)*(.96+.08*Math.random());
   const src=A.createOscillator();src.type='sawtooth';src.frequency.setValueAtTime(f,t);src.frequency.linearRampToValueAtTime(f*(last&&q?1.22:.94),t+dur);
@@ -64,7 +68,7 @@ async function gemTTS(text,name){const A=ac();if(!A||!V.key)throw new Error('nok
    const j=await r.json(),d=j.candidates?.[0]?.content?.parts?.find(p=>p.inlineData)?.inlineData?.data;if(d){pcm=d;break}last='no audio'}
   if(!pcm)throw new Error(last||'tts');const ks=Object.keys(GTC);if(ks.length>30)delete GTC[ks[0]];GTC[ck]=pcm}
  const bin=atob(pcm),n=bin.length>>1,buf=A.createBuffer(1,n,24000),ch=buf.getChannelData(0);for(let i=0;i<n;i++){let v=bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8);if(v>32767)v-=65536;ch[i]=v/32768}
- gtStop();const src=A.createBufferSource();src.buffer=buf;src.playbackRate.value=Math.max(.8,Math.min(1.25,V.rate||1));const g=A.createGain();g.gain.value=1;src.connect(g).connect(A.destination);src.onended=()=>{if(gtA===src){gtA=null;if(talkU>Date.now())sim('idle');talkU=0}};gtA=src;src.start();return buf.duration}
+ gtStop();const src=A.createBufferSource();src.buffer=buf;src.playbackRate.value=Math.max(.8,Math.min(1.25,V.rate||1));const g=A.createGain();g.gain.value=1;src.connect(g).connect(A.destination);lvTap(g,A);src.onended=()=>{if(gtA===src){gtA=null;if(talkU>Date.now())sim('idle');talkU=0}};gtA=src;src.start();return buf.duration}
 /* Gal 2026-12-13: "the voice isn't good". Natural Hebrew voice from Google (free, no key, no setup), played through one <audio>
    that is unlocked on the first touch (iPhone allows later plays then). 'w:id' = [label, playbackRate, keep pitch]. Long text goes in chunks. */
 const WVOX={he:['טבעית וברורה (אישה)',1,true],soft:['רגועה ואיטית',.9,true],cute:['חמודה וצעירה',1.12,false],tiny:['יצור קטן',1.25,false]};
@@ -116,7 +120,7 @@ async function recListen(cont){if(rl){rl.stop();return}if(!cont)convo=false;ac()
  const ch=[];mr2.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
  let spoke=!an,lastV=Date.now(),t0=Date.now(),noise=0,nN=0,words=0,iv=null;
  const stop=()=>{if(!rl)return;rl=null;clearInterval(iv);try{mr2.stop()}catch(e){}};rl={stop};
- iv=setInterval(()=>{const n=Date.now();if(an){an.getFloatTimeDomainData(buf);let s=0;for(let i=0;i<buf.length;i++)s+=buf[i]*buf[i];const rms=Math.sqrt(s/buf.length);
+ iv=setInterval(()=>{const n=Date.now();if(an){an.getFloatTimeDomainData(buf);let s=0;for(let i=0;i<buf.length;i++)s+=buf[i]*buf[i];const rms=Math.sqrt(s/buf.length);sim('level',{v:Math.min(1,rms*7),src:'mic'});
    if(n-t0<250){noise+=rms;nN++;return}const th=Math.max(.018,(noise/Math.max(1,nN))*2.2);if(rms>th){if(!spoke)sim('hear');spoke=true;if(n-lastV>350){words++;backchannel(words)}lastV=n}}
   if(spoke&&n-lastV>(words<3?1600:1200)||!spoke&&n-t0>6000||n-t0>15000)stop()},80);
  mr2.onstop=async()=>{st.getTracks().forEach(t=>t.stop());try{src&&src.disconnect()}catch(e){}turn=false;setMic(false);clearTimeout(bcT);

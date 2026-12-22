@@ -206,5 +206,26 @@ function drawBody(c,an,x,y,s,o={}){
  c.restore()}
 /* pupil on any eye drawn outside drawEye (full-body blob): on when o.pupil, or window.BuddyPupils when o.pupil is not given */
 function pupil(c,style,cx,cy,w,h,r,o,col){const pu=o.pupil??window.BuddyPupils;if(pu)softPupil(c,style,cx,cy,w,h,r,Object.assign({sparkle:window.BuddySparkle},o),col,o.gx||0,o.gy||0,o.side||1)}
-window.BuddyLook={EYE_STYLES,GROUPS,ANIMALS,layout,eyeLayout,drawEye,drawBrow,drawBody,shade,pupil,pupilAt,pupilShine};
+/* ---------- gaze and lids (how he looks at things; needs motion.js, only the live buddy uses it) ----------
+   x,y = where he looks (-1..1), jx,jy = jelly wobble of the eye after a fast glance, lid = per-eye lid springs (0 left, 1 right). */
+function createGaze(){return{x:0,y:0,vx:0,vy:0,jx:0,jy:0,jvx:0,jvy:0,lid:[0,1].map(()=>({base:0,vb:0,top:0,vt:0,bot:.06,vo:0,tilt:0,vl:0}))}}
+function stepGaze(G,tx,ty,dt){const S=window.BuddyMotion.springStep,cl=v=>Math.max(-1,Math.min(1,v));
+ S(G,'x','vx',tx,190,15,dt);S(G,'y','vy',ty,190,15,dt);S(G,'jx','jvx',cl(G.vx*.085),300,9,dt);S(G,'jy','jvy',cl(G.vy*.085),300,9,dt);return G}
+/* Each eye has its own lids. E = the face pose {top,bot,tilt,asym}. The lid nearer to where he looks leads and the other follows a moment
+   later, both rise and fall a little with the gaze, and each droops by its own slow noise, so the two eyes are never exact mirror images. */
+function stepLids(G,E,t,dt){const M=window.BuddyMotion,S=M.springStep;
+ for(let i=0;i<2;i++){const side=i?1:-1,L=G.lid[i],lead=Math.max(-1,Math.min(1,side*G.x)),k=900+420*lead,d=1.7*Math.sqrt(k),live=1-Math.max(0,Math.min(1,(E.top-.5)/.3));
+  S(L,'base','vb',E.top,k,d,dt);
+  const follow=(.1*Math.max(0,G.y)-(E.top>.02?.07*Math.max(0,-G.y):0))*live,droop=.035*Math.max(0,M.fbm(t*.23,60+i*9))*live;
+  S(L,'top','vt',E.top+side*(E.asym||0)*.5+follow+droop,k,d,dt);S(L,'bot','vo',E.bot,k*.8,d*.9,dt);S(L,'tilt','vl',E.tilt+.05*M.fbm(t*.19,61+i*9)*live,k,d,dt)}
+ return G}
+/* blink of one eye, 0 open .. 1 shut: snaps shut, opens slower; the second eye is a hair behind. e = ms since the blink began, null = done */
+const BLINK={d:190,lag:8};
+function blinkAt(e,i){const p=(e-(i?BLINK.lag:0))/BLINK.d;if(p<0)return 0;if(p>=1)return e>BLINK.d+BLINK.lag?null:0;return p<.36?Math.sin(p/.36*Math.PI/2):.5+.5*Math.cos((p-.36)/.64*Math.PI)}
+/* cut the lids out of the eye's own shape (a clip), never paint over the screen. b = {cx,cy,w,h,ww,hh,side,top}, S = canvas size */
+function clipLids(c,L,b,S){const{cx,cy,w,h,ww,hh,side,top}=b;
+ if(top>.01||Math.abs(L.tilt)>.01){const yt=cy-hh/2+top*hh,k=L.tilt*hh*.45,xi=cx-side*(w/2+4),xo=cx+side*(w/2+4);
+  c.beginPath();c.rect(-S,-S,S*3,S*3);c.moveTo(xi,yt+k);c.lineTo(xo,yt-k);c.lineTo(xo,cy-h);c.lineTo(xi,cy-h);c.closePath();c.clip('evenodd')}
+ if(L.bot>.01){c.beginPath();c.rect(-S,-S,S*3,S*3);c.ellipse(cx,cy+hh/2+hh*(.55-L.bot),Math.max(ww,w*.6)*.85,hh*.55,0,0,7);c.clip('evenodd')}}
+window.BuddyLook={EYE_STYLES,GROUPS,ANIMALS,layout,eyeLayout,drawEye,drawBrow,drawBody,shade,pupil,pupilAt,pupilShine,createGaze,stepGaze,stepLids,blinkAt,clipLids};
 })();

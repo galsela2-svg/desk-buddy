@@ -6,7 +6,9 @@
      BuddyAnim.names                       list of animation names
      BuddyAnim.play(name,{x,y,size,loops,tint,dur,fade,rise,id})  start an overlay, returns handle
      BuddyAnim.stop(idOrHandle)            stop one (or all if no arg)
-     BuddyAnim.draw(ctx,nowMs,tintCol)     draw all live overlays (call every frame, after the eyes)
+     BuddyAnim.draw(ctx,nowMs,tintCol,sync)  draw all live overlays (call every frame, after the eyes).
+       sync = BuddyMotion stage.sync() {now,dt,level,rate}: overlays then run on the buddy's own clock, and looping ones pulse with the
+       audio level and keep his pace. Without it they run on the page clock, as before.
      BuddyAnim.frame(ctx,name,x,y,size,t,tintCol)  draw one frame at time t seconds (for previews) */
 (function(){
   const D=window.BuddyAnimData||{},L=window.lottie;
@@ -39,7 +41,7 @@
   function play(name,o={}){
     if(!D[name])return null;
     const h={name,x:o.x??233,y:o.y??233,size:o.size??140,loops:o.loops??1,tint:o.tint,dur:o.dur,fade:o.fade??300,rise:o.rise||0,
-      id:o.id||null,t0:performance.now(),speed:o.speed||1,alpha:o.alpha??1};
+      id:o.id||null,t0:performance.now(),ph:0,speed:o.speed||1,alpha:o.alpha??1};
     if(h.id)stop(h.id);
     live.push(h);return h;
   }
@@ -50,17 +52,19 @@
     const img=render(e,f,useT?tintCol:null);
     ctx.save();ctx.globalAlpha*=alpha;ctx.drawImage(img,x-size/2,y-size/2,size,size);ctx.restore();return true;
   }
-  function draw(ctx,now,tintCol){
-    now=performance.now();
+  function draw(ctx,now,tintCol,sync){
+    now=sync?sync.now:performance.now();
     for(let i=live.length-1;i>=0;i--){
       const h=live[i],e=get(h.name);if(!e){live.splice(i,1);continue}
-      const el=(now-h.t0)/1000*h.speed,len=e.n/e.fr,total=h.dur?h.dur/1000:len*h.loops;
+      const el=Math.max(0,(now-h.t0)/1000*h.speed),len=e.n/e.fr,total=h.dur?h.dur/1000:len*h.loops;
       if(el>=total){live.splice(i,1);continue}
       const fin=Math.min(1,el*1000/180),fout=Math.min(1,(total-el)*1000/h.fade);
       const pop=fin<1?.6+.4*(1-Math.pow(1-fin,3))*1.08:1;
       const tc=h.tint===false?null:(typeof h.tint==='string'?h.tint:tintCol);
-      const f=(el*e.fr)%e.n,img=render(e,f,tc&&(h.tint===true||typeof h.tint==='string'||TINT[h.name])?tc:null);
-      const s=h.size*pop,y=h.y-h.rise*(el/total);
+      // one-shots must reach their last frame exactly when they end, so only loops may change pace
+      const loop=!!h.dur||h.loops>1,k=sync&&loop?sync.level:0;h.ph+=sync?sync.dt*h.speed*sync.rate:0;
+      const f=((sync&&loop?h.ph:el)*e.fr)%e.n,img=render(e,f,tc&&(h.tint===true||typeof h.tint==='string'||TINT[h.name])?tc:null);
+      const s=h.size*pop*(1+.16*k),y=h.y-h.rise*(el/total);
       ctx.save();ctx.globalAlpha*=h.alpha*Math.min(fin,fout);ctx.drawImage(img,h.x-s/2,y-s/2,s,s);ctx.restore();
     }
   }

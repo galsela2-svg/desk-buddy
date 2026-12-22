@@ -55,6 +55,19 @@
   const nowS=()=>performance.now()/1000;
   function bstate(key,cx,cy){const t=nowS();let s=BST.get(key);if(!s||t-s.t>.35){s={t,cx,cy,vx:0,vy:0,sq:0,sqv:0,va:0,rm:null,hd:{}};BST.set(key,s)}const dt=Math.min(.05,Math.max(.001,t-s.t));s.dt=dt;s.t=t;return s}
   function spring(p,tx,ty,K,D,dt){if(!p.v)p.v=[0,0];p.v[0]+=((tx-p[0])*K-p.v[0]*D)*dt;p.v[1]+=((ty-p[1])*K-p.v[1]*D)*dt;p[0]+=p.v[0]*dt;p[1]+=p.v[1]*dt;return p}
+  // ---- follow-through: the body leads, then the elbow, then the hand, and the face settles last ----
+  // A hand that holds something or points stays exactly where the pose puts it (hold = 1, blended so that it never snaps).
+  function followArm(st,s,hx,hy,ex,ey,hold,h,dt){const MO=window.BuddyMotion,A=st.hd[s]||(st.hd[s]={c:[],k:hold?1:0});
+    if(!MO){if(!A.p||Math.hypot(A.p[0]-hx,A.p[1]-hy)>h*.6)A.p=[hx,hy];if(hold){A.p[0]=hx;A.p[1]=hy;A.p.v=[0,0]}else spring(A.p,hx,hy,240,17,dt);return[A.p[0],A.p[1],ex,ey]}
+    MO.chain(A.c,[[ex,ey],[hx,hy]],[{k:460,d:31},{k:240,d:16}],dt,{pass:.45,max:h*.6});A.k+=((hold?1:0)-A.k)*MO.damp(16,dt);if(hold&&A.k>.98)A.k=1;
+    const E=A.c[0],H=A.c[1],m=(a,b)=>a+(b-a)*A.k;return[m(H.x,hx),m(H.y,hy),m(E.x,ex),m(E.y,ey)]}
+  // the face floats in the jelly: it trails a sudden move by a little and swings back, but never leaves its place by more than a bit
+  function followFace(st,p,c,hr,dt){const MO=window.BuddyMotion;if(!MO)return p;const F=st.fc||(st.fc={x:p[0]-c[0],y:p[1]-c[1],vx:0,vy:0,cx:c[0],cy:c[1]}),jump=Math.hypot(c[0]-F.cx,c[1]-F.cy)>hr*2;
+    if(!jump){F.x-=(c[0]-F.cx)*.35;F.y-=(c[1]-F.cy)*.35}F.cx=c[0];F.cy=c[1];const tx=p[0]-c[0],ty=p[1]-c[1];
+    MO.springStep(F,'x','vx',tx,260,19,dt);MO.springStep(F,'y','vy',ty,260,19,dt);const ox=F.x-tx,oy=F.y-ty,l=Math.hypot(ox,oy),mx=hr*.14;if(l>mx){F.x=tx+ox/l*mx;F.y=ty+oy/l*mx}
+    return[c[0]+F.x,c[1]+F.y]}
+  // a push on every full body on the screen now (dx,dy in body heights per second), e.g. a tap on him
+  function impulse(dx,dy){const t=nowS();for(const s of BST.values())if(t-s.t<.35&&s.jb)window.BuddyJelly.impulse(s.jb,dx*(s.h||200),dy*(s.h||200))}
   // translucent frames (zoom in/out crossfade): draw opaque offscreen first so inner outlines never show through, then fade as one
   let OFF=null;
   // 10 blob body shapes: w = width, h = height, pw = side curve (lower = squarer), bot = fuller bottom, top = narrower top
@@ -75,8 +88,8 @@
     // body shape (Gal: 10 blob shapes to pick from): width/height scale, squareness, bottom/top fullness. Height grows half up, half down.
     const C0=[(T[0]+B[0])/2+ux0*bb0*(SH.h-1)*.5,(T[1]+B[1])/2+hov+uy0*bb0*(SH.h-1)*.5],bb=bb0*SH.h,aa=hr*1.22*SH.w,ang=Math.atan2(T[0]-B[0],-(T[1]-B[1]));
     // per-figure soft body (BuddyJelly): ring of springy points around the goal shape; trailing side soft -> stretches, overshoots, wobbles
-    const st=bstate(o.key||col,C0[0],C0[1]),dt=st.dt,BJ=window.BuddyJelly;
-    const shape=th=>{const c=Math.cos(th),s=Math.sin(th),bot=Math.max(0,s),tp=Math.max(0,-s),sc=Math.sign(c)*Math.pow(Math.abs(c),SH.pw),r=1+.018*Math.sin(3*th+t*2.7)+.012*Math.sin(5*th-t*3.9);return[aa*sc*(1+SH.bot*bot)*(1-SH.top*tp*tp)*r,bb*s*r]};
+    const st=bstate(o.key||col,C0[0],C0[1]),dt=st.dt;st.h=h;const BJ=window.BuddyJelly;
+    const shape=th=>{const c=Math.cos(th),s=Math.sin(th),bot=Math.max(0,s),tp=Math.max(0,-s),sc=Math.sign(c)*Math.pow(Math.abs(c),SH.pw),r=1+.03*BJ.swell(th,t,3);return[aa*sc*(1+SH.bot*bot)*(1-SH.top*tp*tp)*r,bb*s*r]};
     const jb=st.jb||(st.jb=BJ.create(30));BJ.step(jb,dt,{x:C0[0],y:C0[1],rot:ang,shape,reset:h*1.6},{k:52,d:3,soft:.9,smooth:.2,press:1.15,spRef:h*1.8,maxOff:h*.27,kmin:.2});
     if(!seated)BJ.trail(jb,dt,{count:4,r0:h*.075,k:55,kd:.86,kA:15,zeta:.6,fuse:3,inset:.58,spVis:h*1.4,gx:0,gy:0});else jb.tr=[],jb.hist=null;
     const jc=BJ.centroid(jb);let gcx=0,gcy=0;{const ca=Math.cos(ang),sa=Math.sin(ang);for(let i=0;i<30;i++){const q=shape(i/30*Math.PI*2);gcx+=C0[0]+q[0]*ca-q[1]*sa;gcy+=C0[1]+q[0]*sa+q[1]*ca}gcx/=30;gcy/=30}
@@ -88,8 +101,8 @@
     const arms=['L','R'].map(s=>{const sh=P('UpperArm'+s),e=P('LowerArm'+s),w=P('Palm2'+s),tip=P('Middle2'+s+'_end'),side=Math.sign((sh[0]-neck[0])*1)||(s==='L'?fx:-fx);
       const an=L2W(side*aa*.9,bb*.12);const hx0=(w[0]+tip[0])/2,hy0=(w[1]+tip[1])/2;
       let hx,hy,ex,ey;if(keep||ov(s)){hx=hx0;hy=hy0+hov;ex=e[0];ey=e[1]+hov}else{hx=an[0]+(hx0-sh[0])*1.05;hy=an[1]+(hy0-sh[1])*1.05;ex=an[0]+(e[0]-sh[0]);ey=an[1]+(e[1]-sh[1])}
-      let hp=st.hd[s];if(!hp||Math.hypot(hp[0]-hx,hp[1]-hy)>h*.6)hp=st.hd[s]=[hx,hy];if(keep||ov(s)){hp[0]=hx;hp[1]=hy;hp.v=[0,0]}else spring(hp,hx,hy,240,17,dt);
-      const H=[an[0]+(hp[0]-an[0])*armK,an[1]+(hp[1]-an[1])*armK],E=[an[0]+(ex-an[0])*armK,an[1]+(ey-an[1])*armK];
+      const F=followArm(st,s,hx,hy,ex,ey,!!(keep||ov(s)),h,dt);hx=F[0];hy=F[1];ex=F[2];ey=F[3];
+      const H=[an[0]+(hx-an[0])*armK,an[1]+(hy-an[1])*armK],E=[an[0]+(ex-an[0])*armK,an[1]+(ey-an[1])*armK];
       // Gal: nothing may stick out alone under the body (a hanging arm/hand read as a single leg): hands and elbows low in the middle are moved out to the sides
       {const ca=Math.cos(ang),sa=Math.sin(ang),fix=Q=>{const dx=Q[0]-jc[0],dy=Q[1]-jc[1];let lx=dx*ca+dy*sa,ly=-dx*sa+dy*ca;if(ly>bb*.42&&Math.abs(lx)<aa*.95){lx=(Math.sign(lx)||side)*aa*.95;ly=Math.min(ly,bb*.62)}else if(ly>bb*.62)ly=bb*.62;Q[0]=jc[0]+lx*ca-ly*sa;Q[1]=jc[1]+lx*sa+ly*ca};fix(H);fix(E)}
       return{s,an,E,H,z:(sh[2]+w[2])/2,front:ov(s)}});
@@ -123,7 +136,7 @@
     path();ctx.fill();
     if(o.furn)o.furn(ctx,1);
     // eyes + mouth in the upper part
-    const E0=tf(hc);ctx.save();ctx.translate(E0[0],E0[1]);ctx.rotate(ang);ctx.shadowColor=col;
+    const E0=followFace(st,tf(hc),jc,hr,dt);ctx.save();ctx.translate(E0[0],E0[1]);ctx.rotate(ang);ctx.shadowColor=col;
     if(o.extra==='party'){ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(-hr*.35,-hr*.92);ctx.lineTo(hr*.05,-hr*1.75);ctx.lineTo(hr*.38,-hr*.9);ctx.closePath();ctx.fillStyle='#000';ctx.fill();ctx.strokeStyle='#ff9ecf';ctx.stroke();ctx.fillStyle='#ffd34d';ctx.beginPath();ctx.arc(hr*.05,-hr*1.77,hr*.1,0,7);ctx.fill()}
     const look=(o.look??(.25*fx)),ec=o.eyeCol||col,ew=hr*.28,eh=hr*.5*(o.eyeH??1)*Math.max(.1,1-(o.blink||0));ctx.fillStyle=ec;ctx.strokeStyle=ec;ctx.shadowBlur=14;
     for(const sd of[-1,1]){const ex=sd*hr*.38+look*hr*.22,ey=hr*.02+(o.eyeY||0)*hr;ctx.beginPath();
@@ -291,5 +304,5 @@
       if(ao.phone){const P=n=>{const p=f[I[n]];return[x+p[0]*h*NORM,y+p[1]*h*NORM]},a=P('Palm2L'),b=P('Palm2R'),cx=(a[0]+b[0])/2,cy=(a[1]+b[1])/2-h*.01;c.save();c.lineWidth=lw;c.strokeStyle=col;c.fillStyle='#000';c.beginPath();c.roundRect?c.roundRect(cx-h*.1,cy-h*.05,h*.2,h*.1,h*.018):c.rect(cx-h*.1,cy-h*.05,h*.2,h*.1);c.fill();c.stroke();
         c.globalAlpha*=.3;c.fillStyle=col;c.fillRect(cx-h*.075,cy-h*.033,h*.15,h*.066);c.restore();for(const s of['L','R']){const w=P('Palm2'+s),tp=P('Middle2'+s+'_end');blob(c,(w[0]+tp[0])/2,(w[1]+tp[1])/2,h*.052,col,lw)}}};
     delete oo.lean;delete oo.squash;render(ctx,f,x,y,h,col,oo);const hd=f[I.Head],he=f[I.Head_end],S=h*NORM;return{head:[x+(hd[0]+he[0])/2*S*(o.flip?-1:1),y+(hd[1]+he[1])/2*S+lastHov,hrR*S],tilt:Math.atan2(he[0]-hd[0],-(he[1]-hd[1]))}}
-  window.BuddyNoodle={ok:true,SHAPES:Object.entries(SHAPES).map(([k,v])=>[k,v.n]),clips:Object.keys(D.clips),dur:n=>D.clips[n]?D.clips[n].n/D.clips[n].fps:0,draw,drawPose,act,acts:Object.keys(ACTS),headFrac};
+  window.BuddyNoodle={ok:true,SHAPES:Object.entries(SHAPES).map(([k,v])=>[k,v.n]),clips:Object.keys(D.clips),dur:n=>D.clips[n]?D.clips[n].n/D.clips[n].fps:0,draw,drawPose,act,impulse,acts:Object.keys(ACTS),headFrac};
 })();

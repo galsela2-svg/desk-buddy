@@ -238,20 +238,24 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=9af7bdc86cbd"></script>
-<script src="figure.js?v=9af7bdc86cbd"></script>
+<script src="motion.js?v=5598ef73b6ba"></script>
+<script src="look.js?v=5598ef73b6ba"></script>
+<script src="figure.js?v=5598ef73b6ba"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=9af7bdc86cbd"></script>
-<script src="noodle-data.js?v=9af7bdc86cbd"></script>
-<script src="jelly.js?v=9af7bdc86cbd"></script>
-<script src="noodle.js?v=9af7bdc86cbd"></script>
-<script src="news.js?v=9af7bdc86cbd"></script>
-<script src="side.js?v=9af7bdc86cbd"></script>
+<script src="anim.js?v=5598ef73b6ba"></script>
+<script src="noodle-data.js?v=5598ef73b6ba"></script>
+<script src="jelly.js?v=5598ef73b6ba"></script>
+<script src="noodle.js?v=5598ef73b6ba"></script>
+<script src="news.js?v=5598ef73b6ba"></script>
+<script src="side.js?v=5598ef73b6ba"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
 const BL=window.BuddyLook;
+/* Motion engine (shared/motion.js): one clock, state weights, springs, noise and audio level for everything drawn here. GZ = gaze and lids
+   (look.js), BODY = body spring of the eyes and MG = the two eyes melting together (jelly.js). gx/gy/... below mirror GZ for old code. */
+const BM=window.BuddyMotion,STG=BM.createStage(),GZ=BL.createGaze(),BODY=window.BuddyJelly.createEnv();
 const C=document.getElementById('scr'),S=466,M=233;let X=C.getContext('2d');
 const dpr=Math.min(devicePixelRatio||1,3);C.width=S*dpr;C.height=S*dpr;const Y=X,O=document.createElement('canvas');O.width=C.width;O.height=C.height;const OX=O.getContext('2d');
 for(const c of[X,OX])c.setTransform(dpr,0,0,dpr,0,0);
@@ -309,7 +313,7 @@ function blobGo(p,o={}){const P=BPRE[p];if(!P||BLB)return false;if(p!=='swipe'&&
  BLB={...o,p,t0:now,d:P.d,dir:o.dir||(Math.random()<.5?1:-1),ang:o.ang??(-Math.PI/2+R(-.7,.7)),a0:o.a0??-Math.PI/2};
  if(p==='excited'||p==='ring')tone(500,900,.18,'sine',.04);return true}
 function blobSpin(){return blobGo('excited',{force:1})}
-let EBR={x:233,y:233,vx:0,vy:0,att:true,sq:0,sqv:0,va:0};let MG={k:0,v:0,dir:0,vx:0,vy:0,plx:0,ply:0},EYC=[],blinkP=-1,nextBlink=2000,oy=0,shakeA=0,lay={x:0,y:0,s:1},nextHabit=20000,busyU=0,focusEnd=0,fiveEnd=0,hi=0,card=null,pMood=null,cups=0,wx='',pHere=false,lastDream=0,dream=null,hugT=0,covered=false,tapTm=0,lastRain=0;
+let voiceAct='';const MG=window.BuddyJelly.createMerge();let EYC=[],blinkP=-1,nextBlink=2000,oy=0,shakeA=0,lay={x:0,y:0,s:1},nextHabit=20000,busyU=0,focusEnd=0,fiveEnd=0,hi=0,card=null,pMood=null,cups=0,wx='',pHere=false,lastDream=0,dream=null,hugT=0,covered=false,tapTm=0,lastRain=0;
 const ptrs=new Map();
 let fly=null,toast=null,flash=null,msg=null,inv=null,pickT=750,acc=0,parts=[],lastZ=0,tapN=0,tapT=0;
 const HIST=[{t:'בוקר טוב ☀️',m:492,f:1}];
@@ -390,29 +394,27 @@ function drop(x,y,s){X.beginPath();X.moveTo(x,y-s*.6);X.bezierCurveTo(x+s*.15,y-
    Eases in and out (~0.6 s) so it never snaps. */
 Object.defineProperty(window,'BuddyPupils',{configurable:true,get:()=>pupils});Object.defineProperty(window,'BuddySparkle',{configurable:true,get:()=>sparkle});Object.defineProperty(window,'BuddyPupilDil',{configurable:true,get:()=>pupilDil()});
 const PUPD={excited:.8,happy:.45,surprised:-.75,angry:-.7,worried:-.45,focus:-.25,sad:.35,sleepy:.4,mischief:.1,skeptic:-.2,confused:.1,squeeze:.3,press:.2,tall:-.3};let PDv=0,PDt=0;
-function pupilDil(){if(PDt===now)return PDv;const dt=Math.min(.1,Math.max(0,(now-(PDt||now))/1000));PDt=now;let f='neutral';try{f=face()}catch(e){}
- let tg=(PUPD[f]||0)+(emo.bliss||0)*.6+(emo.laugh||0)*.3-(emo.grump||0)*.5-(emo.tremble||0)*.6;if(mode==='five')tg=Math.max(tg,.8);tg=Math.max(-1,Math.min(1,tg));PDv+=(tg-PDv)*Math.min(1,dt*4);return PDv}
+function pupilDil(){if(PDt===now)return PDv;PDt=now;const dt=STG.clock.dt;
+ let tg=STG.pose.mix(PUPD)+(emo.bliss||0)*.6+(emo.laugh||0)*.3-(emo.grump||0)*.5-(emo.tremble||0)*.6;if(mode==='five')tg=Math.max(tg,.8);tg=Math.max(-1,Math.min(1,tg));PDv+=(tg-PDv)*BM.damp(4,dt);return PDv}
 function eye(dx,dy,kk){
  const side=dx<0?-1:1;{const mk=MG.k;if(mk){dx=MG.dir===0?dx*(1-.8*mk):(side===MG.dir?dx*(1-.18*mk):dx*(1-1.72*mk))}}
- const i=side<0?0:1,L=BL.layout(eyeStyle),s=lay.s,br=1+Math.sin(now/1400)*(mode==='sleep'?.04:.015),cl=Math.max(blinkFrac(),wink[i]);
- const as=1-side*(E.asym||0)*.45,etop=Math.max(0,Math.min(.9,E.top+side*(E.asym||0)*.5)),vx=Math.min(1,Math.abs(jx)),vy=Math.min(1,Math.abs(jy)),sx=Math.min(1.55,Math.max(.75,1+.6*vx-.28*vy+(jx*jvx<0?-.12*vx:0))),sy=Math.min(1.55,Math.max(.75,1+.6*vy-.28*vx));
- const dpN=Math.max(0,side*gx),dpF=Math.max(0,-side*gx),dpA=Math.min(1,Math.abs(gx)),w=E.w*s*L.w*kk*(1-.3*dpN-.06*dpF)*(1-.05*Math.abs(gy))*as*sx*VX.sx,h=E.h*s*L.h*kk*Math.max(.06,1-cl*.94)*br*as*sy*VX.sy*(1-.07*dpN)*(1-.12*Math.max(0,Math.abs(gy)-.2))*(1+VX.cur*Math.max(0,side*gx)*.06)*(1-VX.cur*Math.max(0,-side*gx)*.08);
+ const i=side<0?0:1,L=BL.layout(eyeStyle),s=lay.s,br=1+STG.breath,LD=GZ.lid[i],cl=Math.max(blinkFrac(i),wink[i]),pump=STG.pump();
+ const as=1-side*(E.asym||0)*.45,etop=Math.max(0,Math.min(.9,LD.top)),vx=Math.min(1,Math.abs(jx)),vy=Math.min(1,Math.abs(jy)),sx=Math.min(1.55,Math.max(.75,1+.6*vx-.28*vy+(jx*jvx<0?-.12*vx:0))),sy=Math.min(1.55,Math.max(.75,1+.6*vy-.28*vx));
+ const dpN=Math.max(0,side*gx),dpF=Math.max(0,-side*gx),dpA=Math.min(1,Math.abs(gx)),w=E.w*s*L.w*kk*(1-.3*dpN-.06*dpF)*(1-.05*Math.abs(gy))*as*sx*VX.sx*(1-BODY.s*.45)*(1+.03*pump),h=E.h*s*L.h*kk*Math.max(.06,1-cl*.94)*br*as*sy*VX.sy*(1+BODY.s)*(1+.13*pump)*(1-.07*dpN)*(1-.12*Math.max(0,Math.abs(gy)-.2))*(1+VX.cur*Math.max(0,side*gx)*.06)*(1-VX.cur*Math.max(0,-side*gx)*.08);
  const lag=-Math.sign(jx)*vx*E.w*L.w*.28,lagY=-Math.sign(jy)*vy*E.h*L.h*.22;
- const cx=M+lay.x+(dx+(gx+emoWob())*44+lag-side*dpN*16+side*dpF*4)*s+shakeA*Math.sin(now/22),cy=M+lay.y+(dy+gy*40+lagY)*s+oy+emoBob()*s+dx*s*VX.tilt;
+ const cx=M+lay.x+(dx+(gx+emoWob())*44+lag-side*dpN*16+side*dpF*4)*s+shakeX(),cy=M+lay.y+(dy+gy*40+lagY)*s+BODY.y+emoBob()*s+dx*s*VX.tilt;
  EYC[i]={x:cx,y:cy,w,h,f:now};
  X.fillStyle=ecol||eyeCol;X.strokeStyle=ecol||eyeCol;
  if(spec==='love'){heart(cx,cy+8*s,w*1.25*(1+.08*Math.sin(now/120)));return}
  if(spec==='drop'){X.fillStyle='#79c8ff';drop(cx,cy,w*1.1);return}
  if(spec==='dizzy'){X.lineWidth=9*s;X.lineCap='round';X.beginPath();for(let a=0;a<12.6;a+=.2){const r=a/12.6*w*.5,an=a+side*now/150;X.lineTo(cx+Math.cos(an)*r,cy+Math.sin(an)*r)}X.stroke();return}
- if(E.top>.93||cl>.9&&wink[i]>.9){X.lineWidth=9*s;X.lineCap='round';X.beginPath();if(emo.bliss>.3||emo.laugh>.3)X.arc(cx,cy+E.h*s*.2,Math.min(w,90*s)*.42,1.2*Math.PI,1.8*Math.PI);else X.arc(cx,cy-E.h*s*.25,Math.min(w,90*s)*.42,.25*Math.PI,.75*Math.PI);X.stroke();return}
+ if(LD.base>.93||cl>.9&&wink[i]>.9){X.lineWidth=9*s;X.lineCap='round';X.beginPath();if(emo.bliss>.3||emo.laugh>.3)X.arc(cx,cy+E.h*s*.2,Math.min(w,90*s)*.42,1.2*Math.PI,1.8*Math.PI);else X.arc(cx,cy-E.h*s*.25,Math.min(w,90*s)*.42,.25*Math.PI,.75*Math.PI);X.stroke();return}
  {const spd=Math.hypot(gvx*44,gvy*40)*s;if(spd>140){const a0=Math.min(1,(spd-140)/500);X.save();for(let k=3;k>=1;k--){X.globalAlpha=a0*(.5-k*.12);BL.drawEye(X,eyeStyle,cx-gvx*44*s*.014*k,cy-gvy*40*s*.014*k,w*(1-.06*k),h*(1-.1*k),Math.min(E.r*s*kk,w/2,h/2),{col:ecol||eyeCol,gx,gy,side,t:now/1000,pupil:pupils,dil:pupilDil()})}X.restore()}}
  // lids change the eye's own shape (clip), never paint over the screen (Gal)
  const F=L.fill||1,hh=h*F,ww=w*F;X.save();
- if(!/^pw/.test(eyeStyle)&&(etop>.01||Math.abs(E.tilt)>.01)){const yt=cy-hh/2+etop*hh,k=E.tilt*hh*.45,xi=cx-side*(w/2+4),xo=cx+side*(w/2+4);
-  X.beginPath();X.rect(-S,-S,S*3,S*3);X.moveTo(xi,yt+k);X.lineTo(xo,yt-k);X.lineTo(xo,cy-h);X.lineTo(xi,cy-h);X.closePath();X.clip('evenodd')}
- if(E.bot>.01){X.beginPath();X.rect(-S,-S,S*3,S*3);X.ellipse(cx,cy+hh/2+hh*(.55-E.bot),Math.max(ww,w*.6)*.85,hh*.55,0,0,7);X.clip('evenodd')}
+ BL.clipLids(X,/^pw/.test(eyeStyle)?{tilt:0,bot:LD.bot}:LD,{cx,cy,w,h,ww,hh,side,top:/^pw/.test(eyeStyle)?0:etop},S);
  BL.drawEye(X,eyeStyle,cx,cy,w,h,Math.min(E.r*s*kk,w/2,h/2),{col:ecol||eyeCol,gx,gy,side,t:now/1000,sparkle,lashes,pupil:pupils,dil:pupilDil()});
- if(w>20&&h>20&&!spec){/* Gal 2026-12-20: the shade jumped side to side with every tiny glance (sign of gx) = flicker. It now follows a slow, smoothed gaze and fades out near the centre. */const sk=side>0?'r':'l',sh=SHD[sk]+=(gx-SHD[sk])*.06,ex=Math.sign(sh)||1,sa=Math.min(1,Math.abs(sh)),g1=X.createLinearGradient(cx-ex*w*.1,cy,cx+ex*w*.62,cy+gy*h*.3);g1.addColorStop(0,'rgba(0,0,0,0)');g1.addColorStop(1,`rgba(0,0,0,${(.12+.4*sa)*Math.min(1,Math.abs(sh)*5)})`);X.globalCompositeOperation='source-atop';X.fillStyle=g1;X.fillRect(cx-w*.7,cy-h*.7,w*1.4,h*1.4);
+ if(w>20&&h>20&&!spec){/* Gal 2026-12-20: the shade jumped side to side with every tiny glance (sign of gx) = flicker. It now follows a slow, smoothed gaze and fades out near the centre. */const sk=side>0?'r':'l',sh=SHD[sk]+=(gx-SHD[sk])*BM.damp(3.7,STG.clock.dt),ex=Math.sign(sh)||1,sa=Math.min(1,Math.abs(sh)),g1=X.createLinearGradient(cx-ex*w*.1,cy,cx+ex*w*.62,cy+gy*h*.3);g1.addColorStop(0,'rgba(0,0,0,0)');g1.addColorStop(1,`rgba(0,0,0,${(.12+.4*sa)*Math.min(1,Math.abs(sh)*5)})`);X.globalCompositeOperation='source-atop';X.fillStyle=g1;X.fillRect(cx-w*.7,cy-h*.7,w*1.4,h*1.4);
   const g2=X.createRadialGradient(cx-w*.2-gx*w*.16,cy-h*.26-gy*h*.08,0,cx-w*.2-gx*w*.16,cy-h*.26-gy*h*.08,Math.min(w,h)*.3);g2.addColorStop(0,'rgba(255,255,255,.4)');g2.addColorStop(1,'rgba(255,255,255,0)');X.fillStyle=g2;X.fillRect(cx-w*.7,cy-h*.7,w*1.4,h*1.4);X.globalCompositeOperation='source-over'}
  X.restore()}
 function drawBridge(){const a=EYC[0],b=EYC[1],mk=Math.min(1,MG.k);if(!a||!b||a.f!==now||b.f!==now||mk<.14||spec||E.top>.35||(E.asym||0)>.3)return;
@@ -425,10 +427,10 @@ function drawBridge(){const a=EYC[0],b=EYC[1],mk=Math.min(1,MG.k);if(!a||!b||a.f
 let JE=null;
 function drawJellyEyes(){const BJ=window.BuddyJelly,Ls=BL.eyeLayout(eyeStyle);if(!BJ||MG.k<.42||Ls.length!==2||spec||E.top>.8||mode==='sleep'){if(JE)JE.init=false;return false}
  if(!JE)JE=BJ.create(32);const dtj=Math.min(.04,(now-(JE.lt||now-16))/1000)||.016;if(now-(JE.lt||0)>120)JE.init=false;JE.lt=now;
- const L=BL.layout(eyeStyle),s=lay.s,dxE=Math.abs(Ls[1][0])*(Ls[1][2]||1),mk=Math.min(1,MG.k),w=E.w*L.w*s,h=E.h*L.h*s,bq=BLB?(now-BLB.t0)/BLB.d:0,PB0=BLB&&BPRE[BLB.p],sh=PB0&&PB0.shp?PB0.shp(bq):{sx:1,sy:1},a=(dxE*s*(1-.8*mk)+w/2)*sh.sx,b=h/2*(1+.04*Math.sin(now/300))*sh.sy;
- if(PB0&&PB0.draw&&PB0.draw(bq,M+lay.x+gx*44*s,M+lay.y+gy*40*s+oy,b,s)){JE.lt=now;return true}
- const cx=M+lay.x+(gx+emoWob())*44*s+shakeA*Math.sin(now/22),cy=M+lay.y+(gy*40)*s+oy+emoBob()*s,P=(BLB&&BPRE[BLB.p])||{},J=P.jel||{k:70,d:3.4,soft:.85},T=P.tr||{k:26,neck:5},tt=now/1000;
- const shape=th=>{const c=Math.cos(th),sn=Math.sin(th),r=1+.025*Math.sin(3*th+tt*3.3)+.015*Math.sin(5*th-tt*4.1);return[a*Math.sign(c)*Math.pow(Math.abs(c),.78)*r,b*Math.sign(sn)*Math.pow(Math.abs(sn),.78)*r]};
+ const L=BL.layout(eyeStyle),s=lay.s,dxE=Math.abs(Ls[1][0])*(Ls[1][2]||1),mk=Math.min(1,MG.k),w=E.w*L.w*s,h=E.h*L.h*s,bq=BLB?(now-BLB.t0)/BLB.d:0,PB0=BLB&&BPRE[BLB.p],sh=PB0&&PB0.shp?PB0.shp(bq):{sx:1,sy:1},a=(dxE*s*(1-.8*mk)+w/2)*sh.sx,b=h/2*(1+.05*BM.fbm(STG.clock.t*.9,21,2)+.14*STG.pump())*(1+BODY.s)*sh.sy;
+ if(PB0&&PB0.draw&&PB0.draw(bq,M+lay.x+gx*44*s,M+lay.y+gy*40*s+BODY.y,b,s)){JE.lt=now;return true}
+ const cx=M+lay.x+(gx+emoWob())*44*s+shakeX(),cy=M+lay.y+(gy*40)*s+BODY.y+emoBob()*s,P=(BLB&&BPRE[BLB.p])||{},J=P.jel||{k:70,d:3.4,soft:.85},T=P.tr||{k:26,neck:5},tt=now/1000;
+ const shape=th=>{const c=Math.cos(th),sn=Math.sin(th),r=1+.045*BJ.swell(th,tt,5);return[a*Math.sign(c)*Math.pow(Math.abs(c),.78)*r,b*Math.sign(sn)*Math.pow(Math.abs(sn),.78)*r]};
  BJ.step(JE,dtj,{x:cx,y:cy,rot:0,shape,reset:260},{k:J.k,d:J.d,soft:Math.min(.85,J.soft),smooth:.3,press:1.3,spRef:480,maxOff:Math.max(a,b)*1.2,kmin:.22,d:J.d*.85});
  BJ.trail(JE,dtj,{count:5,r0:b*.48,k:T.k*1.6+40,kd:.86,kA:26,zeta:.6,fuse:2.6,inset:.55,gx:0,gy:1,spVis:170});
  X.save();X.fillStyle=ecol||eyeCol;BJ.path(X,JE);X.fill();BJ.trailPath(X,JE,c=>c.fill());
@@ -436,12 +438,9 @@ function drawJellyEyes(){const BJ=window.BuddyJelly,Ls=BL.eyeLayout(eyeStyle);if
  if(pupils&&BL.pupilAt&&JE.p.length){let mx=0,my=0;for(const q of JE.p){mx+=q.x;my+=q.y}mx/=JE.p.length;my/=JE.p.length;let hw=0,hh=0;for(const q of JE.p){hw=Math.max(hw,Math.abs(q.x-mx));hh=Math.max(hh,Math.abs(q.y-my))}
   const ew=E.w*L.w*s,R=Math.min(ew*(.25+.12*pupilDil()),hh*.5,hw*.32),sp=Math.max(R*1.1,Math.min(hw-R*1.5,(a-ew*.5)*.95)),py=my+Math.max(-.3,Math.min(.3,gy))*hh*.3;X.save();BJ.path(X,JE);X.clip();for(const sd of[-1,1]){const px=mx+sd*sp+Math.max(-.3,Math.min(.3,gx))*hw*.3,pa=Math.min(1,(mk-.42)/.2);BL.pupilAt(X,px,py,R,ecol||eyeCol,pa);if(sparkle&&BL.pupilShine)BL.pupilShine(X,px,py,R,pa)}X.restore()}
  X.restore();return true}
-function drawRemnant(){const mk=Math.min(1,MG.k);if(mk<.45||spec||mode==='sleep')return;const a=EYC[0],b=EYC[1];if(!a||!b||a.f!==now)return;
- const cx=(a.x+b.x)/2,cy=(a.y+b.y)/2,d=Math.hypot(EBR.x-cx,EBR.y-cy),bh=Math.min(a.h,b.h),r=bh*.2*Math.min(1,d/(bh*.5))*Math.min(1,(mk-.45)/.3);if(d<bh*.3||r<1)return;
- X.save();X.fillStyle=ecol||eyeCol;if(EBR.att){const ux=(EBR.x-cx)/d,uy=(EBR.y-cy)/d,nx=-uy,ny=ux,w0=bh*.26,w1=r*.75,pin=Math.max(.12,1-d/(BLB?BPRE[BLB.p].det:110)),m=[(cx+EBR.x)/2,(cy+EBR.y)/2],wm=Math.min(w0,w1)*pin;
-  X.beginPath();X.moveTo(cx+nx*w0,cy+ny*w0);X.quadraticCurveTo(m[0]+nx*(2*wm-(w0+w1)/2),m[1]+ny*(2*wm-(w0+w1)/2),EBR.x+nx*w1,EBR.y+ny*w1);X.lineTo(EBR.x-nx*w1,EBR.y-ny*w1);X.quadraticCurveTo(m[0]-nx*(2*wm-(w0+w1)/2),m[1]-ny*(2*wm-(w0+w1)/2),cx-nx*w0,cy-ny*w0);X.closePath();X.fill()}
- const sv=Math.min(.5,Math.hypot(EBR.vx,EBR.vy)/900);X.beginPath();X.ellipse(EBR.x,EBR.y,r*(1+sv),r/(1+sv),Math.atan2(EBR.vy,EBR.vx),0,7);X.fill();X.restore()}
-function blinkFrac(){if(blinkP<0)return 0;const p=(now-blinkP)/170;if(p>1){blinkP=-1;return 0}return Math.sin(p*Math.PI)}
+function blinkFrac(i=0){if(blinkP<0||now<blinkP)return 0;const v=BL.blinkAt(now-blinkP,i);if(v==null){blinkP=-1;return 0}return v}
+/* tremble: noise instead of a sine, so he shivers and doesn't buzz */
+const shakeX=()=>shakeA<.05?0:shakeA*1.5*BM.noise(now/26,31);
 /* Gal 2026-12-13: text near the top/bottom edge kept clear of the glow ring: moved inward and narrowed to the circle */
 function edgeFit(ctx,t,y,size,maxW,maxL,x){const wrap=w=>{const ws=String(t).split(' ');let L=[],c='';for(const wd of ws){const tt=c?c+' '+wd:wd;if(ctx.measureText(tt).width>w&&c){L.push(c);c=wd}else c=tt}L.push(c);return L.slice(0,maxL)};
  let L=wrap(maxW);if(x!==M||Math.abs(y-M)<90)return{L,y};const sg=y>M?1:-1,LIM=176,SR=198;
@@ -581,7 +580,7 @@ function draw(){
  if(!['menu','mood','home','sched','picker','snap','info','news','otp','qpick','qto','msg','remote'].includes(mode)&&!fb&&!robDemo&&MAL.a<.3)drawTops();
  if(bday&&topBig('bday')){X.save();X.translate(M+gx*12+150,130+lay.y*.15);X.rotate(.4);X.scale(.6,.6);X.fillStyle='#ff6fae';X.beginPath();X.moveTo(0,-30);X.lineTo(-42,62);X.lineTo(42,62);X.fill();
   X.fillStyle='#ffd34d';for(let i=0;i<3;i++){X.beginPath();X.arc(-14+i*14,10+i*16,6,0,7);X.fill()}X.beginPath();X.arc(0,-32,11,0,7);X.fill();X.restore()}
- if(mode==='snap'&&snap&&snap.view!=null){}else if(poopKick)drawKick();else if(robDemo&&RB&&RB.ok)drawRobDemo();else if(fb&&!scene)drawFB();else if(scene&&scene!=='group')drawWorld(X,0);else if(runHome&&now-runHome.t0<2100)drawRunHome(now-runHome.t0);else if(bodyV&&bodyState(now-bodyV.t0)){const st=bodyState(now-bodyV.t0);drawBody(X,animal,M+st.x,M+120,st.s,eyeCol,st)}else{X=OX;X.clearRect(0,0,S,S);if(!(mode==='msg'&&msg&&msg.img)){if(!drawJellyEyes()){for(const[dx,dy,k]of BL.eyeLayout(eyeStyle))eye(dx,dy,k);drawBridge()}}X=Y;const mx=MAL.a?malXf():null,dr=C.width/S;X.save();if(mx)X.setTransform(mx.k,0,0,mx.k,mx.tx*dr,mx.ty*dr);else X.setTransform(1,0,0,1,0,0);if(night&&mode==='sleep')X.globalAlpha=.55;X.shadowColor=ecol||eyeCol;X.shadowBlur=26*(C.width/S);X.drawImage(O,0,0);X.shadowBlur=0;X.restore();if(mx){X.save();X.translate(mx.tx,mx.ty);X.scale(mx.k,mx.k)}drawBlush();drawMouth();drawSweat();drawHol();drawPoop();if(typeof nbDraw==='function')nbDraw();if(mx)X.restore()}
+ if(mode==='snap'&&snap&&snap.view!=null){}else if(poopKick)drawKick();else if(robDemo&&RB&&RB.ok)drawRobDemo();else if(fb&&!scene)drawFB();else if(scene&&scene!=='group')drawWorld(X,0);else if(runHome&&now-runHome.t0<2100)drawRunHome(now-runHome.t0);else if(bodyV&&bodyState(now-bodyV.t0)){const st=bodyState(now-bodyV.t0);drawBody(X,animal,M+st.x,M+120,st.s,eyeCol,st)}else{X=OX;X.clearRect(0,0,S,S);if(!(mode==='msg'&&msg&&msg.img)){if(!drawJellyEyes()){for(const[dx,dy,k]of BL.eyeLayout(eyeStyle))eye(dx,dy,k);drawBridge()}}X=Y;const mx=MAL.a?malXf():null,dr=C.width/S;X.save();if(mx)X.setTransform(mx.k,0,0,mx.k,mx.tx*dr,mx.ty*dr);else X.setTransform(1,0,0,1,0,0);if(night)X.globalAlpha=1-.45*STG.act.weight('sleep');X.shadowColor=ecol||eyeCol;X.shadowBlur=26*(C.width/S);X.drawImage(O,0,0);X.shadowBlur=0;X.restore();if(mx){X.save();X.translate(mx.tx,mx.ty);X.scale(mx.k,mx.k)}drawBlush();drawMouth();drawSweat();drawHol();drawPoop();if(typeof nbDraw==='function')nbDraw();if(mx)X.restore()}
  drawScrFx();drawBolts();if(window.__dlv)window.__dlv(X);
  if(fly){const p=flyPos();X.fillStyle='#fff';X.beginPath();X.arc(p[0],p[1],5,0,7);X.fill();X.fillStyle='rgba(255,255,255,.35)';const f=Math.sin(now/15)*4;X.beginPath();X.ellipse(p[0]-5,p[1]-4-f,6,3,.5,0,7);X.ellipse(p[0]+5,p[1]-4-f,6,3,-.5,0,7);X.fill()}
  if(mode==='notify'){drawEnvelope(M,M+120+Math.sin(now/260)*6,.9,`rgb(${msgRGB()})`,0);txt(msg&&msg.from?`מ${msg.from}`:'הודעה חדשה · הקש/י לפתיחה',M+190,18,`rgba(${msgRGB()},.95)`,260)}
@@ -605,13 +604,13 @@ function draw(){
   if(card.y){btn(M+80,M+150,40,card.y,'#2f9e63',18);btn(M-80,M+150,40,card.n||'אחר כך','#444',16)}}
  if(dream&&mode==='sleep'){const a=Math.min(1,(dream.u-now)/500,(now-dream.s)/500);X.globalAlpha=Math.max(0,a);X.fillStyle='rgba(255,255,255,.18)';[[M+50,M-50,7],[M+72,M-78,11]].forEach(([x,y,r])=>{X.beginPath();X.arc(x,y,r,0,7);X.fill()});X.beginPath();X.arc(M+112,M-124,44,0,7);X.fill();X.font='44px system-ui';X.textAlign='center';X.textBaseline='middle';X.fillText(dream.e,M+112,M-122);X.globalAlpha=1}
  if(thought&&now<thought.u&&mode==='idle'&&!scene){X.fillStyle='rgba(255,255,255,.18)';[[M+50,M-50,7],[M+72,M-78,11]].forEach(([x,y,r])=>{X.beginPath();X.arc(x,y,r,0,7);X.fill()});X.beginPath();X.arc(M+112,M-124,44,0,7);X.fill();X.font='44px system-ui';X.textAlign='center';X.textBaseline='middle';X.fillText(thought.e,M+112,M-122)}
- if(wx==='hot'&&['idle','focus'].includes(mode)&&!spec){const cy=M+gy*40+oy;X.fillStyle='#111';X.strokeStyle='#333';X.lineWidth=6;for(const sd of[-1,1]){const cx=M+sd*86+gx*44;rr(cx-68,cy-62,136,124,34);X.fill();X.stroke();X.fillStyle='rgba(255,255,255,.35)';X.beginPath();X.moveTo(cx-40,cy-30);X.lineTo(cx-20,cy-30);X.lineTo(cx-48,cy+10);X.lineTo(cx-56,cy);X.fill();X.fillStyle='#111'}X.fillRect(M-22+gx*44,cy-30,44,10)}
+ if(wx==='hot'&&['idle','focus'].includes(mode)&&!spec){const cy=M+gy*40+BODY.y;X.fillStyle='#111';X.strokeStyle='#333';X.lineWidth=6;for(const sd of[-1,1]){const cx=M+sd*86+gx*44;rr(cx-68,cy-62,136,124,34);X.fill();X.stroke();X.fillStyle='rgba(255,255,255,.35)';X.beginPath();X.moveTo(cx-40,cy-30);X.lineTo(cx-20,cy-30);X.lineTo(cx-48,cy+10);X.lineTo(cx-56,cy);X.fill();X.fillStyle='#111'}X.fillRect(M-22+gx*44,cy-30,44,10)}
  if(wx==='rain'){X.strokeStyle='rgba(121,200,255,.55)';X.lineWidth=3;for(const p of parts)if(p.k==='r'){X.beginPath();X.moveTo(p.x,p.y);X.lineTo(p.x-4,p.y+16);X.stroke()}}
  if(covered){X.fillStyle='rgba(0,0,0,.92)';X.fillRect(0,0,S,S)}
  for(const p of parts){if(p.k==='r')continue;X.globalAlpha=Math.max(0,Math.min(1,p.l));X.fillStyle=p.c;if(p.k==='h')heart(p.x,p.y,p.s);else if(p.k==='z'){X.font=`700 ${p.s}px Rubik`;X.fillText('z',p.x,p.y)}else if(p.k==='ha'){X.font=`700 ${p.s}px Rubik`;X.textAlign='center';X.fillText(p.t||'חח',p.x,p.y)}else X.fillRect(p.x,p.y,p.s,p.s*.6)}
  X.globalAlpha=1;
  drawRingL();
- if(BA&&BA.ok&&!covered)BA.draw(X,now,eyeCol);
+ if(BA&&BA.ok&&!covered)BA.draw(X,now,eyeCol,STG.sync());
  if(rdOn())drawRead();else if(toast&&now<toast.u){X.globalAlpha=Math.min(1,(toast.u-now)/300);(toast===ASKT&&['idle','sleep','focus'].includes(mode))?txt(toast.t,M+110,22,'#fff',214):txt(toast.t,['idle','sleep','focus'].includes(mode)?M+150:M-190,24,'#fff',260);X.globalAlpha=1}
  X.restore()}
 function drawMsg(m){if(m.img){const im=m.img,k=Math.max(S/im.width,S/im.height);X.drawImage(im,M-im.width*k/2,M-im.height*k/2,im.width*k,im.height*k)}
@@ -637,8 +636,14 @@ function watchdog(){if(mode!==modeWas){modeWas=mode;modeT=now}if(scene!==sceneWa
  if(['waiting','five','card','notify'].includes(mode)&&now-modeT>25000){back();msg=null}
  if(scene&&now-sceneT>45000){try{endScene()}catch(e){scene=null}}
  if(fb&&now-fb.t0>fb.d+3000)fb=null;if(runHome&&now-runHome.t0>6000)runHome=null}
+/* what the stage should show now; the director turns it into weights, so no face or activity ever switches in one frame */
+const EKEYS=Object.keys(P.neutral),ESP={x:0,v:0};
+function actNow(){if(mode==='sleep')return'sleep';if(voiceAct)return voiceAct;if(mode==='focus'||ret==='focus')return'focus';return busyAny()?'busy':'idle'}
+function stageUp(){const f=face();STG.pose.to(P[f]?f:'neutral',petting&&f==='asleep'?.45:covered?.12:undefined);STG.act.to(actNow());STG.step()}
+/* a sudden feeling also hits the body: a push on the jelly, + stretches up, - squashes */
+STG.pose.onChange=n=>{const k={surprised:1.5,awe:1.6,excited:1.1,glee:.8,scared:1.2,angry:-1,furious:-1.4,squeeze:-1.2,annoyed:-.5,sad:-.4}[n];if(k){window.BuddyJelly.kickEnv(BODY,k);if(JE)window.BuddyJelly.impulse(JE,0,-k*70)}};
 function update(dt){if(typeof nbUpdate==='function')nbUpdate(dt);
- watchdog();envTick();poopTick();emoTick(dt);tickleTick(dt);const T=emoShape(P[face()]||P.neutral),sd=Math.min(dt,.033);for(const n in E){const st=(n==='w'||n==='h'||n==='r'||n==='asym')?260:340,dm=(n==='w'||n==='h'||n==='r'||n==='asym')?17:30;EV[n]+=((T[n]??0)-E[n])*st*sd-EV[n]*dm*sd;E[n]+=EV[n]*sd}
+ watchdog();envTick();poopTick();emoTick(dt);tickleTick(dt);stageUp();const T=emoShape(STG.pose.mixAll(P,EKEYS,P.neutral));for(const n of EKEYS){const sz=n==='w'||n==='h'||n==='r'||n==='asym';ESP.x=E[n];ESP.v=EV[n];BM.springStep(ESP,'x','v',T[n]??0,sz?260:340,sz?17:30,dt);E[n]=ESP.x;EV[n]=ESP.v}
  {const g=Math.min(1,emo.grump*1.4);ecol=g>.02?mixHex(eyeCol,'#ff3b30',g):eyeCol;if(g>.3)shakeA=Math.max(shakeA,3.2*g)}
  for(let i=0;i<2;i++)wink[i]+=((now<winkU[i]?1:0)-wink[i])*Math.min(1,dt*18);
  if(spec&&now>specU)spec=null;
@@ -659,18 +664,12 @@ function update(dt){if(typeof nbUpdate==='function')nbUpdate(dt);
   mscan.a=-Math.PI/2+mscan.i*2*Math.PI/n;tgx=Math.cos(mscan.a)*1.15;tgy=Math.sin(mscan.a)*1.05}
  else if(mode==='focus'){if(now>nextSac){tgx=R(-.15,.15);tgy=.25;nextSac=now+R(2500,6000)}}
  else if(now>nextSac){if(Math.random()<.4){tgx=0;tgy=0}else{tgx=R(-.8,.8);tgy=R(-.5,.45)}if(mode==='idle'&&Math.random()<.18)hop(R(6,14));if(mode==='idle'&&now>tmpU&&Math.random()<.07)tmp(pick(['skeptic','confused','mischief']),R(700,1300));nextSac=now+R(450,2200)}
- {const sd=Math.min(dt,.033);gvx+=(tgx-gx)*190*sd-gvx*15*sd;gvy+=(tgy-gy)*190*sd-gvy*15*sd;gx+=gvx*sd;gy+=gvy*sd;const cl=v=>Math.max(-1,Math.min(1,v));jvx+=(cl(gvx*.085)-jx)*300*sd-jvx*9*sd;jvy+=(cl(gvy*.085)-jy)*300*sd-jvy*9*sd;jx+=jvx*sd;jy+=jvy*sd}
+ {BL.stepGaze(GZ,tgx+STG.drift[0],tgy+STG.drift[1],dt);BL.stepLids(GZ,E,STG.clock.t,dt);gx=GZ.x;gy=GZ.y;gvx=GZ.vx;gvy=GZ.vy;jx=GZ.jx;jy=GZ.jy;jvx=GZ.jvx;jvy=GZ.jvy}
  {// liquid merge (Gal): when the eyes travel fast the trailing eye flows into the leading one, then they split with a bounce
-  const sd=Math.min(dt,.033)||.016,lvx=(lay.x-MG.plx)/sd,lvy=(lay.y-MG.ply)/sd;MG.plx=lay.x;MG.ply=lay.y;MG.vx+=(lvx-MG.vx)*Math.min(1,sd*12);MG.vy+=(lvy-MG.vy)*Math.min(1,sd*12);
   // Gal: never merge on normal gaze moves in the middle; only a fast move that also shrinks toward a side, or a blob moment
-  const sp=Math.hypot(MG.vx,MG.vy),ok=mode!=='sleep'&&!spec&&E.top<.8&&BL.eyeLayout(eyeStyle).length===2,bq=BLB?(now-BLB.t0)/BLB.d:-1,mw=BLB&&BPRE[BLB.p].mw||[.04,BLB&&BLB.p==='switch'?.7:BLB&&BLB.p==='tour'?.9:.86],forced=bq>=mw[0]&&bq<mw[1];
-  const tg=!ok?0:forced?1:(lay.s<.85&&sp>160)?Math.min(1,(sp-160)/260):0;
-  if(forced)MG.dir=Math.abs(MG.vx)>40?Math.sign(MG.vx):0;else if(sp>160)MG.dir=Math.abs(MG.vx)>Math.abs(MG.vy)*.6?Math.sign(MG.vx):0;MG.v+=(tg-MG.k)*140*sd-MG.v*8*sd;MG.k=Math.max(-.22,Math.min(1.05,MG.k+MG.v*sd));
-  // jelly squash of the merged blob along its velocity (spring overshoots into a splat when it stops) + liquid remnant that lags, necks, detaches, is reabsorbed
-  const P=BLB?BPRE[BLB.p]:{rk:50,rd:7,det:110},cx=M+lay.x,cy=M+lay.y;if(sp>60)EBR.va=Math.atan2(MG.vy,MG.vx);EBR.sqv+=((Math.min(.3,sp/1000)*Math.max(0,MG.k)-EBR.sq)*160-EBR.sqv*8)*sd;EBR.sq+=EBR.sqv*sd;
-  if(MG.k<.35){EBR.x=cx;EBR.y=cy;EBR.vx=EBR.vy=0;EBR.att=true}else{const rk=P.rk*(EBR.att?1:2.2);EBR.vx+=((cx-EBR.x)*rk-EBR.vx*P.rd)*sd;EBR.vy+=((cy-EBR.y)*rk-EBR.vy*P.rd)*sd;EBR.x+=EBR.vx*sd;EBR.y+=EBR.vy*sd;
-   const d=Math.hypot(EBR.x-cx,EBR.y-cy);if(EBR.att&&d>P.det)EBR.att=false;else if(!EBR.att&&d<26*lay.s){EBR.att=true;jvx+=(EBR.vx>0?1:-1)*3;oy-=3}}}
- oy+=-oy*Math.min(1,dt*7);shakeA*=Math.max(0,1-dt*2.5);
+  const ok=mode!=='sleep'&&!spec&&E.top<.8&&BL.eyeLayout(eyeStyle).length===2,bq=BLB?(now-BLB.t0)/BLB.d:-1,mw=BLB&&BPRE[BLB.p].mw||[.04,BLB&&BLB.p==='switch'?.7:BLB&&BLB.p==='tour'?.9:.86];
+  window.BuddyJelly.stepMerge(MG,lay.x,lay.y,dt,{ok,forced:bq>=mw[0]&&bq<mw[1],small:lay.s<.85})}
+ oy-=oy*BM.damp(7,dt);shakeA*=1-BM.damp(2.5,dt);window.BuddyJelly.stepEnv(BODY,oy,dt);
  const up=['qpick','qto'].includes(mode)?{y:0,s:.3}:mode==='remote'?(()=>{const bp=60000/(((window.__L2||{}).mus||{}).bpm||110),ph=now/bp*Math.PI,lo=rmView()==='pl';if(rmView()==='bare')return{x:Math.sin(ph/2)*26,y:-Math.abs(Math.sin(ph))*12,s:1};return{x:Math.sin(ph/2)*22,y:(lo?172:-150)-Math.abs(Math.sin(ph))*6,s:lo?.22:.27}})():mode==='card'&&card&&card.pack?{y:-158,s:.28}:mode==='info'?infoSpot():mode==='snap'?(snap&&snap.phase?{y:-150,s:.3}:{y:-70,s:.62}):mode==='notify'?{y:-40,s:.85}:mode==='picker'?{y:-150,s:.36}:mode==='sched'?{y:-158,s:.28}:mode==='home'&&HM.sel!=null?{y:-128,s:.34}:['menu','mood','home','sched'].includes(mode)?{y:0,s:.3}:mode==='hist'?{x:-118,y:112,s:.34}:(mode==='msg'&&msg&&!msg.img)?{x:0,y:-150,s:.3}:['msg','invite','waiting','five','card'].includes(mode)?{y:-125,s:.46}:{y:0,s:1};
  if(['menu','mood','home','sched'].includes(mode)&&mscan.a!=null&&up&&typeof up==='object'){up.x=(up.x||0)+Math.cos(mscan.a)*34;up.y=(up.y||0)+Math.sin(mscan.a)*34}
  if(runHome){const e=now-runHome.t0;if(e<1950)up.y=-20,up.s=.12;else if(e>2400){runHome=null;tmp('excited',1300);hop(30);toastS('הנה אני!',1500);emo.pant=1;glowSet('255,200,120',.9)}}
@@ -696,7 +695,7 @@ function update(dt){if(typeof nbUpdate==='function')nbUpdate(dt);
  if(alertQ.length&&curLv()<4){alertQ.shift()()}
  if(dayRun||(window.__brainOn&&Date.now()<window.__brainOn)){}else if(!scene&&!BLB&&present&&mode==='idle'&&!petting&&!fly&&now>nextScene&&now>busyU&&!covered){startScene();return}
  if(!dayRun&&!(window.__brainOn&&Date.now()<window.__brainOn)&&!scene&&present&&mode==='idle'&&!petting&&!fly&&!BLB&&!LEAK&&now>nextHabit&&now>busyU&&!malHold())habit()}
-function loop(t){const dt=Math.min(.05,(t-now)/1000||0);now=t;update(dt);updWorld();planTick();draw();drawMini();requestAnimationFrame(loop)}
+function loop(t){const dt=STG.tick(t);now=t;update(dt);updWorld();planTick();draw();drawMini();requestAnimationFrame(loop)}
 
 const HAB={
  sneeze(){busyU=now+2200;say('אה... <b>אפצ\'י!</b> (הרגל אקראי)');tmp('sleepy',700);gzU=now+700;gzx=0;gzy=-.6;
@@ -732,7 +731,7 @@ function emoShape(T){const t={...T},L=Math.min(1,emo.laugh);
  return t}
 const emoBob=()=>-Math.abs(Math.sin(now/75))*12*Math.min(1,emo.laugh);
 const emoWob=()=>Math.sin(now/95)*.9*emo.wobble;
-function drawBlush(){if(emo.blush<.03)return;const s=lay.s;X.fillStyle=`rgba(255,120,160,${.5*Math.min(1,emo.blush)})`;for(const sd of[-1,1]){X.beginPath();X.ellipse(M+lay.x+(sd*96+gx*44)*s,M+lay.y+(gy*40+E.h*.62)*s+oy,30*s,13*s,0,0,7);X.fill()}}
+function drawBlush(){if(emo.blush<.03)return;const s=lay.s;X.fillStyle=`rgba(255,120,160,${.5*Math.min(1,emo.blush)})`;for(const sd of[-1,1]){X.beginPath();X.ellipse(M+lay.x+(sd*96+gx*44)*s,M+lay.y+(gy*40+E.h*.62)*s+BODY.y,30*s,13*s,0,0,7);X.fill()}}
 /* extra small habits */
 Object.assign(HAB,{
  hum(){busyU=now+3200;tmp('happy',3000);emo.content=.6;say('<b>מזמזם</b> לעצמו מנגינה');[523,587,659,587,784].forEach((f,i)=>setTimeout(()=>{tone(f,f,.28,'triangle',.05);parts.push({k:'ha',t:'♪',x:M+R(40,120),y:M-40,vx:R(5,25),vy:-60,l:1.4,s:30,c:'#9ff3e1'})},i*420))},
@@ -1094,7 +1093,7 @@ C.addEventListener('pointerdown',()=>{uT=now},true);C.addEventListener('touchsta
 document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('[data-fr],[data-vis],[data-fb],[data-s],[data-hb],#robLib button,#robQuick button,[data-g]'))uT=now},true);
 function isBusy(){return !!(fb||(scene&&scene!=='group')||stay||bodyV||layO)}
 function stopAll(){actEpoch++;fb=null;if(scene||stay)endScene();stay=null;bodyV=null;layO=null;hfx=null;busyU=0;gzU=0;tmpU=0;if(spec!=='dizzy')spec=null;emo.grump=0;fly=null;thought=null}
-let busyT=0;function busyTap(){if(now-busyT<6000){busyT=0;stopAll();callHome();setTimeout(()=>toastS('טוב טוב, הגעתי! 👀',1600),2500);return}busyT=now;toastS(pick(stay?['רגע! אני בביקור! 🐾','עוד חמש דקות, נו!']:scene?['אנחנו באמצע משחק! 🎈','רגע, זה התור שלי!']:['רגע! אני באמצע! 😤','שניה... אני עסוק']),2000);tone(300,220,.12,'triangle',.05);say('הקשה אחת כשהוא עסוק = <b>תגובה מצחיקה</b>. הקשה שנייה ברצף = הוא רץ אליך מרחוק וחוזר לעיניים.')}
+let busyT=0;function busyTap(){if(RB&&RB.impulse)RB.impulse((Math.random()-.5)*1.2,.9);if(now-busyT<6000){busyT=0;stopAll();callHome();setTimeout(()=>toastS('טוב טוב, הגעתי! 👀',1600),2500);return}busyT=now;toastS(pick(stay?['רגע! אני בביקור! 🐾','עוד חמש דקות, נו!']:scene?['אנחנו באמצע משחק! 🎈','רגע, זה התור שלי!']:['רגע! אני באמצע! 😤','שניה... אני עסוק']),2000);tone(300,220,.12,'triangle',.05);say('הקשה אחת כשהוא עסוק = <b>תגובה מצחיקה</b>. הקשה שנייה ברצף = הוא רץ אליך מרחוק וחוזר לעיניים.')}
 function callHome(){endScene();bodyV=null;runHome={t0:now,from:Math.random()<.5?-1:1};busyU=now+3200;voice();
  say('קראת לו, והוא <b>רץ אליך מרחוק</b> עד שנשארות רק העיניים.')}
 function drawRunHome(e){const BN=RB;if(!(BN&&BN.ok&&BN.act)){runHome=null;return}const k=Math.min(1,e/1700),ek=k*k*(3-2*k),f=runHome.from,sc=.16+ek*1.29,FH=112*sc*FIGK/BN.headFrac;
@@ -1203,20 +1202,21 @@ function faintWake(how){if(!faint||now-faint.t0<1200)return;setTimeout(()=>tmp('
     setTimeout(()=>{emo.grump=0;emo.laugh=.9;tmp('happy',1500);toastS('חחח… טוב, היה מצחיק 😆',1800)},2400)}else{emo.laugh=.5;tmp('happy',1200);toastS('אה… זה שוב את/ה 😅',1600)}}]]);
  say(`התעורר (${how}) <b>מבולבל</b>: מסתכל לצדדים ושואל מה קרה. לפעמים מתעצבן ושואל אם דגדגת אותו למוות, ואז צוחק.`)}
 let mouthE=null,mouthEA=0;function smile(k='smile',ms=2200){mouthE={k,u:now+ms}}
-function drawMouthE(){const on=mouthE&&now<mouthE.u&&mouthA<.05&&!faint&&mode!=='sleep';mouthEA+=((on?1:0)-mouthEA)*Math.min(1,.06*16);if(mouthEA<.03)return;const k=mouthE.k,s=lay.s,a=mouthEA,x=M+lay.x+gx*44*s,y=M+lay.y+(gy*40+E.h*.5+28)*s+oy;
+function drawMouthE(){const on=mouthE&&now<mouthE.u&&mouthA<.05&&!faint&&mode!=='sleep';mouthEA+=((on?1:0)-mouthEA)*BM.damp(60,STG.clock.dt);if(mouthEA<.03)return;const k=mouthE.k,s=lay.s,a=mouthEA,x=M+lay.x+gx*44*s,y=M+lay.y+(gy*40+E.h*.5+28)*s+BODY.y;
  X.save();X.globalAlpha=a;X.strokeStyle=eyeCol;X.fillStyle='#120608';X.lineWidth=6*s;X.lineCap='round';
  if(k==='smile'){X.beginPath();X.arc(x,y-20*s,42*s,.2*Math.PI,.8*Math.PI);X.stroke()}
  else if(k==='grin'){X.beginPath();X.moveTo(x-46*s,y-8*s);X.quadraticCurveTo(x,y+42*s,x+46*s,y-8*s);X.closePath();X.fill();X.stroke()}
  else if(k==='open'){X.beginPath();X.moveTo(x-30*s,y-4*s);X.quadraticCurveTo(x,y+30*s,x+30*s,y-4*s);X.closePath();X.fillStyle='#120608';X.fill();X.stroke()}
  else if(k==='o'){X.beginPath();X.ellipse(x,y+2*s,9*s,11*s,0,0,7);X.stroke()}
+ else if(k==='talk'){/* lips follow the audio level: a small line when quiet, round when loud */const L=STG.audio.level;X.beginPath();X.ellipse(x,y+2*s,(15-4*L)*s,(1.5+15*L)*s,0,0,7);X.fill();X.stroke()}
  else if(k==='smirk'){X.beginPath();X.moveTo(x-30*s,y);X.quadraticCurveTo(x+8*s,y+16*s,x+36*s,y-14*s);X.stroke()}
  X.restore()}
-function drawMouth(){if(rdOn())return;drawMouthE();if(mouthA<.03||faint)return;const s=lay.s,k=mouthA,o=.45+.55*Math.abs(Math.sin(now/75)),w=62*s*k,h=(14+30*o*Math.min(1,emo.laugh+.2))*s*k,x=M+lay.x+gx*44*s,y=M+lay.y+(gy*40+E.h*.5+30)*s+oy+emoBob()*s;
+function drawMouth(){if(rdOn())return;drawMouthE();if(mouthA<.03||faint)return;const s=lay.s,k=mouthA,o=.45+.55*Math.abs(Math.sin(now/75)),w=62*s*k,h=(14+30*o*Math.min(1,emo.laugh+.2))*s*k,x=M+lay.x+gx*44*s,y=M+lay.y+(gy*40+E.h*.5+30)*s+BODY.y+emoBob()*s;
  X.save();X.beginPath();X.moveTo(x-w/2,y);X.quadraticCurveTo(x,y-h*.25,x+w/2,y);X.quadraticCurveTo(x+w/2,y+h,x,y+h);X.quadraticCurveTo(x-w/2,y+h,x-w/2,y);X.closePath();
  X.fillStyle='#120608';X.fill();X.lineWidth=5*s;X.strokeStyle=eyeCol;X.stroke();X.restore()}
-function drawSweat(){if(sweatA>.04){const s=lay.s;X.fillStyle=`rgba(140,210,255,${.85*Math.min(1,sweatA)})`;for(const sd of[-1,1])for(let i=0;i<2;i++){const p=((now/1000)*.7+i*.5+(sd>0?.25:0))%1;drop(M+lay.x+(sd*(150+i*14)+gx*44)*s,M+lay.y+(-60+p*130)*s+oy,(16+i*4)*s*Math.min(1,sweatA))}}
+function drawSweat(){if(sweatA>.04){const s=lay.s;X.fillStyle=`rgba(140,210,255,${.85*Math.min(1,sweatA)})`;for(const sd of[-1,1])for(let i=0;i<2;i++){const p=((now/1000)*.7+i*.5+(sd>0?.25:0))%1;drop(M+lay.x+(sd*(150+i*14)+gx*44)*s,M+lay.y+(-60+p*130)*s+BODY.y,(16+i*4)*s*Math.min(1,sweatA))}}
  if(redA>.04){const g=X.createRadialGradient(M,M,60,M,M,M);g.addColorStop(0,`rgba(255,40,40,${.22*redA})`);g.addColorStop(1,'rgba(255,40,40,0)');X.fillStyle=g;X.fillRect(0,0,S,S)}
- if(faint){X.fillStyle='#ffd34d';for(let i=0;i<3;i++){const a=now/500+i*2.1;X.font='26px system-ui';X.textAlign='center';X.fillText('⭐',M+lay.x+Math.cos(a)*120,M-120+Math.sin(a)*22+oy)}}}
+ if(faint){X.fillStyle='#ffd34d';for(let i=0;i<3;i++){const a=now/500+i*2.1;X.font='26px system-ui';X.textAlign='center';X.fillText('⭐',M+lay.x+Math.cos(a)*120,M-120+Math.sin(a)*22+BODY.y)}}}
 
 /* ---------- holiday reactions (sometimes, not all day) ---------- */
 let hfx=null,foodC=null;
@@ -1237,7 +1237,7 @@ const HOLFX={
  fast(){hfx={k:'rumble',t0:now,u:now+3500};shakeA=5;tmp('sleepy',2500);toastS(pick(['גרררר... 🫃','הבטן מקרקרת...','עוד כמה שעות... 💪']),2000);tone(90,60,.6,'sawtooth',.03);say('<b>יום צום</b>: הבטן מקרקרת, קצת עייף, ולא מזכיר אוכל.')},
  mem(){}};
 function holReact(){if(store.holFx===false)return false;const id=holId(curHol());if(id&&HOLFX[id]&&id!=='mem'){HOLFX[id]();return true}return false}
-function drawHol(){const id=holId(curHol()),s=lay.s,ex=M+lay.x+gx*44*s,ey=M+lay.y+gy*40*s+oy;
+function drawHol(){const id=holId(curHol()),s=lay.s,ex=M+lay.x+gx*44*s,ey=M+lay.y+gy*40*s+BODY.y;
  if(false){const n=chanN(),bx=M,by=M+208;X.strokeStyle='rgba(255,216,138,.8)';X.lineWidth=3;X.beginPath();X.moveTo(bx-70,by);X.lineTo(bx+70,by);X.moveTo(bx,by);X.lineTo(bx,by+12);X.stroke();
   for(let i=0;i<9;i++){const x=bx-64+i*16,sh=i===4,top=by-(sh?22:14);X.beginPath();X.moveTo(x,by);X.lineTo(x,top);X.stroke();const ci=i<4?i:i-1,lit=sh||ci>=8-n;
    if(lit){const f=1+.2*Math.sin(now/90+i*1.7);X.fillStyle='#ffc23d';X.beginPath();X.ellipse(x,top-6,3.2,6*f,0,0,7);X.fill();X.fillStyle='#fff3c0';X.beginPath();X.ellipse(x,top-4,1.4,2.6*f,0,0,7);X.fill()}}}
@@ -2357,8 +2357,9 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
  if(a==='home'){if(runHome)return;if(fb||stay||scene||bodyV||layO||robDemo){stopAll();robDemo=null;callHome();return}if(mode!=='idle'&&mode!=='sleep'&&mode!=='focus'){try{back()}catch(_){mode='idle'}}tmp('happy',700);return}
  if(a==='visit'||a==='invite'){uT=now;if(busyAny())snapHome();if(mode==='sleep')wake('האפליקציה <b>העירה</b> אותו.');if(mode!=='idle')try{back()}catch(_){}present=true;forceHost=d.to==='f'||d.to===1?'f':'p';visitAsk=1;try{startScene(a==='visit'?'stayOut':'stayIn')}finally{visitAsk=0}forceHost=null;lastState='';if(!stay&&!scene)toastS(pick(['רגע, אני באמצע משהו. עוד שנייה!','לא עכשיו, תנסה שוב עוד רגע']),2000);return}
  if(!GA[a])return;if(busyAny())snapHome();if(mode==='sleep'&&a!=='sleep')wake('האפליקציה <b>העירה</b> אותו.');GA[a](M,M);lastState=''});
+let TALKDBG=null;
 // voice bridge (voice thread, Muse Charm features): listen / think / talk / mood / remind / vmsg / flip / unflip from shared/voice.js in the app
-(()=>{let tk=null,vu=0,LS=null;
+(()=>{let vu=0,LS=null;
  Object.assign(P,{annoyed:{w:104,h:96,r:28,top:.42,tilt:.25,bot:.1,asym:0},unimpressed:{w:108,h:92,r:30,top:.5,tilt:0,bot:.2,asym:0},suspicious:{w:104,h:84,r:24,top:.38,tilt:.15,bot:.3,asym:.35},
   awe:{w:126,h:152,r:62,top:0,tilt:-.15,bot:0,asym:0},frustrated:{w:100,h:96,r:30,top:.34,tilt:.55,bot:.25,asym:-.12},glee:{w:114,h:112,r:50,top:0,tilt:0,bot:.55,asym:0},
   scared:{w:94,h:134,r:46,top:.04,tilt:-.45,bot:.05,asym:.12},furious:{w:100,h:86,r:22,top:.5,tilt:1,bot:.22,asym:0}});
@@ -2368,9 +2369,10 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
  function updVX(){let sx=1,sy=1;
   if(FX.perk){const e=now-FX.perk;if(e>900)FX.perk=null;else{const b=Math.sin(Math.min(1,e/450)*Math.PI);sy+=.24*b;sx-=.06*b}}
   if(FX.yawn){const e=now-FX.yawn.t0;if(e>1900){const f=FX.yawn.fn;FX.yawn=null;f&&f()}else{const up=sm(0,700,e)*(1-sm(800,1100,e)),sq=sm(900,1150,e)*(1-sm(1500,1900,e));sy+=.38*up-.45*sq;sx+=-.14*up+.2*sq}}
-  if(FX.pulse>0){sy+=.08*FX.pulse;FX.pulse*=.86}
+  if(FX.pulse>0){sy+=.08*FX.pulse;FX.pulse*=1-BM.damp(9,STG.clock.dt)}
   if(LS&&!LS.out&&now-(FX.nod||0)>2300){FX.nod=now;oy=Math.max(oy,8)}
-  const tt=now<FX.tiltU?FX.tilt:0;VX.tilt+=(tt-VX.tilt)*.12;VX.sx+=(sx-VX.sx)*.35;VX.sy+=(sy-VX.sy)*.35;
+  const tt=now<FX.tiltU?FX.tilt:0;const f1=BM.damp(7.7,STG.clock.dt),f2=BM.damp(26,STG.clock.dt);VX.tilt+=(tt-VX.tilt)*f1;VX.sx+=(sx-VX.sx)*f2;VX.sy+=(sy-VX.sy)*f2;
+  voiceAct=now<TALKU?'talk':LS&&!LS.out?'listen':FX.think?'think':'';
   if(FX.lift){emo.tremble=Math.max(emo.tremble,.6);gzx=Math.sin(now/300)*.25;gzy=1;gzU=now+300;if(now>tmpU-200)tmp('scared',1500)}}
  function perk(){FX.perk=now;hop(18);tmp('awe',700);blinkP=now+260;setTimeout(()=>{blinkP=now},620)}
  function drawThink(){if(FX.think&&now-FX.think>9000)FX.think=null;if(!FX.think||mode==='sleep'||fb||stay)return;const t=now-FX.think,a=Math.min(1,t/500);
@@ -2383,11 +2385,12 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
   X.restore()}
  const _inc=incoming;incoming=function(m){if(mode==='idle'&&!busyAny()&&!FX.lift){const d=pick([-1,1]);gzx=d;gzy=.2;gzU=now+520;tmp('neutral',520);setTimeout(()=>{gzx=0;gzy=-.1;gzU=now+300;tmp('surprised',700);hop(26);FX.pulse=1;setTimeout(()=>_inc(m),380)},560);return}return _inc(m)};
  const _sl=GA.sleep;GA.sleep=function(){if(mode==='sleep'||FX.yawn)return _sl.apply(this,arguments);gzx=0;gzy=-.6;gzU=now+1000;FX.yawn={t0:now,fn:()=>_sl()};try{tone(330,220,.9,'sine',.05)}catch(_){}};
- function mouthTalk(ms){clearInterval(tk);let i=0;const end=now+ms;tk=setInterval(()=>{if(now>end){clearInterval(tk);tk=null;return}smile(i++%3===2?'smile':'o',260);if(i%2)FX.pulse=Math.max(FX.pulse,.6)},190)}
+ const mouthTalk=ms=>smile('talk',ms),talkEnd=()=>{TALKU=0;if(mouthE&&mouthE.k==='talk')mouthE.u=now};
  function rot(deg,dur){C.style.transition=`transform ${dur}ms cubic-bezier(.34,1.45,.55,1)`;C.style.transform=deg?`rotate(${deg}deg)`:''}
- let TALKU=0;/* tap while he speaks = cut him off (Gal 2026-12-09) */
- C.addEventListener('pointerdown',()=>{if(now<TALKU&&window.parent!==window){TALKU=0;try{window.parent.postMessage({buddy:'hush'},'*')}catch(_){}clearInterval(tk);tk=null;toast=null;ringOff('voice');tmp('surprised',350);chatU=0}},true);
+ let TALKU=0;TALKDBG=ms=>{TALKU=now+ms;mouthTalk(ms)};/* tap while he speaks = cut him off (Gal 2026-12-09) */
+ C.addEventListener('pointerdown',()=>{if(now<TALKU&&window.parent!==window){talkEnd();try{window.parent.postMessage({buddy:'hush'},'*')}catch(_){}toast=null;ringOff('voice');tmp('surprised',350);chatU=0}},true);
  window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent===window)return;if(/^https?:$/.test(location.protocol)&&e.origin!==location.origin)return;const d=e.data;if(!d||d.buddy!=='voice')return;
+  if(d.k==='level'){STG.audio.feed(d.v,d.src,now);return} /* how loud it is right now (mic or his own voice), many times a second: only moves him, never counts as a touch */
   uT=now;try{unlock&&unlock()}catch(_){}const k=d.k;
   /* background data (calendar, birthdays, music, weather) must not close an open screen like the smart-home ring (fix 2026-12-13) */
   if(k!=='idle'&&k!=='mood'&&!['sched','meets','bdays','packs','music','wx','dnd','spr','spt'].includes(k)){if(busyAny())snapHome();if(mode==='sleep')wake('קול <b>העיר</b> אותו.');else if(mode!=='idle'&&mode!=='focus'&&mode!=='msg'){try{back()}catch(_){mode='idle'}}present=true}
@@ -2408,7 +2411,7 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
   else if(k==='found'){if(d.text){toastS(d.text,Math.min(9e4,+d.ms||20000));tmp('happy',900)}}
   else if(k==='askq'){const lim=Math.min(6e5,+d.ms||6e5);if(toast&&now<toast.u)toast.u=Math.max(toast.u,now+lim);else if(d.text)toastS(d.text,lim);ASKT=toast}
   else if(k==='askdone'){if(ASKT&&toast===ASKT)toast.u=Math.min(toast.u,now+250);ASKT=null}
-  else if(k==='idle'){FX.think=null;if(LS&&!LS.out)LS.out=now;ringOff('voice');gzU=0;clearInterval(tk);tk=null}
+  else if(k==='idle'){FX.think=null;if(LS&&!LS.out)LS.out=now;ringOff('voice');gzU=0;talkEnd()}
   else if(k==='remind'){ringOn('remind',{st:'pulse',c:'255,211,77',a:1,prio:8,u:now+(+d.ms||6000)});glowSet('255,211,77',.8);tmp('excited',900);hop(30);try{tone(880,1320,.18,'sine',.08);tone(1320,1760,.22,'sine',.07,.2)}catch(_){}}
   else if(k==='vmsg'){ringOn('vmsg',{st:'heart',c:'255,158,207',prio:7,u:now+5000});tmp('surprised',400);setTimeout(()=>{tmp('happy',1500);hop(20)},450);toastS(`הודעה קולית מ${d.from||'חבר'}!`,3500)}
   else if(k==='flip'){rot(d.real?180:360,900);special('dizzy',d.real?2400:1800);shakeA=12;tmp('surprised',700);ringOn('flip',{st:'flicker',c:'255,120,90',a:.9,prio:8,u:now+1800});try{tone(900,300,.5,'triangle',.08)}catch(_){}
@@ -2777,6 +2780,12 @@ function drawSched(){if(now>schedU){back();return}
 /* side mode hook (wide-screen thread, shared/side.js): spare width at the side = buddy hops right, info panel on its left */
 window.__simSide={mal:()=>MAL.x&&!malSeen(MAL.x)?{s:MAL.x.s,t:MAL.x.t}:null,malSeen:()=>{if(MAL.x){malSetSeen(MAL.x);MAL.btn=null}},wx:()=>RWX.d,city:()=>cityName,col:()=>eyeCol,ILT,lookAt,hop,openNews:()=>openNews(),idle:()=>mode==='idle'&&!busyAny()};
 if(EMBED){$('status')&&($('status').style.display='none')}
+/* hidden motion debug (springs, state weights, fake audio level): ?debug=motion on this page or on the page around it, or Alt+Shift+M */
+(()=>{let D=null;const src=()=>({stage:STG,gaze:GZ,goal:[tgx+STG.drift[0],tgy+STG.drift[1]],body:BODY,lift:oy,merge:MG,pose:E,poseV:EV,lottie:BA&&BA.live||[],poses:Object.keys(P),force:(n,ms)=>tmp(n,ms),hop,talk:ms=>{TALKDBG&&TALKDBG(ms)}}),
+ open=()=>{if(D){D.toggle();return}D={toggle(){}};const s=document.createElement('script');s.src='motion-debug.js';s.onload=()=>{D=window.BuddyMotionDebug.open(src)};s.onerror=()=>{D=null};document.head.appendChild(s)},
+ key=e=>{if(e.altKey&&e.shiftKey&&e.code==='KeyM'){e.preventDefault();open()}},on=q=>/[?&]debug=motion\b/.test(q);
+ addEventListener('keydown',key);let up='';try{if(window.parent!==window){up=window.parent.location.search;window.parent.addEventListener('keydown',key);addEventListener('pagehide',()=>window.parent.removeEventListener('keydown',key))}}catch(_){}
+ if(on(location.search)||on(up))open()})();
 newPlan();drawCols();drawEars();drawTraits();drawStyles();syncBtns();requestAnimationFrame(loop);
 }
 </script>
