@@ -64,6 +64,7 @@ static void line(String l) {
     int r = Net::serialPair(code);
     const char *T[] = {"OK", "BAD", "NET", "GROUP", "CODE"};
     Serial.println(String("PIKORO:PAIR:") + (r == -1 ? "NOWIFI" : r == -2 ? "TIMEOUT" : T[r]));
+    if (r > 0) { xSemaphoreTake(St::lock, portMAX_DELAY); String m = St::pairMsg; xSemaphoreGive(St::lock); Serial.println("PIKORO:MSG:" + m); }
   } else if (l == "STATUS") {
     Serial.println(String("PIKORO:STATUS:wifi=") + (WiFi.isConnected() ? WiFi.SSID() : String("-")) + ";ip=" + WiFi.localIP().toString() +
                    ";paired=" + (St::paired ? "1" : "0") + ";ver=" FW_VERSION);

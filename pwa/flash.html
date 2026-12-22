@@ -122,16 +122,16 @@ pb.onclick=async()=>{
   pb.disabled=true;say('מתחבר ללוח...');
   try{await port.open({baudRate:115200})}catch(e){pb.disabled=false;say('הלוח תפוס. סוגרים חלונות אחרים של ההתקנה ומנסים שוב.');return}
   const enc=new TextEncoder(),dec=new TextDecoder(),w=port.writable.getWriter(),r=port.readable.getReader();
-  let buf='',done=false,sent=false,res=null;const t0=Date.now();
+  let buf='',done=false,sent=false,res=null,detail='';const t0=Date.now();
   const send=s=>w.write(enc.encode('\n'+s+'\n')).catch(()=>{});
   const tick=setInterval(()=>{if(done)return;if(Date.now()-t0>60000){done=true;res='TIMEOUT';r.cancel().catch(()=>{});return}if(!sent)send('STATUS')},1500);
   send('STATUS');
   try{while(!done){const {value,done:d}=await r.read();if(d)break;buf+=dec.decode(value);let k;
     while((k=buf.indexOf('\n'))>=0){const l=buf.slice(0,k).trim();buf=buf.slice(k+1);
       if(l.startsWith('PIKORO:STATUS:')){const wifi=/wifi=([^;]*)/.exec(l);if(!sent){if(wifi&&wifi[1]!=='-'){sent=true;say('שולח את הקוד...');send('PAIR '+code)}else if(Date.now()-t0>25000){done=true;res='NOWIFI'}else say('מחכה שהלוח יתחבר ל-Wi-Fi...')}}
-      else if(l.startsWith('PIKORO:PAIR:')){res=l.slice(12);done=true}}}}catch(e){}
+      else if(l.startsWith('PIKORO:PAIR:')){res=l.slice(12);if(res==='OK')done=true;else setTimeout(()=>{done=true;r.cancel().catch(()=>{})},1500)}else if(l.startsWith('PIKORO:MSG:')){detail=l.slice(11)}}}}catch(e){}
   clearInterval(tick);try{r.releaseLock()}catch(_){}try{w.releaseLock()}catch(_){}try{await port.close()}catch(_){}
-  pb.disabled=false;say(T[res]||('משהו לא הסתדר ('+(res||'?')+'). מנסים שוב.'));
+  pb.disabled=false;say((T[res]||('משהו לא הסתדר ('+(res||'?')+'). מנסים שוב.'))+(detail&&res!=='OK'?' · '+detail:''));
 };
 })();
 </script>
