@@ -78,14 +78,14 @@
       for(;k<H.length;k++){acc+=Math.hypot(H[k].x-H[k-1].x,H[k].y-H[k-1].y);if(acc>Lm)break}H.length=Math.min(H.length,k+1,26);
       // the tail end eases toward the blob so it never hangs far behind
       for(let j=1;j<H.length;j++){H[j].x+=(c[0]-H[j].x)*Math.min(1,dt*2.2);H[j].y+=(c[1]-H[j].y)*Math.min(1,dt*2.2);if(P.lowOnly){H[j].x+=gx0*B.R*dt*2.4;H[j].y+=gy0*B.R*dt*2.4}}}else B.hist=null;
-    B.anchor={x:ax,y:ay,R:B.R};B.tt=(B.tt||0)+dt;B.fuse=P.fuse;return B.tr}
+    B.anchor={x:ax,y:ay,R:B.R};B.minR=P.min||0;B.tt=(B.tt||0)+dt;B.fuse=P.fuse;return B.tr}
   // wobbly blob outline for one bubble (stretched a bit along its velocity)
   function bubble(ctx,x,y,r,vx,vy,ph,t){const sv=Math.min(.45,Math.hypot(vx,vy)/900),an=Math.atan2(vy,vx),ca=Math.cos(an),sa=Math.sin(an),N=14,P=[];
     for(let i=0;i<N;i++){const th=i/N*TAU,rr=r*(1+.13*Math.sin(3*th+t*2.3+ph)+.08*Math.sin(2*th-t*1.7+ph*2)),lx=Math.cos(th)*rr*(1+sv),ly=Math.sin(th)*rr/(1+sv*.6);P.push([x+lx*ca-ly*sa,y+lx*sa+ly*ca])}
     ctx.moveTo((P[0][0]+P[1][0])/2,(P[0][1]+P[1][1])/2);for(let i=1;i<=N;i++){const a=P[i%N],b=P[(i+1)%N];ctx.quadraticCurveTo(a[0],a[1],(a[0]+b[0])/2,(a[1]+b[1])/2)}ctx.closePath()}
   // necks thin out continuously as two bubbles drift apart (no on/off), bubbles grow out of the blob as they leave it
   function trailPath(ctx,B,fn,grow){const tr=B.tr||[],g=grow??1,t=B.tt||0,F=B.fuse||2.6;
-    const on=tr.map(q=>{const em=sst(0,q.r*1.8+1,Math.hypot(q.x-q.px,q.y-q.py));return q.r*g*(.25+.75*em)*q.vis});
+    const on=tr.map(q=>{const em=sst(0,q.r*1.8+1,Math.hypot(q.x-q.px,q.y-q.py)),r=q.r*g*(.25+.75*em)*q.vis;return B.minR?r*sst(B.minR*.7,B.minR*1.2,r):r});
     const neck=(x1,y1,r1,x2,y2,r2)=>{const d=Math.hypot(x2-x1,y2-y1),f=1-sst((r1+r2)*.85,(r1+r2)*F,d);if(f<.03)return;ctx.beginPath();if(meta(ctx,x1,y1,r1,x2,y2,r2,.25+.55*f,2.2+f))fn(ctx,1)};
     // smeared mass (Gal: not from a single point, more amorphous): a wide goo ribbon that follows the path the blob just took,
     // starting as wide as the blob's back and tapering with wobbly uneven edges; the bubbles bud off around it
