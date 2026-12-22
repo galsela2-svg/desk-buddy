@@ -166,10 +166,12 @@ static int pair(String code) {  // 0 ok, 1 bad, 2 net, 3 group, 4 code
   if (!b.length()) return 4;
   if (St::timeOk && exp < (double)nowMs()) { diag = "E" + String((int)(((double)nowMs() - exp) / 1000)); return 4; }
   grp = g; bid = b; owner = row["created_by"] | "";
+  pf.putString("pstep", "V");  // if the board restarts during the slow key step, the next boot says so
   String vkNew = unwrapVault(g + "-" + c, g, row["data"]["kw"]["iv"] | "", row["data"]["kw"]["ct"] | "");
   if (vkNew.length()) { vk = vkNew; pf.putString("vk", vk); }
   pf.putString("grp", grp); pf.putString("bid", bid); pf.putString("owner", owner); pf.putString("lastGrp", grp);
   pf.putULong64("profAt", 0);
+  pf.remove("pstep");
   St::paired = true;
   return 0;
 }
@@ -606,6 +608,7 @@ static void task(void *) {
   owner = pf.getString("owner", "");
   vk = pf.getString("vk", "");
   St::paired = grp.length() && bid.length();
+  { String ps = pf.getString("pstep", ""); if (ps.length()) { pf.remove("pstep"); St::pairMsg = "הלוח נכבה באמצע החיבור (" + ps + String((int)esp_reset_reason()) + "). מנסים שוב"; } }
   String c = pf.getString("cfg", "");
   if (c.length()) applyCfg(c);
   tls.setInsecure();
