@@ -20,7 +20,7 @@ async function call(body){const x=ctx();if(!x)throw new Error('אין חיבור
   if(!d)throw new Error('השרת לא ענה');return d}
 const ERR={notuya:'עוד לא הדבקנו את המפתחות של Tuya (בכרטיס המצלמות, "מפתחות של Tuya").',owner:'רק מי שחיבר את המצלמות יכול לצפות בהן.',signin:'אין חיבור לשרת.',nourl:'המצלמה לא החזירה וידאו.'};
 function why(d){if(!d)return'משהו השתבש.';if(d.err==='tuya'){const m=String(d.msg||'');
-  if(/permission|not subscribe|service/i.test(m)||d.code===1106||d.code===28841105)return'צריך להפעיל ב-Tuya את השירות IoT Video Live Stream.';
+  if(/permission|not subscribe|service/i.test(m)||d.code===1106||d.code===28841105)return'צריך להפעיל ב-Tuya את השירות IoT Video Live Stream. (Tuya: '+(d.code||'')+' '+m+')';
   if(/offline/i.test(m))return'המצלמה לא מחוברת לרשת כרגע.';return'Tuya ענו: '+(m||d.code||'שגיאה')}
   if(/^tuya/.test(String(d.err||''))){const m=String(d.err);if(/sign invalid|1004/.test(m))return'ה-Access ID או ה-Secret בשרת לא נכונים.';if(/data center|2406|2009/.test(m))return'מרכז הנתונים בשרת לא תואם לחשבון. בודקים את TUYA_HOST.';return m}
   return ERR[d.err]||String(d.err||'משהו השתבש.')}
