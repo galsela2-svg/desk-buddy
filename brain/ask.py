@@ -10,6 +10,8 @@ Same tools and prompt as shared/voice.js (aiTools), so Pikoro sounds the same wh
 """
 import datetime, json, re, threading, time, urllib.error, urllib.parse, urllib.request
 
+import packs
+
 GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent'
 MODELS = ('gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest', 'gemini-2.0-flash')
 EMO = re.compile('[\U0001F000-\U0001FAFF☀-➿️‍]')
@@ -33,6 +35,7 @@ TOOLS = [
     {'name': 'move_calendar_event', 'description': 'Move (reschedule) one Google Calendar event to a new start time. Call get_calendar first to get its current start_iso and exact title. Keeps its length unless minutes is given.', 'parameters': S(['title', 'start_iso', 'new_start_iso'], title=STR, start_iso=STR, new_start_iso=STR, minutes=NUM)},
     {'name': 'get_birthdays', 'description': "Birthdays from the owner's Google Calendar for the next year (events with a balloon). heb=1 means a Hebrew-calendar birthday. Use for any question about birthdays.", 'parameters': {'type': 'object', 'properties': {}}},
     {'name': 'get_emails', 'description': 'Short summary of unread or matching emails (Gmail search syntax optional).', 'parameters': {'type': 'object', 'properties': {'gmail_query': STR}}},
+    {'name': 'get_packages', 'description': "Open packages and deliveries found in the owner's mail: state, shop, pickup place, address and pickup number. Use for any question about packages or deliveries.", 'parameters': {'type': 'object', 'properties': {}}},
     {'name': 'get_weather', 'description': "Current weather and today's forecast for the owner's city.", 'parameters': {'type': 'object', 'properties': {}}},
     {'name': 'spotify', 'description': 'Control or read Spotify.', 'parameters': S(['action'], action={'type': 'string', 'enum': ['now', 'play', 'pause', 'next', 'previous']})},
     {'name': 'radio', 'description': 'Live Israeli radio on the buddy. action play (station optional: גלגלצ, גלי צה"ל, כאן 88, כאן גימל, אקו 99, רדיוס 100, רדיו תל אביב, נוסטלגי, שנות ה-90, קול המוזיקה, כאן ב, 103FM), stop, next, now.', 'parameters': S(['action'], action={'type': 'string', 'enum': ['play', 'stop', 'next', 'now']}, station=STR)},
@@ -133,6 +136,7 @@ class Thinker:
         s += 'עכשיו: יום %s %s, השעה %s. סוף יום העבודה %s.\n' % (days[now.weekday()], now.strftime('%d/%m/%Y'), now.strftime('%H:%M'), p.get('homeAt') or '15:45')
         s += ('כשמבקשים לחפש משהו באינטרנט (כרטיסים, מחירים, מה יש, מתי פתוח, חדשות), השתמש ב-web_search ואל תענה מהזיכרון. '
               'אחרי חיפוש מותר עד 35 מילים: העיקר (מה, מתי, כמה עולה, איפה קונים) ואז שהפרטים והקישורים נשלחו לטלפון. אל תקריא קישורים.\n')
+        s += 'על חבילות ענה לפי get_packages בלבד, עד 35 מילים: קודם מה שמחכה לאיסוף, עם המקום והמספר.\n'
         s += ('יש לך כלים. כשמבקשים ממך לעשות משהו, השתמש בכלים (אפשר כמה ברצף) ואל תמציא שעשית. אחרי הכלים ענה בקצרה בעברית מה עשית.\n'
               'אם הרגש משתנה באמצע התשובה, אפשר לשים לפני משפט תגית רגש באנגלית בסוגריים מרובעים, למשל [surprised] או [glee], עד 2 תגיות.\n'
               'בסוף החזר JSON בלבד: {"say":"...","mood":"happy|love|mischief|surprised|sad|focus|sleepy|neutral"}')
@@ -247,6 +251,8 @@ class Thinker:
             if n == 'get_emails':
                 j = self.gcall('mail', q=a.get('gmail_query') or '')
                 return {'mail': [{'from': m.get('from'), 'subject': m.get('sub'), 'snippet': m.get('snip'), 'important': bool(m.get('imp'))} for m in j.get('mail') or []]}
+            if n == 'get_packages':
+                return {'packages': packs.read(self.gcall, self.b.pmem.get('packDone'))}
             if n == 'get_weather':
                 return {'text': self.weather()}
             if n == 'send_to_friend':
