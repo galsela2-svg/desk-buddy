@@ -6,6 +6,7 @@
 #include "gfx.h"
 #include <WiFi.h>
 #include <WebServer.h>
+#include "stream.h"
 #include <DNSServer.h>
 #include <ESPmDNS.h>
 #include <Preferences.h>
@@ -511,6 +512,8 @@ static void routes() {
     m.replace("\"", "'");
     web.send(200, "application/json", "{\"seq\":" + String(pairSeq) + ",\"ok\":" + String(pairRes == 0 ? "true" : "false") + ",\"msg\":\"" + m + "\"}");
   });
+  web.on("/stream", [] { web.send(200, "text/html; charset=utf-8", Live::page()); });
+  web.on("/stats", [] { web.send(200, "text/plain", Live::stats()); });
   web.on("/update", HTTP_POST, [] { St::wantUpdate = true; lastOtaCheck = 0; reply("בודק אם יש גרסה חדשה. אם יש, הוא יתעדכן לבד תוך דקה."); });
   web.on("/unpair", HTTP_POST, [] { pendingCode = "-"; reply("מנתק..."); });
   web.on("/restart", HTTP_POST, [] { reply("מפעיל מחדש...", false); delay(500); ESP.restart(); });

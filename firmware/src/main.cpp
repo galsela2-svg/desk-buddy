@@ -8,6 +8,7 @@
 #include "input.h"
 #include "sound.h"
 #include "net.h"
+#include "stream.h"
 #include "state.h"
 #include "buddy.h"
 #include "voice.h"
@@ -59,6 +60,7 @@ void setup() {
   Voice::begin();
   pinMode(PIN_BOOT, INPUT_PULLUP);
   Net::begin();
+  Live::begin();
   Buddy::begin();
   Sound::play(S_HAPPY);
 }
@@ -84,6 +86,12 @@ void loop() {
   static bool btn = false;
   bool b = digitalRead(PIN_BOOT) == LOW;
   if (b != btn) { btn = b; Buddy::button(b); }
+  if (Live::active()) {  // the phone draws Pikoro; we only show its picture and send touches back
+    Live::touch(te);
+    if (!Live::show()) delay(1);
+    G::brightness(200);
+    return;
+  }
   Buddy::touch(te);
   Buddy::motion(me);
   Buddy::update(dt);
@@ -108,6 +116,7 @@ void loop() {
     while (a < b) { uint16_t t = *a; *a++ = *b; *b-- = t; }
   }
   G::flush();
+  Live::localFrame();
   int spent = millis() - ms;
   if (spent < 30) delay(30 - spent);
 }

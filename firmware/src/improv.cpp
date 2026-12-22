@@ -5,6 +5,7 @@
 #include "net.h"
 #include "config.h"
 #include "state.h"
+#include "stream.h"
 
 namespace Improv {
 static void send(uint8_t type, const uint8_t *d, uint8_t n) {
@@ -67,7 +68,7 @@ static void line(String l) {
     if (r > 0) { xSemaphoreTake(St::lock, portMAX_DELAY); String m = St::pairMsg; xSemaphoreGive(St::lock); Serial.println("PIKORO:MSG:" + m); }
   } else if (l == "STATUS") {
     Serial.println(String("PIKORO:STATUS:wifi=") + (WiFi.isConnected() ? WiFi.SSID() : String("-")) + ";ip=" + WiFi.localIP().toString() +
-                   ";paired=" + (St::paired ? "1" : "0") + ";ver=" FW_VERSION);
+                   ";paired=" + (St::paired ? "1" : "0") + ";ver=" FW_VERSION ";" + Live::stats());
   }
 }
 static void task(void *) {
