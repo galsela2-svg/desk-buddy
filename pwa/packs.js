@@ -138,7 +138,7 @@ async function tasks(){if(!H||!H.syncTasks||!H.ok())return;if(tkBusy){tkMore=1;r
  }catch(e){}finally{tkBusy=0}
  if(ch){H.save();try{H.renderTasks&&H.renderTasks()}catch(e){}}
  if(tkMore){tkMore=0;setTimeout(tasks,50)}}
-function push(){if(!H)return;const n=Date.now();H.sim('packs',{list:now().filter(p=>p.st==='wait'||(p.st==='out'&&sameDay(p.at,n))).slice(0,5).map(p=>({st:p.st,shop:p.shop,place:p.place,addr:p.addr,shelf:p.shelf,since:p.st==='wait'?p.since||p.at:0,id:p.id,...trip(p)}))});drive();tasks()}
+function push(){if(!H)return;const n=Date.now();H.sim('packs',{list:now().filter(p=>p.st==='wait'||(p.st==='out'&&sameDay(p.at,n))).slice(0,9).map(p=>({st:p.st,shop:p.shop,place:p.place,addr:p.addr,shelf:p.shelf,since:p.st==='wait'?p.since||p.at:0,id:p.id,...trip(p)}))});drive();tasks()}
 async function read(){const j=await H.gcall('mail',{q:Q,n:40,full:1});let M=j.mail||[],old=M.length>0&&M.every(m=>m.txt==null);
  if(old)for(const[q,t]of POSTQ){const k=await H.gcall('mail',{q:'from:postil.co.il newer_than:45d '+q,n:25});M=M.concat((k.mail||[]).map(m=>({...m,txt:t})))}
  const fin={};C={at:Date.now(),list:parse(M,Date.now(),gone(),fin),old:old?1:0};try{localStorage.setItem(KEY,JSON.stringify(C))}catch(e){}if(!merge(fin))push();return now()}

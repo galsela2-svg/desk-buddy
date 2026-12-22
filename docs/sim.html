@@ -239,18 +239,18 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="motion.js?v=20261222p"></script>
-<script src="look.js?v=20261222p"></script>
-<script src="figure.js?v=20261222p"></script>
+<script src="motion.js?v=52b3c8abb5dc"></script>
+<script src="look.js?v=52b3c8abb5dc"></script>
+<script src="figure.js?v=52b3c8abb5dc"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=20261222p"></script>
-<script src="noodle-data.js?v=20261222p"></script>
-<script src="jelly.js?v=20261222p"></script>
-<script src="noodle.js?v=20261222p"></script>
-<script src="news.js?v=20261222p"></script>
-<script src="scenes.js?v=20261222p"></script>
-<script src="side.js?v=20261222p"></script>
+<script src="anim.js?v=52b3c8abb5dc"></script>
+<script src="noodle-data.js?v=52b3c8abb5dc"></script>
+<script src="jelly.js?v=52b3c8abb5dc"></script>
+<script src="noodle.js?v=52b3c8abb5dc"></script>
+<script src="news.js?v=52b3c8abb5dc"></script>
+<script src="scenes.js?v=52b3c8abb5dc"></script>
+<script src="side.js?v=52b3c8abb5dc"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -605,7 +605,7 @@ function draw(){
  malTick();thStep();{const a=ang(eodMin());thDraw('eod',M+Math.cos(a)*216,M+Math.sin(a)*216,drawEod)}if(!thHold('pack'))drawPack();drawPokes();
  if(mode==='five'){const p=Math.max(0,(fiveEnd-now)/6000);X.lineWidth=8;X.strokeStyle='#ffd34d';X.beginPath();X.arc(M,M,222,-Math.PI/2,-Math.PI/2+p*2*Math.PI);X.stroke()}
  drawAura();malRing();
- if(!['menu','mood','home','sched','picker','snap','info','news','otp','qpick','qto','msg','remote'].includes(mode)&&!fb&&!robDemo&&MAL.a<.3)drawTops();
+ if(!['menu','mood','home','sched','picker','snap','info','news','otp','qpick','qto','msg','remote'].includes(mode)&&!(mode==='card'&&card&&card.pack)&&!fb&&!robDemo&&MAL.a<.3)drawTops();
  if(bday&&topBig('bday')){X.save();X.translate(M+gx*12+150,130+lay.y*.15);X.rotate(.4);X.scale(.6,.6);X.fillStyle='#ff6fae';X.beginPath();X.moveTo(0,-30);X.lineTo(-42,62);X.lineTo(42,62);X.fill();
   X.fillStyle='#ffd34d';for(let i=0;i<3;i++){X.beginPath();X.arc(-14+i*14,10+i*16,6,0,7);X.fill()}X.beginPath();X.arc(0,-32,11,0,7);X.fill();X.restore()}
  if(mode==='snap'&&snap&&snap.view!=null){}else if(poopKick)drawKick();else if(robDemo&&RB&&RB.ok)drawRobDemo();else if(fb&&!scene)drawFB();else if(scene&&scene!=='group')drawWorld(X,0);else if(runHome&&now-runHome.t0<2100)drawRunHome(now-runHome.t0);else if(bodyV&&bodyState(now-bodyV.t0)){const st=bodyState(now-bodyV.t0);drawBody(X,animal,M+st.x,M+120,st.s,eyeCol,st)}else{X=OX;X.clearRect(0,0,S,S);if(!(mode==='msg'&&msg&&msg.img)){if(!drawJellyEyes()){for(const[dx,dy,k]of BL.eyeLayout(eyeStyle))eye(dx,dy,k);drawBridge()}}X=Y;const mx=MAL.a?malXf():null,dr=C.width/S;X.save();if(mx)X.setTransform(mx.k,0,0,mx.k,mx.tx*dr,mx.ty*dr);else X.setTransform(1,0,0,1,0,0);if(night)X.globalAlpha=1-.45*STG.act.weight('sleep');X.shadowColor=ecol||eyeCol;X.shadowBlur=26*(C.width/S);X.drawImage(O,0,0);X.shadowBlur=0;X.restore();if(mx){X.save();X.translate(mx.tx,mx.ty);X.scale(mx.k,mx.k)}drawBlush();drawMouth();drawSweat();drawHol();drawPoop();if(typeof nbDraw==='function')nbDraw();if(mx)X.restore()}
@@ -809,8 +809,10 @@ let thLast=[0,0];
 function thDraw(k,px,py,f){const o=TH[k];if(!o)return f();X.save();X.translate(px+o.x,py+o.y);X.rotate(o.r);X.translate(-px,-py);f();X.restore()}
 function packOn(){return PACKS.length&&bcfg().packSign!==false&&mode==='idle'&&!fb&&!scene&&!robDemo&&!busyAny()&&MAL.a<.3}
 function packHit(x,y){return packOn()&&Math.hypot(x-packBase()[0]-(TH.pack?TH.pack.x:0),y-packBase()[1]-(TH.pack?TH.pack.y:0))<30}
-function packOpen(){const p=PACKS[PACI++%PACKS.length];PACJ=now;tmp('happy',900);tone(700,980,.07,'sine',.04);
- showCard({t:p.place||p.shop||'לאיסוף',pack:p,n:(PACI-1)%PACKS.length+1,of:PACKS.length,ms:22000})}
+/* packages that wait at the same place open together, with all their numbers */
+function packGroups(){const G=[];for(const p of PACKS){const k=p.st!=='out'&&p.place?p.place+'|'+p.addr:'',g=k&&G.find(g=>g.k===k);if(g)g.all.push(p);else G.push({k,all:[p]})}return G.map(({all})=>({...all[0],all,min:Math.max(...all.map(p=>p.min||0)),since:Math.min(...all.map(p=>p.since||Infinity))}))}
+function packOpen(){const G=packGroups(),p=G[PACI++%G.length];PACJ=now;tmp('happy',900);tone(700,980,.07,'sine',.04);
+ showCard({t:p.place||p.shop||'לאיסוף',pack:p,n:(PACI-1)%G.length+1,of:G.length,ms:22000})}
 /* Gal 2026-12-22: the tapped package fills the screen: where it waits, since when, and its number biggest of all */
 const packDays=t=>{const a=new Date(t),b=new Date();a.setHours(0,0,0,0);b.setHours(0,0,0,0);return Math.round((b-a)/864e5)};
 function packSince(t){if(!t)return'';const d=new Date(t),n=packDays(t);return'מאז '+(n<=0?'היום ב-\u2066'+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+'\u2069':(n===1?'אתמול':n===2?'שלשום':'יום '+['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'][d.getDay()])+', \u2066'+d.getDate()+'/'+(d.getMonth()+1)+'\u2069'+(n>2?' ('+n+' ימים)':''))}
@@ -820,17 +822,21 @@ function ringBtn(t,fill){X.save();X.lineCap='round';X.lineWidth=RBW+14;X.strokeS
  X.font='600 23px Rubik,system-ui';X.fillStyle='#fff';X.textAlign='center';X.textBaseline='middle';const L=[...t],W=L.map(c=>X.measureText(c).width+1.5);let q=-W.reduce((a,b)=>a+b,0)/2;
  L.forEach((c,i)=>{const a=(q+W[i]/2)/RBR;q+=W[i];X.save();X.translate(M,M);X.rotate(a);X.fillText(c,0,RBR+1);X.restore()});X.restore()}
 function ringBtnHit(x,y){const d=Math.hypot(x-M,y-M),a=Math.atan2(y-M,x-M);return d>RBR-RBW/2-6&&a>RBA[0]-.12&&a<RBA[1]+.12}
-function packGot(p){PACKS=PACKS.filter(q=>q!==p&&q.id!==p.id);PACI=0;back();toHost({buddy:'packs',k:'got',id:p.id});tmp('excited',1200);hop(16);tone(660,990,.1,'sine',.05);tone(990,1320,.12,'sine',.05,.12);toastS(pick(['יש! מה בפנים?','סוף סוף!','יופי, ירד מהרשימה']),1800)}
-function drawPackCard(c){const p=c.pack,out=p.st==='out',more=c.of>1?' · '+c.n+' מתוך '+c.of:'';X.save();
- line1((out?'מגיעה היום עם שליח':'החבילה מחכה לך')+more,M-92,18,'#e0a868',290);
- /* Gal 2026-12-22: the place's name big, its address under it a bit smaller, then the drive from home */
- const t=out?(p.shop||'חבילה'):(p.place||(p.shop?'חבילה מ-'+p.shop:'נקודת האיסוף'));let fs=42,L=wrap2(t,fs,330);while(fs>30&&L.length>1){fs-=4;L=wrap2(t,fs,350)}
- let y=L.length>1?M-62:M-50;for(const l of L.slice(0,2)){line1(l,y,fs,'#fff',350);y+=fs+3}y+=L.length>1?-3:-6;
- const ad=out?'':p.addr||(p.place?'':'המקום יופיע אחרי עדכון החיבור לגוגל');if(ad){line1(ad,y,p.addr?(L.length>1?24:28):17,'#e6e0ee',370);y+=L.length>1?27:31}
- if(!out&&p.min){line1((p.min<60?p.min===1?'דקה':p.min+' דקות':Math.floor(p.min/60)+':'+String(p.min%60).padStart(2,'0')+' שעות')+' נסיעה מ'+(p.home||'הבית'),y,20,'#7fe0b0',370);y+=25}
- if(!out&&p.since){line1(packSince(p.since),y,18,'#9fd0ff',360)}
- if(p.shelf){X.font='700 48px Rubik,system-ui';const w=Math.min(280,X.measureText(p.shelf).width+52),cy=M+108;X.fillStyle='#e0a868';X.beginPath();X.roundRect(M-w/2,cy-31,w,62,22);X.fill();X.fillStyle='#1a1208';X.textAlign='center';X.textBaseline='middle';X.direction='rtl';X.fillText(p.shelf,M,cy+3,260);line1('המספר שלה',M+155,14,'#b9a88f',200)}
- if(p.id)ringBtn(out?'קיבלתי':'אספתי','#2f9e63'); X.restore()}
+function packGot(p){const all=p.all||[p];PACKS=PACKS.filter(q=>!all.some(z=>z===q||z.id===q.id));PACI=0;back();for(const z of all)toHost({buddy:'packs',k:'got',id:z.id});tmp('excited',1200);hop(16);tone(660,990,.1,'sine',.05);tone(990,1320,.12,'sine',.05,.12);toastS(pick(['יש! מה בפנים?','סוף סוף!','יופי, ירד מהרשימה']),1800)}
+/* Gal 2026-12-22: only the place (big), its address (a bit smaller), the drive and the number(s); since when it waits is written along the top of the ring */
+function drawPackCard(c){const p=c.pack,out=p.st==='out',all=p.all||[p];X.save();
+ const rim=[out?'מגיעה היום עם שליח':isFinite(p.since)&&p.since?(c.of>1?packSince(p.since).replace(/ \(.*/,''):packSince(p.since)):'',c.of>1?c.n+' מתוך '+c.of:''].filter(Boolean).join('  ·  ');
+ if(rim){const f='500 19px Rubik,system-ui,sans-serif';X.font=f;let d=Math.abs(ang(clkMin())+Math.PI/2)%(Math.PI*2);d=Math.min(d,Math.PI*2-d);const q=Math.max(0,Math.min(1,(Math.min(290,X.measureText(rim).width)/400+.3-d)/.22));/* steps down from the white now-dot, like the top line */
+  arcTop(rim,209-15*q*q*(3-2*q),f,out?'#e0a868':'#9fd0ff',290)}
+ const t=out?(p.shop||'חבילה'):(p.place||(p.shop?'חבילה מ-'+p.shop:'נקודת האיסוף'));let fs=44,L=wrap2(t,fs,340);while(fs>30&&L.length>1){fs-=4;L=wrap2(t,fs,350)}
+ const two=L.length>1;let y=two?M-86:M-70;for(const l of L.slice(0,2)){line1(l,y,fs,'#fff',360);y+=fs+3}y+=two?-2:-5;
+ const ad=out?'':p.addr||(p.place?'':'המקום יופיע אחרי עדכון החיבור לגוגל');if(ad){line1(ad,y,p.addr?(two?24:28):17,'#e6e0ee',380);y+=two?28:33}
+ if(!out&&p.min)line1((p.min<60?p.min+' דק׳':Math.floor(p.min/60)+':'+String(p.min%60).padStart(2,'0')+' שעות')+' נסיעה',y,21,'#7fe0b0',380);
+ const N=all.length>1?all.map(q=>q.shelf||'\u2066…'+q.id.slice(-5)+'\u2069'):p.shelf?[p.shelf]:[];
+ if(N.length){const n=N.length,[per,z]=n===1?[1,58]:n===2?[2,40]:n<5?[2,34]:n<7?[3,27]:[3,22],h=Math.round(z*1.36),R=Math.ceil(n/per),mw=n===1?300:per===2?160:112;X.font=`700 ${z}px Rubik,system-ui`;X.textAlign='center';X.textBaseline='middle';X.direction='rtl';
+  const w=Math.min(mw,Math.max(...N.map(q=>X.measureText(q).width))+z*.9);
+  N.forEach((q,i)=>{const r=i/per|0,k=Math.min(per,n-r*per),x=M+((k-1)/2-i%per)*(w+8),cy=M+82+(r-(R-1)/2)*(h+8);X.fillStyle='#e0a868';X.beginPath();X.roundRect(x-w/2,cy-h/2,w,h,h*.34);X.fill();X.fillStyle='#1a1208';X.fillText(q,x,cy+z*.06,w-10)})}
+ if(p.id)ringBtn(out?'קיבלתי':all.length===2?'אספתי את שתיהן':all.length>2?'אספתי הכול':'אספתי','#2f9e63'); X.restore()}
 function drawPack(){if(!packOn())return;const j=now-PACJ<600?Math.sin((now-PACJ)/60)*.16*(1-(now-PACJ)/600):0;const pb=packBase(),po=TH.pack;X.save();X.translate(pb[0]+(po?po.x:0),pb[1]+(po?po.y:0));X.rotate(j+(po?po.r:0));X.globalAlpha=.9;X.lineJoin='round';
  X.fillStyle='#b9804a';X.beginPath();X.roundRect(-13,-8,26,19,3);X.fill();X.fillStyle='#d79c62';X.beginPath();X.moveTo(-13,-7);X.lineTo(-9,-13);X.lineTo(9,-13);X.lineTo(13,-7);X.closePath();X.fill();
  X.fillStyle='#f3dcb8';X.fillRect(-3,-13,6,12);
