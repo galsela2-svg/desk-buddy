@@ -235,7 +235,7 @@ function clipLids(c,L,b,S){const{cx,cy,w,h,ww,hh,side,top}=b;
    Returns [middle, height] of the open part, for the pupil. */
 const LID_OK={soft:1,square:1,pill:1};
 function lidShape(c,L,b,r){const{cx,cy,w,h,ww,hh,side,top}=b,t0=cy-hh/2,b0=cy+hh/2,k=L.tilt*hh*.45,yt=t0+top*hh,bot=Math.max(0,L.bot),soft=v=>v>0?v*v/(v+hh*.05):0;
- let ti=t0+soft(yt+k-t0),to=t0+soft(yt-k-t0),q=Math.max(0,Math.min(1,(bot-.1)/.25)),arch=hh*.17*q*q*(3-2*q),bi=b0-Math.max(0,bot-.105)*hh,bo=bi;const mn=Math.min(hh*.5,ww*.17);
+ let ti=t0+soft(yt+k-t0),to=t0+soft(yt-k-t0),q=Math.max(0,Math.min(1,(bot-.17)/.2)),arch=hh*.17*q*q*(3-2*q),bi=b0-Math.max(0,bot-.105)*hh,bo=bi;const mn=Math.min(hh*.5,ww*.17);
  if(bi-ti<mn){const m=(bi+ti)/2;ti=m-mn/2;bi=m+mn/2}if(bo-to<mn){const m=(bo+to)/2;to=m-mn/2;bo=m+mn/2}arch=Math.min(arch,((bi-ti)+(bo-to))*.25);
  const xi=cx-side*w/2,xo=cx+side*w/2,P=[[xi,ti],[xo,to],[xo,bo],[xi,bi]],C=[cx,(bi+bo)/2-2*arch],K=.5523,
   cor=(p,a,z,rr)=>{const u=(q)=>{const l=Math.hypot(q[0]-p[0],q[1]-p[1])||1;return[(q[0]-p[0])/l,(q[1]-p[1])/l]},A=u(a),Z=u(z);c.lineTo(p[0]+A[0]*rr,p[1]+A[1]*rr);c.bezierCurveTo(p[0]+A[0]*rr*(1-K),p[1]+A[1]*rr*(1-K),p[0]+Z[0]*rr*(1-K),p[1]+Z[1]*rr*(1-K),p[0]+Z[0]*rr,p[1]+Z[1]*rr);return[p[0]+Z[0]*rr,p[1]+Z[1]*rr]},
@@ -243,5 +243,20 @@ function lidShape(c,L,b,r){const{cx,cy,w,h,ww,hh,side,top}=b,t0=cy-hh/2,b0=cy+hh
  c.beginPath();c.moveTo((xi+xo)/2,(ti+to)/2);cor(P[1],P[0],P[2],rto);cor(P[2],P[1],arch>.5?C:P[3],Math.min(ro,(bo-to)*(.49-.2*q)));
  if(arch>.5){const d=Math.hypot(C[0]-xi,C[1]-bi)||1,rb=Math.min(ri,(bi-ti)*(.49-.2*q)),s=[xi+(C[0]-xi)/d*rb,bi+(C[1]-bi)/d*rb];c.quadraticCurveTo(C[0],C[1],s[0],s[1])}
  cor(P[3],arch>.5?C:P[2],P[0],Math.min(ri,(bi-ti)*(.49-.2*q)));cor(P[0],P[3],P[1],rti);c.closePath();return[((ti+to)/2+(bi+bo)/2-arch)/2,(bi+bo)/2-(ti+to)/2-arch]}
-window.BuddyLook={LID_OK,lidShape,EYE_STYLES,GROUPS,ANIMALS,layout,eyeLayout,drawEye,drawBrow,drawBody,shade,pupil,pupilAt,pupilShine,createGaze,stepGaze,trailEye,stepLids,blinkAt,clipLids};
+/* Gal 2026-12-22: "in some states the eyes go back to the old shape, without shading". One recipe for every eye and every drop:
+   eyeShade = soft light upper-left + shade on the side he looks to (the caller has clipped to the shape);
+   fullEye = the resting eye exactly as on the main screen (lids, pupil, shading), for transitions, visits and reflections;
+   volume = the same light on a liquid drop, as a fill style. */
+function eyeShade(c,cx,cy,w,h,gx,gy){const sh=Math.max(-1,Math.min(1,gx||0)),ex=Math.sign(sh)||1,sa=Math.abs(sh);gy=gy||0;
+ const g1=c.createLinearGradient(cx-ex*w*.1,cy,cx+ex*w*.62,cy+gy*h*.3);g1.addColorStop(0,'rgba(0,0,0,0)');g1.addColorStop(1,`rgba(0,0,0,${(.12+.4*sa)*Math.min(1,sa*5)})`);c.fillStyle=g1;c.fillRect(cx-w*.7,cy-h*.7,w*1.4,h*1.4);
+ const lx=cx-w*.2-sh*w*.16,ly=cy-h*.26-gy*h*.08,g2=c.createRadialGradient(lx,ly,0,lx,ly,Math.min(w,h)*.3);g2.addColorStop(0,'rgba(255,255,255,.4)');g2.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g2;c.fillRect(cx-w*.7,cy-h*.7,w*1.4,h*1.4)}
+/* how far the pupil follows the open part of the eye: most in the soft resting smile, so the lower lid doesn't cut it */
+const pupilLift=b=>.28+.55*Math.max(0,1-Math.abs(b-.26)/.15);
+const REST={top:.14,tilt:0,bot:.26};
+function fullEye(c,style,cx,cy,w,h,r,o){const L={...REST,...o.lid},F=layout(style).fill||1,side=o.side||1,top=Math.max(0,L.top),col=o.col;c.save();
+ if(LID_OK[style]&&!o.lashes){const m=lidShape(c,L,{cx,cy,w,h,ww:w*F,hh:h*F,side,top},Math.min(r,w/2,h/2));c.fillStyle=col;c.fill();c.shadowBlur=0;c.clip();drawEye(c,style,cx,cy,w*1.04,h*1.04,1,{...o,py:(m[0]-cy)*pupilLift(L.bot),lidA:Math.max(0,Math.min(1,(m[1]/w-.17)/.13))})}
+ else{clipLids(c,L,{cx,cy,w,h,ww:w*F,hh:h*F,side,top:/^pw/.test(style)?0:top},1000);drawEye(c,style,cx,cy,w,h,Math.min(r,w/2,h/2),o);c.shadowBlur=0;c.globalCompositeOperation='source-over';c.restore();return}
+ eyeShade(c,cx,cy,w,h,o.gx,o.gy);c.restore()}
+function volume(c,x,y,r,col){const g=c.createRadialGradient(x-r*.34,y-r*.4,0,x-r*.1,y-r*.1,r*1.3);g.addColorStop(0,shade(col,.42));g.addColorStop(.34,col);g.addColorStop(.62,col);g.addColorStop(1,shade(col,-.42));return g}
+window.BuddyLook={pupilLift,eyeShade,fullEye,volume,REST,LID_OK,lidShape,EYE_STYLES,GROUPS,ANIMALS,layout,eyeLayout,drawEye,drawBrow,drawBody,shade,pupil,pupilAt,pupilShine,createGaze,stepGaze,trailEye,stepLids,blinkAt,clipLids};
 })();
