@@ -123,6 +123,7 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <div class="grid"><button data-a="snapMe">אני לוחץ/ת תמונת מצב</button><button data-a="snapThem">בן/בת הזוג לחץ/ה</button><label class="file">📱 צילום ושליחה<input type="file" id="snapImg" accept="image/*" capture="user"></label><button data-a="snapFake">שליחת תמונה לדוגמה</button></div>
 <p class="hint">כולם מקבלים התראה דחופה, רואים מי כבר שלח ומי לא (⏳), ואז גלריה של כולם. במכשיר: פתוח 10 דקות, בסימולטור 90 שניות.</p></section>
 <section><h2>בלוב חי</h2><div class="chips"><button data-hb="stretchB">מתיחת בוקר</button><button data-hb="hugClock">מחבק את השעון</button><button data-hb="flyGulp">בולע זבוב</button><button data-hb="leak">טיפה דולפת</button><button data-hb="mirror">מראה</button><button data-hb="hide">מתחבא בקצה</button><button data-hb="music">מוזיקה בחדר</button><button data-hb="finger">אצבע ליד המסך</button><button data-hb="tri">מתבלבל לשלוש</button><button data-hb="bubble">בועה של חבר</button><button data-hb="pushClock">דוחף שעון (סוף יום)</button><button data-hb="sneezeB">עיטוש מתפזר</button><button data-hb="puddle">נרדם כשלולית</button><button data-hb="rainCatch">תופס טיפות גשם</button><button data-hb="angryBall">כדור כועס ורועד</button><button data-hb="whirl">מערבולת משעמום</button><button data-hb="tower">מגדל שקורס בצחוק</button><button data-hb="wander">טיפה יוצאת לטייל</button></div><p class="hint">במחשב: ריחוף עם העכבר מעל המסך = אצבע ליד הזכוכית.</p></section>
+<section><h2>26 הסיטואציות החדשות</h2><div class="chips" id="sits"></div></section>
 <section><h2>משחק עם הזכוכית (מנסה לצאת מהמסך)</h2><div class="chips"><button data-hb="glass">נצמד לזכוכית</button><button data-hb="knock">דופק מבפנים</button><button data-hb="peek">מציץ מהקצה</button><button data-hb="escape">מנסה לצאת</button><button data-hb="wipe">מנגב את המסך</button><button data-hb="fogDraw">אדים וציור באצבע</button><button data-hb="squish">פרצוף מעוך על הזכוכית</button><button data-hb="knockTest">דפיקות שלי והוא עונה</button><button data-hb="wipeFP">מנגב טביעת אצבע</button><button data-hb="slideEdge">נתקע בקצה</button><button data-hb="mirror2">השתקפות נעלבת</button></div><p class="hint">דפיקות: הקשות מהירות על קצה המסך (הטבעת החיצונית), והוא דופק בחזרה באותו קצב. אחרי נגיעה רגילה הוא לפעמים מנגב את טביעת האצבע.</p></section>
 <section><h2>צורת הבלוב (דמות מלאה)</h2><div class="chips" id="bshapes"></div><p class="hint">10 צורות. כל המחוות, הפיזיקה והשובל עובדים בכולן. באפליקציה בוחרים בהגדרות המראה.</p></section>
 <section><h2>מחוות גוף מלא (הולך אחורה והופך לדמות)</h2><div class="chips" id="fbs"></div>
@@ -238,17 +239,18 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="motion.js?v=20261222n"></script>
-<script src="look.js?v=20261222n"></script>
-<script src="figure.js?v=20261222n"></script>
+<script src="motion.js?v=20261222o"></script>
+<script src="look.js?v=20261222o"></script>
+<script src="figure.js?v=20261222o"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=20261222n"></script>
-<script src="noodle-data.js?v=20261222n"></script>
-<script src="jelly.js?v=20261222n"></script>
-<script src="noodle.js?v=20261222n"></script>
-<script src="news.js?v=20261222n"></script>
-<script src="side.js?v=20261222n"></script>
+<script src="anim.js?v=20261222o"></script>
+<script src="noodle-data.js?v=20261222o"></script>
+<script src="jelly.js?v=20261222o"></script>
+<script src="noodle.js?v=20261222o"></script>
+<script src="news.js?v=20261222o"></script>
+<script src="scenes.js?v=20261222o"></script>
+<script src="side.js?v=20261222o"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -569,7 +571,7 @@ function hexRGB(h,d){h=String(h||'');return/^#[0-9a-f]{6}$/i.test(h)?[1,3,5].map
 /* Gal 2026-12-20: the workday ring is gone. Instead a small dot (like the white now-dot) marks the end of the day (default 15:45),
    and from N minutes before (default 30) a thin ring around it empties as the time runs out. Settings: eodOn, eodAt, eodCol, eodRing, eodRingCol, eodLead */
 function eodMin(){const m=/^(\d{1,2}):(\d{2})$/.exec(bcfg().eodAt||'15:45');return m?+m[1]*60+ +m[2]:945}
-function drawEod(){const c=bcfg();if(c.eodOn===false||fb||scene||robDemo||['picker','menu','mood','home','sched','qpick','qto','remote','otp','info','news','snap','msg','sleep','hist','card'].includes(mode))return;
+function drawEod(){const c=bcfg();if(c.eodOn===false||(fb&&!FB[fb.k].live)||scene||robDemo||['picker','menu','mood','home','sched','qpick','qto','remote','otp','info','news','snap','msg','sleep','hist','card'].includes(mode))return;
  const rn=clkMin(),at=eodMin();if(rn<360||rn>at+60)return;const an=ang(at)+(now-EODJ<700?Math.sin((now-EODJ)/40)*.03*(1-(now-EODJ)/700):0),R0=216,x=M+Math.cos(an)*R0,y=M+Math.sin(an)*R0,col=hexRGB(c.eodCol,'255,179,71'),lead=Math.max(5,Math.min(180,+c.eodLead||30)),left=at-rn;
  X.save();X.lineCap='round';
  if(c.eodRing!==false&&left>0&&left<=lead){const rc=hexRGB(c.eodRingCol,'255,107,107'),f=left/lead;X.lineWidth=3;X.strokeStyle=`rgba(${rc},.18)`;X.beginPath();X.arc(x,y,11,0,7);X.stroke();
@@ -595,7 +597,7 @@ function draw(){
  if(gc){const a=pulse?.45+.4*Math.sin(now/220):gc===glowFx.c&&glowFx.l>.03?.65*Math.min(1,glowFx.l):.5,g=X.createRadialGradient(M,M,170,M,M,M);g.addColorStop(0,`rgba(${gc},0)`);g.addColorStop(1,`rgba(${gc},${a})`);X.fillStyle=g;X.fillRect(0,0,S,S)}
  X.lineCap='round';
  if(now<focusEnd){const p=1-(focusEnd-now)/25000;X.lineWidth=8;X.strokeStyle='rgba(255,255,255,.08)';X.beginPath();X.arc(M,M,222,0,7);X.stroke();X.strokeStyle='#a98bff';X.beginPath();X.arc(M,M,222,-Math.PI/2,-Math.PI/2+p*2*Math.PI);X.stroke()}
- else if(showCal&&!fb&&!['picker','menu','mood','home','sched','qpick','qto','remote','otp'].includes(mode)){X.lineWidth=7;
+ else if(showCal&&!(fb&&!FB[fb.k].live)&&!['picker','menu','mood','home','sched','qpick','qto','remote','otp'].includes(mode)){X.lineWidth=7;
   /* Gal 2026-12-21: meetings that overlap (even partly) go on a slightly inner ring, one lane per clash */
   {const ln=[],srt=MEET.slice().sort((p,q)=>p[0]-q[0]||q[1]-p[1]);for(const[a,b,,cc]of srt){let k=ln.findIndex(e=>e<=a);if(k<0){k=ln.length;ln.push(b)}else ln[k]=b;k=Math.min(k,5);
    X.strokeStyle=b<clkMin()?`rgba(${cc||'120,200,255'},.25)`:`rgba(${cc||'120,200,255'},.8)`;X.lineWidth=k?5:7;const st=()=>{X.beginPath();X.arc(M,M,222-k*10,ang(a),ang(b));X.stroke()};if(a===MTH){const mm=(ang(a)+ang(b))/2;thDraw('meet',M+Math.cos(mm)*222,M+Math.sin(mm)*222,st)}else st()}X.lineWidth=7}
@@ -607,6 +609,7 @@ function draw(){
  if(bday&&topBig('bday')){X.save();X.translate(M+gx*12+150,130+lay.y*.15);X.rotate(.4);X.scale(.6,.6);X.fillStyle='#ff6fae';X.beginPath();X.moveTo(0,-30);X.lineTo(-42,62);X.lineTo(42,62);X.fill();
   X.fillStyle='#ffd34d';for(let i=0;i<3;i++){X.beginPath();X.arc(-14+i*14,10+i*16,6,0,7);X.fill()}X.beginPath();X.arc(0,-32,11,0,7);X.fill();X.restore()}
  if(mode==='snap'&&snap&&snap.view!=null){}else if(poopKick)drawKick();else if(robDemo&&RB&&RB.ok)drawRobDemo();else if(fb&&!scene)drawFB();else if(scene&&scene!=='group')drawWorld(X,0);else if(runHome&&now-runHome.t0<2100)drawRunHome(now-runHome.t0);else if(bodyV&&bodyState(now-bodyV.t0)){const st=bodyState(now-bodyV.t0);drawBody(X,animal,M+st.x,M+120,st.s,eyeCol,st)}else{X=OX;X.clearRect(0,0,S,S);if(!(mode==='msg'&&msg&&msg.img)){if(!drawJellyEyes()){for(const[dx,dy,k]of BL.eyeLayout(eyeStyle))eye(dx,dy,k);drawBridge()}}X=Y;const mx=MAL.a?malXf():null,dr=C.width/S;X.save();if(mx)X.setTransform(mx.k,0,0,mx.k,mx.tx*dr,mx.ty*dr);else X.setTransform(1,0,0,1,0,0);if(night)X.globalAlpha=1-.45*STG.act.weight('sleep');X.shadowColor=ecol||eyeCol;X.shadowBlur=26*(C.width/S);X.drawImage(O,0,0);X.shadowBlur=0;X.restore();if(mx){X.save();X.translate(mx.tx,mx.ty);X.scale(mx.k,mx.k)}drawBlush();drawMouth();drawSweat();drawHol();drawPoop();if(typeof nbDraw==='function')nbDraw();if(mx)X.restore()}
+ if(SIT)SIT.idleLayer();
  thLast=blobAt();if(thHold('pack'))drawPack();drawScrFx();drawBolts();if(window.__dlv)window.__dlv(X);
  if(fly){const p=flyPos();X.fillStyle='#fff';X.beginPath();X.arc(p[0],p[1],5,0,7);X.fill();X.fillStyle='rgba(255,255,255,.35)';const f=Math.sin(now/15)*4;X.beginPath();X.ellipse(p[0]-5,p[1]-4-f,6,3,.5,0,7);X.ellipse(p[0]+5,p[1]-4-f,6,3,-.5,0,7);X.fill()}
  if(mode==='notify'){drawEnvelope(M,M+120+Math.sin(now/260)*6,.9,`rgb(${msgRGB()})`,0);txt(msg&&msg.from?`מ${msg.from}`:'הודעה חדשה · הקש/י לפתיחה',M+190,18,`rgba(${msgRGB()},.95)`,260)}
@@ -1374,11 +1377,12 @@ function drawRobDemo(){if(DEMOACT[robDemo.c]&&RB.act){const e=(now-robDemo.t0)/1
 function drawFB(){const f=fb,e=now-f.t0;if(e>f.d){fbEnd(false);return}const D=FB[f.k],p=D.p(e)||{},OUT=1300,IN=1000,outQ=Math.max(0,1-(f.d-e)/OUT),zq=outQ>0?eio(outQ):(e<IN?1-eio(e/IN):0),k=1-zq;
  let sc=1.45*(p.sc||1);const gx0=M+(p.x||0),gy=M+140+(p.y||0),HH=sc*FIGK*112,hfr=(RB&&RB.headFrac)||.78,FH=HH/hfr,hd=f.hd||[gx0,gy-HH,FH*.248],hx=hd[0],hy=hd[1],eo=hd[2]*.4,qo=zq,Z=1+qo*2.6;
  X.save();(RING[isDance(f.k)?'dance':f.k]||(()=>{}))(e,Math.min(1,e/500)*(1-outQ));X.restore();
+ if(D.scn)SIT.layer('under');
  X.save();if(zq>0){X.translate(hx+(M-hx)*qo,hy+(M-hy)*qo);X.scale(Z,Z);X.translate(-hx,-hy)}X.globalAlpha=k;if(RB)RB.eyesA=1-Math.min(1,zq*9);const jl=(f.jolt&&now-f.jolt<600?-.2*Math.sin((now-f.jolt)/600*Math.PI):0);
  if(D.act&&RB&&RB.ok&&RB.act){const r=RB.act(X,D.act,e/1000,gx0,gy,FH,eyeCol,{kind:myKind(),lean:jl,armK:Math.min(1,k*1.3),extra:holId(curHol())==='purim'?'party':undefined,...(f.jolt&&now-f.jolt<900?{mouth:'o',eyeH:1.15,eyeY:0,happy:false}:{})});if(r)f.hd=r.face||r.head}
  else{if(D.morning)drawMorningProps(f,p,gx0,gy,sc,e,0);const rc=!D.morning?(p.pose==='run'?'Running':(RBM[f.k]||(isDance(f.k)?'Dance':null))):null;if(rc&&RB&&RB.ok)RB.draw(X,rc,e/1000*(rc==='Running'?1:.75),gx0,gy,FH,eyeCol,{flip:!!p.flip,blink:blinkFrac(),kind:myKind(),armK:Math.min(1,k*1.3)}),RB.face&&(f.hd=RB.face);else drawBody(X,animal,gx0,gy,sc,eyeCol,{...p,ph:0,lean:(p.lean||0)+jl,armK:Math.min(1,k*1.3)});if(D.morning)drawMorningProps(f,p,gx0,gy,sc,e,1)}
  if(RB)RB.eyesA=1;if(p.heart){X.fillStyle='#ff6fae';heart(gx0,gy-sc*FIGK*190,34+6*Math.sin(now/150))}
- X.restore();X.save();if(zq>0){X.fillStyle=eyeCol;X.shadowColor=eyeCol;X.shadowBlur=20;X.globalAlpha=Math.min(1,zq*9);const bx=hx+(M-hx)*qo,by=hy+(M-hy)*qo,er=hd[2];for(const sd of[-1,1]){const zx=bx+sd*eo*Z,zw=er*.33*Z,zh=er*.56*Z,cx=zx+(M+sd*86-zx)*qo,cy=by+er*.02*Z+(M-by-er*.02*Z)*qo,w=zw+(96-zw)*qo,h=zh+(94-zh)*qo;const vw=w,vh=h/(1-.3*qo);BL.fullEye(X,'soft',cx,cy-vh*.02*qo,vw,vh,Math.min(vw,vh)*(.48-.07*qo),{col:eyeCol,gx:0,gy:0,side:sd,sparkle,pupil:pupils,lid:{top:.14*qo,tilt:0,bot:.26*qo}})}X.globalAlpha=1;X.shadowBlur=0}
+ X.restore();if(D.scn)SIT.layer('over');X.save();if(zq>0){X.fillStyle=eyeCol;X.shadowColor=eyeCol;X.shadowBlur=20;X.globalAlpha=Math.min(1,zq*9);const bx=hx+(M-hx)*qo,by=hy+(M-hy)*qo,er=hd[2];for(const sd of[-1,1]){const zx=bx+sd*eo*Z,zw=er*.33*Z,zh=er*.56*Z,cx=zx+(M+sd*86-zx)*qo,cy=by+er*.02*Z+(M-by-er*.02*Z)*qo,w=zw+(96-zw)*qo,h=zh+(94-zh)*qo;const vw=w,vh=h/(1-.3*qo);BL.fullEye(X,'soft',cx,cy-vh*.02*qo,vw,vh,Math.min(vw,vh)*(.48-.07*qo),{col:eyeCol,gx:0,gy:0,side:sd,sparkle,pupil:pupils,lid:{top:.14*qo,tilt:0,bot:.26*qo}})}X.globalAlpha=1;X.shadowBlur=0}
  if(isDance(f.k)&&Math.random()<.05)parts.push({k:'ha',t:pick(['♪','♫']),x:M+R(-120,120),y:M-60,vx:R(-15,15),vy:-50,l:1.4,s:30,c:eyeCol});
  X.restore()}
 
@@ -2085,9 +2089,9 @@ function startCatch(){if(mode!=='idle'||CATCH)return;CATCH={x:M,n:0,hit:-1e9,dro
 function startWander(){if(mode!=='idle'||WAND||BLB)return;WAND={x:M+lay.x,y:M+lay.y+70,vx:R(-90,90),vy:230,t0:now,nx:now+600,go:0};hop(8);tmp('surprised',600);busyU=now+9000;toastS('אוי, טיפה ברחה!',1500);
  seq([[1800,()=>{tmp('happy',1800);emo.blush=.7;toastS('תראו אותה הולכת לבד...',1800)}],[2600,()=>{tmp('excited',900);hop(10)}]]);say('<b>טיפה קטנה יוצאת לטייל לבד</b>, והוא מסתכל עליה בגאווה ואז אוסף אותה בחזרה.')}
 // B1. breath fog on the glass, then draws a heart or the owner's initial in it
-function startFog(){if(mode!=='idle'||FOG)return;const ch=ownerName&&Math.random()<.55?ownerName.trim()[0]:null;FOG={t0:now,ch,x:M+R(-30,30),y:M+60};busyU=now+8200;tmp('press',1300);
- seq([[1100,()=>{tone(220,160,.6,'sine',.025);tmp('tall',600)}],[1500,()=>{tmp('focus',2200);toastS(ch?'רגע, אני כותב משהו...':'רגע, אני מצייר...',1800)}],[2400,()=>{tmp('happy',1600);smile('smile',1400);hop(8);toastS(ch?'זה את/ה!':'בשבילך',1500)}]]);
- say(`<b>נושף אדים על הזכוכית</b> ומצייר בהם ${ch?'את האות '+ch:'לב'} עם האצבע, כמו על חלון בחורף.`)}
+function startFog(pic){if(mode!=='idle'||FOG)return;const ch=!pic&&ownerName&&Math.random()<.55?ownerName.trim()[0]:null;FOG={t0:now,ch,pic:pic&&SIT.fogp[pic],x:M+R(-30,30),y:M+60};busyU=now+8200;tmp('press',1300);
+ seq([[1100,()=>{tone(220,160,.6,'sine',.025);tmp('tall',600)}],[1500,()=>{tmp('focus',2200);toastS(ch?'רגע, אני כותב משהו...':'רגע, אני מצייר...',1800)}],[2400,()=>{tmp('happy',1600);smile('smile',1400);hop(8);toastS(pic?{sun:'יום יפה היום',rain:'היום יש גשם',pack:'מחכה לך חבילה',cal:'יש לך פגישה היום',cake:'יום הולדת!'}[pic]:ch?'זה את/ה!':'בשבילך',pic?2000:1500)}]]);
+ say(`<b>נושף אדים על הזכוכית</b> ומצייר בהם ${pic?'את מה שיש היום':ch?'את האות '+ch:'לב'} עם האצבע, כמו על חלון בחורף.`)}
 // B2. face squished against the glass and slowly sliding down
 function startSquish(){if(mode!=='idle'||SQU)return;SQU={t0:now};busyU=now+5000;tmp('press',4200);setTimeout(()=>{tone(1300,900,.12,'sine',.03);toastS('סקוויק...',1300)},1700);
  setTimeout(()=>{SQU=null;tmp('happy',900);hop(14)},4500);say('<b>פרצוף מעוך על הזכוכית</b>: נמעך על המסך כמו פרצוף על חלון ומחליק לאט למטה.')}
@@ -2244,14 +2248,17 @@ function toHost(m){try{if(window.parent!==window)window.parent.postMessage(m,/^h
   if(e>1900&&e<5200){const p=penPos(FOG,e);gzx=Math.max(-1.2,Math.min(1.2,(p[0]-M+125)/130));gzy=Math.max(-1,Math.min(1.1,(p[1]-M+95)/120));gzU=now+100}}
  if(WAND&&!WAND.go){const k=Math.min(1,(now-WAND.t0)/600);up.s=(up.s||1)*(1-.3*k);up.y=(up.y||0)-30*k}
  if(FP&&FP.w){const e=now-FP.t0,k=sstep(2200,2700,e)*(1-sstep(4100,4600,e));up.x=(up.x||0)*(1-k)+(FP.x-M)*.8*k+Math.sin(now/65)*16*k*sstep(2600,2800,e);up.y=(up.y||0)*(1-k)+(FP.y-M)*.8*k+Math.cos(now/90)*6*k;up.s=(up.s||1)+(.5-(up.s||1))*k}}}
-function penPos(F,e){const p=cl01((e-2600)/2300);if(F.ch)return[F.x+70-140*p,F.y-8+Math.sin(p*Math.PI*3)*26];const t=p*Math.PI*2;return[F.x+16*Math.sin(t)**3*4.2,F.y-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))*4.2-6]}
+/* a picture = strokes; the pen jumps between them */
+function fogPt(F,p){const L=F.pic,n=L.reduce((a,q)=>a+q.length-1,0);let k=p*n;for(let i=0;i<L.length;i++){const m=L[i].length-1;if(k<=m||i===L.length-1){const j=Math.min(m-1,Math.floor(k)),f=Math.min(1,k-j),a=L[i][j],b=L[i][j+1];return{i,j,x:F.x+(a[0]+(b[0]-a[0])*f)*1.25,y:F.y+(a[1]+(b[1]-a[1])*f)*1.25}}k-=m}}
+function penPos(F,e){const p=cl01((e-2600)/2300);if(F.pic){const q=fogPt(F,p);return[q.x,q.y]}if(F.ch)return[F.x+70-140*p,F.y-8+Math.sin(p*Math.PI*3)*26];const t=p*Math.PI*2;return[F.x+16*Math.sin(t)**3*4.2,F.y-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))*4.2-6]}
 {const d0=nbDraw;nbDraw=function(){d0();
  if(CATCH){X.save();X.fillStyle='rgba(121,200,255,.85)';for(const d of CATCH.drops){if(d.sp){const k=(now-d.sp)/300;X.globalAlpha=1-k;X.beginPath();X.ellipse(d.x,M+200,6+k*16,3,0,0,7);X.fill();X.globalAlpha=1}else{X.save();X.translate(d.x,d.y);X.scale(.75,1+Math.min(.5,d.vy/900));drop(0,0,16);X.restore()}}X.restore()}
  if(WAND&&(WAND.sc??1)>0){const w=WAND,r=(19+2*Math.sin(now/180))*(w.sc??1),hb=Math.abs(Math.sin(now/170))*5;X.save();X.fillStyle=ecol||eyeCol;X.shadowColor=ecol||eyeCol;X.shadowBlur=14;dropFill(w.x,w.y-hb,r);X.beginPath();window.BuddyJelly.bubble(X,w.x,w.y-hb,r,w.vx,w.vy,1,now/1000);X.fill();X.shadowBlur=0;
   X.fillStyle='#000';const lx=Math.max(-1,Math.min(1,w.vx/90))*3;for(const sd of[-1,1]){X.beginPath();X.ellipse(w.x+sd*5+lx,w.y-hb-2,2.2,3.2,0,0,7);X.fill()}X.restore()}
  if(FOG){const e=now-FOG.t0,fa=sstep(900,1700,e)*(1-sstep(6600,8200,e));if(fa>.01){X.save();const g=X.createRadialGradient(FOG.x,FOG.y,10,FOG.x,FOG.y,135);g.addColorStop(0,`rgba(225,238,255,${.34*fa})`);g.addColorStop(.7,`rgba(225,238,255,${.22*fa})`);g.addColorStop(1,'rgba(225,238,255,0)');X.fillStyle=g;X.beginPath();X.arc(FOG.x,FOG.y,135,0,7);X.fill();
   const p=cl01((e-2600)/2300);X.globalAlpha=Math.min(1,fa*1.2);if(FOG.ch){X.save();X.beginPath();X.rect(FOG.x+75-150*p,FOG.y-90,150*p+5,180);X.clip();X.font='700 128px Rubik,system-ui';X.textAlign='center';X.textBaseline='middle';X.fillStyle='rgba(0,0,0,.85)';X.fillText(FOG.ch,FOG.x,FOG.y);X.restore()}
-  else{X.strokeStyle='rgba(0,0,0,.88)';X.lineWidth=11;X.lineCap='round';X.lineJoin='round';X.beginPath();for(let i=0;i<=60*p;i++){const q=penPos(FOG,2600+i/60*2300);i?X.lineTo(q[0],q[1]):X.moveTo(q[0],q[1])}X.stroke()}
+  else if(FOG.pic&&p>0){X.strokeStyle='rgba(0,0,0,.88)';X.lineWidth=9;X.lineCap='round';X.lineJoin='round';const E=fogPt(FOG,p);X.beginPath();FOG.pic.forEach((q,i)=>{if(i>E.i)return;q.forEach((z,j)=>{if(i===E.i&&j>E.j)return;const a=FOG.x+z[0]*1.25,b=FOG.y+z[1]*1.25;j?X.lineTo(a,b):X.moveTo(a,b)});if(i===E.i)X.lineTo(E.x,E.y)});X.stroke()}
+  else if(!FOG.pic){X.strokeStyle='rgba(0,0,0,.88)';X.lineWidth=11;X.lineCap='round';X.lineJoin='round';X.beginPath();for(let i=0;i<=60*p;i++){const q=penPos(FOG,2600+i/60*2300);i?X.lineTo(q[0],q[1]):X.moveTo(q[0],q[1])}X.stroke()}
   if(e>2500&&e<5000){const q=penPos(FOG,e);X.globalAlpha=1;X.fillStyle=ecol||eyeCol;X.shadowColor=ecol||eyeCol;X.shadowBlur=12;dropFill(q[0],q[1],9);X.beginPath();X.arc(q[0],q[1],9,0,7);X.fill()}X.restore()}}
  if(SQU){const e=now-SQU.t0,k=sstep(300,700,e)*(1-sstep(4000,4500,e)),y=M-50+130*sstep(1400,4100,e)+lay.y*0;X.save();X.globalAlpha=k;const g=X.createRadialGradient(M,M+y-M,20,M,M+y-M,190);g.addColorStop(0,'rgba(230,240,255,.16)');g.addColorStop(1,'rgba(230,240,255,0)');X.fillStyle=g;X.beginPath();X.arc(M,y,190,0,7);X.fill();
   X.strokeStyle='rgba(230,240,255,.12)';X.lineWidth=16;X.lineCap='round';for(const sd of[-1,1]){X.beginPath();X.moveTo(M+sd*86,M-60);X.lineTo(M+sd*86,y-40);X.stroke()}X.fillStyle='rgba(255,255,255,.13)';X.beginPath();X.ellipse(M,y+8,26,16,0,0,7);X.fill();X.restore()}
@@ -2452,7 +2459,7 @@ let TALKDBG=null;
   if(d.k==='level'){STG.audio.feed(d.v,d.src,now);return} /* how loud it is right now (mic or his own voice), many times a second: only moves him, never counts as a touch */
   uT=now;try{unlock&&unlock()}catch(_){}const k=d.k;
   /* background data (calendar, birthdays, music, weather) must not close an open screen like the smart-home ring (fix 2026-12-13) */
-  if(k!=='idle'&&k!=='mood'&&!['sched','meets','bdays','packs','music','wx','dnd','spr','spt'].includes(k)){if(busyAny())snapHome();if(mode==='sleep')wake('קול <b>העיר</b> אותו.');else if(mode!=='idle'&&mode!=='focus'&&mode!=='msg'){try{back()}catch(_){mode='idle'}}present=true}
+  if(k!=='idle'&&k!=='mood'&&!['sched','meets','bdays','packs','music','wx','dnd','spr','spt','homeDid'].includes(k)){if(busyAny())snapHome();if(mode==='sleep')wake('קול <b>העיר</b> אותו.');else if(mode!=='idle'&&mode!=='focus'&&mode!=='msg'){try{back()}catch(_){mode='idle'}}present=true}
   if(k==='perk'){perk();return}
   if(k==='quiet'){window.__qm=!!d.on;if(d.silent)return;if(d.on){tmp('sleepy',600);setTimeout(()=>tmp('mischief',900),600);ringOn('quiet',{st:'once',c:'150,150,255',u:now+1200,prio:6});toastS('מצב שקט. מעכשיו אני רק כותב.',2400)}else{tmp('excited',900);hop(18);ringOn('quiet',{st:'once',c:'255,211,77',u:now+1200,prio:6});toastS('חזרתי לדבר!',2000)}return}
   if(k==='nod'){FX.pulse=1;oy=Math.max(oy,9);setTimeout(()=>{oy=Math.max(oy,7)},300);return}
@@ -2836,6 +2843,93 @@ function drawSched(){if(now>schedU){back();return}
   X.save();if(r.past)X.globalAlpha=.42;const w=line1((r.now?'עכשיו':'⁦'+r.tm+'⁩')+'  '+r.t,y,r.all?15:17,r.now?'#ffc46b':r.all?'#ffd88a':'#eee',maxW-(r.c?22:0));calDot(r.c,y,w,5);X.restore()});
  X.restore();
  if(schMax()>0){const f=SCHS/schMax();X.fillStyle='rgba(255,255,255,.25)';X.beginPath();X.roundRect(M+156,top+10+f*220,4,40,2);X.fill()}}
+/* ---------- situations (Gal 2026-12-22: picked 26 of 40). Drawing: shared/scenes.js. Here: what is real on the screen, and when each one happens.
+   At random, a few times an hour: tidy, hammock, light, laundry, search, yoga, climb, digits, fog drawing (and by the hour: sandwich, book).
+   On a real event: plant (once a day), blanket (cold), meet (16-30 min before), check (task done), pack / packUp, umb (rain within the hour), push (last 12 min),
+   signUp / signDown (during a meeting), balloon (evening before a birthday), tape (long free gap), breeze (AC on), close (end of day), week (first morning),
+   sweep (before a visit), cloud (rain stopped). Each real one runs once per event (store.sit). */
+const SIT=(()=>{if(!window.BuddyScenes||!RB||!RB.add)return null;
+ const col6=c=>calHex(c)||'#9fd0ff',mLeft=x=>Math.max(1,Math.ceil((x.s-Date.now())/6e4)),up1=()=>SCHED&&SCHED.find(x=>x.s>Date.now()&&x.s<dayEnd(1))||null;
+ let TASK='',PKUP=null,EYS=null,OVR=null,CUR=null;const pend=[];
+ const DH=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
+ const H={col:()=>ecol||eyeCol,pick,tone,gn:GN,toast:(t,ms)=>toastS(t,ms),face:(n,ms)=>tmp(n,ms),look:(x,y,ms)=>{gzx=x;gzy=y;gzU=now+ms},shiver:()=>{emo.tremble=1;shakeA=Math.max(shakeA,7)},
+  clock:()=>{const m=clkMin()|0;return simT>=0?String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'):ILT()},
+  line:()=>{const x=up1();if(x)return{t:'\u2066'+hmT(x.s)+'\u2069 '+x.t,c:col6(x.c),in:'בעוד '+(mLeft(x)===1?'דקה':mLeft(x)<60?mLeft(x)+' דק\'':inDur(mLeft(x)))};const d=new Date();return{t:'יום '+DH[d.getDay()]+', \u2066'+d.getDate()+'.'+(d.getMonth()+1)+'\u2069',c:'#9fd0ff',in:''}},
+  nextY:()=>nextY(),task:()=>TASK||'משימה',open:()=>{try{const V=BVh();return V&&V.tasks?V.tasks().length:0}catch(_){return 0}},
+  pack:()=>PKUP||PACKS.find(p=>p.st!=='out')||{shelf:'',place:''},hasPack:()=>PACKS.length>0,rainAt:()=>RWX.d&&RWX.d.rainAt||'',
+  nowA:()=>ang(clkMin()),eod:()=>{const l=Math.max(1,Math.round(eodMin()-clkMin()));return{a:ang(eodMin()),left:l===1?'עוד דקה':'עוד '+inDur(l)}},
+  gap:()=>{const x=up1(),d=x?new Date(x.s):null;return x?{a:ang(d.getHours()*60+d.getMinutes()),t:'יש לך '+inDur(mLeft(x))+' עד \u2066'+hmT(x.s)+'\u2069'}:{a:ang(clkMin()+90),t:'אין פגישות. הכול פנוי!'}},
+  shift:(k,x,y)=>{const o=thOf(k);o.x=x;o.y=y;o.vx=o.vy=0},signAt:()=>PAC===3?[M-138,M-92]:[M+138,M-92],bday:()=>FBDT[0]?FBDT[0].n:'חבר',
+  today:()=>(SCHED||[]).filter(x=>x.s<dayEnd(1)&&x.e>Date.now()).map(x=>({hm:hmT(x.s),t:x.t,c:calHex(x.c)})),plant:()=>plantN()};
+ const BS=window.BuddyScenes(H),B=BS.body,EY=BS.eyes,acts={};
+ const wk=()=>{const d=new Date();d.setDate(d.getDate()-d.getDay());return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate()},dk=()=>new Date().toDateString();
+ /* the plant: one step for every day he watered it this week, a new seed every Sunday */
+ function plantN(){let p=store.plant;if(!p||p.w!==wk())p=store.plant={w:wk(),n:0,d:''};if(p.d!==dk()){p.d=dk();p.n=Math.min(5,Math.max(p.n+1,Math.min(5,new Date().getDay()+1)));save()}return p.n}
+ for(const k in B){const D=B[k],key='s_'+k;acts[key]=t=>CUR?D.act(t,CUR):{s:{hip:[0,-.218]},o:{}};
+  FB[key]={d:D.d,act:key,txt:'',scn:D,live:D.live,p:e=>{const f=fb,t=e/1000;if(!f)return{};if(!f.C){f.C=CUR={t0:now,ev:0};if(D.start)D.start(CUR)}const C=CUR=f.C;const a=D.at?D.at(t,C):{},p={x:a.x||0,y:a.y||0,sc:a.sc||1};
+   C.h=1.45*p.sc*FIGK*112/RB.headFrac;C.X0=M+p.x;C.Y0=M+140+p.y;C.P=(x,y)=>[C.X0+x*C.h,C.Y0+y*C.h];C.U=(x,y)=>[(x-C.X0)/C.h,(y-C.Y0)/C.h];C.head=f.hd;
+   while(D.ev&&C.ev<D.ev.length&&e>=D.ev[C.ev][0]){const g=D.ev[C.ev++][1];try{g(C)}catch(_){}}
+   if(D.end&&!C.said&&t>C.dd-1.9){C.said=1;toastS(D.end(C),2400)}return p}};
+  FBN[key]=D.n;if(D.c&&!D.live)RING[key]=(e,q)=>ringArc(0,7,`rgba(${hex2rgb(D.c)},${(.16+.07*Math.sin(now/900))*q})`,6)}
+ RB.add(acts);
+ function layer(w){const D=fb&&FB[fb.k]&&FB[fb.k].scn;if(!D||!fb.C||!D[w])return;const e=now-fb.t0,a=Math.min(1,Math.max(0,(e-350)/650),Math.max(0,(fb.d-e-250)/750));if(a<=0)return;X.save();X.globalAlpha=a;try{D[w](X,e/1000,fb.C)}catch(_){}X.restore()}
+ function play(k,o={}){if(EY[k])return eyes(k);if(k==='fog')return fog();if(!B[k]||mode!=='idle'||scene||stay||runHome||fb||faint||malHold()||poop)return false;
+  FB['s_'+k].d=B[k].d;if(k==='week'){const n=Math.min(4,H.today().length);FB.s_week.d=(5.4+Math.max(1,n)*1.7)*1000}
+  BLB=null;fbGo('s_'+k,o.cb);const ok=!!fb&&fb.k==='s_'+k;if(ok)OVR=k;return ok}
+ function eyes(k){if(EYS||robDemo||bodyV||mode!=='idle'||busyAny()||scene||malHold()||poop)return false;BLB=null;EYS={k,t0:now,ev:0};busyU=now+EY[k].d+400;say('<b>'+EY[k].n+'</b>');return true}
+ function fogPic(){const x=up1();return FBD.length?'cake':PACKS.length?'pack':wx==='rain'||(RWX.d&&RWX.d.rainAt)?'rain':x&&Math.random()<.5?'cal':'sun'}
+ function fog(){if(mode!=='idle'||robDemo||bodyV||FOG||busyAny()||malHold())return false;startFog(fogPic());return !!FOG}
+ /* eyes-only situations: drawn over his eyes, they end on any touch or when something else opens */
+ {const u0=nbUp;nbUp=function(up){u0(up);if(!EYS)return;const D=EY[EYS.k],e=now-EYS.t0;if(e>D.d||mode!=='idle'||fb||scene){EYS=null;return}D.up(e/1000,up);while(EYS&&EYS.ev<D.ev.length&&e>=D.ev[EYS.ev][0])D.ev[EYS.ev++][1]()};
+  const t0=tap;tap=function(x,y){if(EYS){const e=now-EYS.t0,L=EY[EYS.k].d;EYS.t0=Math.min(EYS.t0,now-(L-1900));EYS.ev=99;busyU=now+1500;if(e<L-1900){tmp('happy',1200);hop(8)}return}if(SGN.on&&mode==='idle'&&!busyAny()){const s=H.signAt();if(Math.hypot(x-s[0],y-s[1])<44){const m=SCHED&&SCHED.find(q=>q.s<=Date.now()&&q.e>Date.now());toastS(m?'בפגישה עד \u2066'+hmT(m.e)+'\u2069':'ששש...',2200);return}}return t0(x,y)}}
+ const SGN={on:false};
+ function idleLayer(){if(EYS){X.save();try{EY[EYS.k].over(X,(now-EYS.t0)/1000)}catch(_){}X.restore()}
+  if(SGN.on&&mode==='idle'&&!busyAny()&&!robDemo&&MAL.a<.3){const s=H.signAt(),a=Math.min(1,(now-(SGN.t||0))/500);X.save();X.globalAlpha=.92*a;BS.sign(X,s[0],s[1],1,.03*Math.sin(now/1100),true);X.restore()}else if(busyAny())SGN.t=now}
+ /* ---- when ---- */
+ const did=(k,id)=>{const s=store.sit||(store.sit={});return s[k]===id},mark=(k,id)=>{(store.sit||(store.sit={}))[k]=id;save()};
+ /* "off" for signs and alerts that Gal can already switch off stays off here too */
+ const free=()=>mode==='idle'&&!robDemo&&!bodyV&&present&&!busyAny()&&!scene&&!stay&&!EYS&&!BLB&&!petting&&!covered&&!poop&&!FOG&&!malHold()&&now>busyU&&!(toast&&now<toast.u)&&now-uT>2500;
+ const meetNow=()=>SCHED?SCHED.find(q=>q.s<=Date.now()&&q.e>Date.now()&&q.e-q.s<=6*36e5)||null:null;
+ function due(){const n=clkMin(),t=Date.now(),d=new Date(),x=up1(),mt=meetNow(),W=RWX.d,morning=n>=360&&n<660,c=bcfg();
+  if(pend.length){const p=pend[0];if(t-p.at>12e4)pend.shift();else if(t>=p.at+(p.wait||0))return[p.k,null,null,p]}
+  if(c.eodOn!==false&&n>=eodMin()&&n<eodMin()+25&&!did('close',dk()))return['close','close',dk()];
+  if(mt&&!SGN.on)return['signUp',null,null];if(!mt&&SGN.on)return['signDown',null,null];
+  if(mt)return null; /* during a meeting: quiet */
+  if(c.eodOn!==false&&eodMin()-n<=12&&eodMin()-n>2&&!did('push',dk()))return['push','push',dk()];
+  if(d.getDay()===0&&morning&&SCHED&&!did('week',dk()))return['week','week',dk()];
+  if(x&&x.s-t<=30*6e4&&x.s-t>16*6e4&&!did('meet',x.s+x.t))return['meet','meet',x.s+x.t];
+  if(W&&W.rainAt&&wx!=='rain'){const[h,m]=W.rainAt.split(':').map(Number),l=h*60+m-n;if(l>-30&&l<=60&&!did('umb',dk()+W.rainAt))return['umb','umb',dk()+W.rainAt]}
+  if(FBDT.length&&n>=eodMin()-60&&n<1380&&!did('balloon',dk()))return['balloon','balloon',dk()];
+  if(n>=540&&n<eodMin()&&!did('plant',dk()))return['plant','plant',dk()];
+  if(wx==='cold'&&n>=420&&!did('blanket',dk()+(n>=780)))return['blanket','blanket',dk()+(n>=780)];
+  if(x&&x.s-t>=75*6e4&&n>=540&&n<eodMin()&&!did('tape',dk()+x.s))return['tape','tape',dk()+x.s];
+  if(PACKS.some(p=>p.st==='wait')&&n>=600&&!did('pack',dk()+(n>=780)))return['pack','pack',dk()+(n>=780)];
+  return null}
+ /* real events are spread out: at least 70 s between two of them, except direct answers (task done, package collected, AC on) and the meeting sign */
+ let lastS=-1e9,wxWas=wx,lastR='',upT=performance.now();
+ function tick(){if(wxWas==='rain'&&wx&&wx!=='rain'&&simT<0)pend.push({k:'cloud',at:Date.now()});wxWas=wx;pollTasks();if(!free())return;const D=due();if(!D)return;
+  const quick=D[3]&&D[3].k!=='cloud'||D[0]==='signUp'||D[0]==='signDown'||D[0]==='close';if(!quick&&(now-lastS<70000||performance.now()-upT<25000))return;
+  if(D[3]){if(D[3].task)TASK=D[3].task;if(D[3].pack)PKUP=D[3].pack}
+  if(D[0]==='signUp'||D[0]==='signDown'){const on=D[0]==='signUp';if(play(D[0],{cb:()=>{}})){SGN.on=on;SGN.t=now+9000;lastS=now}return}
+  if(play(D[0])){if(D[3])pend.splice(pend.indexOf(D[3]),1);if(D[1])mark(D[1],D[2]);if(D[3]&&D[3].k==='check'||D[3]&&D[3].k==='packUp'||D[0]==='breeze')try{asked()}catch(_){}lastS=now;nextHabit=Math.max(nextHabit,now+FB_d(D[0])+R(20000,40000))}}
+ const FB_d=k=>EY[k]?EY[k].d:FB['s_'+k]?FB['s_'+k].d:8000;
+ /* a task that disappears from the list right around "done" (voice, the list, the brain screen) */
+ let TL=null,vicT=0;function pollTasks(){let L=null;try{const V=BVh();if(V&&V.tasks)L=V.tasks().map(t=>t.t)}catch(_){}if(!L)return;if(TL&&vicT&&Date.now()-vicT<9000){const g=TL.find(t=>!L.includes(t));if(g){vicT=0;pend.unshift({k:'check',task:g,at:Date.now(),wait:1500})}}TL=L}
+ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent===window)return;if(/^https?:$/.test(location.protocol)&&e.origin!==location.origin)return;const d=e.data;if(!d||d.buddy!=='voice')return;if(d.k==='victory')vicT=Date.now();if(d.k==='homeDid'&&d.dev==='ac'&&d.act==='on')acOn()});
+ const acOn=()=>{if(!pend.some(p=>p.k==='breeze'))pend.unshift({k:'breeze',at:Date.now(),wait:1200})};
+ {const r0=homeRun;homeRun=function(g,act){r0(g,act);if(act==='on'&&g&&g.dev==='ac')setTimeout(()=>{if(HM.st[g.k]==='on')acOn()},2500)};
+  const g0=packGot;packGot=function(p){const q=PACKS.find(z=>z===p||z.id===p.id)||p;g0(p);if(p.st!=='out')pend.unshift({k:'packUp',pack:q,at:Date.now(),wait:1900})};
+  /* he sweeps before a friend he invited on his own arrives; a visit Gal or a friend asked for starts right away */
+  const s0=startScene;startScene=function(k){if(k==='stayIn'&&!forceHost&&!visitAsk&&free()&&visitOK('stayIn')){const go=()=>setTimeout(()=>{if(mode==='idle'&&!busyAny())s0('stayIn')},300);if(play('sweep',{cb:t=>{if(!t)go()}}))return}return s0(k)}}
+ setInterval(()=>{try{tick()}catch(e){console.warn('situations',e)}},1000);
+ /* his own random ones, about a third of his habits */
+ const pool=()=>{const n=clkMin(),L=['tidy','tidy','hammock','light','fog','laundry','search','search','yoga','climb','digits','digits'];if(n>=705&&n<=840&&!did('sandwich',dk()))L.push('sandwich','sandwich','sandwich','sandwich');if(n>=780||n<540)L.push('book','book');if(H.today().length)L.push('tape');return L.filter(k=>k!==lastR)};
+ {const h0=habit;habit=function(n){if(!n&&free()&&!meetNow()&&Math.random()<.36&&!(curHol()&&curHol().k==='mem')){const k=pick(pool());if(gate(2,'sit:'+k)&&play(k)){lastR=k;if(k==='sandwich')mark('sandwich',dk());lastS=now;nextHabit=now+FB_d(k)+R(26000,50000);return}}return h0(n)}}
+ for(const k of['tidy','hammock','light','laundry','search','yoga','climb','digits','book','sandwich','plant','tape'])HAB['s_'+k]=asAct(()=>play(k));HAB.s_fog=asAct(()=>play('fog'));
+ const NM={...Object.fromEntries(Object.entries(B).map(([k,v])=>[k,v.n])),blanket:EY.blanket.n,breeze:EY.breeze.n,fog:'מצייר על האדים מה יש היום'};
+ for(const k in NM)NEWHAB['s_'+k]=NM[k];
+ {const b=$('sits');if(b){b.innerHTML=Object.keys(NM).map(k=>`<button data-sit="${k}">${NM[k]}</button>`).join('');b.onclick=e=>{const q=e.target.closest('[data-sit]');if(!q)return;if(mode!=='idle')back();EYS=null;if(busyAny())snapHome();TASK=TASK||'לשלוח הצעת מחיר';play(q.dataset.sit)}}}
+ return{play,layer,idleLayer,due,NM,fogp:BS.FOGP,setSign:v=>{SGN.on=v},eys:()=>EYS,pend,tick}})();
 /* side mode hook (wide-screen thread, shared/side.js): spare width at the side = buddy hops right, info panel on its left */
 window.__simSide={mal:()=>MAL.x&&!malSeen(MAL.x)?{s:MAL.x.s,t:MAL.x.t}:null,malSeen:()=>{if(MAL.x){malSetSeen(MAL.x);MAL.btn=null}},wx:()=>RWX.d,city:()=>cityName,col:()=>eyeCol,ILT,lookAt,hop,openNews:()=>openNews(),idle:()=>mode==='idle'&&!busyAny()};
 if(EMBED){$('status')&&($('status').style.display='none')}

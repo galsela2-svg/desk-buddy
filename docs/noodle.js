@@ -354,5 +354,5 @@
         c.lineWidth=lw*.6;for(let i=0;i<4;i++){c.beginPath();c.moveTo(-.26*h,(-.03+i*.05)*h);c.lineTo(-.05*h,(-.03+i*.05)*h);c.stroke()}c.strokeRect(.05*h,-.04*h,.1*h,.09*h);for(let i=0;i<3;i++){c.beginPath();c.moveTo(.18*h,(-.03+i*.04)*h);c.lineTo(.26*h,(-.03+i*.04)*h);c.stroke()}c.restore();
         for(const s of['L','R']){const P=n=>{const p=f[I[n]];return[x+p[0]*h*NORM,y+p[1]*h*NORM]},w=P('Palm2'+s),tp=P('Middle2'+s+'_end');blob(c,(w[0]+tp[0])/2,(w[1]+tp[1])/2,h*.04,col,lw,h*.055)}}};
     lastFace=null;delete oo.lean;delete oo.squash;render(ctx,f,x,y,h,col,oo);const hd=f[I.Head],he=f[I.Head_end],S=h*NORM;return{face:lastFace,head:[x+(hd[0]+he[0])/2*S*(o.flip?-1:1),y+(hd[1]+he[1])/2*S+lastHov,hrR*S],tilt:Math.atan2(he[0]-hd[0],-(he[1]-hd[1]))}}
-  window.BuddyNoodle={ok:true,eyesA:1,get face(){return lastFace},SHAPES:Object.entries(SHAPES).map(([k,v])=>[k,v.n]),clips:Object.keys(D.clips),dur:n=>D.clips[n]?D.clips[n].n/D.clips[n].fps:0,draw,drawPose,act,impulse,acts:Object.keys(ACTS),headFrac};
+  window.BuddyNoodle={ok:true,eyesA:1,get face(){return lastFace},SHAPES:Object.entries(SHAPES).map(([k,v])=>[k,v.n]),clips:Object.keys(D.clips),dur:n=>D.clips[n]?D.clips[n].n/D.clips[n].fps:0,draw,drawPose,act,impulse,acts:Object.keys(ACTS),add:o=>Object.assign(ACTS,o),headFrac};
 })();
