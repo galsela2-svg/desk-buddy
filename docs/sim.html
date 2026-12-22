@@ -238,17 +238,17 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="motion.js?v=20261222m"></script>
-<script src="look.js?v=20261222m"></script>
-<script src="figure.js?v=20261222m"></script>
+<script src="motion.js?v=20261222n"></script>
+<script src="look.js?v=20261222n"></script>
+<script src="figure.js?v=20261222n"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=20261222m"></script>
-<script src="noodle-data.js?v=20261222m"></script>
-<script src="jelly.js?v=20261222m"></script>
-<script src="noodle.js?v=20261222m"></script>
-<script src="news.js?v=20261222m"></script>
-<script src="side.js?v=20261222m"></script>
+<script src="anim.js?v=20261222n"></script>
+<script src="noodle-data.js?v=20261222n"></script>
+<script src="jelly.js?v=20261222n"></script>
+<script src="noodle.js?v=20261222n"></script>
+<script src="news.js?v=20261222n"></script>
+<script src="side.js?v=20261222n"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -367,8 +367,21 @@ const back=()=>{mode=ret==='focus'&&now<focusEnd?'focus':'idle';ret=mode;syncBtn
 /* ---------- sound ---------- */
 let AC=null,purrN=null;
 function unlock(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume()}
-const quietNow=()=>muted||!AC||(typeof curHol==='function'&&curHol()&&curHol().k==='mem')||mode==='focus'||ret==='focus'||nowMin()>=1320;
-function tone(f1,f2,d,type='sine',v=.12,dl=0){if(quietNow())return;const t=AC.currentTime+dl,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.05)}
+/* Gal 2026-12-22: control over his sounds. selfSnd = what he does on his own (sneeze, yawn, hiccup, humming, visits): on / low / off.
+   Anything within a few seconds of a touch, a message or a request (asked) is a reply, not "on his own". quietHrs = the quiet hours from the app,
+   __scrOff = the daily screen-off hours (pwa/nightscreen.js in the page around him). Volume 55 = the level he always had. */
+let ASKU=-1e9,OUTG=null,selfSnd='on',sndVol=1,qhFrom='',qhTo='';
+const asked=()=>{ASKU=performance.now()},selfNow=()=>performance.now()-ASKU>6000;
+document.addEventListener('pointerdown',asked,true);document.addEventListener('pointermove',e=>{if(e.buttons)asked()},true);document.addEventListener('keydown',asked,true);
+const SELFMSG=['sched','meets','bdays','packs','music','wx','dnd','spr','spt','spl','level','idle','mood','night','quiet','nod'];
+window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent===window)return;const d=e.data;if(!d)return;
+ if(d.buddy==='do'||(d.buddy==='in'&&!['names','brain'].includes(d.k))||(d.buddy==='voice'&&!SELFMSG.includes(d.k)))asked()});
+function quietHrs(){const p=s=>{const m=/^(\d\d?):(\d\d)$/.exec(s||'');return m?m[1]*60+ +m[2]:-1},a=p(qhFrom),b=p(qhTo);if(a<0||b<0||a===b)return false;const d=new Date(),m=d.getHours()*60+d.getMinutes();return a<b?m>=a&&m<b:m>=a||m<b}
+const scrOff=()=>{try{return window.parent!==window&&!!window.parent.__scrOff}catch(_){return false}};
+function OUT(){if(!OUTG){OUTG=AC.createGain();OUTG.connect(AC.destination)}OUTG.gain.value=sndVol*(selfSnd==='low'&&selfNow()?.25:1);return OUTG}
+window.__sndDbg=()=>({self:selfNow(),off:quietNow(),gain:AC?OUT().gain.value:null});
+const quietNow=()=>muted||!AC||scrOff()||quietHrs()||(selfSnd==='off'&&selfNow())||(typeof curHol==='function'&&curHol()&&curHol().k==='mem')||mode==='focus'||ret==='focus'||nowMin()>=1320;
+function tone(f1,f2,d,type='sine',v=.12,dl=0){if(quietNow())return;const t=AC.currentTime+dl,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(OUT());o.start(t);o.stop(t+d+.05)}
 const chime=()=>{tone(880,880,.6,'sine',.1);tone(1318,1318,.8,'sine',.08,.12)};
 const yay=()=>{tone(660,660,.15,'sine',.09);tone(880,880,.15,'sine',.09,.12);tone(1320,1320,.4,'sine',.08,.24)};
 function noise(d){const b=AC.createBuffer(1,AC.sampleRate*d,AC.sampleRate),c=b.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1;const s=AC.createBufferSource();s.buffer=b;return s}
@@ -377,13 +390,13 @@ function voice(){
  const t=AC.currentTime,o=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain();o.type='sawtooth';f.type='bandpass';f.Q.value=3;
  if(animal==='dog'){o.frequency.setValueAtTime(320,t);o.frequency.exponentialRampToValueAtTime(170,t+.16);f.frequency.value=700;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.2,t+.02);g.gain.linearRampToValueAtTime(0,t+.18)}
  else{const a=animal==='monkey'?1.4:1;o.frequency.setValueAtTime(420*a,t);o.frequency.linearRampToValueAtTime(720*a,t+.18);o.frequency.linearRampToValueAtTime(380*a,t+.55);f.frequency.setValueAtTime(900,t);f.frequency.linearRampToValueAtTime(1600,t+.2);f.frequency.linearRampToValueAtTime(800,t+.55);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.16,t+.06);g.gain.linearRampToValueAtTime(.1,t+.35);g.gain.linearRampToValueAtTime(0,t+.6)}
- o.connect(f).connect(g).connect(AC.destination);o.start(t);o.stop(t+.7)}
+ o.connect(f).connect(g).connect(OUT());o.start(t);o.stop(t+.7)}
 function purr(on){
  if(on){if(quietNow()||purrN)return;const t=AC.currentTime,s=noise(1);s.loop=true;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=animal==='robot'?900:300;
   const am=AC.createGain();am.gain.value=.5;const l=AC.createOscillator();l.frequency.value=animal==='robot'?8:24;const lg=AC.createGain();lg.gain.value=.5;l.connect(lg).connect(am.gain);
-  const g=AC.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.4,t+.3);s.connect(lp).connect(am).connect(g).connect(AC.destination);s.start();l.start();purrN={s,l,g}}
+  const g=AC.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.4,t+.3);s.connect(lp).connect(am).connect(g).connect(OUT());s.start();l.start();purrN={s,l,g}}
  else if(purrN){const p=purrN,t=AC.currentTime,fd=arguments[1]||.3;p.g.gain.cancelScheduledValues(t);p.g.gain.setValueAtTime(p.g.gain.value,t);p.g.gain.linearRampToValueAtTime(0,t+fd);setTimeout(()=>{p.s.stop();p.l.stop()},fd*1000+100);purrN=null}}
-function sneezeS(){if(quietNow())return;const t=AC.currentTime,s=noise(.3),f=AC.createBiquadFilter(),g=AC.createGain();f.type='highpass';f.frequency.value=1800;g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.28);s.connect(f).connect(g).connect(AC.destination);s.start(t)}
+function sneezeS(){if(quietNow())return;const t=AC.currentTime,s=noise(.3),f=AC.createBiquadFilter(),g=AC.createGain();f.type='highpass';f.frequency.value=1800;g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.28);s.connect(f).connect(g).connect(OUT());s.start(t)}
 
 /* ---------- drawing ---------- */
 function rr(x,y,w,h,r){X.beginPath();X.roundRect?X.roundRect(x,y,w,h,r):X.rect(x,y,w,h)}
@@ -701,7 +714,7 @@ function update(dt){if(typeof nbUpdate==='function')nbUpdate(dt);
  if(wx==='rain'&&now-lastRain>60){lastRain=now;parts.push({k:'r',x:R(0,S+60),y:-20,vx:-30,vy:R(380,480),l:1.4,s:1,c:''})}
  
  if(mode==='sleep'&&now-lastZ>1400){lastZ=now;parts.push({k:'z',x:M+70+R(0,20),y:M-30,vx:R(10,25),vy:-40,l:2.2,s:R(22,34),c:'#ffffffaa'})}
- if(focusEnd&&now>focusEnd){focusEnd=0;if(mode==='focus'||ret==='focus'){ret='idle';if(mode==='focus')mode='idle';tmp('tall',600);setTimeout(()=>tmp('happy',1800),600);setTimeout(()=>blobGo('switch'),900);hop();burst('c',30,'bottom');flash={c:'169,139,255',u:now+2500};yay();toastS('סיימת! הפסקה של 5 דק\'',3500);bump('care');say('<b>הטיימר נגמר</b>: הוא מתמתח, חוגג ומציע הפסקה.');syncBtns()}}
+ if(focusEnd&&now>focusEnd){focusEnd=0;if(mode==='focus'||ret==='focus'){ret='idle';if(mode==='focus')mode='idle';tmp('tall',600);setTimeout(()=>tmp('happy',1800),600);setTimeout(()=>blobGo('switch'),900);hop();burst('c',30,'bottom');flash={c:'169,139,255',u:now+2500};asked();yay();toastS('סיימת! הפסקה של 5 דק\'',3500);bump('care');say('<b>הטיימר נגמר</b>: הוא מתמתח, חוגג ומציע הפסקה.');syncBtns()}}
  if(mode==='five'&&now>fiveEnd){mode=ret;tmp('sad',1500);toastS('פספסנו...');say('לא הספקת לעשות כיף בזמן, אז הוא <b>קצת מאוכזב</b>.')}
  if(!present&&mode==='idle'&&now-awaySince>45000){mode='sleep';say('אף אחד לא חזר כבר הרבה זמן, אז <b>נרדמתי</b>. התקרב/י כדי להעיר אותי.');syncBtns()}
  if(scene&&mode!=='idle'){endScene()}
@@ -938,7 +951,7 @@ function sendFive(){mode='waiting';sentTop('✋ נשלח ✓');say('ביקשת <
 function openHist(){if(!HIST.length){back();toastS('אין עדיין הודעות');return}hi=HIST.length-1;mode='hist';say('<b>הודעות קודמות</b>: החלק/י ימינה ושמאלה כדי לדפדף, הקש/י לסגירה.')}
 function openPicker(m){pickT=Math.min(23*60+55,Math.round(m/5)*5);acc=0;mode='picker';say('בחירת שעה לארוחה: <b>סובב/י את האצבע סביב המסך</b>, כל צעד קטן = 5 דקות. הקש/י על השעה כדי לשלוח.')}
 function partnerReply(){if(mode!=='waiting')return;back();if(Math.random()<.7){voice();foodYes(pickT)}else{tmp('sad',1200);toastS('לא מתאים לו/ה 😕',2200);say(`הצד השני ענה <b>לא</b> ל-${hm(pickT)}. אפשר להציע שעה אחרת.`)}}
-function incoming(m){if(mode==='snap'&&now-uT>600){alertQ.push(()=>incoming(m));return}{const c=curLv();if(c>=2&&c<3.5)preempt()}if(mode==='sleep'){mode='idle';ret='idle'}if(free())ret=mode;m.m=nowMin();HIST.push(m);msg=m;mode='msg';{const v={m,firstOpen:now,lastOpen:now};envs.push(v);envOpen=v}ringOn('msg',{st:'breathe',c:msgRGB(),a:.95,per:1800,prio:8});if(m.v&&ret!=='focus'){m.heard=1;m.play=now+3200;setTimeout(()=>playVoice&&playVoice(),500)}tmp('surprised',350);hop(20);setTimeout(()=>tmp('excited',1500),350);setTimeout(()=>blobGo('msg',{ang:-Math.PI/2+R(-.9,.9)}),120);voice();bump('msgs');
+function incoming(m){asked();if(mode==='snap'&&now-uT>600){alertQ.push(()=>incoming(m));return}{const c=curLv();if(c>=2&&c<3.5)preempt()}if(mode==='sleep'){mode='idle';ret='idle'}if(free())ret=mode;m.m=nowMin();HIST.push(m);msg=m;mode='msg';{const v={m,firstOpen:now,lastOpen:now};envs.push(v);envOpen=v}ringOn('msg',{st:'breathe',c:msgRGB(),a:.95,per:1800,prio:8});if(m.v&&ret!=='focus'){m.heard=1;m.play=now+3200;setTimeout(()=>playVoice&&playVoice(),500)}tmp('surprised',350);hop(20);setTimeout(()=>tmp('excited',1500),350);setTimeout(()=>blobGo('msg',{ang:-Math.PI/2+R(-.9,.9)}),120);voice();bump('msgs');
  say(ret==='focus'?'הגיעה הודעה, בפוקוס <b>בלי צליל</b>. היא מופיעה ישר, והטבעת בצבע ההודעה דולקת עד שתקיש/י על המסך (= נקרא).':'הגיעה <b>הודעה</b> והיא מופיעה ישר. הטבעת בצבע של השולח דולקת עד שתקיש/י על המסך, וזה סוגר ומסמן כנקרא.')}
 function msgRead(){if(RG.msg){const c=RG.msg.c;ringOff('msg');ringOn('read',{st:'once',c,spd:2.2,u:now+900,prio:9})}if(msg)msg.read=1}
 function toggleFocus(){if(mode==='sleep')mode='idle';if(focusEnd){focusEnd=0;mode='idle';ret='idle';say('עצרת את טיימר הפוקוס.')}else{focusEnd=now+25000;mode='focus';ret='focus';tmp('tall',400);say('<b>טיימר פוקוס 25 דקות</b> (בסימולטור 25 שניות): הטבעת הסגולה מתמלאת, עיניים מרוכזות, בלי צלילים ובלי הרגלים.')}syncBtns()}
@@ -1024,7 +1037,7 @@ function powerUp(kind){if(PWR||mode!=='idle'||isBusy())return false;const seq=PW
 function pwScream(ms,i){try{if(!AC)unlock();if(!AC||quietNow())return;const t=AC.currentTime,d=ms/1000,f0=150+i*22;
  const out=AC.createGain();out.gain.setValueAtTime(0,t);out.gain.linearRampToValueAtTime(.16,t+.25);out.gain.linearRampToValueAtTime(.22,t+d*.75);out.gain.exponentialRampToValueAtTime(.001,t+d);
  const sh=AC.createWaveShaper(),cv=new Float32Array(256);for(let k=0;k<256;k++){const x=k/128-1;cv[k]=Math.tanh(x*2.6)}sh.curve=cv;
- const mix=AC.createGain();mix.gain.value=.5;mix.connect(sh);[[750,5,1],[1150,6,.8],[2500,8,.45],[3300,9,.25]].forEach(([f,q,g])=>{const b=AC.createBiquadFilter();b.type='bandpass';b.frequency.value=f;b.Q.value=q;const gg=AC.createGain();gg.gain.value=g*3;sh.connect(b);b.connect(gg);gg.connect(out)});out.connect(AC.destination);
+ const mix=AC.createGain();mix.gain.value=.5;mix.connect(sh);[[750,5,1],[1150,6,.8],[2500,8,.45],[3300,9,.25]].forEach(([f,q,g])=>{const b=AC.createBiquadFilter();b.type='bandpass';b.frequency.value=f;b.Q.value=q;const gg=AC.createGain();gg.gain.value=g*3;sh.connect(b);b.connect(gg);gg.connect(out)});out.connect(OUT());
  const lfo=AC.createOscillator(),lg=AC.createGain();lfo.frequency.value=5.5;lg.gain.value=f0*.035;lfo.connect(lg);
  [0,-9,8].forEach(det=>{const o=AC.createOscillator();o.type='sawtooth';o.detune.value=det;o.frequency.setValueAtTime(f0*.8,t);o.frequency.exponentialRampToValueAtTime(f0,t+.3);o.frequency.linearRampToValueAtTime(f0*1.22,t+d*.85);o.frequency.exponentialRampToValueAtTime(f0*1.5,t+d);lg.connect(o.frequency);o.connect(mix);o.start(t);o.stop(t+d+.05)});
  const nb=AC.createBuffer(1,AC.sampleRate*d,AC.sampleRate),nd=nb.getChannelData(0);for(let k=0;k<nd.length;k++)nd[k]=Math.random()*2-1;const ns=AC.createBufferSource();ns.buffer=nb;const hp=AC.createBiquadFilter();hp.type='highpass';hp.frequency.value=1800;const ng=AC.createGain();ng.gain.value=.25;ns.connect(hp).connect(ng).connect(mix);ns.start(t);
@@ -1939,7 +1952,7 @@ function applyCfg(){let c=null;try{c=JSON.parse(localStorage.getItem('buddyCfg1'
  {const an=animOf(c.type);if(an)animal=an}
  if(c.ownerG==='f'||c.ownerG==='m')ownerG=c.ownerG;cityName=(c.city&&String(c.city).trim()&&String(c.city).trim()!=='תל אביב')?String(c.city).trim().slice(0,24):'קבוצת יבנה';if(c.ownerName!=null)ownerName=String(c.ownerName).trim().slice(0,20);
  if(c.blobShape){window.BuddyBlobShape=c.blobShape;store.bs=c.blobShape;try{drawShapes()}catch(e){}}
- if(c.lashes!=null)lashes=!!c.lashes;if(c.sparkle!=null)sparkle=!!c.sparkle;if(c.pupils!=null)pupils=!!c.pupils;if(c.sound!=null)muted=!c.sound;if(c.msgRing)store.msgRing=c.msgRing;
+ if(c.lashes!=null)lashes=!!c.lashes;if(c.sparkle!=null)sparkle=!!c.sparkle;if(c.pupils!=null)pupils=!!c.pupils;if(c.sound!=null){muted=!c.sound;if(muted&&purrN)purr(false)}selfSnd=['low','off'].includes(c.selfSnd)?c.selfSnd:'on';sndVol=c.volume!=null&&isFinite(+c.volume)?Math.max(0,Math.min(100,+c.volume))/55:1;qhFrom=c.quietFrom||'';qhTo=c.quietTo||'';if(c.msgRing)store.msgRing=c.msgRing;
  const F=c.friends||[];[['p',F[0]],['f',F[1]]].forEach(([id,fr])=>{if(!fr)return;if(fr.c)A[id].col=fr.c;if(fr.bs)FSHAPE[fr.c||A[id].col]=fr.bs;if(fr.n)NAME[id]=fr.n;const an=animOf(fr.t);if(an)ANIM[id]=()=>an});
  try{drawEars();drawCols();drawStyles()}catch(e){}}
 /* ---------- 12 living-blob behaviours (Gal approved 2026-12-08) ---------- */

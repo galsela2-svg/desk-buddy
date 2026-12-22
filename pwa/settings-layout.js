@@ -24,6 +24,7 @@ const ROOT=[
   ['s-look','👀','מראה',null],
   ['s-voice','🎙️','קול ודיבור','איך הוא נשמע, קריאה בשם'],
   ['s-sound','🔔','צלילים ושקט',null],
+  ['s-night','🌙','כיבוי והדלקה','באיזו שעה המסך נכבה ונדלק כל יום'],
   ['s-life','🗓️','היום שלו',null],
   ['s-gest','👆','מגע והודעות מוכנות','מה קורה כשנוגעים, מה שולחים מהבאדי'],
   ['s-friends','👋','חברים וקבוצה','קבוצה, משחקים וביקורים'],
@@ -63,6 +64,11 @@ function layout(){
   /* "סוג הקולות" (animal / chimes / beeps) was never wired to any sound, and "איך הוא מדבר" in voice already picks how he sounds */
   hide(itemOf(document.querySelector('#s-sound [data-k="voice"]')));
   const dim=itemOf($('f-dim'));if(dim&&sndCard&&dim.parentNode!==sndCard)sndCard.append(dim);
+
+  /* Gal 2026-12-22: on Android every restart of the name listening makes a system beep no page can mute, so its switch is also here while it's on */
+  {const bw=$('bvWake');if(bw&&sndCard&&/Android/.test(navigator.userAgent)){let it=$('lyWakeIt');if(!it&&bw.checked){it=el('div','it');it.id='lyWakeIt';const lb=el('label',null,'להקשיב לשם שלו');lb.htmlFor='lyWake';lb.append(el('small',null,'אנדרואיד עצמו מצפצף בכל פעם שההקשבה מתחדשת, ואי אפשר להשתיק רק את זה. כיבוי ההקשבה מפסיק את הצפצוף, ואז מדברים איתו דרך כפתור המיקרופון.'));
+    const c=el('input','tg');c.type='checkbox';c.id='lyWake';c.onchange=()=>{bw.checked=c.checked;bw.dispatchEvent(new Event('change',{bubbles:true}))};it.append(lb,c);const ss=sndCard.querySelector('[data-k="selfSnd"]');const si=itemOf(ss);si?si.after(it):sndCard.append(it)}
+    if(it&&$('lyWake').checked!==bw.checked)$('lyWake').checked=bw.checked}}
 
   /* voice.js page: keep voice + hearing; brain and connections -> 'חיבורים'; documents and memory -> 'מה הוא זוכר' */
   const v=$('s-voice');
