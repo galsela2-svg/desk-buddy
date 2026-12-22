@@ -886,7 +886,7 @@ function homeMatch(t){t=String(t||'');const R=(XC.homeR||[]).filter(r=>r.say&&r.
  const q=homeParse(t);if(!q.act||!q.dev)return null;const C=R.map(r=>({r,p:homeParse(r.say)})).filter(x=>x.p.act===q.act&&x.p.dev===q.dev);
  return(C.find(x=>x.p.room===q.room)||(!q.room&&(C.find(x=>x.p.room==='salon')||C.find(x=>!x.p.room)||(C.length===1&&C[0])))||{}).r||null}
 async function homeCmd(t){t=String(t||'');const R=XC.homeR||[];const hit=homeMatch(t)||R.find(r=>r.say&&r.say.split(/\s+/).every(w=>t.includes(w)));
- if(hit&&hit.dev&&(XC.vmToken||/^https?:/i.test(hit.dev))){try{await fetch(/^https?:/i.test(hit.dev)?hit.dev:'https://api-v3.voicemonkey.io/trigger?'+new URLSearchParams({token:XC.vmToken,device:hit.dev}),{mode:'no-cors'});return{ok:1,did:hit.say}}catch(e){return{ok:0,error:'home trigger failed'}}}
+ if(hit&&hit.dev&&(XC.vmToken||/^https?:/i.test(hit.dev))){try{await fetch(/^https?:/i.test(hit.dev)?hit.dev:'https://api-v3.voicemonkey.io/trigger?'+new URLSearchParams({token:XC.vmToken,device:hit.dev}),{mode:'no-cors'});const hp=homeParse(hit.say);sim('homeDid',{dev:hp.dev,act:hp.act});return{ok:1,did:hit.say}}catch(e){return{ok:0,error:'home trigger failed'}}}
  if(XC.haUrl&&XC.haTok){const r=local(t);if(r&&r.p)return{ok:1,said:await r.p};if(r&&r.say)return{ok:1,said:r.say}}
  return{ok:0,error:'no matching home command',known:R.map(r=>r.say)}}
 /* ---------- Home round (Gal 2026-12-09): sunrise wake-up, night light + soft noise, recipe steps, Shabbat mode ---------- */
