@@ -239,18 +239,18 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="motion.js?v=20261222o"></script>
-<script src="look.js?v=20261222o"></script>
-<script src="figure.js?v=20261222o"></script>
+<script src="motion.js?v=20261222p"></script>
+<script src="look.js?v=20261222p"></script>
+<script src="figure.js?v=20261222p"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=20261222o"></script>
-<script src="noodle-data.js?v=20261222o"></script>
-<script src="jelly.js?v=20261222o"></script>
-<script src="noodle.js?v=20261222o"></script>
-<script src="news.js?v=20261222o"></script>
-<script src="scenes.js?v=20261222o"></script>
-<script src="side.js?v=20261222o"></script>
+<script src="anim.js?v=20261222p"></script>
+<script src="noodle-data.js?v=20261222p"></script>
+<script src="jelly.js?v=20261222p"></script>
+<script src="noodle.js?v=20261222p"></script>
+<script src="news.js?v=20261222p"></script>
+<script src="scenes.js?v=20261222p"></script>
+<script src="side.js?v=20261222p"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -784,12 +784,13 @@ function screenThings(){const L=[],c=bcfg(),rn=clkMin(),calOn=showCal&&!fb&&now>
  const mus=window.__L2&&window.__L2.mus;if(mus&&mus.title)L.push({k:'song',a:Math.PI/2,R:180,c:'30,215,96',w:1.5,say:pick(['אוהב את "'+mus.title+'"','מי שר? '+(mus.artist||'לא יודע'),'השיר הזה נעים לי'])});
  /* the next-meeting line and the package are things he can touch too */
  try{const nx=typeof schedNext==='function'&&!busyAny()&&MAL.a<.3&&schedNext();if(nx)L.push({k:'next',a:-Math.PI/2,R:M-nextY()-12,c:hexRGB(nx.c,'159,208,255'),w:1.6,say:pick([nx.t+' ב-\u2066'+hmT(nx.s)+'\u2069','קראתי: '+nx.t,'השורה הזאת? '+nx.t])})}catch(e){}
+ if(clkOn()&&!HEARD)L.push({k:'clk',a:-Math.PI/2,R:M-topStack().clk-12,c:'255,255,255',w:1.3,say:pick(['השעה '+clkTxt(),'שעון יפה','טיק טק, '+clkTxt()])});
  if(packOn()){const p=packBase(),x=p[0]-M,y=p[1]-M,q=PACKS[0];L.push({k:'pack',a:Math.atan2(y,x),R:Math.hypot(x,y)-12,c:'224,168,104',w:3.5,say:q.st==='out'?pick(['היא מגיעה היום!','עוד מעט פותחים']):pick(['החבילה עוד מחכה לאיסוף','מתי אוספים אותה?','מה יש בפנים?'])})}
  return L}
 function pokeThing(t,later){const x=M+Math.cos(t.a)*(t.R+12),y=M+Math.sin(t.a)*(t.R+12);POKES.push({x,y,c:t.c,t:now});if(t.k==='eod')EODJ=now;tone(1200,1700,.08,'sine',.05);if(t.say)setTimeout(()=>{if(mode==='idle')toastS(t.say,2600)},later||0)}
 /* Gal 2026-12-22: a small parcel, low on the left, while a package waits for pickup or arrives today (list from pwa/packs.js). Silent;
    a tap shows where it is and its number, another tap shows the next one. Setting: packSign */
-let PACKS=[],PACI=0,PACJ=0;const PSPOT=[[-124,126],[124,126],[-158,-90],[158,-90]];let PAC=0,PACU=0;
+let PACKS=[],PACI=0,PACJ=0;const PSPOT=[[-124,126],[124,126],[-160,84],[160,84]],PMIN=62/* Gal 2026-12-22: the package lives, moves and plays only in the lower part of the screen */;let PAC=0,PACU=0;
 /* Gal 2026-12-22: "let him touch things on the screen: lift the package and put it back, or move it elsewhere; interact with everything".
    TH[k] = how far a drawn thing is from its own place (x,y,tilt) with springs; while he holds it (blob move 'carry') it follows him,
    and when he lets go, or the owner taps, it slides home by itself, so nothing on the screen is ever lost. */
@@ -798,7 +799,7 @@ const thHold=k=>{if(!BLB||BLB.p!=='carry'||BLB.k!==k)return 0;const q=(now-BLB.t
 const blobAt=()=>{if(JE&&JE.lt===now&&JE.p&&JE.p.length){let x=0,y=0;for(const p of JE.p){x+=p.x;y+=p.y}return[x/JE.p.length-M,y/JE.p.length-M]}return[lay.x,lay.y]};
 const packBase=()=>{const p=PSPOT[PAC];return[M+p[0],M+p[1]]};
 function thStep(){const dt=STG.clock.dt;if(!dt)return;for(const k in TH){const o=TH[k],q=thHold(k);let tx=0,ty=0,tr=o.tr;
-  if(q){const b=thLast;if(k==='pack'){const p=PSPOT[PAC];tx=b[0]-p[0];ty=b[1]-46-p[1];if(BLB.toss){const e=(q-.42)/.3;if(e>0&&e<1)ty-=Math.abs(Math.sin(e*Math.PI*2))*64}tr=Math.max(-.3,Math.min(.3,o.vx/900))}
+  if(q){const b=thLast;if(k==='pack'){const p=PSPOT[PAC];tx=b[0]-p[0];ty=b[1]-46-p[1];if(BLB.toss){const e=(q-.42)/.3;if(e>0&&e<1)ty-=Math.abs(Math.sin(e*Math.PI*2))*38}ty=Math.max(ty,PMIN-p[1]);tr=Math.max(-.3,Math.min(.3,o.vx/900))}
    else{const lim=BLB.lim||60,dx=(b[0]-BLB.A[0])*.8,dy=(b[1]-BLB.A[1])*.8,l=Math.hypot(dx,dy)||1,m=lim*(1-Math.exp(-l/lim));tx=dx/l*m;ty=dy/l*m}}
   if(k==='pack'&&BLB&&BLB.p==='carry'&&BLB.k===k&&BLB.to!=null&&!q&&(now-BLB.t0)/BLB.d>=.83){const p=PSPOT[PAC],n=PSPOT[BLB.to];o.x+=p[0]-n[0];o.y+=p[1]-n[1];PAC=BLB.to;PACU=now+R(120000,240000);BLB.to=null}
   const K=q?240:95,D=q?27:12,S=BM.springStep;S(o,'x','vx',tx,K,D,dt);S(o,'y','vy',ty,K,D,dt);S(o,'r','vr',tr,120,9,dt);
@@ -858,7 +859,7 @@ window.__notice=k=>HAB.notice(k);let THL='';HAB.notice=function(force,key){let L
  const SC=[['shy',3],['boop',2],['triple',2],['zap',1.5],['sneak',1.5],['hug',t.k==='song'||t.k==='eod'?2:1],['stare',1.5]].filter(x=>x[0]!==NTC);
  /* Gal 2026-12-22: he also moves things. Package: carry it elsewhere (and later back), lift and return, toss. Text lines: pull, or straighten. Dots and arcs: pull like a rubber band */
  if(t.k==='pack'){SC.length=0;SC.push(['move',PAC&&now>PACU?8:3.5],['lift',3],['toss',2],['boop',1],['hug',1],['stare',.8]);for(let i=SC.length;i--;)if(SC[i][0]===NTC)SC.splice(i,1)}
- else{SC.push(['pull',4]);if(t.k==='next'||t.k==='top')SC.push(['level',4]);if(NTC==='pull'||NTC==='level')SC.splice(0,SC.length,...SC.filter(x=>x[0]!==NTC))}
+ else{SC.push(['pull',4]);if(t.k==='next'||t.k==='top'||t.k==='clk')SC.push(['level',4]);if(NTC==='pull'||NTC==='level')SC.splice(0,SC.length,...SC.filter(x=>x[0]!==NTC))}
  let k=force&&SC.find(x=>x[0]===force)?force:null;if(!k){let w=SC.reduce((a,x)=>a+x[1],0)*Math.random();for(const x of SC)if((w-=x[1])<=0){k=x[0];break}}NTC=k;
  const go=(p,at,after)=>{if(blobGo(p,{ang:t.a,R:t.R-40,force:1,side:Math.random()<.5?1:-1})){for(const ms of[].concat(at))setTimeout(()=>{POKES.push({x:M+Math.cos(t.a)*(t.R+12),y:M+Math.sin(t.a)*(t.R+12),c:t.c,t:now});if(t.k==='eod')EODJ=now;tone(1200,1700,.08,'sine',.05)},ms);return true}
   tmp('happy',900);hop(14);look(1200);setTimeout(()=>pokeThing(t),250);return false};
@@ -867,9 +868,9 @@ window.__notice=k=>HAB.notice(k);let THL='';HAB.notice=function(force,key){let L
  /* A = where he grabs it (just inside of it), P = where he takes it, B = where he lets go */
  const T=[Math.cos(t.a)*(t.R+12),Math.sin(t.a)*(t.R+12)],nr=(p,d)=>{const l=Math.hypot(p[0],p[1])||1;return[p[0]*(1-d/l),p[1]*(1-d/l)]},carry=o=>{if(t.k==='meet')MTH=t.m0;thOf(t.k);const A=nr(T,t.k==='pack'?40:30);if(!blobGo('carry',{force:1,k:t.k,A,B:o.B||A,P:o.P,sw:o.sw||0,to:o.to,toss:o.toss,lim:o.lim}))return false;gzU=now+5400;gzx=0;gzy=0;tone(500,760,.09,'sine',.04,1.4);tone(700,460,.09,'sine',.045,4.6);
   setTimeout(()=>{if(o.B)return;POKES.push({x:M+T[0],y:M+T[1],c:t.c,t:now});if(t.k==='eod')EODJ=now},4700);return true},alt=()=>{tmp('happy',900);pokeThing(t)};
- if(k==='move'){const free=[0,1].concat(window.__L2&&window.__L2.mus?[]:[2,3]).filter(i=>i!==PAC&&!L0.some(d=>(d.k==='eod'||d.k==='now')&&Math.hypot(Math.cos(d.a)*(d.R+12)-PSPOT[i][0],Math.sin(d.a)*(d.R+12)-PSPOT[i][1])<48)),home=PAC&&now>PACU,to=home||!free.length?0:pick(free),B=nr(PSPOT[to],40);tmp('skeptic',900);seq([[950,()=>{if(!carry({P:[(T[0]+B[0])/2,Math.min(T[1],B[1])*.55],B,to}))alt()}],[5700,()=>{tmp('happy',1500);toastS(home?pick(['חזרה למקום שלה','מסודר, כמו שהיה']):pick(['פה יותר יפה לה','סידרתי קצת','שתעמוד פה']),2000)}]])}
- else if(k==='lift'){tmp('surprised',350);busyU=now+9500;seq([[800,()=>{if(!carry({P:[T[0]*.3,T[1]*.2],sw:-T[0]*.25}))alt()}],[5700,()=>{tmp('happy',1300);toastS(pick(['בדקתי, הכול בפנים','כבדה!','החזרתי בדיוק למקום']),1900)}]])}
- else if(k==='toss'){tmp('mischief',900);busyU=now+9500;seq([[950,()=>{if(!carry({P:[T[0]*.25,T[1]*.4],toss:1}))alt()}],[5700,()=>{tmp('glee',1400);toastS(pick(['הופ הופ!','לא נפלה!']),1700)}]])}
+ if(k==='move'){const free=[0,1].concat(window.__L2&&window.__L2.mus?[]:[2,3]).filter(i=>i!==PAC&&!L0.some(d=>(d.k==='eod'||d.k==='now')&&Math.hypot(Math.cos(d.a)*(d.R+12)-PSPOT[i][0],Math.sin(d.a)*(d.R+12)-PSPOT[i][1])<48)),home=PAC&&now>PACU,to=home||!free.length?0:pick(free),B=nr(PSPOT[to],40);tmp('skeptic',900);seq([[950,()=>{if(!carry({P:[(T[0]+B[0])/2,142],B,to}))alt()}],[5700,()=>{tmp('happy',1500);toastS(home?pick(['חזרה למקום שלה','מסודר, כמו שהיה']):pick(['פה יותר יפה לה','סידרתי קצת','שתעמוד פה']),2000)}]])}
+ else if(k==='lift'){tmp('surprised',350);busyU=now+9500;seq([[800,()=>{if(!carry({P:[T[0]*.4,128],sw:-T[0]*.25}))alt()}],[5700,()=>{tmp('happy',1300);toastS(pick(['בדקתי, הכול בפנים','כבדה!','החזרתי בדיוק למקום']),1900)}]])}
+ else if(k==='toss'){tmp('mischief',900);busyU=now+9500;seq([[950,()=>{if(!carry({P:[T[0]*.35,146],toss:1}))alt()}],[5700,()=>{tmp('glee',1400);toastS(pick(['הופ הופ!','לא נפלה!']),1700)}]])}
  else if(k==='pull'){tmp('mischief',800);busyU=now+9000;seq([[900,()=>{if(!carry({P:nr(T,115),sw:(Math.random()<.5?-1:1)*24,lim:t.k==='next'||t.k==='top'?34:70}))alt()}],[5700,()=>tmp('happy',1300)]]);sayT(7000)}
  else if(k==='level'){const o=thOf(t.k),sd=Math.random()<.5?-1:1;o.tr=.085*sd;busyU=now+9000;seq([[500,()=>tmp('skeptic',1500)],[1300,()=>{look(3000);if(!go('tapit',760))o.tr=0}],[760,()=>{o.tr=0;o.vr=-sd*.9}],[1700,()=>{tmp('happy',1300);toastS(pick(['עכשיו ישר','ככה יותר טוב','היה עקום, סידרתי']),1900)}]]);setTimeout(()=>o.tr=0,5000)}
  else if(k==='shy'){tmp('worried',650);seq([[700,()=>{look(4000);go('tapshy',2230)}],[3500,()=>{tapLaugh(2);setTimeout(()=>toastS('זה לא נושך!',1700),1300)}]]);sayT(6400)}
@@ -1452,10 +1453,15 @@ function topItems(){return arcOn()?[]:topItems0()}
 function arcText(){const L=topItems0(),seen=new Set(L.map(i=>i.full.replace(/^\P{L}+/u,'').trim()));const n=Date.now(),A=(SCHAD||[]).filter(e=>e.s<dayEnd(1)&&e.e>dayEnd(0)&&!seen.has(e.t.trim()));
  return[...L.map(i=>({t:i.full,c:i.col})),...A.map(e=>({t:e.t,c:e.c||'#ffd88a'}))]}
 const ARCF='500 17px Rubik,system-ui,sans-serif',ARCW=220;
+/* Gal 2026-12-22: near 12 o'clock the white now-dot ran over this text, so the text steps down a little while the dot is close, and back up after it */
+let ARCS=0,ARCSm='';function arcShift(){const mk=(clkMin()|0)+'|'+showCal;if(mk===ARCSm)return ARCS;ARCSm=mk;ARCS=0;if(!showCal||!arcOn())return 0;const I=arcText();if(!I.length)return 0;
+ X.save();X.font=ARCF;const all=X.measureText(I.map(i=>i.t).join('  ·  ')).width,w=all>ARCW&&I.length>1?Math.max(...I.map(i=>Math.min(ARCW,X.measureText(i.t).width))):Math.min(ARCW,all);X.restore();
+ let d=Math.abs(ang(clkMin())+Math.PI/2)%(Math.PI*2);d=Math.min(d,Math.PI*2-d);const q=Math.max(0,Math.min(1,(w/2/200+.3-d)/.22));return ARCS=15*q*q*(3-2*q)}
+let ARCY=0;/* what is drawn now (eased) */
 /* short arc near the very top; when everything does not fit, one item at a time, changing every 6 s */
 function drawTopArc(){if(!arcOn())return;const I=arcText();if(!I.length)return;X.save();X.font=ARCF;const all=I.map(i=>i.t).join('  ·  ');let t=all,c=I[0].c,al=.92;
  if(I.length>1&&X.measureText(all).width>ARCW){const P=6000,k=Math.floor(Date.now()/P)%I.length,ph=Date.now()%P;t=I[k].t;c=I[k].c;al=.92*Math.min(1,ph/400,(P-ph)/400)}
- X.globalAlpha=al;arcTop(t,212,ARCF,c,ARCW);X.restore()}
+ ARCY=BM.damp?ARCY+(arcShift()-ARCY)*BM.damp(3,STG.clock.dt||0):arcShift();X.globalAlpha=al;arcTop(t,212-ARCY,ARCF,c,ARCW);X.restore()}
 function topItems0(){const L=[],h=curHol();if(h)L.push({key:'hol',icon:h.k==='fast'?'⏳':h.k==='mem'?'🕯️':([...h.t.matchAll(/\p{Extended_Pictographic}/gu)][0]||['✨'])[0],full:h.t,col:h.k==='mem'?'#c9c9c9':h.k==='fast'?'#b9c4d6':'#ffd88a'});
  if(bday)L.push({key:'bday',icon:'🎂',full:'🎂 יום הולדת',col:'#ff9ecf'});
  /* friends' birthdays from the owner's calendar (voice.js bdPush, Gal 2026-12-13) */
@@ -1466,8 +1472,13 @@ function topBig(k){if(store.topOff)return false;const tk2=todayKey();if(store.to
 let HEARD=null;
 /* what the owner said or typed, small and quiet at the top, so they know it was understood (not part of the buddy's answer) */
 /* Gal 2026-12-14: one stack at the top, nothing on top of anything: marks, tomorrow's birthday, next meeting, what you said */
-function bdY(){if(arcOn()&&arcText().length)return 72;const TL=topItems(),nb=TL.filter(i=>topBig(i.key)).length;return nb?64+nb*32-6:(TL.length?52:50)}
-function heardY(){if(tomBdText())return nextY()+30;const TL=store.topOff?[]:topItems(),nb=TL.filter(i=>topBig(i.key)).length;return nb?64+nb*32+8:(TL.length?58:34)}
+/* Gal 2026-12-22: when the screen is not wide, a clock stands between the all-day line and the next meeting (the wide panel has its own big clock) */
+function clkOn(){return mode==='idle'&&!fb&&!scene&&!robDemo&&!busyAny()&&MAL.a<.3&&!document.body.classList.contains('side')}
+function topStack(){const TL=store.topOff?[]:topItems(),nb=TL.filter(i=>topBig(i.key)).length;let y=arcOn()&&arcText().length?52+arcShift():nb?64+nb*32-2:TL.length?54:34;const o={};if(tomBdText()){o.bd=y;y+=25}if(lunchAt!=null){o.food=y;y+=25}o.clk=y+4;o.next=y+37;return o}
+function drawClk(){if(!clkOn()||now<sentU||(HEARD&&now-HEARD.at<14000))return;const y=topStack().clk;thDraw('clk',M,y,()=>{X.save();X.globalAlpha=.95;X.font='500 32px Rubik,system-ui';X.textAlign='center';X.textBaseline='middle';X.direction='ltr';X.fillStyle='#fff';X.fillText(clkTxt(),M,y);X.restore()})}
+const clkTxt=()=>{const m=clkMin()|0;return simT>=0?String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0'):ILT()};
+function bdY(){if(clkOn())return topStack().bd||52;if(arcOn()&&arcText().length)return 72+arcShift()*1.2;const TL=topItems(),nb=TL.filter(i=>topBig(i.key)).length;return nb?64+nb*32-6:(TL.length?52:50)}
+function heardY(){if(clkOn())return topStack().clk;if(tomBdText())return nextY()+30;const TL=store.topOff?[]:topItems(),nb=TL.filter(i=>topBig(i.key)).length;return nb?64+nb*32+8:(TL.length?58:34)}
 function drawHeard(){if(!HEARD)return;const age=now-HEARD.at;if(age>14000){HEARD=null;return}const a=Math.min(1,age/300,(14000-age)/800);
  X.save();X.globalAlpha=a;X.font='400 13px Rubik,system-ui';X.direction='rtl';let t=HEARD.t.replace(/\s+/g,' ');const mw=200;if(X.measureText(t).width>mw){while(t.length>3&&X.measureText(t+'…').width>mw)t=t.slice(0,-1);t+='…'}
  t='״'+t+'״';const tw=X.measureText(t).width,w=tw+44,y=heardY();X.fillStyle='rgba(255,255,255,.08)';X.beginPath();X.roundRect(M-w/2,y-11,w,22,11);X.fill();
@@ -1476,7 +1487,7 @@ function drawHeard(){if(!HEARD)return;const age=now-HEARD.at;if(age>14000){HEARD
 /* Gal 2026-12-14: a day before a birthday, small text at the top: "מחר יום הולדת ל..." */
 function tomBdText(){if(!FBDT.length||store.topOff||(store.topHide&&store.topHide.fbdt===todayKey()))return'';const nm=FBDT.length>2?FBDT.length+' אנשים':FBDT.map(b=>b.n+(b.heb?' (עברי)':'')).join(' ול');return'מחר יום הולדת ל'+nm}
 function drawTomBd(y){const t=tomBdText();if(!t)return;X.save();X.globalAlpha=.8;txt(t,y,14,'#ffb36b',250);X.restore()}
-function drawTops(){thDraw('top',M,34,drawTopArc);drawHeard();drawFoodTop();if(drawSentTop())return;if(store.topOff)return;const L=topItems();if(!L.length){drawTomBd(bdY());return}const big=L.filter(i=>topBig(i.key));
+function drawTops(){thDraw('top',M,34,drawTopArc);drawHeard();drawFoodTop();drawClk();if(drawSentTop())return;if(store.topOff)return;const L=topItems();if(!L.length){drawTomBd(bdY());return}const big=L.filter(i=>topBig(i.key));
  if(big.length){/* Gal 2026-12-20: one line each (a long holiday name wrapped onto the meeting line) */big.forEach((i,n)=>{X.font='500 25px Rubik,system-ui';const w=X.measureText(i.full).width||1;line1(i.full,64+n*32,Math.max(16,Math.min(25,Math.floor(25*280/w))),i.col,290)});drawTomBd(bdY());topDecor(M,30+0,1.1);if(topAsk&&now-topAsk<5000)txt('הקש/י להסתרה',62+big.length*32,14,'#888',260);return}
  drawTomBd(bdY());X.save();X.globalAlpha=.75;const w=L.length*24;L.forEach((i,n)=>{X.font='17px system-ui';X.textAlign='center';X.textBaseline='middle';X.fillText(i.icon,M-w/2+12+n*24,30)});
  topDecor(M+w/2+30,36,1);X.restore()}
@@ -1672,7 +1683,7 @@ function drawInfo(){const d=new Date(),n=nowMin(),hm2=simT>=0?String(Math.floor(
 let sentU=0,sentTxt='',lunchAt=null;const RX=['❤️','😂','👍','😮','😢'];
 function sentTop(t){sentTxt=noEmo(t);sentU=now+4000;ringOn('sent',{st:'once',spd:1.4,u:now+1300,prio:7})}
 function drawSentTop(){if(now<sentU){X.save();X.globalAlpha=Math.min(1,(sentU-now)/600);txt(sentTxt,30,15,'#cfe',260);X.restore();return true}return false}
-function drawFoodTop(){if(lunchAt==null)return;const HS=HEARD?24:0;if(nowMin()>lunchAt+60){lunchAt=null;return}if(ICON.food){const t=`אוכל ב-${hm(lunchAt)}`;const TL=store.topOff?[]:topItems(),nb=TL.filter(i=>topBig(i.key)).length,yy=nb?64+nb*32+8+(topAsk&&now-topAsk<5000?22:0):(TL.length?58:34);txt(t,yy+HS,15,'#ffc46b',220);icon('food',M+X.measureText(t).width/2+19,yy+HS,20)}else{const TL=store.topOff?[]:topItems(),nb=TL.filter(i=>topBig(i.key)).length;txt(`🍽️ אוכל ב-${hm(lunchAt)}`,(nb?64+nb*32+8:(TL.length?58:34))+HS,15,'#ffc46b',220)}}
+function drawFoodTop(){if(lunchAt==null)return;const HS=HEARD&&!clkOn()?24:0,CY=clkOn()?topStack().food:0;if(nowMin()>lunchAt+60){lunchAt=null;return}if(ICON.food){const t=`אוכל ב-${hm(lunchAt)}`;const TL=store.topOff?[]:topItems(),nb=TL.filter(i=>topBig(i.key)).length;let yy=nb?64+nb*32+8+(topAsk&&now-topAsk<5000?22:0):(TL.length?58:34);if(CY)yy=CY;txt(t,yy+HS,15,'#ffc46b',220);icon('food',M+X.measureText(t).width/2+19,yy+HS,20)}else{const TL=store.topOff?[]:topItems(),nb=TL.filter(i=>topBig(i.key)).length;txt(`🍽️ אוכל ב-${hm(lunchAt)}`,(CY||(nb?64+nb*32+8:(TL.length?58:34)))+HS,15,'#ffc46b',220)}}
 function drawRx(){if(mode!=='msg'||!msg)return;const y=msg.img?S-46:M+168;if(msg.img){X.fillStyle='rgba(0,0,0,.55)';X.fillRect(0,y-30,S,60)}RX.forEach((e,i)=>{const x=M+(i-2)*56;X.font='34px system-ui';X.textAlign='center';X.textBaseline='middle';X.fillText(e,x,y)})}
 function rxHit(x,y){if(!msg)return -1;const yy=msg.img?S-46:M+168;if(Math.abs(y-yy)>28)return -1;const i=Math.round((x-M)/56)+2;return i>=0&&i<5&&Math.abs(x-(M+(i-2)*56))<26?i:-1}
 function foodYes(t){ringOn('food',{st:'rainbow',spd:2,u:now+2600,prio:7});AN('food',{x:M,y:M+140,size:130,loops:2,id:'food'});lunchAt=t;flash={c:'80,220,140',u:now+2600};burst('c',30,'top');glowSet('255,196,107',1);tmp('excited',1500);hop(24);yay&&yay();toastS(`🎉 אוכל ב-${hm(t)}!`,2600);setTimeout(()=>{if(mode==='idle')fbGo('cheer')},1600);
@@ -2821,7 +2832,7 @@ function drawMeetHi(x,live,c){const n=Date.now(),sz={s:18,m:22,l:27}[c.mtgHiSize
  const d1=live?'עכשיו':mins<=1?'מתחילה עוד רגע':'בעוד '+mins+' דק׳',d2='⁦'+hmT(x.s)+'–'+hmT(x.e)+'⁩',pulse=st==='pulse'?.5+.5*Math.sin(now/380):1;
  X.save();if(st!=='plain'){const w=Math.min(2*half,Math.max(200,sz*13)),h=sz*2.55;X.globalAlpha=.9;X.fillStyle=`rgba(${calRGB(col)||'159,208,255'},${.14+.12*pulse})`;X.strokeStyle=`rgba(${calRGB(col)||'159,208,255'},${.45+.4*pulse})`;X.lineWidth=2;X.beginPath();X.roundRect(M-w/2,y-sz*.95,w,h,h/2);X.fill();X.stroke()}
  X.globalAlpha=1;const w=line1(x.t,y,sz,live?'#ffc46b':'#fff',Math.min(2*half-30,330));calDot(x.c,y,w,5);X.globalAlpha=.85;line1(d1+' · '+d2,y+sz*1.05,Math.round(sz*.62),st==='plain'?col:'#d8e6ff',Math.min(2*half-20,300));X.restore()}
-/* Gal 2026-12-14: next meeting goes below the top marks and the tomorrow-birthday line, never on them */const nextY=()=>{try{if(store.topOff)return 62;if(arcOn()&&arcText().length&&!tomBdText())return 72;if(tomBdText())return bdY()+40;const TL=topItems(),nb=TL.filter(i=>topBig(i.key)).length;if(nb)return 64+nb*32+6;return TL.length?96:62}catch(_){return 62}};
+/* Gal 2026-12-14: next meeting goes below the top marks and the tomorrow-birthday line, never on them */const nextY=()=>{try{if(clkOn())return topStack().next;if(store.topOff)return 62;if(arcOn()&&arcText().length&&!tomBdText())return 72+arcShift()*1.2;if(tomBdText())return bdY()+40;const TL=topItems(),nb=TL.filter(i=>topBig(i.key)).length;if(nb)return 64+nb*32+6;return TL.length?96:62}catch(_){return 62}};
 function schedHit(x,y){const ny=nextY();return!!(SCHED||SCHERR)&&y>ny-22&&y<ny+40&&Math.abs(x-M)<130}
 function openSched(){if(free())ret=mode;mode='sched';schedU=now+30000;SCHS=-1;tmp('focus',600);hop(6);say('<b>הלוז שלך</b>: היום ומחר. נגיעה או החלקה סוגרות.');
  try{const V=window.parent!==window&&window.parent.BuddyVoice;if(V&&V.sched)V.sched(true)}catch(_){}}
@@ -2859,7 +2870,7 @@ const SIT=(()=>{if(!window.BuddyScenes||!RB||!RB.add)return null;
   pack:()=>PKUP||PACKS.find(p=>p.st!=='out')||{shelf:'',place:''},hasPack:()=>PACKS.length>0,rainAt:()=>RWX.d&&RWX.d.rainAt||'',
   nowA:()=>ang(clkMin()),eod:()=>{const l=Math.max(1,Math.round(eodMin()-clkMin()));return{a:ang(eodMin()),left:l===1?'עוד דקה':'עוד '+inDur(l)}},
   gap:()=>{const x=up1(),d=x?new Date(x.s):null;return x?{a:ang(d.getHours()*60+d.getMinutes()),t:'יש לך '+inDur(mLeft(x))+' עד \u2066'+hmT(x.s)+'\u2069'}:{a:ang(clkMin()+90),t:'אין פגישות. הכול פנוי!'}},
-  shift:(k,x,y)=>{const o=thOf(k);o.x=x;o.y=y;o.vx=o.vy=0},signAt:()=>PAC===3?[M-138,M-92]:[M+138,M-92],bday:()=>FBDT[0]?FBDT[0].n:'חבר',
+  shift:(k,x,y)=>{const o=thOf(k);o.x=x;o.y=y;o.vx=o.vy=0},signAt:()=>[M+138,M-92],bday:()=>FBDT[0]?FBDT[0].n:'חבר',
   today:()=>(SCHED||[]).filter(x=>x.s<dayEnd(1)&&x.e>Date.now()).map(x=>({hm:hmT(x.s),t:x.t,c:calHex(x.c)})),plant:()=>plantN()};
  const BS=window.BuddyScenes(H),B=BS.body,EY=BS.eyes,acts={};
  const wk=()=>{const d=new Date();d.setDate(d.getDate()-d.getDay());return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate()},dk=()=>new Date().toDateString();

@@ -152,7 +152,7 @@ B.tape={n:'מודד זמן פנוי',d:10200,live:1,c:W.gold,start:C=>{C.g=H.gap
  under:(c,t,C)=>{const e=B.tape.e(t);if(e<.005)return;const a=C.a0,b=C.a0+C.da*e;c.save();c.lineCap='butt';c.lineWidth=17;c.strokeStyle='#5c4710';c.beginPath();c.arc(M,M,197,a,b);c.stroke();c.lineWidth=2;c.strokeStyle=W.gold;for(const r of[188.5,205.5]){c.beginPath();c.arc(M,M,r,a,b);c.stroke()}const stp=Math.PI/72;for(let i=0;i*stp<=C.da*e;i++){const q=a+i*stp,r=i%6===0?190:i%3===0?196:200;ln(c,[[M+Math.cos(q)*r,M+Math.sin(q)*r],[M+Math.cos(q)*205,M+Math.sin(q)*205]],W.gold,i%6===0?2.4:1.5)}c.restore()},
  ev:[[1700,()=>beep(500,900,1.6,.012)],[4100,C=>say(C.g.t,3000)],[6950,()=>beep(1200,300,.12)]]};
 /* 19. closes the day: everything left on the screen goes into a small bag, then the lamp goes off */
-const IT=[[M-112,M-58],[M-14,M-104],[M+104,M-66]];
+const IT=[[M-112,M-58],[M-14,M-104],[M+150,M+34]];
 B.close={n:'סוגר את היום',d:13400,c:W.gold,start:C=>{C.k=H.clock();C.tasks=H.open();C.pk=H.hasPack()},at:t=>({x:-36,y:6,sc:.56}),
  bag:[M+86,M+142],
  item:(i,t,C)=>{const s=1.3+i*1.9,g=sm(s+.55,s+1.35,t),dn=sm(s+1.25,s+1.5,t),p=mix2(IT[i],[B.close.bag[0],B.close.bag[1]-84],g);return{x:p[0],y:p[1]-34*Math.sin(g*Math.PI)+46*dn,k:1-.45*g-.4*dn,on:t<s+1.5,h:pl(s,s+.5,s+1.25,s+1.6,t),r:Math.sin(g*Math.PI)*.2}},
