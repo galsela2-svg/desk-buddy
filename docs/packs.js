@@ -64,7 +64,7 @@ const many=(L,one,two,n)=>L.length===1?one:L.length===2?two:L.length+' '+n;
 const of=p=>p.shop?' מ'+(/^[א-ת]/.test(p.shop)?'':'-')+p.shop:'';
 function say(L,now){now=now||Date.now();if(!L.length)return'לפי המיילים, אין כרגע חבילות בדרך.';
  const by=k=>L.filter(p=>p.st===k),out=[],W=by('wait');
- W.slice(0,3).forEach((p,i)=>out.push((i?'עוד חבילה':'חבילה')+of(p)+' מחכה לך'+(p.place?' ב'+p.place+(p.addr?', '+p.addr:''):' לאיסוף')+(p.shelf?'. המספר שלה: '+p.shelf:'')));
+ W.slice(0,3).forEach((p,i)=>out.push((i?'עוד חבילה':'חבילה')+of(p)+' מחכה לך'+(p.place?' ב'+p.place+(p.addr?', '+p.addr:''):' לאיסוף')+(trip(p).min?', '+trip(p).min+' דקות נסיעה מ'+home():'')+(p.shelf?'. המספר שלה: '+p.shelf:'')));
  if(W.length>3)out.push('ועוד '+(W.length-3)+' מחכות לאיסוף');
  for(const p of by('out'))out.push('חבילה'+of(p)+(sameDay(p.at,now)?' אמורה להגיע היום עם שליח':' יצאה עם שליח ב-'+dm(p.at)));
  const I=by('il'),A=by('way');
@@ -105,7 +105,15 @@ function sms(L){if(Array.isArray(L))SMS=L;if(!H)return;let seen=+localStorage.ge
 if(window.addEventListener)window.addEventListener('message',e=>{const f=document.getElementById('simFrame');if(!f||e.source!==f.contentWindow||!e.data||e.data.buddy!=='packs'||e.data.k!=='got')return;collect(now().filter(p=>p.ids.includes(e.data.id)))});
 /* what matters right now: the kept list, minus what was collected or went stale since the last read */
 function now(){const n=Date.now(),G=gone();return(C.list||[]).filter(p=>n-p.at<KEEP[p.st]*DAY&&!p.ids.some(i=>G[i]>=p.at))}
-function push(){if(!H)return;const n=Date.now();H.sim('packs',{list:now().filter(p=>p.st==='wait'||(p.st==='out'&&sameDay(p.at,n))).slice(0,5).map(p=>({st:p.st,shop:p.shop,place:p.place,addr:p.addr,shelf:p.shelf,since:p.st==='wait'?p.since||p.at:0,id:p.id}))})}
+/* driving time from home (the city in the settings) to the pickup place: bridge op 'drive', asked once per address and kept.
+   A failure is asked again after 20 minutes; an older bridge doesn't know the op and then the line is simply not shown. */
+const TK='buddyPackTrip1';let TRIP=LJ(TK,{}),tbusy=0;
+const home=()=>String(H&&H.home&&H.home()||'קבוצת יבנה').trim(),dest=p=>p.addr||p.place||'',tkey=p=>home()+'|'+dest(p);
+const trip=p=>{const t=p.st==='wait'&&dest(p)&&TRIP[tkey(p)];return t&&t.min>0?{min:t.min,home:home()}:{}};
+async function drive(){if(tbusy||!H||!H.ok())return;const n=Date.now(),p=now().filter(p=>p.st==='wait'&&dest(p)).slice(0,5).find(p=>{const t=TRIP[tkey(p)];return!t||(!t.min&&n-t.at>20*6e4)});if(!p)return;
+ tbusy=1;const k=tkey(p);let min=0;try{min=+(await H.gcall('drive',{from:home(),to:dest(p)})).min||0}catch(e){}
+ for(const i in TRIP)if(n-TRIP[i].at>60*DAY)delete TRIP[i];TRIP[k]={min,at:n};try{localStorage.setItem(TK,JSON.stringify(TRIP))}catch(e){}tbusy=0;push()}
+function push(){if(!H)return;const n=Date.now();H.sim('packs',{list:now().filter(p=>p.st==='wait'||(p.st==='out'&&sameDay(p.at,n))).slice(0,5).map(p=>({st:p.st,shop:p.shop,place:p.place,addr:p.addr,shelf:p.shelf,since:p.st==='wait'?p.since||p.at:0,id:p.id,...trip(p)}))});drive()}
 async function read(){const j=await H.gcall('mail',{q:Q,n:40,full:1});let M=j.mail||[],old=M.length>0&&M.every(m=>m.txt==null);
  if(old)for(const[q,t]of POSTQ){const k=await H.gcall('mail',{q:'from:postil.co.il newer_than:45d '+q,n:25});M=M.concat((k.mail||[]).map(m=>({...m,txt:t})))}
  C={at:Date.now(),list:parse(M,Date.now(),gone()),old:old?1:0};try{localStorage.setItem(KEY,JSON.stringify(C))}catch(e){}push();return now()}
@@ -124,6 +132,6 @@ function handle(q){const t=String(q||'').replace(/[״"'׳?!.,]/g,' ').replace(/\
   .catch(e=>{const m=String(e&&e.message||e);return/permission|authoriz|GmailApp|scope/i.test(m)?'עוד לא אישרת לי לקרוא מיילים.':/bad key/.test(m)?'הגשר לא מזהה אותי. צריך לחבר מחדש בהגדרות.':'לא הצלחתי להגיע למיילים עכשיו. ננסה שוב עוד רגע?'})}}
 window.BuddyPacks={parse,say,handle,now,push,sync,sms,Q,
  /* h = {gcall,sim,ok:()=>bool,no:()=>text,mem:()=>MEM,save} from voice.js */
- init(h){H=h;setTimeout(()=>{push();sync(36e5).catch(()=>{})},9000);setTimeout(()=>{share();sms()},12000);setInterval(()=>{push();if(!document.hidden)share()},6e4);setInterval(()=>sync(36e5).catch(()=>{}),10*6e4)}};
+ init(h){H=h;setTimeout(()=>{push();sync(C.old?6e4:36e5).catch(()=>{})},9000);setTimeout(()=>{share();sms()},12000);setInterval(()=>{push();if(!document.hidden)share()},6e4);setInterval(()=>sync(C.old?6e4:36e5).catch(()=>{}),10*6e4)}};
 if(typeof module!=='undefined')module.exports=window.BuddyPacks;
 })();

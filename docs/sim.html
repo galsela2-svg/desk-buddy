@@ -238,16 +238,16 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=498e1c11b823"></script>
-<script src="figure.js?v=498e1c11b823"></script>
+<script src="look.js?v=9af7bdc86cbd"></script>
+<script src="figure.js?v=9af7bdc86cbd"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=498e1c11b823"></script>
-<script src="noodle-data.js?v=498e1c11b823"></script>
-<script src="jelly.js?v=498e1c11b823"></script>
-<script src="noodle.js?v=498e1c11b823"></script>
-<script src="news.js?v=498e1c11b823"></script>
-<script src="side.js?v=498e1c11b823"></script>
+<script src="anim.js?v=9af7bdc86cbd"></script>
+<script src="noodle-data.js?v=9af7bdc86cbd"></script>
+<script src="jelly.js?v=9af7bdc86cbd"></script>
+<script src="noodle.js?v=9af7bdc86cbd"></script>
+<script src="news.js?v=9af7bdc86cbd"></script>
+<script src="side.js?v=9af7bdc86cbd"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -775,10 +775,12 @@ function ringBtnHit(x,y){const d=Math.hypot(x-M,y-M),a=Math.atan2(y-M,x-M);retur
 function packGot(p){PACKS=PACKS.filter(q=>q!==p&&q.id!==p.id);PACI=0;back();toHost({buddy:'packs',k:'got',id:p.id});tmp('excited',1200);hop(16);tone(660,990,.1,'sine',.05);tone(990,1320,.12,'sine',.05,.12);toastS(pick(['יש! מה בפנים?','סוף סוף!','יופי, ירד מהרשימה']),1800)}
 function drawPackCard(c){const p=c.pack,out=p.st==='out',more=c.of>1?' · '+c.n+' מתוך '+c.of:'';X.save();
  line1((out?'מגיעה היום עם שליח':'החבילה מחכה לך')+more,M-92,18,'#e0a868',290);
- const t=out?(p.shop||'חבילה'):(p.place||(p.shop?'חבילה מ-'+p.shop:'נקודת האיסוף'));let fs=42,L=wrap2(t,fs,330);while(fs>26&&(L.length>2||L.some(l=>X.measureText(l).width>330))){fs-=4;L=wrap2(t,fs,330)}
- let y=L.length>1?M-52:M-36;for(const l of L.slice(0,2)){line1(l,y,fs,'#fff',360);y+=fs+4}y+=L.length>1?-2:4;
- const ad=out?'':p.addr||(p.place?'':'המקום יופיע אחרי עדכון החיבור לגוגל');if(ad){line1(ad,y,p.addr?23:17,'#d5cfdd',370);y+=31}
- if(!out&&p.since){line1(packSince(p.since),y,21,'#9fd0ff',360)}
+ /* Gal 2026-12-22: the place's name big, its address under it a bit smaller, then the drive from home */
+ const t=out?(p.shop||'חבילה'):(p.place||(p.shop?'חבילה מ-'+p.shop:'נקודת האיסוף'));let fs=42,L=wrap2(t,fs,330);while(fs>30&&L.length>1){fs-=4;L=wrap2(t,fs,350)}
+ let y=L.length>1?M-62:M-50;for(const l of L.slice(0,2)){line1(l,y,fs,'#fff',350);y+=fs+3}y+=L.length>1?-3:-6;
+ const ad=out?'':p.addr||(p.place?'':'המקום יופיע אחרי עדכון החיבור לגוגל');if(ad){line1(ad,y,p.addr?(L.length>1?24:28):17,'#e6e0ee',370);y+=L.length>1?27:31}
+ if(!out&&p.min){line1((p.min<60?p.min===1?'דקה':p.min+' דקות':Math.floor(p.min/60)+':'+String(p.min%60).padStart(2,'0')+' שעות')+' נסיעה מ'+(p.home||'הבית'),y,20,'#7fe0b0',370);y+=25}
+ if(!out&&p.since){line1(packSince(p.since),y,18,'#9fd0ff',360)}
  if(p.shelf){X.font='700 48px Rubik,system-ui';const w=Math.min(280,X.measureText(p.shelf).width+52),cy=M+108;X.fillStyle='#e0a868';X.beginPath();X.roundRect(M-w/2,cy-31,w,62,22);X.fill();X.fillStyle='#1a1208';X.textAlign='center';X.textBaseline='middle';X.direction='rtl';X.fillText(p.shelf,M,cy+3,260);line1('המספר שלה',M+155,14,'#b9a88f',200)}
  if(p.id)ringBtn(out?'קיבלתי':'אספתי','#2f9e63'); X.restore()}
 function drawPack(){if(!packOn())return;const j=now-PACJ<600?Math.sin((now-PACJ)/60)*.16*(1-(now-PACJ)/600):0;X.save();X.translate(PACX,PACY);X.rotate(j);X.globalAlpha=.9;X.lineJoin='round';
@@ -2693,7 +2695,7 @@ function rmTap(x,y){if(rmL().bare){const v=rmNextView();hop(6);RMH.err={t:RMVN[v
 let SCHED=null,schedU=0,SCHERR='';
 setInterval(()=>{if(SCHED)return;try{const V=window.parent!==window&&window.parent.BuddyVoice;if(V&&V.sched)V.sched()}catch(_){}},20000);
 window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent===window)return;if(/^https?:$/.test(location.protocol)&&e.origin!==location.origin)return;const d=e.data;if(!d||d.buddy!=='voice')return;
- if(d.k==='packs'&&Array.isArray(d.list)){const s=(v,n)=>String(v||'').slice(0,n),L=d.list.slice(0,9).map(p=>({st:p.st==='out'?'out':'wait',shop:s(p.shop,30),place:s(p.place,40),addr:s(p.addr,50),shelf:s(p.shelf,12),since:+p.since||0,id:s(p.id,30)}));if(L.some(p=>!PACKS.some(q=>q.id===p.id)))PACJ=now;if(L.length!==PACKS.length)PACI=0;PACKS=L}
+ if(d.k==='packs'&&Array.isArray(d.list)){const s=(v,n)=>String(v||'').slice(0,n),L=d.list.slice(0,9).map(p=>({st:p.st==='out'?'out':'wait',shop:s(p.shop,30),place:s(p.place,40),addr:s(p.addr,50),shelf:s(p.shelf,12),since:+p.since||0,min:Math.min(999,+p.min||0),home:s(p.home,24),id:s(p.id,30)}));if(L.some(p=>!PACKS.some(q=>q.id===p.id)))PACJ=now;if(L.length!==PACKS.length)PACI=0;PACKS=L}
  if(d.k==='bdays'&&Array.isArray(d.tom))FBDT=d.tom.filter(x=>x&&x.n).map(x=>({n:String(x.n).slice(0,24),heb:!!x.heb}));
  if(d.k==='bdays'&&Array.isArray(d.today)){const nk=JSON.stringify(d.today);if(nk!==JSON.stringify(FBD)){FBD=d.today.filter(x=>x&&x.n).map(x=>({n:String(x.n).slice(0,24),heb:!!x.heb}));if(FBD.length)topSeen.fbd=now}}
  if(d.k==='bdayFx'){try{AN('balloon',{y:M+120,size:150,loops:2,id:'bdb'});setTimeout(()=>{try{burst('c',30,'top')}catch(_){}},500);tmp('excited',1600);hop(26);topSeen.fbd=now}catch(_){}}});
