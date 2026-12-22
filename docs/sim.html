@@ -238,16 +238,16 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=84ff00ad4232"></script>
-<script src="figure.js?v=84ff00ad4232"></script>
+<script src="look.js?v=20261222a"></script>
+<script src="figure.js?v=20261222a"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=84ff00ad4232"></script>
-<script src="noodle-data.js?v=84ff00ad4232"></script>
-<script src="jelly.js?v=84ff00ad4232"></script>
-<script src="noodle.js?v=84ff00ad4232"></script>
-<script src="news.js?v=84ff00ad4232"></script>
-<script src="side.js?v=84ff00ad4232"></script>
+<script src="anim.js?v=20261222a"></script>
+<script src="noodle-data.js?v=20261222a"></script>
+<script src="jelly.js?v=20261222a"></script>
+<script src="noodle.js?v=20261222a"></script>
+<script src="news.js?v=20261222a"></script>
+<script src="side.js?v=20261222a"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -2681,7 +2681,7 @@ function drawNext(){if(mode!=='idle'||fb||robDemo||scene||busyAny())return;const
  /* Gal 2026-12-20: now and then the line rotates to the meetings after it today */
  const ups=SCHED.filter(e=>e!==x&&e.s>x.s&&e.s<dayEnd(1));let y=x,pre='',al=.82;
  if(ups.length){const P=13000,ph=n%P,cyc=Math.floor(n/P);if(ph>9000){y=ups[cyc%ups.length];pre='אחר כך: '}al=.82*Math.max(0,Math.min(1,ph/350,Math.abs(ph-9000)/350,(P-ph)/350))}
- const t=y===x&&live?'עכשיו: '+x.t:pre+'⁦'+hmT(y.s)+'⁩ '+y.t;X.save();X.globalAlpha=al;/* Gal 2026-12-20: up to two lines instead of cutting the title */const col=y===x&&live?'#ffc46b':(y.c||'#9fd0ff'),L2=wrap2(t,15,230);if(L2.length<2){const w=line1(t,nextY(),15,col,230);calDot(y.c,nextY(),w,4)}else{line1(L2[0],nextY(),15,col,250);line1(L2[1],nextY()+19,15,col,230)}X.restore()}
+ const t=y===x&&live?'עכשיו: '+x.t:pre+'⁦'+hmT(y.s)+'⁩ '+y.t;X.save();X.globalAlpha=al;/* Gal 2026-12-20: up to two lines instead of cutting the title *//* Gal 2026-12-22: bigger (was 15px, too small) and still wraps to a second line */const col=y===x&&live?'#ffc46b':(y.c||'#9fd0ff'),FS=21,L2=wrap2(t,FS,270);if(L2.length<2){const w=line1(t,nextY(),FS,col,280);calDot(y.c,nextY(),w,5)}else{line1(L2[0],nextY(),FS,col,290);line1(L2[1],nextY()+FS+5,FS,col,300)}X.restore()}
 function wrap2(t,size,maxW){X.font=`500 ${size}px Rubik,system-ui`;if(X.measureText(t).width<=maxW)return[t];const w=t.split(' ');let a='';for(let i=0;i<w.length;i++){const c=a?a+' '+w[i]:w[i];if(X.measureText(c).width>maxW&&a)return[a,w.slice(i).join(' ')];a=c}return[t]}
 /* Gal 2026-12-21: 15 min before a meeting (only calendars picked in mtgAlCals) its title is written big in the middle, Pikoro shrinks to the side and looks at it,
    "ראיתי" sends it back to the small top line. A silent ring (mtgAlCol, default red) pulses calmly, faster from 10 min, strongest from 5 min. */
