@@ -437,12 +437,12 @@ async function shabbatTxt(){try{const{c,h,hol}=await shabbat();if(!c)return'לא
 async function gcall(op,o={}){if(!XC.gUrl)throw new Error('nog');{const f=fixG(XC.gUrl);if(!f.bad&&f.u!==XC.gUrl){XC.gUrl=f.u;saveX()}}if(!XC.gKey||XC.gKey.length<16){const r=new Uint8Array(18);crypto.getRandomValues(r);XC.gKey=Array.from(r,x=>x.toString(16).padStart(2,'0')).join('');saveX()}if(/^(?:events|range|delEvent|moveEvent)$/.test(op)&&Array.isArray(XC.cals)&&XC.cals.length&&!o.cals)o={...o,cals:XC.cals};const r=await fetch(XC.gUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({op,key:XC.gKey,...o})});const j=await r.json();if(j.error)throw new Error(j.error);return j}
 function fixG(u){u=String(u||'').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069\s]/g,'');const m=u.match(/https:\/\/script\.google\.com\/(?:a\/[^/]+\/)?macros\/s\/([\w-]+)(?:\/(exec|dev))?/);if(!m)return{u,bad:1};return{u:`https://script.google.com/macros/s/${m[1]}/exec`,dev:m[2]==='dev'}}
 const NOG=()=>`בשביל זה צריך לחבר אותי פעם אחת לגוגל. ההוראות בהגדרות, בחיבורים.`;
-async function syncTasks(){if(!XC.gUrl)return;try{const j=await gcall('tasks');const remote=j.tasks||[],ids=new Set(remote.map(t=>t.id));
- for(const t of MEM.tasks)if(t.gid&&!t.done&&!ids.has(t.gid))t.done=Date.now();
+async function syncTasks(){if(!XC.gUrl)return;const t0=Date.now();try{const j=await gcall('tasks');const remote=j.tasks||[],ids=new Set(remote.map(t=>t.id));
+ for(const t of MEM.tasks)if(t.gid&&!t.done&&!ids.has(t.gid)&&!(t.gat>=t0))t.done=Date.now(); /* gat: added while this list was on its way */
  for(const r of remote)if(!MEM.tasks.some(t=>t.gid===r.id))MEM.tasks.push({id:'g'+r.id,gid:r.id,t:r.t,at:Date.now(),nextAsk:Date.now()+90*6e4,asks:0,done:0});
  for(const t of MEM.tasks)if(!t.gid&&!t.done&&!t.pushing){t.pushing=1;gcall('addTask',{title:t.t}).then(x=>{t.gid=x.id;delete t.pushing;saveM()}).catch(()=>{delete t.pushing})}
- saveM();renderMem()}catch(e){}}
-function taskDoneRemote(t){if(t&&t.gid&&XC.gUrl)gcall('doneTask',{id:t.gid}).catch(()=>{})}
+ saveM();renderMem();return true}catch(e){}}
+function taskDoneRemote(t){if(window.BuddyPacks)setTimeout(window.BuddyPacks.tasks,50);if(t&&t.gid&&XC.gUrl)gcall('doneTask',{id:t.gid}).catch(()=>{})}
 function parseMeeting(q){const now=new Date();let d=new Date(now),m;
  if(/מחרתיים/.test(q))d.setDate(d.getDate()+2);else if(/מחר/.test(q))d.setDate(d.getDate()+1);
  else if((m=q.match(/(?:ביום|יום)\s+(ראשון|שני|שלישי|רביעי|חמישי|שישי)/))){const w=DOW.indexOf(m[1]);let k=(w-now.getDay()+7)%7||7;d.setDate(d.getDate()+k)}
@@ -1002,7 +1002,7 @@ setTimeout(()=>bdSync().catch(()=>{}),7000);setInterval(()=>bdSync().catch(()=>{
 function doneTaskByText(txt){txt=String(txt||'');let t=(MEM.tasks||[]).find(x=>x&&!x.done&&x.t===txt);
  if(!t){try{const m=JSON.parse(localStorage.getItem('buddyMem1')||'{}');if(Array.isArray(m.tasks)&&m.tasks.some(x=>x&&!x.done&&x.t===txt)){MEM.tasks=m.tasks;t=MEM.tasks.find(x=>x&&!x.done&&x.t===txt)}}catch(e){}}
  if(!t)return false;t.done=Date.now();try{taskDoneRemote(t)}catch(e){}saveM();try{renderMem()}catch(e){}sim('victory');return true}
-if(window.BuddyPacks)window.BuddyPacks.init({gcall,sim,ok:()=>!!XC.gUrl,no:NOG,mem:()=>MEM,save:saveM,home:()=>cfg().city});
+if(window.BuddyPacks)window.BuddyPacks.init({gcall,sim,ok:()=>!!XC.gUrl,no:NOG,mem:()=>MEM,save:saveM,home:()=>cfg().city,syncTasks,renderTasks:renderMem});
 window.BuddyVoice={packs:()=>window.BuddyPacks?window.BuddyPacks.now():[],doneTask:doneTaskByText,sched:calSched,cal:calEvents,tasks:()=>{/* fresh from storage: on a buddy screen the memory arrives from the phone after this file loaded */let T=MEM.tasks||[];try{const m=JSON.parse(localStorage.getItem('buddyMem1')||'{}');if(Array.isArray(m.tasks)&&m.tasks.length>=T.length)T=m.tasks}catch(e){}return T.filter(t=>t&&!t.done&&t.t).map(t=>({t:String(t.t)}))},bdays:k=>bdOn(k||0),homeRun:async t=>{if((XC.homeR||[]).some(r=>r&&r.say===t))return homeCmd(t);const A=appConn(),hit=(A.homeR||[]).find(r=>r&&r.say===t&&r.dev);if(!hit)return homeCmd(t);
   try{await fetch(/^https?:/i.test(hit.dev)?hit.dev:'https://api-v3.voicemonkey.io/trigger?'+new URLSearchParams({token:A.vmToken||'',device:hit.dev}),{mode:'no-cors'});return{ok:1,did:hit.say}}catch(e){return{ok:0}}},homeDevs:()=>{/* smart-home buttons on the buddy (wide-screen thread): Gal's phrases grouped into devices with on/off */const N={tv:'טלוויזיה',ac:'מזגן',light:'אור'},RM={salon:'סלון',piano:'פסנתר',kids:'ילדים',bed:'שינה',kitchen:'מטבח'},G={},L=[];const HR=(XC.homeR||[]).length?XC.homeR:(appConn().homeR||[]);for(const r of HR){if(!r||!r.say||!r.dev)continue;const p=homeParse(r.say),k=p.dev?p.dev+'|'+p.room:'x|'+r.say;let g=G[k];if(!g){g=G[k]={k,dev:p.dev||'',label:p.dev?N[p.dev]+(p.room?' '+RM[p.room]:''):r.say.slice(0,18)};L.push(g)}if(p.act==='off')g.off=r.say;else g.on=r.say}return L},handle,listen,speak,setFlip,mem:()=>MEM,settings:()=>V,local,tick,_sim:sim,busy:()=>({talk:talkU>Date.now(),listen:!!(turn||rl)}),musicStop:()=>{sim('music',{on:0});return sp('/pause','PUT').then(()=>{spNow='';lastSong='';try{spBtn()}catch(_){}}).catch(()=>{})}};
 })();
