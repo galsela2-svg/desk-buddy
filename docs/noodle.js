@@ -61,6 +61,30 @@
     if(!MO){if(!A.p||Math.hypot(A.p[0]-hx,A.p[1]-hy)>h*.6)A.p=[hx,hy];if(hold){A.p[0]=hx;A.p[1]=hy;A.p.v=[0,0]}else spring(A.p,hx,hy,240,17,dt);return[A.p[0],A.p[1],ex,ey]}
     MO.chain(A.c,[[ex,ey],[hx,hy]],[{k:300,d:19},{k:150,d:9}],dt,{pass:.7,max:h*.6});A.k+=((hold?1:0)-A.k)*MO.damp(16,dt);if(hold&&A.k>.98)A.k=1;
     const E=A.c[0],H=A.c[1],m=(a,b)=>a+(b-a)*A.k;return[m(H.x,hx),m(H.y,hy),m(E.x,ex),m(E.y,ey)]}
+  // ---- arms and hands (Gal 2026-12-22: "his hands don't look good"; before: a ball on a stick) ----
+  // One soft jelly shape per arm: wide where it grows out of the body, a little slimmer in the middle, round and full at the end. No wrist, no
+  // thumb; a finger appears only when he points or gives a thumbs-up. The end of the arm flops a little behind the rest.
+  const cs=(a,b,v)=>{const q=Math.max(0,Math.min(1,(v-a)/(b-a)));return q*q*(3-2*q)};
+  function limbShape(A,h,k,rim){const R=A.root,H=A.H,mx=(R[0]+H[0])/2,my=(R[1]+H[1])/2,SP=[];
+    // the elbow bends softly: a sharper bend than this folds the arm over itself
+    let bx=(A.E[0]-mx)*1.7,by=(A.E[1]-my)*1.7;const bl=Math.hypot(bx,by)||1,bm=Math.max(h*.05,Math.hypot(H[0]-R[0],H[1]-R[1])*.62);if(bl>bm){bx*=bm/bl;by*=bm/bl}const C=[mx+bx,my+by];
+    for(let i=0;i<=22;i++){const t=i/22,u=1-t;SP.push([u*u*R[0]+2*u*t*C[0]+t*t*H[0],u*u*R[1]+2*u*t*C[1]+t*t*H[1],t])}
+    const dx=Math.cos(A.dir),dy=Math.sin(A.dir),er=h*.043*k,cap=er+(rim?rim(1):0);for(let i=1;i<=10;i++){const q=Math.sin(i/10*Math.PI/2);SP.push([H[0]+dx*cap*q,H[1]+dy*cap*q,1,q])}
+    const L=[],Rr=[];SP.forEach((q,i)=>{const a=SP[Math.max(0,i-1)],b=SP[Math.min(SP.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/l,ny=(b[0]-a[0])/l,
+      w=q[3]!=null?cap*Math.sqrt(Math.max(0,1-q[3]*q[3])):(rim?rim(q[2]):0)+(h*k*(.033+.034*(1-cs(0,.4,q[2])))+(er-h*k*.033)*cs(.45,.95,q[2]));L.push([q[0]+nx*w,q[1]+ny*w]);Rr.push([q[0]-nx*w,q[1]-ny*w])});
+    return{L,R:Rr,SP}}
+  const smooth=(c,P)=>{for(let i=1;i<P.length-1;i++)c.quadraticCurveTo(P[i][0],P[i][1],(P[i][0]+P[i+1][0])/2,(P[i][1]+P[i+1][1])/2);c.lineTo(P[P.length-1][0],P[P.length-1][1])};
+  // a free arm as a row of overlapping dots (one path, one fill): it can't tear or fold, whatever the pose. pad = line width
+  function armDots(c,A,h,k,pad){const B=limbShape(A,h,k);c.beginPath();let q=null;const dot=(x,y,r)=>{c.moveTo(x+r,y);c.arc(x,y,r,0,Math.PI*2)};
+    for(let i=0;i<=22;i++){const x=(B.L[i][0]+B.R[i][0])/2,y=(B.L[i][1]+B.R[i][1])/2,r=Math.hypot(B.L[i][0]-B.R[i][0],B.L[i][1]-B.R[i][1])/2+pad;if(q){const n=Math.min(12,Math.ceil(Math.hypot(x-q[0],y-q[1])/(h*.006)));for(let j=1;j<n;j++){const v=j/n;dot(q[0]+(x-q[0])*v,q[1]+(y-q[1])*v,q[2]+(r-q[2])*v)}}dot(x,y,r);q=[x,y,r]}c.fill()}
+  const outline=(c,B,from)=>{const P=B.L.slice(from).concat(B.R.slice(from).reverse());c.moveTo(P[0][0],P[0][1]);smooth(c,P);c.closePath()};
+  // the finger of a pointing hand is a capsule that melts into the arm
+  function finger(c,A,h,g,lw){const x=Math.sin(g.a||0),y=-Math.cos(g.a||0),l=h*(.04+(g.l||.065)*.8),w=h*.05;c.beginPath();c.moveTo(A.H[0]+x*h*.01,A.H[1]+y*h*.01);c.lineTo(A.H[0]+x*l,A.H[1]+y*l);c.lineWidth=w+(lw||0)*2;c.stroke()}
+  // an arm in front of the body: its line starts thin inside the body and grows, like a brush stroke, so the shoulder stays part of the body
+  function drawArm(c,A,h,k,col,lw,dg){if(k<.05)return;const F=5,I=limbShape(A,h,k),O=limbShape(A,h,k,u=>lw*cs(F/22,.5,u));c.save();c.lineCap='round';c.fillStyle='#000';c.beginPath();outline(c,I,F);c.fill();
+    c.shadowColor=col;c.shadowBlur=8;c.strokeStyle=c.fillStyle=col;if(dg)finger(c,A,h,dg,lw);c.beginPath();outline(c,O,F);outline(c,I,F);c.fill('evenodd');
+    if(dg){c.shadowBlur=0;c.strokeStyle=c.fillStyle='#000';c.beginPath();outline(c,I,F);c.fill();finger(c,A,h,dg,0)}c.restore()}
+  let lastFace=null; // where the face was drawn last [x, y, head radius]: the big eyes start from here
   // the face floats in the jelly: it trails a sudden move by a little and swings back, but never leaves its place by more than a bit
   function followFace(st,p,c,hr,dt){const MO=window.BuddyMotion;if(!MO)return p;const F=st.fc||(st.fc={x:p[0]-c[0],y:p[1]-c[1],vx:0,vy:0,cx:c[0],cy:c[1]}),jump=Math.hypot(c[0]-F.cx,c[1]-F.cy)>hr*2;
     if(!jump){F.x-=(c[0]-F.cx)*.6;F.y-=(c[1]-F.cy)*.6}F.cx=c[0];F.cy=c[1];const tx=p[0]-c[0],ty=p[1]-c[1];
@@ -98,7 +122,7 @@
     const dt=st.dt;st.h=h;const BJ=window.BuddyJelly;
     const shape=th=>{const c=Math.cos(th),s=Math.sin(th),bot=Math.max(0,s),tp=Math.max(0,-s),sc=Math.sign(c)*Math.pow(Math.abs(c),SH.pw),r=1+.03*BJ.swell(th,t,3);return[aa*sc*(1+SH.bot*bot)*(1-SH.top*tp*tp)*r,bb*s*r]};
     const jb=st.jb||(st.jb=BJ.create(30));BJ.step(jb,dt,{x:C0[0],y:C0[1],rot:ang,shape,reset:h*1.6},{k:46,d:2.3,soft:.95,smooth:.2,press:1.15,spRef:h*1.5,maxOff:h*.3,kmin:.2});
-    if(!seated)BJ.trail(jb,dt,{count:4,r0:h*.075,k:55,kd:.86,kA:15,zeta:.6,fuse:3,inset:.58,spVis:h*1.4,sp0:h*.8,leash:.7,gx:0,gy:0});else jb.tr=[],jb.hist=null;
+    if(!seated)BJ.trail(jb,dt,{count:4,r0:h*.075,k:55,kd:.86,kA:15,zeta:.6,fuse:3,inset:.58,spVis:h*1.4,sp0:h*.8,leash:.7,gx:0,gy:0,min:h*.036});else jb.tr=[],jb.hist=null;
     const jc=BJ.centroid(jb);let gcx=0,gcy=0;{const ca=Math.cos(ang),sa=Math.sin(ang);for(let i=0;i<30;i++){const q=shape(i/30*Math.PI*2);gcx+=C0[0]+q[0]*ca-q[1]*sa;gcy+=C0[1]+q[0]*sa+q[1]*ca}gcx/=30;gcy/=30}
     const dcx=(jc[0]-gcx)*.8,dcy=(jc[1]-gcy)*.8,tf=p=>[p[0]+dcx,p[1]+dcy];
     const L2W=(lx,ly)=>{const th=Math.atan2(ly/bb,lx/aa)-0,i=((Math.round(th/(Math.PI*2)*30)%30)+30)%30,q=jb.p[i];return[q.x+(jc[0]-q.x)*.1,q.y+(jc[1]-q.y)*.1]};
@@ -112,18 +136,25 @@
       const H=[an[0]+(hx-an[0])*armK,an[1]+(hy-an[1])*armK],E=[an[0]+(ex-an[0])*armK,an[1]+(ey-an[1])*armK];
       // Gal: nothing may stick out alone under the body (a hanging arm/hand read as a single leg): hands and elbows low in the middle are moved out to the sides
       // (a hand that holds a cup or phone in front of the body stays on it)
-      if(!grip(s)){const ca=Math.cos(ang),sa=Math.sin(ang),fix=Q=>{const dx=Q[0]-jc[0],dy=Q[1]-jc[1];let lx=dx*ca+dy*sa,ly=-dx*sa+dy*ca;if(ly>bb*.42&&Math.abs(lx)<aa*.95){lx=(Math.sign(lx)||side)*aa*.95;ly=Math.min(ly,bb*.62)}else if(ly>bb*.62)ly=bb*.62;Q[0]=jc[0]+lx*ca-ly*sa;Q[1]=jc[1]+lx*sa+ly*ca};fix(H);fix(E)}
+      if(!ov(s)){const ca=Math.cos(ang),sa=Math.sin(ang),fix=Q=>{const dx=Q[0]-jc[0],dy=Q[1]-jc[1];let lx=dx*ca+dy*sa,ly=-dx*sa+dy*ca;if(ly>bb*.42&&Math.abs(lx)<aa*.95){lx=(Math.sign(lx)||side)*aa*.95;ly=Math.min(ly,bb*.62)}else if(ly>bb*.62)ly=bb*.62;Q[0]=jc[0]+lx*ca-ly*sa;Q[1]=jc[1]+lx*sa+ly*ca};fix(H);fix(E)}
       else{H[1]=Math.min(H[1],jc[1]+bb-h*.12);E[1]=Math.min(E[1],jc[1]+bb*.5)} // the prop and elbows stay inside short bodies too
-      return{s,an,E,H,z:(sh[2]+w[2])/2,front:ov(s)}});
+      // free hands stay clear of the body: lying half on its edge they made bumps and thin slits
+      if(!keep&&!ov(s)){const ca=Math.cos(ang),sa=Math.sin(ang),out=(Q,min)=>{const dx=Q[0]-jc[0],dy=Q[1]-jc[1],lx=dx*ca+dy*sa,ly=-dx*sa+dy*ca,q=Math.hypot(lx/aa,ly/bb)||1e-3;if(q<min){const m=1+(min/q-1)*armK;Q[0]=jc[0]+dx*m;Q[1]=jc[1]+dy*m}};out(H,1.3);out(E,1.16)}
+      const root=[an[0]+(jc[0]-an[0])*.16,an[1]+(jc[1]-an[1])*.16];
+      // a hand that comes up right next to its own shoulder (a cup at the mouth): the arm then grows from lower on the side, so there is still an arm to see
+      if(ov(s)){const l=Math.hypot(H[0]-root[0],H[1]-root[1])/h,q=1-cs(.11,.19,l);if(q>0){const lo=L2W(side*aa*.9,bb*.62),lx=lo[0]+(jc[0]-lo[0])*.16,ly=lo[1]+(jc[1]-lo[1])*.16;root[0]+=(lx-root[0])*q;root[1]+=(ly-root[1])*q;E[0]+=((root[0]+H[0])/2+side*h*.02-E[0])*q;E[1]+=((root[1]+H[1])/2+h*.02-E[1])*q}}
+      // a free arm never stretches further than this
+      if(!keep&&!ov(s)){const dx=H[0]-root[0],dy=H[1]-root[1],l=Math.hypot(dx,dy),mx=h*.33;if(l>mx){H[0]=root[0]+dx/l*mx;H[1]=root[1]+dy/l*mx}}
+      const hs=st.hd[s],ta=Math.atan2(H[1]-E[1],H[0]-E[0]);
+      if(hs.a==null){hs.a=ta;hs.av=0}const wrap=v=>Math.atan2(Math.sin(v),Math.cos(v));if(MO){const o={x:wrap(hs.a-ta),v:hs.av};MO.springStep(o,'x','v',0,ov(s)||keep?420:170,ov(s)||keep?34:11,dt);o.x=Math.max(-.9,Math.min(.9,o.x));hs.a=ta+o.x;hs.av=o.v}else hs.a=ta;
+      return{s,an,root,E,H,dir:hs.a,z:(sh[2]+w[2])/2,front:ov(s)}});
+    const digit=s=>[o.thumb,o.finger].find(g=>g&&g.s===s),arm=A=>drawArm(ctx,A,h,Math.min(1,armK),col,lw,digit(A.s));
     // kick: a liquid "foot" pseudopod to the kicking ankle
     let pod=null;if(o.actName==='kick'){const a=P('LowerLegL_end'),tp=P('FootL_end');const ca=Math.cos(ang),sa=Math.sin(ang),toL=Q=>{const dx=Q[0]-jc[0],dy=Q[1]-jc[1];return[dx*ca+dy*sa,-dx*sa+dy*ca]},toW=(lx,ly)=>[jc[0]+lx*ca-ly*sa,jc[1]+lx*sa+ly*ca];
       // Gal: a single foot under the body read as genitals -> the kick is a short pseudopod out of the SIDE, kicking sideways, never below
       const hl=toL([a[0]+(tp[0]-a[0])*.3,a[1]+(tp[1]-a[1])*.3]),sd=Math.sign(hl[0])||-fx,ext=Math.max(0,Math.abs(hl[0])-aa*.3);
       const Hx=sd*(aa*1.1+Math.min(ext*.8,h*.26)),Hy=Math.min(bb*.2,Math.max(-bb*.05,hl[1]*.3));
-      pod={an:L2W(sd*aa*.95,bb*.15),E:toW(sd*(aa*1+Math.min(ext*.4,h*.13)),(bb*.15+Hy)/2),H:toW(Hx,Hy)}}
-    const limb=(A,w)=>{ctx.beginPath();ctx.moveTo(A.an[0],A.an[1]);ctx.quadraticCurveTo(A.E[0]*2-(A.an[0]+A.H[0])/2,A.E[1]*2-(A.an[1]+A.H[1])/2,A.H[0],A.H[1]);ctx.lineWidth=w;ctx.stroke()};
-    const base=(A,w)=>{const mx=A.an[0]+(A.E[0]-A.an[0])*.35,my=A.an[1]+(A.E[1]-A.an[1])*.35;ctx.beginPath();ctx.moveTo(A.an[0],A.an[1]);ctx.lineTo(mx,my);ctx.lineWidth=w;ctx.stroke()};
-    const handR=h*.046*Math.max(.4,armK),drawHand=(A,r)=>{ctx.beginPath();ctx.arc(A.H[0],A.H[1],r,0,7);ctx.fill()};
+      pod={an:L2W(sd*aa*.95,bb*.15),E:toW(sd*(aa*1+Math.min(ext*.4,h*.13)),(bb*.15+Hy)/2),H:toW(Hx,Hy)};const far=arms.reduce((a,b)=>toL(a.root)[0]*sd>toL(b.root)[0]*sd?a:b);far.off=1;pod.root=[pod.an[0]+(jc[0]-pod.an[0])*.16,pod.an[1]+(jc[1]-pod.an[1])*.16];pod.dir=Math.atan2(pod.H[1]-pod.E[1],pod.H[0]-pod.E[0])}
     ctx.save();if(o.alpha!=null)ctx.globalAlpha*=o.alpha;ctx.lineCap='round';ctx.lineJoin='round';
     // ground shadow
     if(!seated&&!o.noShadow){ctx.save();ctx.globalAlpha*=.22-.06*Math.sin(t*2.3);ctx.fillStyle=col;ctx.beginPath();ctx.ellipse(x0,y,h*(.17+.02*Math.sin(t*2.3)),h*.025,0,0,7);ctx.fill();ctx.restore()}
@@ -131,36 +162,41 @@
     ctx.shadowColor=col;ctx.shadowBlur=o.glow??10;
     // ears / hat behind the blob top
     if(o.ears&&!/^robot/.test(o.kind||'')){ctx.save();ctx.translate(...tf(hc));ctx.rotate(ang);ears(ctx,o.kind,hr*1.02,col,lw);ctx.restore()} // robot side-boxes looked like a square behind the shoulder (Gal)
-    const back=arms.filter(a=>!a.front),front=arms.filter(a=>a.front);
+    const front=arms.filter(a=>a.front);
     // pass 1: colour silhouette (outline) of blob + side arms + remnant as one union
     ctx.strokeStyle=col;ctx.fillStyle=col;path();ctx.lineWidth=lw*2;ctx.stroke();ctx.fill();
-    for(const A of back){limb(A,armW+lw*2);base(A,armW*1.9+lw*2);drawHand(A,handR+lw)}
-    if(pod){limb(pod,armW*1.3+lw*2);base(pod,armW*2+lw*2);drawHand(pod,handR*1.2+lw)}
+    if(armK>.05)for(const A of arms){if(A.front||A.off)continue;if(digit(A.s))finger(ctx,A,h,digit(A.s),lw);armDots(ctx,A,h,Math.min(1,armK),lw)}
+    if(pod)armDots(ctx,pod,h,1.15,lw);
     ctx.lineWidth=lw*2;BJ.trailPath(ctx,jb,c=>{c.fill();c.stroke()});
     // pass 2: black inside, so the outlines melt together
     ctx.shadowBlur=0;ctx.strokeStyle='#000';ctx.fillStyle='#000';
-    for(const A of back){limb(A,armW);base(A,armW*1.9);drawHand(A,handR)}
-    if(pod){limb(pod,armW*1.3);base(pod,armW*2);drawHand(pod,handR*1.2)}
+    if(armK>.05)for(const A of arms){if(A.front||A.off)continue;if(digit(A.s))finger(ctx,A,h,digit(A.s),0);armDots(ctx,A,h,Math.min(1,armK),0)}
+    if(pod)armDots(ctx,pod,h,1.15,0);
     BJ.trailPath(ctx,jb,c=>c.fill());
     path();ctx.fill();
+    // a soft light along the upper left of the jelly
+    {ctx.save();ctx.globalAlpha*=.34;ctx.lineWidth=lw*1.15;ctx.shadowBlur=0;ctx.strokeStyle=col;const hl=i=>{const q=jb.p[i];return[jc[0]+(q.x-jc[0])*.83,jc[1]+(q.y-jc[1])*.86]};ctx.beginPath();const a=hl(17),b=hl(18),c=hl(19),d=hl(20);ctx.moveTo(...a);ctx.bezierCurveTo(...b,...c,...d);ctx.stroke();ctx.restore()}
     if(o.furn)o.furn(ctx,1);
     // eyes + mouth in the upper part
     const E0=followFace(st,tf(hc),jc,hr,dt);ctx.save();ctx.translate(E0[0],E0[1]);ctx.rotate(ang);ctx.shadowColor=col;
     if(o.extra==='party'){ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(-hr*.35,-hr*.92);ctx.lineTo(hr*.05,-hr*1.75);ctx.lineTo(hr*.38,-hr*.9);ctx.closePath();ctx.fillStyle='#000';ctx.fill();ctx.strokeStyle='#ff9ecf';ctx.stroke();ctx.fillStyle='#ffd34d';ctx.beginPath();ctx.arc(hr*.05,-hr*1.77,hr*.1,0,7);ctx.fill()}
-    const look=(o.look??(.25*fx)),ec=o.eyeCol||col,ew=hr*.28,eh=hr*.5*(o.eyeH??1)*Math.max(.1,1-(o.blink||0));ctx.fillStyle=ec;ctx.strokeStyle=ec;ctx.shadowBlur=14;
-    for(const sd of[-1,1]){const ex=sd*hr*.38+look*hr*.22,ey=hr*.02+(o.eyeY||0)*hr;ctx.beginPath();
+    const G=st.gz||(st.gz={x:o.look??.25*fx,y:0,vx:0,vy:0,tx:0,ty:0,n:0,b:t+1.5});
+    if(t>G.n||G.n-t>4){const r=Math.random();G.tx=r<.45?0:(Math.random()*2-1)*.5;G.ty=r<.45?0:(Math.random()*2-1)*.35;G.n=t+.5+Math.random()*1.7}if(G.b-t>7)G.b=t;
+    const calmG=o.look==null?1:.35,tgx=(o.look??.25*fx)+G.tx*calmG,tgy=G.ty*calmG;if(MO){MO.springStep(G,'x','vx',tgx,230,17,dt);MO.springStep(G,'y','vy',tgy,230,17,dt)}else{G.x=tgx;G.y=tgy}
+    let bk=o.blink||0;if(o.blink==null){if(t>G.b+.19)G.b=t+1.6+Math.random()*3.2;const p=(t-G.b)/.19;if(p>0&&p<1)bk=Math.sin(p*Math.PI)}
+    const look=G.x,ec=o.eyeCol||col,ew=hr*.33*(1+.18*bk),eh=hr*.56*(o.eyeH??1)*Math.max(.11,1-bk);ctx.fillStyle=ec;ctx.strokeStyle=ec;ctx.shadowBlur=14;{const u=look*hr*.22,v=hr*.02+(o.eyeY||0)*hr+G.y*hr*.14,ca=Math.cos(ang),sa=Math.sin(ang);lastFace=[E0[0]+u*ca-v*sa,E0[1]+u*sa+v*ca,hr]}const ga=ctx.globalAlpha;ctx.globalAlpha=ga*(window.BuddyNoodle.eyesA??1);
+    for(const sd of[-1,1]){const ex=sd*hr*.4+look*hr*.22,ey=hr*.02+(o.eyeY||0)*hr+G.y*hr*.14;ctx.beginPath();
       if(o.happy){ctx.lineWidth=lw*1.6;ctx.arc(ex,ey+eh*.15,ew*.75,Math.PI*1.1,Math.PI*1.9);ctx.stroke()}
       else if(o.pose==='sleep'){ctx.lineWidth=lw*1.4;ctx.arc(ex,ey-eh*.1,ew*.7,Math.PI*.15,Math.PI*.85);ctx.stroke()}
-      else{if(ctx.roundRect)ctx.roundRect(ex-ew/2,ey-eh/2,ew,eh,Math.min(ew,eh)/2);else ctx.rect(ex-ew/2,ey-eh/2,ew,eh);ctx.fill();if(window.BuddyLook&&BuddyLook.pupil)BuddyLook.pupil(ctx,'pill',ex,ey,ew,eh,Math.min(ew,eh)/2,{pupil:o.pupil,gx:Math.max(-1,Math.min(1,look*1.6)),gy:0,side:sd},ec);ctx.fillStyle=ec}}
+      else{if(ctx.roundRect)ctx.roundRect(ex-ew/2,ey-eh/2,ew,eh,Math.min(ew,eh)/2);else ctx.rect(ex-ew/2,ey-eh/2,ew,eh);ctx.fill();if(window.BuddyLook&&BuddyLook.pupil)BuddyLook.pupil(ctx,'pill',ex,ey,ew,eh,Math.min(ew,eh)/2,{pupil:o.pupil,gx:Math.max(-1,Math.min(1,look*1.6)),gy:G.y,lidA:Math.max(0,Math.min(1,(eh/ew-.25)/.2)),side:sd},ec);ctx.fillStyle=ec}}
+    ctx.globalAlpha=ga;
     if(o.mouth){ctx.lineWidth=lw*1.2;ctx.beginPath();const my=hr*.45,mx=look*hr*.2;if(o.mouth==='open'||o.mouth==='o'){ctx.ellipse(mx,my,hr*.11,hr*(o.mouth==='o'?.11:.08),0,0,7);ctx.fill()}else if(o.mouth==='flat'){ctx.moveTo(mx-hr*.12,my);ctx.lineTo(mx+hr*.12,my);ctx.stroke()}else{ctx.arc(mx,my-hr*.08,hr*.14,.2*Math.PI,.8*Math.PI);ctx.stroke()}}
     ctx.restore();
     if(o.held&&armK>.02){ctx.save();ctx.globalAlpha*=Math.min(1,armK*armK);o.held(ctx,lw,arms);ctx.restore()} // grows in with the arms; cup / phone: over the body, under the hands that hold it
     // arms in front of the body (holding things, pointing): own outline, clipped base melts into the blob edge
-    for(const A of front){ctx.save();ctx.shadowColor=col;ctx.shadowBlur=8;ctx.strokeStyle=col;ctx.fillStyle=col;limb(A,armW+lw*2);drawHand(A,handR+lw);ctx.shadowBlur=0;ctx.strokeStyle='#000';ctx.fillStyle='#000';limb(A,armW);drawHand(A,handR);ctx.restore()}
-    // thumb / finger on a hand
-    for(const g of[o.thumb,o.finger])if(g){const A=arms.find(a=>a.s===g.s);if(!A)continue;const a=g.a||0,Lg=h*(g.l||.065),hx=A.H[0],hy=A.H[1];tube(ctx,[[hx+Math.sin(a)*h*.03,hy-Math.cos(a)*h*.03],[hx+Math.sin(a)*(h*.03+Lg),hy-Math.cos(a)*(h*.03+Lg)]],h*(g.w||.03),col,lw);blob(ctx,hx,hy,handR,col,lw)}
+    for(const A of front)arm(A);
     if(o.post)o.post(ctx,lw);
-    const hR=arms.find(a=>a.s==='R');if(o.hold&&hR){prop(ctx,o.hold,hR.H[0],hR.H[1]+h*.03,h,col,lw,fx);blob(ctx,hR.H[0],hR.H[1],handR,col,lw)}
+    const hR=arms.find(a=>a.s==='R');if(o.hold&&hR){prop(ctx,o.hold,hR.H[0],hR.H[1]+h*.03,h,col,lw,fx);arm(hR)}
     ctx.restore()}
   function render(ctx,f,x,y,h,col,o){if((window.BuddyFigStyle||'blob')==='blob')return renderBlob(ctx,f,x,y,h,col,o);lastHov=0;
     const S=h*NORM,fx=o.flip?-1:1,P=n=>{const p=f[I[n]];return[x+p[0]*S*fx,y+p[1]*S,p[2]]};
@@ -274,8 +310,8 @@
         legs:{R:{knee:[.03,-.115],ankle:[.03,-.012],toe:[-.03,0],z:.5},L:{ankle:[ax,ay],toe:[ax-.06,ay-.01-.04*k],bend:1,z:-.2}}},o:{look:-.85,eyeH:.75+.25*k,mouth:k>.3?'smile':'o',happy:false}}},
     // ---- Gal 17:07 full-body gestures ----
     bow:t=>{const c=t%3.4,d=sm(.25,.85,c)*(1-sm(2,2.7,c)),fl=sm(.1,.7,c)*(1-sm(2.1,2.8,c));return{s:{hip:[0,-.218],sq:1-.08*d,headOff:[0,.075*d],tilt:.05*Math.sin(t*1.2)*(1-d),
-      arms:{L:{hand:[.03,-.3+.03*d],bend:1,z:.7},R:{elbow:[-.21-.04*fl,-.36+.03*fl],hand:[-.2-.17*fl,-.36+.16*fl],z:-.3}},legs:LEGS},o:{happy:d>.45,eyeY:.16*d,look:0,mouth:d>.45?'smile':undefined,blink:d>.45?0:bl(t),over:['L'],keepHands:1}}},
-    umbrella:t=>{const sw=Math.sin(t*1.3)*.012,rn=Math.sin(t*.9);return{s:{hip:[sw,-.218],tilt:-.04+.03*rn,arms:{L:{elbow:[.38,-.76],hand:[.05+sw,-1.0],bend:1,z:-.2},R:{hand:[-.21,-.23],elbow:[-.26,-.32],z:-.3}},legs:LEGS},
+      arms:{L:{elbow:[.18,-.27+.03*d],hand:[.0,-.3+.04*d],z:.7},R:{elbow:[-.21-.04*fl,-.36+.03*fl],hand:[-.2-.17*fl,-.36+.16*fl],z:-.3}},legs:LEGS},o:{happy:d>.45,eyeY:.16*d,look:0,mouth:d>.45?'smile':undefined,blink:d>.45?0:bl(t),over:['L'],keepHands:1}}},
+    umbrella:t=>{const sw=Math.sin(t*1.3)*.012,rn=Math.sin(t*.9);return{s:{hip:[sw,-.218],tilt:-.04+.03*rn,arms:{L:{elbow:[.5,-.72],hand:[.05+sw,-1.0],bend:1,z:-.2},R:{hand:[-.3,-.25],elbow:[-.29,-.34],z:-.3}},legs:LEGS},
       o:{look:.15*rn,eyeY:-.1,happy:Math.sin(t*.7)>.6,mouth:Math.sin(t*.7)>.6?'smile':undefined,blink:bl(t),keepHands:1,
         post:(c,lw,U)=>{const{X0,Y0,h,col}=U,hx=X0+(.05+sw)*h,hy=Y0-1.0*h,R=.36*h;c.save();c.lineWidth=lw;c.strokeStyle=col;c.fillStyle='#000';c.lineJoin='round';c.lineCap='round';
           // the hand melts into a liquid umbrella dome with a soft scalloped rim
@@ -316,7 +352,7 @@
         c.beginPath();c.moveTo(-.31*h,-.17*h);c.lineTo(-.01*h,-.15*h);c.lineTo(.01*h,-.15*h);c.lineTo(.31*h,-.17*h);c.lineTo(.3*h,.2*h);c.lineTo(.01*h,.21*h);c.lineTo(-.01*h,.21*h);c.lineTo(-.3*h,.2*h);c.closePath();c.fill();c.stroke();
         c.beginPath();c.moveTo(0,-.15*h);c.lineTo(0,.21*h);c.stroke();c.globalAlpha*=.7;c.lineWidth=lw*1.6;c.beginPath();c.moveTo(-.26*h,-.1*h);c.lineTo(-.06*h,-.1*h);c.moveTo(.05*h,-.1*h);c.lineTo(.2*h,-.1*h);c.stroke();
         c.lineWidth=lw*.6;for(let i=0;i<4;i++){c.beginPath();c.moveTo(-.26*h,(-.03+i*.05)*h);c.lineTo(-.05*h,(-.03+i*.05)*h);c.stroke()}c.strokeRect(.05*h,-.04*h,.1*h,.09*h);for(let i=0;i<3;i++){c.beginPath();c.moveTo(.18*h,(-.03+i*.04)*h);c.lineTo(.26*h,(-.03+i*.04)*h);c.stroke()}c.restore();
-        for(const s of['L','R']){const P=n=>{const p=f[I[n]];return[x+p[0]*h*NORM,y+p[1]*h*NORM]},w=P('Palm2'+s),tp=P('Middle2'+s+'_end');blob(c,(w[0]+tp[0])/2,(w[1]+tp[1])/2,h*.052,col,lw)}}};
-    delete oo.lean;delete oo.squash;render(ctx,f,x,y,h,col,oo);const hd=f[I.Head],he=f[I.Head_end],S=h*NORM;return{head:[x+(hd[0]+he[0])/2*S*(o.flip?-1:1),y+(hd[1]+he[1])/2*S+lastHov,hrR*S],tilt:Math.atan2(he[0]-hd[0],-(he[1]-hd[1]))}}
-  window.BuddyNoodle={ok:true,SHAPES:Object.entries(SHAPES).map(([k,v])=>[k,v.n]),clips:Object.keys(D.clips),dur:n=>D.clips[n]?D.clips[n].n/D.clips[n].fps:0,draw,drawPose,act,impulse,acts:Object.keys(ACTS),headFrac};
+        for(const s of['L','R']){const P=n=>{const p=f[I[n]];return[x+p[0]*h*NORM,y+p[1]*h*NORM]},w=P('Palm2'+s),tp=P('Middle2'+s+'_end');blob(c,(w[0]+tp[0])/2,(w[1]+tp[1])/2,h*.04,col,lw,h*.055)}}};
+    lastFace=null;delete oo.lean;delete oo.squash;render(ctx,f,x,y,h,col,oo);const hd=f[I.Head],he=f[I.Head_end],S=h*NORM;return{face:lastFace,head:[x+(hd[0]+he[0])/2*S*(o.flip?-1:1),y+(hd[1]+he[1])/2*S+lastHov,hrR*S],tilt:Math.atan2(he[0]-hd[0],-(he[1]-hd[1]))}}
+  window.BuddyNoodle={ok:true,eyesA:1,get face(){return lastFace},SHAPES:Object.entries(SHAPES).map(([k,v])=>[k,v.n]),clips:Object.keys(D.clips),dur:n=>D.clips[n]?D.clips[n].n/D.clips[n].fps:0,draw,drawPose,act,impulse,acts:Object.keys(ACTS),headFrac};
 })();

@@ -59,8 +59,8 @@ function dot(c,x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,Math.max(.5,r)
 const PUPIL_OK={soft:1,round:1,pill:1,square:1,lash:1};
 function eyeClip(c,style,cx,cy,w,h,r){c.beginPath();if(style==='round'){c.ellipse(cx,cy,w/2,h/2,0,0,TAU)}else{const k=style==='pill'?w/2:style==='square'?Math.min(8,Math.min(w,h)*.08):r;rr(c,cx-w/2,cy-h/2,w,h,k)}}
 function softPupil(c,style,cx,cy,w,h,r,o,col,gx,gy,side){
- const open=Math.max(0,Math.min(1,(h/w-.14)/.26));if(open<=0)return false;const dil=Math.max(-1,Math.min(1,o.dil??window.BuddyPupilDil??0));
- const R=w*(.25+.12*dil),x=cx+Math.max(-1,Math.min(1,gx))*w*.2,y=cy+h*.04+Math.max(-1,Math.min(1,gy))*h*.18;
+ const open=Math.max(0,Math.min(1,(h/w-.14)/.26))*(o.lidA??1);if(open<=0)return false;const dil=Math.max(-1,Math.min(1,o.dil??window.BuddyPupilDil??0));
+ const R=w*(.25+.12*dil),x=cx+Math.max(-1,Math.min(1,gx))*w*.2,y=cy+h*.04+Math.max(-1,Math.min(1,gy))*h*.18+(o.py||0);
  c.save();eyeClip(c,style,cx,cy,w,h,r);c.clip();pupilAt(c,x,y,R,col,open);c.restore();if(o.sparkle)pupilShine(c,x,y,R,open);return true}
 /* Gal 2026-12-21: with pupils the shine sits ON the pupil edge: a big one upper-left and a small one lower-right, each half on the pupil, half outside */
 function pupilShine(c,x,y,R,a){c.save();c.shadowBlur=0;c.globalAlpha*=(a??1);const d=R*.72;dot(c,x-d,y-d,R*.36,'rgba(255,255,255,.95)');dot(c,x+d,y+d,R*.17,'rgba(255,255,255,.85)');c.restore()}
@@ -68,6 +68,7 @@ function pupilShine(c,x,y,R,a){c.save();c.shadowBlur=0;c.globalAlpha*=(a??1);con
 function pupilAt(c,x,y,R,col,a){c.save();c.shadowBlur=0;c.globalAlpha*=(a??1);
  const gi=c.createRadialGradient(x,y,R*.8,x,y,R*1.55),ic=shade(col,-.35);gi.addColorStop(0,ic.replace('rgb(','rgba(').replace(')',',.45)'));gi.addColorStop(1,ic.replace('rgb(','rgba(').replace(')',',0)'));c.fillStyle=gi;c.fillRect(x-R*2,y-R*2,R*4,R*4);
  const gp=c.createRadialGradient(x,y,0,x,y,R);gp.addColorStop(0,'rgba(6,10,14,.94)');gp.addColorStop(.8,'rgba(6,10,14,.9)');gp.addColorStop(1,'rgba(6,10,14,0)');c.fillStyle=gp;c.beginPath();c.arc(x,y,R,0,TAU);c.fill();
+ const gl=c.createRadialGradient(x,y+R*.75,0,x,y+R*.75,R*.95);gl.addColorStop(0,shade(col,-.3).replace('rgb(','rgba(').replace(')',',.5)'));gl.addColorStop(1,shade(col,-.3).replace('rgb(','rgba(').replace(')',',0)'));c.fillStyle=gl;c.beginPath();c.arc(x,y,R*.86,0,TAU);c.fill();
  c.restore()}
 function drawEye(c,style,cx,cy,w,h,r,o){
  const col=o.col||'#9ff3e1',c2=o.col2,gx=o.gx||0,gy=o.gy||0,side=o.side||1,m=Math.min(w,h),px=cx+gx*w*.16,py=cy+gy*h*.14,T=(o.t??performance.now()/1000);
@@ -229,5 +230,18 @@ function clipLids(c,L,b,S){const{cx,cy,w,h,ww,hh,side,top}=b;
  if(top>.01||Math.abs(L.tilt)>.01){const yt=cy-hh/2+top*hh,k=L.tilt*hh*.45,xi=cx-side*(w/2+4),xo=cx+side*(w/2+4);
   c.beginPath();c.rect(-S,-S,S*3,S*3);c.moveTo(xi,yt+k);c.lineTo(xo,yt-k);c.lineTo(xo,cy-h);c.lineTo(xi,cy-h);c.closePath();c.clip('evenodd')}
  if(L.bot>.01){c.beginPath();c.rect(-S,-S,S*3,S*3);c.ellipse(cx,cy+hh/2+hh*(.55-L.bot),Math.max(ww,w*.6)*.85,hh*.55,0,0,7);c.clip('evenodd')}}
-window.BuddyLook={EYE_STYLES,GROUPS,ANIMALS,layout,eyeLayout,drawEye,drawBrow,drawBody,shade,pupil,pupilAt,pupilShine,createGaze,stepGaze,trailEye,stepLids,blinkAt,clipLids};
+/* Rounded-rectangle eyes don't get cut by the lids, they change shape (Gal 2026-12-22: same eyes, only better). The lids set the height of
+   the four corners, every corner stays round, and a raised lower lid bends the bottom into a smile. Same b as clipLids; r = corner radius.
+   Returns [middle, height] of the open part, for the pupil. */
+const LID_OK={soft:1,square:1,pill:1};
+function lidShape(c,L,b,r){const{cx,cy,w,h,ww,hh,side,top}=b,t0=cy-hh/2,b0=cy+hh/2,k=L.tilt*hh*.45,yt=t0+top*hh,bot=Math.max(0,L.bot),soft=v=>v>0?v*v/(v+hh*.05):0;
+ let ti=t0+soft(yt+k-t0),to=t0+soft(yt-k-t0),q=Math.max(0,Math.min(1,(bot-.1)/.25)),arch=hh*.17*q*q*(3-2*q),bi=b0-Math.max(0,bot-.105)*hh,bo=bi;const mn=Math.min(hh*.5,ww*.17);
+ if(bi-ti<mn){const m=(bi+ti)/2;ti=m-mn/2;bi=m+mn/2}if(bo-to<mn){const m=(bo+to)/2;to=m-mn/2;bo=m+mn/2}arch=Math.min(arch,((bi-ti)+(bo-to))*.25);
+ const xi=cx-side*w/2,xo=cx+side*w/2,P=[[xi,ti],[xo,to],[xo,bo],[xi,bi]],C=[cx,(bi+bo)/2-2*arch],K=.5523,
+  cor=(p,a,z,rr)=>{const u=(q)=>{const l=Math.hypot(q[0]-p[0],q[1]-p[1])||1;return[(q[0]-p[0])/l,(q[1]-p[1])/l]},A=u(a),Z=u(z);c.lineTo(p[0]+A[0]*rr,p[1]+A[1]*rr);c.bezierCurveTo(p[0]+A[0]*rr*(1-K),p[1]+A[1]*rr*(1-K),p[0]+Z[0]*rr*(1-K),p[1]+Z[1]*rr*(1-K),p[0]+Z[0]*rr,p[1]+Z[1]*rr);return[p[0]+Z[0]*rr,p[1]+Z[1]*rr]},
+  up=r+(w*.49-r)*q,R=v=>Math.max(1,Math.min(r,w*.49,v*.49)),ri=R(bi-ti),ro=R(bo-to),T=v=>Math.max(1,Math.min(up,w*.49,v*(.49+.22*q))),rti=T(bi-ti),rto=T(bo-to); // a smiling eye has a rounder top
+ c.beginPath();c.moveTo((xi+xo)/2,(ti+to)/2);cor(P[1],P[0],P[2],rto);cor(P[2],P[1],arch>.5?C:P[3],Math.min(ro,(bo-to)*(.49-.2*q)));
+ if(arch>.5){const d=Math.hypot(C[0]-xi,C[1]-bi)||1,rb=Math.min(ri,(bi-ti)*(.49-.2*q)),s=[xi+(C[0]-xi)/d*rb,bi+(C[1]-bi)/d*rb];c.quadraticCurveTo(C[0],C[1],s[0],s[1])}
+ cor(P[3],arch>.5?C:P[2],P[0],Math.min(ri,(bi-ti)*(.49-.2*q)));cor(P[0],P[3],P[1],rti);c.closePath();return[((ti+to)/2+(bi+bo)/2-arch)/2,(bi+bo)/2-(ti+to)/2-arch]}
+window.BuddyLook={LID_OK,lidShape,EYE_STYLES,GROUPS,ANIMALS,layout,eyeLayout,drawEye,drawBrow,drawBody,shade,pupil,pupilAt,pupilShine,createGaze,stepGaze,trailEye,stepLids,blinkAt,clipLids};
 })();
