@@ -221,18 +221,31 @@ async function smsIn(req: Request, u: URL) {
   const link = tok.length >= 20 ? await get(PRIV, 'sms', await sha(tok)) : null;
   if (!link) return json({ ok: false, err: 'link' }, 404);
   const text = (await smsText(req, u)).slice(0, 600);
-  const code = findCode(text);
-  if (!code) return json({ ok: false, err: 'nocode' });
+  const isPack = /משלוח|חביל|parcel|package|shipment/i.test(text) && !/קוד אימות|verification code/i.test(text);
+  const code = isPack ? '' : findCode(text);
+  if (!code && !isPack) return json({ ok: false, err: 'nocode' });
   const from = String(u.searchParams.get('from') || '').slice(0, 30);
-  const key = await crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', new TextEncoder().encode('pikoro-sms:' + tok)), 'AES-GCM', false, ['encrypt']);
+  const key = await crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', new TextEncoder().encode('pikoro-sms:' + tok)), 'AES-GCM', false, ['encrypt', 'decrypt']);
   const at = Date.now(), iv = crypto.getRandomValues(new Uint8Array(12));
-  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify({ code, from, at })));
   const uid = String(link.uid);
   const gm = await admin.from('group_members').select('grp').eq('user_id', uid);
+  // package SMS (Gal 2026-12-22): kept as text (last 10, encrypted the same way) next to the code, doc id '<uid>_pk'; pwa/packs.js decides what it means
+  let body: Obj = { code, from, at };
+  if (isPack) {
+    let old: unknown[] = [];
+    for (const g of gm.data || []) {
+      const d = PRIVATE_GROUPS.has(g.grp) ? null : await get(g.grp, 'otp', uid + '_pk');
+      if (!d || !d.ct) continue;
+      const un = (t: unknown) => Uint8Array.from(atob(String(t).replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+      try { old = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: un(d.iv) }, key, un(d.ct)))).sms || []; break; } catch { /* an older link's key */ }
+    }
+    body = { sms: [...old, { t: text.slice(0, 400), from, at }].slice(-10) };
+  }
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(body)));
   let n = 0;
   for (const g of gm.data || []) {
     if (PRIVATE_GROUPS.has(g.grp)) continue;
-    await put(g.grp, 'otp', uid, { iv: b64(iv), ct: b64(ct), at });
+    await put(g.grp, 'otp', isPack ? uid + '_pk' : uid, { iv: b64(iv), ct: b64(ct), at });
     n++;
   }
   return json({ ok: n > 0, groups: n });

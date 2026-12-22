@@ -8,9 +8,9 @@ Q = ('newer_than:45d -category:promotions -from:wolt {from:postil.co.il from:isr
 POSTQ = [('{"בדרכו לארץ" "בדרכו לישראל"}', 'בדרכו לארץ'), ('"הגיע לארץ"', 'הגיע לארץ'), ('"ממתין"', 'ממתין'), ('"תודה שאספת"', 'תודה שאספת')]
 I, A = re.I, re.ASCII
 ST = [
-    ('done', re.compile(r'תודה שאספת|נמסרה? בהצלחה|נמסרה? לידי|(?:was|been|were) delivered|order delivered|package delivered|^\s*delivered\b', I | A)),
+    ('done', re.compile(r'תודה שאספת|נמסרה? בהצלחה|נמסרה? ל(?:ידי|ך|יעד)|(?:המשלוח|החבילה|[A-Z]{2,3}\d{8,12}[A-Z0-9]{0,2}) נאס(?:ף|פה)|(?:was|been|were) delivered|order delivered|package delivered|^\s*delivered\b', I | A)),
     ('ret', re.compile(r'הוחזרה? (?:מנקוד|לשולח|אל השולח)|returned to (?:the )?sender', I | A)),
-    ('wait', re.compile(r'ממתי(?:ן|נה) (?:לך )?ב|ממתין$|מחכה לך ב|עדיין לא אספת|ניתן לאסוף|מוכ(?:ן|נה) לאיסוף|waiting (?:for you|for pick|to be picked)|ready for pick ?-?up', I | A)),
+    ('wait', re.compile(r'ממתי(?:ן|נה) (?:לך )?ב|ממתין$|מחכה לך ב|עדיין לא אספת|לא נאס(?:ף|פה)|ניתן לאסוף|מוכ(?:ן|נה) לאיסוף|waiting (?:for you|for pick|to be picked)|ready for pick ?-?up', I | A)),
     ('out', re.compile(r'out[- ]for[- ]delivery|צפוי להגיע אליך (?:במהלך )?היום|שליח.{0,60}בדרך אליך|יצאה? לחלוקה', I | A)),
     ('il', re.compile(r'הגיעה? ל(?:ארץ|ישראל)|cleared customs|נסרקה? לחברת ההפצה', I | A)),
     ('way', re.compile(r'בדרכ[וה] ל(?:ארץ|ישראל)')),
@@ -73,7 +73,7 @@ def parse(mails, now=None, gone=None):
                 for p in same:
                     p.update(st='done', at=e['at'])
             elif not same and e['st'] == 'out':
-                P.append(dict(e, froms=[e['from']]))
+                P.append(dict(e, ids=['@%d' % e['at']], froms=[e['from']]))
             elif len(same) == 1:
                 same[0].update(st=e['st'], at=e['at'])
             continue

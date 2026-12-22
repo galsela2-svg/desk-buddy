@@ -238,16 +238,16 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=ea238969c1ff"></script>
-<script src="figure.js?v=ea238969c1ff"></script>
+<script src="look.js?v=498e1c11b823"></script>
+<script src="figure.js?v=498e1c11b823"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=ea238969c1ff"></script>
-<script src="noodle-data.js?v=ea238969c1ff"></script>
-<script src="jelly.js?v=ea238969c1ff"></script>
-<script src="noodle.js?v=ea238969c1ff"></script>
-<script src="news.js?v=ea238969c1ff"></script>
-<script src="side.js?v=ea238969c1ff"></script>
+<script src="anim.js?v=498e1c11b823"></script>
+<script src="noodle-data.js?v=498e1c11b823"></script>
+<script src="jelly.js?v=498e1c11b823"></script>
+<script src="noodle.js?v=498e1c11b823"></script>
+<script src="news.js?v=498e1c11b823"></script>
+<script src="side.js?v=498e1c11b823"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -766,14 +766,21 @@ function packOpen(){const p=PACKS[PACI++%PACKS.length];PACJ=now;tmp('happy',900)
 /* Gal 2026-12-22: the tapped package fills the screen: where it waits, since when, and its number biggest of all */
 const packDays=t=>{const a=new Date(t),b=new Date();a.setHours(0,0,0,0);b.setHours(0,0,0,0);return Math.round((b-a)/864e5)};
 function packSince(t){if(!t)return'';const d=new Date(t),n=packDays(t);return'מאז '+(n<=0?'היום ב-\u2066'+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+'\u2069':(n===1?'אתמול':n===2?'שלשום':'יום '+['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'][d.getDay()])+', \u2066'+d.getDate()+'/'+(d.getMonth()+1)+'\u2069'+(n>2?' ('+n+' ימים)':''))}
+/* Gal 2026-12-22: buttons on the round screen are ring segments along the bottom rim (like voice.js askRing) */
+const RBA=[57*Math.PI/180,123*Math.PI/180],RBR=202,RBW=40;
+function ringBtn(t,fill){X.save();X.lineCap='round';X.lineWidth=RBW+14;X.strokeStyle='#000';X.beginPath();X.arc(M,M,RBR+8,RBA[0]-.16,RBA[1]+.16);X.stroke();X.lineWidth=RBW;X.strokeStyle=fill;X.beginPath();X.arc(M,M,RBR,RBA[0],RBA[1]);X.stroke();
+ X.font='600 23px Rubik,system-ui';X.fillStyle='#fff';X.textAlign='center';X.textBaseline='middle';const L=[...t],W=L.map(c=>X.measureText(c).width+1.5);let q=-W.reduce((a,b)=>a+b,0)/2;
+ L.forEach((c,i)=>{const a=(q+W[i]/2)/RBR;q+=W[i];X.save();X.translate(M,M);X.rotate(a);X.fillText(c,0,RBR+1);X.restore()});X.restore()}
+function ringBtnHit(x,y){const d=Math.hypot(x-M,y-M),a=Math.atan2(y-M,x-M);return d>RBR-RBW/2-6&&a>RBA[0]-.12&&a<RBA[1]+.12}
+function packGot(p){PACKS=PACKS.filter(q=>q!==p&&q.id!==p.id);PACI=0;back();toHost({buddy:'packs',k:'got',id:p.id});tmp('excited',1200);hop(16);tone(660,990,.1,'sine',.05);tone(990,1320,.12,'sine',.05,.12);toastS(pick(['יש! מה בפנים?','סוף סוף!','יופי, ירד מהרשימה']),1800)}
 function drawPackCard(c){const p=c.pack,out=p.st==='out',more=c.of>1?' · '+c.n+' מתוך '+c.of:'';X.save();
  line1((out?'מגיעה היום עם שליח':'החבילה מחכה לך')+more,M-92,18,'#e0a868',290);
  const t=out?(p.shop||'חבילה'):(p.place||(p.shop?'חבילה מ-'+p.shop:'נקודת האיסוף'));let fs=42,L=wrap2(t,fs,330);while(fs>26&&(L.length>2||L.some(l=>X.measureText(l).width>330))){fs-=4;L=wrap2(t,fs,330)}
  let y=L.length>1?M-52:M-36;for(const l of L.slice(0,2)){line1(l,y,fs,'#fff',360);y+=fs+4}y+=L.length>1?-2:4;
  const ad=out?'':p.addr||(p.place?'':'המקום יופיע אחרי עדכון החיבור לגוגל');if(ad){line1(ad,y,p.addr?23:17,'#d5cfdd',370);y+=31}
  if(!out&&p.since){line1(packSince(p.since),y,21,'#9fd0ff',360)}
- if(p.shelf){X.font='700 54px Rubik,system-ui';const w=Math.min(290,X.measureText(p.shelf).width+56),cy=M+122;X.fillStyle='#e0a868';X.beginPath();X.roundRect(M-w/2,cy-36,w,72,24);X.fill();X.fillStyle='#1a1208';X.textAlign='center';X.textBaseline='middle';X.direction='rtl';X.fillText(p.shelf,M,cy+3,270);line1('המספר שלה',M+174,15,'#b9a88f',200)}
- X.restore()}
+ if(p.shelf){X.font='700 48px Rubik,system-ui';const w=Math.min(280,X.measureText(p.shelf).width+52),cy=M+108;X.fillStyle='#e0a868';X.beginPath();X.roundRect(M-w/2,cy-31,w,62,22);X.fill();X.fillStyle='#1a1208';X.textAlign='center';X.textBaseline='middle';X.direction='rtl';X.fillText(p.shelf,M,cy+3,260);line1('המספר שלה',M+155,14,'#b9a88f',200)}
+ if(p.id)ringBtn(out?'קיבלתי':'אספתי','#2f9e63'); X.restore()}
 function drawPack(){if(!packOn())return;const j=now-PACJ<600?Math.sin((now-PACJ)/60)*.16*(1-(now-PACJ)/600):0;X.save();X.translate(PACX,PACY);X.rotate(j);X.globalAlpha=.9;X.lineJoin='round';
  X.fillStyle='#b9804a';X.beginPath();X.roundRect(-13,-8,26,19,3);X.fill();X.fillStyle='#d79c62';X.beginPath();X.moveTo(-13,-7);X.lineTo(-9,-13);X.lineTo(9,-13);X.lineTo(13,-7);X.closePath();X.fill();
  X.fillStyle='#f3dcb8';X.fillRect(-3,-13,6,12);
@@ -860,6 +867,7 @@ function tap(x,y){if(BLB){if(BLB.p==='hide'){toastS('מצאת אותי!',1400);s
  if(mode==='invite'){if(Math.hypot(x-(M+85),y-(M+118))<50){back();sentTop('ענית כן ✓');foodYes(inv);say(`ענית <b>כן</b> לארוחה ב-${hm(inv)}. במכשיר תקבל/י גם תזכורת 5 דקות לפני.`)}
   else if(Math.hypot(x-(M-85),y-(M+118))<50)openPicker(inv+30);return}
  if(mode==='five'){mode=ret;celebrate('כיף! ✋','עשיתם <b>כיף מרחוק</b> בזמן! שני הבאדים חוגגים.');return}
+ if(mode==='card'&&card.pack&&card.pack.id&&ringBtnHit(x,y)){packGot(card.pack);return}
  if(mode==='card'&&card.pack&&card.of>1&&card.n<card.of&&PACKS.length>1){back();packOpen();return}
  if(mode==='card'){const c=card;if(c.y){if(Math.hypot(x-(M+80),y-(M+150))<46){back();c.yes&&c.yes()}else if(Math.hypot(x-(M-80),y-(M+150))<46){back();c.no&&c.no()}}else back();return}
  if(mode==='waiting')return;

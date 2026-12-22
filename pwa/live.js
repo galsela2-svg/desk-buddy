@@ -86,7 +86,7 @@ async function start(){
   DB.collection('live').orderBy('at','desc').limit(30).onSnapshot(s=>onLive(s.docs),()=>{});
   DB.collection('msgs').orderBy('at','desc').limit(30).onSnapshot(s=>{onMsgs(s.docs);MSGS=s.docs.map(d=>({id:d.id,...d.data()})).filter(m=>m&&Array.isArray(m.to));foodCheck()},()=>{});
   /* SMS codes (pwa/otp.js): only my own code, decrypted with my own key */
-  DB.collection('otp').onSnapshot(s=>{for(const d of s.docs)if(d.id===ME&&window.BuddyOtp)window.BuddyOtp.open(d.data()).then(o=>{if(o)post({k:'otp',code:o.code,src:o.from})},()=>{})},()=>{});
+  DB.collection('otp').onSnapshot(s=>{for(const d of s.docs)if(d.id===ME+'_pk'&&window.BuddyOtp)window.BuddyOtp.packs(d.data());else if(d.id===ME&&window.BuddyOtp)window.BuddyOtp.open(d.data()).then(o=>{if(o)post({k:'otp',code:o.code,src:o.from})},()=>{})},()=>{});
   DB.collection('acts').orderBy('at','desc').limit(300).onSnapshot(s=>{ACTS=s.docs.map(d=>d.data()).filter(Boolean);foodCheck()},()=>{});
   setInterval(foodCheck,30e3);
   setInterval(names,30e3);
