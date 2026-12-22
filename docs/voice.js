@@ -31,7 +31,7 @@ let unlocked=false;function unlockIOS(){if(unlocked)return;unlocked=true;try{if(
 try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}
 ['pointerdown','touchend','keydown'].forEach(ev=>document.addEventListener(ev,()=>{unlockIOS();ac()},{passive:true}));
 let AC=null;const ac=()=>{if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC};
-function quiet(){try{if(inMeeting())return true}catch(e){}const c=cfg();if(!c.quiet)return false;const n=new Date(),m=n.getHours()*60+n.getMinutes(),p=s=>{const[a,b]=String(s||'').split(':').map(Number);return a*60+(b||0)};const a=p(c.quietFrom||'22:00'),b=p(c.quietTo||'07:00');return a<b?m>=a&&m<b:m>=a||m<b}
+function quiet(){if(window.__scrOff)return true;const c=cfg();if(c.sound===false)return true;try{if(inMeeting())return true}catch(e){}if(!c.quiet)return false;const n=new Date(),m=n.getHours()*60+n.getMinutes(),p=s=>{const[a,b]=String(s||'').split(':').map(Number);return a*60+(b||0)};const a=p(c.quietFrom||'22:00'),b=p(c.quietTo||'07:00');return a<b?m>=a&&m<b:m>=a||m<b}
 /* how loud he is right now -> the buddy's mouth and body (sim 'level'). Only for sound we make ourselves (creature voice, Gemini voice);
    Google and phone voices can't be measured, there the buddy makes up a speech rhythm by himself. */
 let LVA=null,LVT=0;function lvTap(node,A){try{if(!LVA||LVA.context!==A){LVA=A.createAnalyser();LVA.fftSize=1024}node.connect(LVA);clearInterval(LVT);const b=new Float32Array(LVA.fftSize);let q=0;
@@ -141,7 +141,7 @@ function listen(prefill,cont){if(turn||rl)return stopListen();if(useRecSTT())ret
  try{rec.start()}catch(e){turn=false;setMic(false);sim('idle')}}
 function stopListen(){if(rl){rl.stop();return}try{rec&&rec.stop()}catch(e){}setTimeout(()=>{if(turn){try{rec&&rec.abort()}catch(e){}}},1500)}
 /* wake word: the buddy's name. Phone: only while the app is open. Device: runs on the chip. */
-function startWake(){if(!V.wake||!SR||V.srBad||navigator.standalone===true||wakeOn||turn||document.hidden)return;try{wakeRec=new SR();wakeRec.lang='he-IL';wakeRec.continuous=true;wakeRec.interimResults=true}catch(e){return}
+function startWake(){if(!V.wake||!SR||V.srBad||navigator.standalone===true||wakeOn||turn||document.hidden||window.__scrOff)return;try{wakeRec=new SR();wakeRec.lang='he-IL';wakeRec.continuous=true;wakeRec.interimResults=true}catch(e){return}
  wakeOn=true;const nm=bname();
  wakeRec.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){const s=e.results[i][0].transcript,k=s.indexOf(nm);if(k<0)continue;
   const rest=s.slice(k+nm.length).replace(/^[\s,.!?]+/,'');if(!e.results[i].isFinal&&rest.length<2){sim('listen');continue}
@@ -151,6 +151,9 @@ function startWake(){if(!V.wake||!SR||V.srBad||navigator.standalone===true||wake
 function stopWake(){const r=wakeRec;wakeRec=null;wakeOn=false;if(r){r.onend=null;try{r.abort()}catch(e){}}}
 function restartWake(){if(V.wake&&!turn)setTimeout(startWake,400)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopWake();else restartWake()});
+/* daily screen-off hours (nightscreen.js): no listening and no talking on his own; only what the owner set (alarm, reminder, timer) lights the screen */
+window.addEventListener('scroff',()=>{if(window.__scrOff){stopWake();hush()}else restartWake()});
+const scrWake=ms=>{try{window.BuddyNight&&window.BuddyNight.wake(ms)}catch(e){}};
 
 /* ---------- the brain ---------- */
 const HE_NUM={אחת:1,אחד:1,שתיים:2,שניים:2,שתי:2,שני:2,שלוש:3,שלושה:3,ארבע:4,ארבעה:4,חמש:5,חמישה:5,עשר:10,עשרה:10,רבע:15,חצי:30,עשרים:20};
@@ -610,12 +613,12 @@ function answerAsk(q){const a=pendingAsk;pendingAsk=null;clearAsk();if(!a||Date.
  return null}
 function workHours(){const h=new Date().getHours();return h>=8&&h<19}
 let calN=0;function tick(){const now=Date.now();
- try{dndTick();alarmTick()}catch(e){}if(calN%8===3)shabbatTick();if(calN%4===2){briefing().catch(()=>{});journal().catch(()=>{})}
- if(++calN%4===1){calTick().catch(()=>{});consolidate().catch(()=>{})}
- {const d=new Date(),day=d.toDateString(),mi=d.getHours()*60+d.getMinutes();for(const r of MEM.rout||[]){const at=r.h*60+r.m;if(r.last!==day&&mi>=at&&mi-at<30&&(!r.days||r.days.includes(d.getDay()))&&!turn&&talkU<now){r.last=day;saveM();runRoutine(r);return}}}
- for(const r of MEM.rem)if(!r.done&&r.at<=now){r.done=now;saveM();renderMem();const n=oname();ac();sim('remind',{text:r.t,ms:7000});speak(`${n?n+'! ':''}${pick(['הגיע הזמן','עכשיו','שניה שניה'])}: ${r.t}`);return}
- if(MEM.timer&&MEM.timer.at<=now){const T=MEM.timer;MEM.timer=null;saveM();sim('timerOff');sim('remind',{text:'',ms:6000});ac();speak(`דינג! עברו ${durTxt(T.total)}.`);return}
- if(talkU>now||turn||pendingAsk)return;
+ try{dndTick();alarmTick()}catch(e){}const dark=!!window.__scrOff;if(!dark&&calN%8===3)shabbatTick();if(!dark&&calN%4===2){briefing().catch(()=>{});journal().catch(()=>{})}
+ if(++calN%4===1&&!dark){calTick().catch(()=>{});consolidate().catch(()=>{})}
+ if(!dark){const d=new Date(),day=d.toDateString(),mi=d.getHours()*60+d.getMinutes();for(const r of MEM.rout||[]){const at=r.h*60+r.m;if(r.last!==day&&mi>=at&&mi-at<30&&(!r.days||r.days.includes(d.getDay()))&&!turn&&talkU<now){r.last=day;saveM();runRoutine(r);return}}}
+ for(const r of MEM.rem)if(!r.done&&r.at<=now){scrWake();r.done=now;saveM();renderMem();const n=oname();ac();sim('remind',{text:r.t,ms:7000});speak(`${n?n+'! ':''}${pick(['הגיע הזמן','עכשיו','שניה שניה'])}: ${r.t}`);return}
+ if(MEM.timer&&MEM.timer.at<=now){scrWake();const T=MEM.timer;MEM.timer=null;saveM();sim('timerOff');sim('remind',{text:'',ms:6000});ac();speak(`דינג! עברו ${durTxt(T.total)}.`);return}
+ if(dark||talkU>now||turn||pendingAsk)return;
  try{if(bdTick())return}catch(e){}
  {const d=new Date(),key=d.toDateString();if(d.getDay()===5&&d.getHours()>=10&&d.getHours()<15&&MEM.shabSaid!==key){MEM.shabSaid=key;saveM();shabbatTxt().then(t=>{if(!/לא הצלחתי|לא מצאתי/.test(t))speak(t)});return}}
  if(workHours()&&MEM.taskMute!==new Date().toDateString())for(const t of MEM.tasks)if(!t.done&&t.nextAsk<=now&&t.asks<3){t.asks++;t.nextAsk=now+(t.asks===1?90:150)*6e4;saveM();ask(pick([`נו, ${DO(t.t)}... ${g('עשית','עשית')} כבר?`,`רק בודק: ${t.t}. בוצע?`,`${t.t}. כן או עוד לא?`]),()=>{t.done=Date.now();taskDoneRemote(t);saveM();renderMem()},null,'task',t);return}
@@ -900,7 +903,7 @@ function homeLocal(Q){let m;
  if((m=Q.match(/(?:מתכון|איך מכינים|איך עושים)\s+(?:ל|של\s+)?(.{2,40})/))&&V.key)return{p:gem(`מתכון ביתי ופשוט ל${m[1]} בעברית. החזר {"steps":["...",...]} עם 4 עד 9 שלבים קצרים, כל שלב משפט אחד עם כמויות.`,null,700).then(o=>{if(!o||!o.steps||!o.steps.length)return'לא מצאתי מתכון.';MEM.recipe={name:m[1],steps:o.steps.map(noEmo),i:0};saveM();return`${o.steps.length} שלבים. אומרים "הבא" כדי להתקדם. שלב 1: ${noEmo(o.steps[0])}`})};
  return null}
 let shabOn=0;async function shabbatTick(){const d=new Date();if(d.getDay()!==5&&d.getDay()!==6)return;if(!cfg().shabbatAuto&&!XC.shabAuto)return;try{const{c,h}=await shabbat();if(!c)return;const now=Date.now(),inS=now>=+new Date(c.date)&&(!h||now<+new Date(h.date));if(inS&&!shabOn){shabOn=1;if(V.style!=='text'){V.prevStyle=V.style;V.style='text';saveV()}sim('quiet',{on:1,silent:1});homeCmd('שבת').catch(()=>{});bubble('b','שבת שלום. אני בשקט עד הצאת השבת.')}else if(!inS&&shabOn){shabOn=0;if(V.style==='text'&&V.prevStyle){V.style=V.prevStyle;saveV()}sim('quiet',{on:0,silent:1});bubble('b','שבוע טוב!')}}catch(e){}}
-function alarmTick(){const A=MEM.alarm;if(!A)return;const now=Date.now();if(!A.sun&&now>=A.at-10*6e4){A.sun=1;saveM();sim('sunrise',{ms:Math.max(1000,A.at-now)})}if(now>=A.at){MEM.alarm=null;saveM();ac();briefing(true).catch(()=>{speak('בוקר טוב! הגיע הזמן לקום.')})}}
+function alarmTick(){const A=MEM.alarm;if(!A)return;const now=Date.now();if(!A.sun&&now>=A.at-10*6e4){scrWake(12*6e4);A.sun=1;saveM();sim('sunrise',{ms:Math.max(1000,A.at-now)})}if(now>=A.at){scrWake(10*6e4);MEM.alarm=null;saveM();ac();briefing(true).catch(()=>{speak('בוקר טוב! הגיע הזמן לקום.')})}}
 /* ---------- WhatsApp (Gal 2026-12-09): commands texted to the buddy's WhatsApp arrive as docs coll 'cmd' (server/whatsapp edge function) ---------- */
 const WAseen=new Set();let waBusy=false;
 const BS=()=>{const S=window.BuddyServer;return S&&S.client&&S.group&&S.uid?S:null};
