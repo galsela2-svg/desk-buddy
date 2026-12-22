@@ -238,17 +238,17 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="motion.js?v=740a83edf8a0"></script>
-<script src="look.js?v=740a83edf8a0"></script>
-<script src="figure.js?v=740a83edf8a0"></script>
+<script src="motion.js?v=20261222k"></script>
+<script src="look.js?v=20261222k"></script>
+<script src="figure.js?v=20261222k"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=740a83edf8a0"></script>
-<script src="noodle-data.js?v=740a83edf8a0"></script>
-<script src="jelly.js?v=740a83edf8a0"></script>
-<script src="noodle.js?v=740a83edf8a0"></script>
-<script src="news.js?v=740a83edf8a0"></script>
-<script src="side.js?v=740a83edf8a0"></script>
+<script src="anim.js?v=20261222k"></script>
+<script src="noodle-data.js?v=20261222k"></script>
+<script src="jelly.js?v=20261222k"></script>
+<script src="noodle.js?v=20261222k"></script>
+<script src="news.js?v=20261222k"></script>
+<script src="side.js?v=20261222k"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -330,7 +330,7 @@ const noEmo=t=>OG(t).replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u{1F
 /* Gal 2026-12-13: long spoken text (morning briefing etc.) = the eyes shrink to the top and READ it: text paged to fit inside the round screen
    (clear of the curved Spotify line at the bottom), gaze runs along each line right to left, line by line, page by page. */
 let RD=null;const RDF=25,RDH=33,RDW=290,RDY=M+30,RDMAX=4;
-function rdWrap(t){X.save();X.font=`500 ${RDF}px Rubik,system-ui`;const L=[];let c='';for(const w of t.split(/\s+/).filter(Boolean)){const tt=c?c+' '+w:w;if(X.measureText(tt).width>RDW&&c){L.push(c);c=w}else c=tt}if(c)L.push(c);X.restore();return L}
+function rdWrap(t){X.save();X.font=`500 ${RDF}px Rubik,system-ui`;const L=smartWrap(X,t,RDW,0);X.restore();return L}
 function rdMake(T,ms){const t=OG(T.t);const all=rdWrap(t);if(all.length<=2&&t.length<=40){RD=null;return false}
  // lines flow freely; a page ends when full, or early at a sentence end when the rest would not fit on this page anyway
  const pages=[];let pg=[];for(let i=0;i<all.length;i++){pg.push(all[i]);const left=all.length-1-i;
@@ -443,7 +443,16 @@ function blinkFrac(i=0){if(blinkP<0||now<blinkP)return 0;const v=BL.blinkAt(now-
 /* tremble: noise instead of a sine, so he shivers and doesn't buzz */
 const shakeX=()=>shakeA<.05?0:shakeA*1.5*BM.noise(now/26,31);
 /* Gal 2026-12-13: text near the top/bottom edge kept clear of the glow ring: moved inward and narrowed to the circle */
-function edgeFit(ctx,t,y,size,maxW,maxL,x){const wrap=w=>{const ws=String(t).split(' ');let L=[],c='';for(const wd of ws){const tt=c?c+' '+wd:wd;if(ctx.measureText(tt).width>w&&c){L.push(c);c=wd}else c=tt}L.push(c);return L.slice(0,maxL)};
+/* Gal 2026-12-22: break lines by meaning, not just by width. Each sentence (after ? ! . : …) starts a new line; inside a sentence the
+   breaks are balanced (no lonely last word), prefer after a comma and never right after a short linking word (של, על, את, עם, לא...). */
+const SWNO=new Set(['של','על','את','עם','לא','זה','זו','כי','אם','גם','רק','עוד','כל','אל','מה','מי','איך','יש','אין','בין','לפני','אחרי','ה','ו','ב','ל','מ','כמו','או','אבל','שלי','שלך']);
+function swPara(ctx,ws,w){const n=ws.length,W=ws.map(x=>ctx.measureText(x).width),sp=ctx.measureText(' ').width,best=new Array(n+1).fill(Infinity),from=new Array(n+1).fill(0);best[0]=0;
+ for(let j=1;j<=n;j++){let lw=-sp;for(let i=j;i>=1;i--){lw+=W[i-1]+sp;if(lw>w&&i<j)break;let c=lw>w?1e7:(w-lw)*(w-lw);if(j===n)c*=.6;if(j<n){const last=ws[j-1];if(/[,،]$/.test(last))c-=w*w*.12;if(SWNO.has(last.replace(/[^\u0590-\u05FFa-z]/gi,'')))c+=w*w*.5;if(/^של(?![\u0590-\u05FF])|^שלי$|^שלך$/.test(ws[j]||''))c+=w*w*.4}const v=best[i-1]+c;if(v<best[j]){best[j]=v;from[j]=i-1}}}
+ const L=[];let j=n;while(j>0){const i=from[j];L.unshift(ws.slice(i,j).join(' '));j=i}return L}
+function smartWrap(ctx,t,w,maxL){t=String(t||'').replace(/\s+/g,' ').trim();if(!t)return[''];if(ctx.measureText(t).width<=w)return[t];
+ const sen=t.split(/(?<=[?!.:;…])\s+(?=\S)/).filter(Boolean),out=[];for(const x of sen){if(ctx.measureText(x).width<=w)out.push(x);else out.push(...swPara(ctx,x.split(' '),w))}
+ if(maxL&&out.length>maxL){const L=swPara(ctx,t.split(' '),w);return L}return out}
+function edgeFit(ctx,t,y,size,maxW,maxL,x){const wrap=w=>smartWrap(ctx,t,w,maxL).slice(0,maxL);
  let L=wrap(maxW);if(x!==M||Math.abs(y-M)<90)return{L,y};const sg=y>M?1:-1,LIM=176,SR=198;
  for(let k=0;k<3;k++){const h=(L.length-1)/2*size*1.2+size*.5,edge=Math.abs(y-M)+h;if(edge>LIM)y-=sg*(edge-LIM);const far=Math.min(SR-1,Math.abs(y-M)+h),w=Math.max(120,2*Math.sqrt(SR*SR-far*far)-16);if(w<maxW){maxW=w;L=wrap(maxW)}else break}
  return{L,y}}
