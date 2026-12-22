@@ -39,7 +39,7 @@ function one(m){const sub=clean(m.sub),raw=clean(m.txt!=null?m.txt:m.snip),t=sub
   const s=raw.match(/\b[A-Z]{2,3}\d{8,12}[A-Z0-9]{0,2}\s+([א-ת]['׳]?\s?\d{1,5}|\d{1,6})\s+ש?נשלח/);if(s)o.shelf=s[1]}
  return o}
 /* mails -> packages: mails that share a number are one package, the newest mail decides where it is */
-function parse(mails,now,gone){now=now||Date.now();gone=gone||{};
+function parse(mails,now,gone,fin){now=now||Date.now();gone=gone||{};
  const E=(mails||[]).map(one).filter(Boolean).sort((a,b)=>a.at-b.at),P=[];
  for(const e of E){
   if(!e.ids.length){/* a courier mail with no number: only good for closing or updating what the same sender already said */
@@ -55,6 +55,7 @@ function parse(mails,now,gone){now=now||Date.now();gone=gone||{};
   if(p.st==='done'&&e.st!=='done')continue; /* "how was it?" mails after the delivery */
   if(e.st==='wait')p.since=p.st==='wait'&&p.since||e.at;/* reminders keep the first day */
   p.st=e.st;p.at=e.at;for(const k of['place','addr','shelf'])if(e[k])p[k]=e[k];if(e.shop&&!p.shop)p.shop=e.shop}
+ if(fin)for(const p of P)if(p.st==='done')for(const i of p.ids)fin[i]=p.at;
  const ORD=['wait','out','il','way','ship','ret'];
  return P.filter(p=>p.st!=='done'&&now-p.at<KEEP[p.st]*DAY&&!p.ids.some(i=>gone[i]>=p.at)).map(p=>({id:p.ids[0]||'',ids:p.ids,st:p.st,at:p.at,shop:p.shop||'',place:p.place||'',addr:p.addr||'',shelf:p.shelf||'',since:p.st==='wait'?p.since||p.at:0}))
   .sort((a,b)=>ORD.indexOf(a.st)-ORD.indexOf(b.st)||b.at-a.at)}
@@ -113,10 +114,34 @@ const trip=p=>{const t=p.st==='wait'&&dest(p)&&TRIP[tkey(p)];return t&&t.min>0?{
 async function drive(){if(tbusy||!H||!H.ok())return;const n=Date.now(),p=now().filter(p=>p.st==='wait'&&dest(p)).slice(0,5).find(p=>{const t=TRIP[tkey(p)];return!t||(!t.min&&n-t.at>20*6e4)});if(!p)return;
  tbusy=1;const k=tkey(p);let min=0;try{min=+(await H.gcall('drive',{from:home(),to:dest(p)})).min||0}catch(e){}
  for(const i in TRIP)if(n-TRIP[i].at>60*DAY)delete TRIP[i];TRIP[k]={min,at:n};try{localStorage.setItem(TK,JSON.stringify(TRIP))}catch(e){}tbusy=0;push()}
-function push(){if(!H)return;const n=Date.now();H.sim('packs',{list:now().filter(p=>p.st==='wait'||(p.st==='out'&&sameDay(p.at,n))).slice(0,5).map(p=>({st:p.st,shop:p.shop,place:p.place,addr:p.addr,shelf:p.shelf,since:p.st==='wait'?p.since||p.at:0,id:p.id,...trip(p)}))});drive()}
+/* Gal 2026-12-22: a package that waits for pickup is also a task (MEM.tasks + Google Tasks). "אספתי" (button, voice, SMS, thank-you mail) closes the
+   task, and closing the task takes the parcel away. Several devices share one Google list, so a task is recognised by its title too, the list is
+   read again right before adding, and an extra copy is closed. asks:3 = he never nags about it. A buddy screen only closes, the app adds. */
+const PT='buddyPackTask1';let PTASK=LJ(PT,{}),tkBusy=0,tkReady=0,tkMore=0;const closed={};
+const title=p=>('לאסוף חבילה'+(p.place?' מ'+p.place:of(p))+(p.shelf?', מספר '+p.shelf:p.id?', משלוח '+p.id:'')).slice(0,180);
+function memTasks(){const M=H.mem();if(window.BuddyScreen){const L=LJ('buddyMem1',{}).tasks;if(Array.isArray(L))M.tasks=L}return M.tasks||(M.tasks=[])}
+const mine=(p,L)=>L.filter(t=>t&&!t.dup&&((t.pk&&p.ids.includes(t.pk))||t.t===title(p))&&(!t.done||t.done>=(p.since||p.at)));
+function shut(t,dup){t.done=Date.now();if(dup)t.dup=1;if(t.gid&&!closed[t.gid]){closed[t.gid]=1;H.gcall('doneTask',{id:t.gid}).catch(()=>{delete closed[t.gid]})}}
+async function tasks(){if(!H||!H.syncTasks||!H.ok())return;if(tkBusy){tkMore=1;return}tkBusy=1;let ch=false;
+ try{const G=gone();
+  /* collected: close its task */
+  for(const t of memTasks())if(t&&!t.done&&t.pk&&(t.pks||[t.pk]).some(i=>G[i]>=(t.pat||t.at))){shut(t);ch=true}
+  for(const p of now().filter(p=>p.st==='wait')){let T=mine(p,memTasks()),open=T.filter(t=>!t.done);
+   if(!T.length&&!PTASK[p.id]&&tkReady&&!C.old&&!window.BuddyScreen){if(!await H.syncTasks())break;if(!now().some(q=>q.id===p.id))continue;
+    T=mine(p,memTasks());open=T.filter(t=>!t.done);
+    if(!T.length){const j=await H.gcall('addTask',{title:title(p)}),t={id:'p'+Date.now(),gid:j.id,gat:Date.now(),t:title(p),at:Date.now(),nextAsk:0,asks:3,done:0};if(!memTasks().some(x=>x.gid===j.id))memTasks().push(t);T=mine(p,memTasks());open=T.filter(t=>!t.done);ch=true}}
+   if(T.length&&!PTASK[p.id]){PTASK[p.id]=Date.now();for(const i in PTASK)if(Date.now()-PTASK[i]>90*DAY)delete PTASK[i];try{localStorage.setItem(PT,JSON.stringify(PTASK))}catch(e){}}
+   for(const t of open)if(!t.pk||t.asks<3){t.pk=p.id;t.pks=p.ids;t.pat=p.since||p.at;t.asks=3;ch=true}
+   if(open.length>1&&open.every(t=>t.gid)){open.sort((a,b)=>a.gid<b.gid?-1:1).slice(1).forEach(t=>shut(t,1));ch=true}
+   /* the task was closed (in the list, by voice or in Google Tasks): the package was collected */
+   if(T.length&&!open.length)collect([p])}
+ }catch(e){}finally{tkBusy=0}
+ if(ch){H.save();try{H.renderTasks&&H.renderTasks()}catch(e){}}
+ if(tkMore){tkMore=0;setTimeout(tasks,50)}}
+function push(){if(!H)return;const n=Date.now();H.sim('packs',{list:now().filter(p=>p.st==='wait'||(p.st==='out'&&sameDay(p.at,n))).slice(0,5).map(p=>({st:p.st,shop:p.shop,place:p.place,addr:p.addr,shelf:p.shelf,since:p.st==='wait'?p.since||p.at:0,id:p.id,...trip(p)}))});drive();tasks()}
 async function read(){const j=await H.gcall('mail',{q:Q,n:40,full:1});let M=j.mail||[],old=M.length>0&&M.every(m=>m.txt==null);
  if(old)for(const[q,t]of POSTQ){const k=await H.gcall('mail',{q:'from:postil.co.il newer_than:45d '+q,n:25});M=M.concat((k.mail||[]).map(m=>({...m,txt:t})))}
- C={at:Date.now(),list:parse(M,Date.now(),gone()),old:old?1:0};try{localStorage.setItem(KEY,JSON.stringify(C))}catch(e){}push();return now()}
+ const fin={};C={at:Date.now(),list:parse(M,Date.now(),gone(),fin),old:old?1:0};try{localStorage.setItem(KEY,JSON.stringify(C))}catch(e){}if(!merge(fin))push();return now()}
 function sync(maxAge){if(!H||!H.ok())return Promise.resolve(now());if(Date.now()-C.at<maxAge)return Promise.resolve(now());return busy||(busy=read().finally(()=>{busy=null}))}
 const WORD='(?:ה?חביל(?:ה|ות)|ה?משלוח(?:ים)?)';
 function handle(q){const t=String(q||'').replace(/[״"'׳?!.,]/g,' ').replace(/\s+/g,' ').trim();
@@ -130,8 +155,8 @@ function handle(q){const t=String(q||'').replace(/[״"'׳?!.,]/g,' ').replace(/\
  return{mood:'focus',p:sync(10*6e4).then(L=>{const s=SHOPS.find(x=>x[1].test(t)),F=s?L.filter(p=>p.shop===s[0]):L;
    return(s&&!F.length?'לא מצאתי במיילים חבילה פתוחה מ-'+s[0]+'. ':'')+(s&&!F.length&&!L.length?'':say(F.length?F:L))+(C.old&&L.some(p=>p.st==='wait'&&!p.place)?' איפה בדיוק? את זה אדע אחרי עדכון החיבור לגוגל.':'')})
   .catch(e=>{const m=String(e&&e.message||e);return/permission|authoriz|GmailApp|scope/i.test(m)?'עוד לא אישרת לי לקרוא מיילים.':/bad key/.test(m)?'הגשר לא מזהה אותי. צריך לחבר מחדש בהגדרות.':'לא הצלחתי להגיע למיילים עכשיו. ננסה שוב עוד רגע?'})}}
-window.BuddyPacks={parse,say,handle,now,push,sync,sms,Q,
+window.BuddyPacks={tasks,ready(){tkReady=1},parse,say,handle,now,push,sync,sms,Q,
  /* h = {gcall,sim,ok:()=>bool,no:()=>text,mem:()=>MEM,save} from voice.js */
- init(h){H=h;setTimeout(()=>{push();sync(C.old?6e4:36e5).catch(()=>{})},9000);setTimeout(()=>{share();sms()},12000);setInterval(()=>{push();if(!document.hidden)share()},6e4);setInterval(()=>sync(C.old?6e4:36e5).catch(()=>{}),10*6e4)}};
+ init(h){H=h;setTimeout(()=>{push();sync(C.old?6e4:36e5).catch(()=>{})},9000);setTimeout(()=>{share().finally(()=>{tkReady=1;tasks()});sms()},12000);setInterval(()=>{push();if(!document.hidden)share()},6e4);setInterval(()=>sync(C.old?6e4:36e5).catch(()=>{}),10*6e4)}};
 if(typeof module!=='undefined')module.exports=window.BuddyPacks;
 })();
