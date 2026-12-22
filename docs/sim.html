@@ -239,18 +239,18 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="motion.js?v=20261222s"></script>
-<script src="look.js?v=20261222s"></script>
-<script src="figure.js?v=20261222s"></script>
+<script src="motion.js?v=20261222t"></script>
+<script src="look.js?v=20261222t"></script>
+<script src="figure.js?v=20261222t"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=20261222s"></script>
-<script src="noodle-data.js?v=20261222s"></script>
-<script src="jelly.js?v=20261222s"></script>
-<script src="noodle.js?v=20261222s"></script>
-<script src="news.js?v=20261222s"></script>
-<script src="scenes.js?v=20261222s"></script>
-<script src="side.js?v=20261222s"></script>
+<script src="anim.js?v=20261222t"></script>
+<script src="noodle-data.js?v=20261222t"></script>
+<script src="jelly.js?v=20261222t"></script>
+<script src="noodle.js?v=20261222t"></script>
+<script src="news.js?v=20261222t"></script>
+<script src="scenes.js?v=20261222t"></script>
+<script src="side.js?v=20261222t"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -2786,7 +2786,7 @@ window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent
  if(d.k==='bdays'&&Array.isArray(d.today)){const nk=JSON.stringify(d.today);if(nk!==JSON.stringify(FBD)){FBD=d.today.filter(x=>x&&x.n).map(x=>({n:String(x.n).slice(0,24),heb:!!x.heb}));if(FBD.length)topSeen.fbd=now}}
  if(d.k==='bdayFx'){try{AN('balloon',{y:M+120,size:150,loops:2,id:'bdb'});setTimeout(()=>{try{burst('c',30,'top')}catch(_){}},500);tmp('excited',1600);hop(26);topSeen.fbd=now}catch(_){}}});
 window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent===window)return;if(/^https?:$/.test(location.protocol)&&e.origin!==location.origin)return;const d=e.data;if(d&&d.buddy==='voice'&&d.k==='sched'&&d.err&&!SCHED)SCHERR=String(d.err);if(d&&d.buddy==='voice'&&d.k==='sched'&&Array.isArray(d.ev)){const A=d.ev.filter(x=>x&&+x.s&&+x.e).map(x=>({s:+x.s,e:+x.e,t:String(x.t||'פגישה').slice(0,70),c:calHex(x.c),cal:String(x.cal||''),all:!!x.all||(+x.e-+x.s)%864e5===0&&new Date(+x.s).getHours()===0&&new Date(+x.s).getMinutes()===0})).sort((a,b)=>a.s-b.s);SCHED=A.filter(x=>!x.all);SCHAD=A.filter(x=>x.all)}});
-let SCHAD=[],SCHS=0,SCHROWS=0;/* Gal 2026-12-22: the swipe-up schedule is bigger (rows 36px, text 22px) */const SCHRH=36,schMax=()=>Math.max(0,SCHROWS*SCHRH-300);
+let SCHAD=[],SCHS=0,SCHROWS=0;/* Gal 2026-12-22: the swipe-up schedule is bigger (rows 36px, text 22px) */const SCHRH=36,schMax=()=>Math.max(0,SCHROWS*SCHRH-270);
 /* calendar colours (Gal 2026-12-13): each meeting in its Google calendar's colour */
 function calHex(c){return/^#[0-9a-f]{6}$/i.test(String(c||''))?String(c):''}
 function calRGB(c){c=calHex(c);return c?[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)).join(','):''}
@@ -2851,13 +2851,18 @@ function drawSched(){if(now>schedU){back();return}
   L.forEach(x=>{const nw=x.s<=n&&x.e>n,past=x.e<=n;if(cur<0&&!past)cur=rows.length;rows.push({tm:nw?'עכשיו':hmT(x.s),t:x.t,now:nw,past,c:x.c})})};
  sec('היום · '+dn(0),T,AT);rows.push({sep:1});sec('מחר · '+dn(1),W,AW);SCHROWS=rows.length;
  const RH=SCHRH,top=M-130;if(SCHS<0)SCHS=Math.max(0,Math.min(schMax(),(cur<0?0:cur-2)*RH));
- X.save();X.beginPath();X.rect(0,top-20,S,330);X.clip();
- rows.forEach((r,i)=>{const y=top+i*RH-SCHS;if(y<top-26||y>top+330)return;
+ X.save();X.beginPath();X.rect(0,top-20,S,310);X.clip();
+ rows.forEach((r,i)=>{const y=top+i*RH-SCHS;if(y<top-26||y>top+310)return;
   if(r.sep){X.strokeStyle='rgba(159,243,225,.35)';X.lineWidth=1.5;X.setLineDash([5,5]);X.beginPath();X.moveTo(M-120,y);X.lineTo(M+120,y);X.stroke();X.setLineDash([]);return}
   if(r.h){X.font='600 18px Rubik,system-ui';X.fillStyle='#9ff3e1';X.textAlign='center';X.textBaseline='middle';X.direction='rtl';X.fillText(r.h,M,y);return}
   const half=Math.sqrt(Math.max(0,(M-18)**2-(y-M)**2)),maxW=Math.min(330,2*half-36);
   if(r.dim){line1(r.t,y,19,'#888',maxW);return}
-  X.save();if(r.past)X.globalAlpha=.42;const w=line1((r.now?'עכשיו':'⁦'+r.tm+'⁩')+'  '+r.t,y,r.all?19:22,r.now?'#ffc46b':r.all?'#ffd88a':'#eee',maxW-(r.c?22:0));calDot(r.c,y,w,6);X.restore()});
+  /* Gal 2026-12-22: rows aligned to the right (colour dot, time column, title); only the day headers stay centred */
+  X.save();if(r.past)X.globalAlpha=.42;const fs=r.all?19:22,col=r.now?'#ffc46b':r.all?'#ffd88a':'#eee',xr=M+130,xl=M-half+24;
+  if(calHex(r.c)){X.fillStyle=r.c;X.beginPath();X.arc(xr-6,y,6,0,7);X.fill()}
+  X.direction='rtl';X.textAlign='right';X.textBaseline='middle';X.fillStyle=col;X.font=`600 ${fs}px Rubik,system-ui`;
+  const x0=xr-20,tm=r.now?'עכשיו':r.all?'כל היום':'⁦'+r.tm+'⁩',TW=r.all?X.measureText(tm).width:Math.max(X.measureText('עכשיו').width,X.measureText('00:00').width);X.fillText(tm,x0,y);
+  X.font=`500 ${fs}px Rubik,system-ui`;const tx=x0-TW-14,mw=tx-xl;let t=String(r.t||'');if(X.measureText(t).width>mw){while(t.length>2&&X.measureText(t+'…').width>mw)t=t.slice(0,-1);t+='…'}X.fillText(t,tx,y);X.restore()});
  X.restore();
  if(schMax()>0){const f=SCHS/schMax();X.fillStyle='rgba(255,255,255,.25)';X.beginPath();X.roundRect(M+170,top+10+f*240,4,44,2);X.fill()}}
 /* ---------- situations (Gal 2026-12-22: picked 26 of 40). Drawing: shared/scenes.js. Here: what is real on the screen, and when each one happens.
