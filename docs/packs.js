@@ -9,9 +9,9 @@ const Q='newer_than:45d -category:promotions -from:wolt {from:postil.co.il from:
 const POSTQ=[['{"בדרכו לארץ" "בדרכו לישראל"}','בדרכו לארץ'],['"הגיע לארץ"','הגיע לארץ'],['"ממתין"','ממתין'],['"תודה שאספת"','תודה שאספת']];
 /* first match wins; Israel Post's "on its way" mail also mentions pickup points, so the order matters */
 const ST=[
- ['done',/תודה שאספת|נמסרה? בהצלחה|נמסרה? לידי|(?:was|been|were) delivered|order delivered|package delivered|^\s*delivered\b/i],
+ ['done',/תודה שאספת|נמסרה? בהצלחה|נמסרה? ל(?:ידי|ך|יעד)|(?:המשלוח|החבילה|[A-Z]{2,3}\d{8,12}[A-Z0-9]{0,2}) נאס(?:ף|פה)|(?:was|been|were) delivered|order delivered|package delivered|^\s*delivered\b/i],
  ['ret',/הוחזרה? (?:מנקוד|לשולח|אל השולח)|returned to (?:the )?sender/i],
- ['wait',/ממתי(?:ן|נה) (?:לך )?ב|ממתין$|מחכה לך ב|עדיין לא אספת|ניתן לאסוף|מוכ(?:ן|נה) לאיסוף|waiting (?:for you|for pick|to be picked)|ready for pick ?-?up/i],
+ ['wait',/ממתי(?:ן|נה) (?:לך )?ב|ממתין$|מחכה לך ב|עדיין לא אספת|לא נאס(?:ף|פה)|ניתן לאסוף|מוכ(?:ן|נה) לאיסוף|waiting (?:for you|for pick|to be picked)|ready for pick ?-?up/i],
  ['out',/out[- ]for[- ]delivery|צפוי להגיע אליך (?:במהלך )?היום|שליח.{0,60}בדרך אליך|יצאה? לחלוקה/i],
  ['il',/הגיעה? ל(?:ארץ|ישראל)|cleared customs|נסרקה? לחברת ההפצה/i],
  ['way',/בדרכ[וה] ל(?:ארץ|ישראל)/],
@@ -45,7 +45,7 @@ function parse(mails,now,gone){now=now||Date.now();gone=gone||{};
   if(!e.ids.length){/* a courier mail with no number: only good for closing or updating what the same sender already said */
    const same=P.filter(p=>p.froms.includes(e.from)&&p.st!=='done'&&e.at-p.at<14*DAY);
    if(e.st==='done'){same.forEach(p=>{p.st='done';p.at=e.at});continue}
-   if(!same.length&&e.st==='out')P.push({...e,froms:[e.from]});else if(same.length===1){same[0].st=e.st;same[0].at=e.at}
+   if(!same.length&&e.st==='out')P.push({...e,ids:['@'+e.at],froms:[e.from]});else if(same.length===1){same[0].st=e.st;same[0].at=e.at}
    continue}
   if(e.st==='wait')e.since=e.at;
   const hit=P.filter(p=>p.ids.some(i=>e.ids.includes(i)));let p=hit[0];
@@ -75,7 +75,34 @@ function say(L,now){now=now||Date.now();if(!L.length)return'לפי המיילי�
  return out.join('. ')+'.'}
 
 let H=null,C={at:0,list:[],old:0},busy=null;try{C=Object.assign(C,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
-const gone=()=>{try{return H.mem().packDone||{}}catch(e){return{}}};
+/* collected packages {number: time}. Kept here, in the memory (the server brain reads it there), and shared between this buddy's own screens
+   through docs coll 'packdone' (encrypted with the vault key, so friends in the group can't read it) */
+const DK='buddyPackDone1',LJ=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||'')||d}catch(e){return d}};
+let DONE=LJ(DK,{});
+function gone(){const o={...DONE};let m={};try{m=H.mem().packDone||{}}catch(e){}for(const s of[m,LJ('buddyMem1',{}).packDone||{}])for(const i in s)o[i]=Math.max(o[i]||0,+s[i]||0);return o}
+function merge(add){let ch=false;for(const i in add)if((+add[i]||0)>(DONE[i]||0)&&Date.now()-add[i]<60*DAY){DONE[i]=+add[i];ch=true}
+ for(const i in DONE)if(Date.now()-DONE[i]>60*DAY)delete DONE[i];if(!ch)return false;
+ try{localStorage.setItem(DK,JSON.stringify(DONE))}catch(e){}
+ if(!window.BuddyScreen)try{const m=H.mem();m.packDone={...(m.packDone||{}),...DONE};H.save()}catch(e){} /* a buddy screen's memory comes from the phone, not the other way */
+ push();return true}
+function collect(L,at){const o={};for(const p of L)for(const i of p.ids)o[i]=at||Date.now();if(merge(o))share(true)}
+function ctx(){const S=window.BuddyScreen;if(S&&S.paired&&S.client)return{c:S.client,g:S.paired.grp,b:S.paired.bid};const B=window.BuddyServer;return B&&B.state==='on'&&B.client&&B.group?{c:B.client,g:B.group,b:localStorage.getItem('buddyId1')}:null}
+const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))),un=t=>Uint8Array.from(atob(String(t).replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+async function share(write){try{const x=ctx(),vk=localStorage.getItem('buddyVaultK1');if(!x||!x.b||!vk||!window.crypto||!crypto.subtle)return;
+ const k=await crypto.subtle.importKey('raw',un(vk),'AES-GCM',false,['encrypt','decrypt']);
+ if(write){const u=(await x.c.auth.getSession()).data.session.user.id,iv=crypto.getRandomValues(new Uint8Array(12)),at=Date.now(),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify(DONE)));
+  await x.c.from('docs').upsert({grp:x.g,coll:'packdone',id:x.b+'_'+u,data:{iv:b64(iv),ct:b64(ct),at},at,created_by:u,updated_at:new Date().toISOString()});return}
+ const r=await x.c.from('docs').select('data').eq('grp',x.g).eq('coll','packdone').like('id',x.b+'_%');
+ for(const d of r.data||[])try{merge(JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un(d.data.iv)},k,un(d.data.ct)))))}catch(e){}}catch(e){}}
+/* SMS (Gal 2026-12-22): "you collected the package" takes the parcel away. From an iPhone automation through pwa/otp.js: [{t,from,at}].
+   With a number: that package. Without one: only when a single package is waiting, so a wrong one never disappears. */
+let SMS=[];
+function sms(L){if(Array.isArray(L))SMS=L;if(!H)return;let seen=+localStorage.getItem('buddyPackSms1')||0;
+ for(const m of SMS.slice().sort((a,b)=>a.at-b.at)){if(!(m.at>seen))continue;const e=one({from:m.from,sub:'',txt:m.t,at:m.at});
+  if(e&&e.st==='done'){if(e.ids.length)collect([e],m.at);else{if(C.at<m.at){sync(0).then(()=>sms(),()=>{});return}const W=now().filter(p=>(p.st==='wait'||p.st==='out')&&p.at<=m.at);if(W.length===1)collect(W,m.at)}}
+  seen=m.at;try{localStorage.setItem('buddyPackSms1',String(seen))}catch(e){}}}
+/* the ring button on the big package screen */
+if(window.addEventListener)window.addEventListener('message',e=>{const f=document.getElementById('simFrame');if(!f||e.source!==f.contentWindow||!e.data||e.data.buddy!=='packs'||e.data.k!=='got')return;collect(now().filter(p=>p.ids.includes(e.data.id)))});
 /* what matters right now: the kept list, minus what was collected or went stale since the last read */
 function now(){const n=Date.now(),G=gone();return(C.list||[]).filter(p=>n-p.at<KEEP[p.st]*DAY&&!p.ids.some(i=>G[i]>=p.at))}
 function push(){if(!H)return;const n=Date.now();H.sim('packs',{list:now().filter(p=>p.st==='wait'||(p.st==='out'&&sameDay(p.at,n))).slice(0,5).map(p=>({st:p.st,shop:p.shop,place:p.place,addr:p.addr,shelf:p.shelf,since:p.st==='wait'?p.since||p.at:0,id:p.id}))})}
@@ -88,15 +115,15 @@ function handle(q){const t=String(q||'').replace(/[״"'׳?!.,]/g,' ').replace(/\
  if(!new RegExp('(?:^|\\s)'+WORD+'(?:\\s|$)').test(t))return null;
  if(new RegExp('^(?:כבר )?(?:אספתי|לקחתי|קיבלתי) (?:כבר )?(?:את )?(?:כל )?'+WORD).test(t)){const W=now().filter(p=>p.st==='wait'||p.st==='out');if(!W.length)return{say:'יופי! לא חיכתה לי ברשימה חבילה, אבל אני שמח.',mood:'happy'};
   if(W.length>1&&!/חבילות|משלוחים/.test(t)){const hit=W.filter(p=>(p.place&&t.includes(p.place))||(p.shop&&(SHOPS.find(s=>s[0]===p.shop)||[0,{test:()=>t.includes(p.shop)}])[1].test(t)));if(hit.length!==1)return{say:'איזו מהן? '+W.slice(0,3).map(p=>p.place||p.shop||p.id).join(', או ')+'? ואם את כולן: "אספתי את החבילות".',mood:'focus'};W.splice(0,W.length,...hit)}
-  const m=H.mem();m.packDone=m.packDone||{};const n=Date.now();for(const p of W)for(const i of p.ids)m.packDone[i]=n;for(const i in m.packDone)if(n-m.packDone[i]>60*DAY)delete m.packDone[i];H.save();push();return{say:'מעולה, הורדתי את הסימן. מה היה בפנים?',mood:'excited'}}
+  collect(W);return{say:'מעולה, הורדתי את הסימן. מה היה בפנים?',mood:'excited'}}
  if(/^(?:תזכיר|תוסיף|תרשום|תקבע|תשלח|תזמין|תחפש|תכתוב|תמחק|תזיז)|פגישה|משימה|תזכורת|כמה עולה|מחיר/.test(t))return null;
  if(!/איפה|היכן|מתי|מה עם|מה קורה|מה המצב|מה מצב|סטטוס|יש לי|יש לנו|יש חביל|הגיע|תגיע|יגיע|מחכ|ממתינ|בדרך|לאסוף|כמה|אילו|איזה|תבדוק/.test(t))return null;
  if(!H||!H.ok())return{say:H?H.no():'',mood:'focus'};
  return{mood:'focus',p:sync(10*6e4).then(L=>{const s=SHOPS.find(x=>x[1].test(t)),F=s?L.filter(p=>p.shop===s[0]):L;
    return(s&&!F.length?'לא מצאתי במיילים חבילה פתוחה מ-'+s[0]+'. ':'')+(s&&!F.length&&!L.length?'':say(F.length?F:L))+(C.old&&L.some(p=>p.st==='wait'&&!p.place)?' איפה בדיוק? את זה אדע אחרי עדכון החיבור לגוגל.':'')})
   .catch(e=>{const m=String(e&&e.message||e);return/permission|authoriz|GmailApp|scope/i.test(m)?'עוד לא אישרת לי לקרוא מיילים.':/bad key/.test(m)?'הגשר לא מזהה אותי. צריך לחבר מחדש בהגדרות.':'לא הצלחתי להגיע למיילים עכשיו. ננסה שוב עוד רגע?'})}}
-window.BuddyPacks={parse,say,handle,now,push,sync,Q,
+window.BuddyPacks={parse,say,handle,now,push,sync,sms,Q,
  /* h = {gcall,sim,ok:()=>bool,no:()=>text,mem:()=>MEM,save} from voice.js */
- init(h){H=h;setTimeout(()=>{push();sync(36e5).catch(()=>{})},9000);setInterval(push,6e4);setInterval(()=>sync(36e5).catch(()=>{}),10*6e4)}};
+ init(h){H=h;setTimeout(()=>{push();sync(36e5).catch(()=>{})},9000);setTimeout(()=>{share();sms()},12000);setInterval(()=>{push();if(!document.hidden)share()},6e4);setInterval(()=>sync(36e5).catch(()=>{}),10*6e4)}};
 if(typeof module!=='undefined')module.exports=window.BuddyPacks;
 })();

@@ -17,6 +17,10 @@ async function open(d){const tok=LS.get(K);if(!tok||!d||!d.ct||!d.iv||!(window.c
   try{const o=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(d.iv)},await key(tok),ub64(d.ct))));
     const code=String(o&&o.code||'').replace(/\D/g,'').slice(0,10);if(!code)return null;LS.set(SEEN,String(at));return{code,from:String(o.from||'').slice(0,30),at}}catch(e){return null}}
 
+/* package SMS (Gal 2026-12-22), doc '<owner>_pk' = {iv,ct}: the last ones [{t,from,at}], for pwa/packs.js */
+async function packs(d){const tok=LS.get(K);if(!tok||!d||!d.ct||!d.iv||!window.BuddyPacks||!(window.crypto&&crypto.subtle))return;
+  try{window.BuddyPacks.sms(JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(d.iv)},await key(tok),ub64(d.ct)))).sms)}catch(e){}}
+
 /* ---------- settings card (phone app only) ---------- */
 const CFG=window.BUDDY_SERVER||{};
 const linkUrl=t=>CFG.url?CFG.url.replace(/\/$/,'')+'/functions/v1/buddy?sms='+encodeURIComponent(t):'';
@@ -31,19 +35,19 @@ function card(){const host=document.getElementById('s-conn');if(!host||document.
   const r2=el('div','it'),l2=el('div','lb','בדיקה');l2.append(el('small',null,'שולח קוד לדוגמה (123456) כאילו הגיעה הודעה.'));const b2=el('button',null,'לנסות');b2.type='button';r2.append(l2,b2);
   const r3=el('div','it'),l3=el('div','lb','לכבות');l3.append(el('small',null,'הקישור הישן מפסיק לעבוד. אפשר ליצור חדש מתי שרוצים.'));const b3=el('button',null,'כיבוי');b3.type='button';r3.style.borderBottom='0';r3.append(l3,b3);
   const steps=el('ol','note');steps.style.cssText='margin:6px 0 10px;padding-inline-start:22px;line-height:1.7';steps.hidden=true;for(const t of STEPS)steps.append(el('li',null,t));
-  const note=el('p','note','אם אין אפשרות לבחור את StoreNext כשולח: בוחרים במקום זה "ההודעה מכילה" וכותבים: קוד אימות הנתונים');note.hidden=true;
-  box.append(r1,r2,r3);host.append(h,box,steps,note);
+  const pk=el('p','note','גם לחבילות: בונים עוד אוטומציה באותם שלבים ועם אותו קישור. בשלב של השולח בוחרים במקום זה "ההודעה מכילה" וכותבים: משלוח. כשמגיע SMS שהחבילה נאספה, הסימן שלה נמחק מהמסך.');pk.hidden=true;const note=el('p','note','אם אין אפשרות לבחור את StoreNext כשולח: בוחרים במקום זה "ההודעה מכילה" וכותבים: קוד אימות הנתונים');note.hidden=true;
+  box.append(r1,r2,r3);host.append(h,box,steps,note,pk);
   const draw=()=>{const on=!!LS.get(K);s1.textContent=on?'פועל. קוד שמגיע בהודעה מופיע על המסכים שלך בלבד, החברים לא רואים אותו.':'קוד אימות שמגיע ב-SMS (למשל מ-StoreNext) מופיע בגדול על המסכים שלך. מחברים פעם אחת דרך "קיצורים" באייפון.';
     b1.textContent=on?'להעתיק קישור':'הפעלה';r2.hidden=!on;r3.hidden=!on};
   async function copy(t){try{await navigator.clipboard.writeText(t);return true}catch(e){try{const a=el('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.append(a);a.select();const ok=document.execCommand('copy');a.remove();return ok}catch(_){return false}}}
   b1.onclick=async()=>{b1.disabled=true;try{let t=LS.get(K);if(!t){t=(await call('smskey')).tok;LS.set(K,t);try{window.BuddyCloud&&window.BuddyCloud.push&&window.BuddyCloud.push(true)}catch(_){}}
-      const ok=await copy(linkUrl(t));toast(ok?'הקישור הועתק. עכשיו בונים את האוטומציה לפי השלבים.':'לא הצלחתי להעתיק. נסו שוב.');steps.hidden=false;note.hidden=false}
+      const ok=await copy(linkUrl(t));toast(ok?'הקישור הועתק. עכשיו בונים את האוטומציה לפי השלבים.':'לא הצלחתי להעתיק. נסו שוב.');steps.hidden=false;note.hidden=false;pk.hidden=false}
     catch(e){toast('צריך חיבור לשרת. אם זה חוזר, הפונקציה buddy בשרת עוד לא עודכנה.')}b1.disabled=false;draw()};
   b2.onclick=async()=>{const t=LS.get(K);if(!t)return;b2.disabled=true;try{const r=await fetch(linkUrl(t),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({m:'קוד אימות הנתונים: 123456'})});const j=await r.json().catch(()=>({}));
       toast(j.ok?'נשלח. עוד רגע 123456 מופיע על פיקורו.':j.err==='link'?'הקישור לא מוכר בשרת. מכבים ומפעילים מחדש.':'השרת לא קיבל. נסו שוב עוד מעט.')}catch(e){toast('אין חיבור לשרת כרגע.')}b2.disabled=false};
-  b3.onclick=async()=>{if(!confirm('לכבות את קודי האימות על פיקורו?'))return;b3.disabled=true;try{await call('smsoff')}catch(e){}LS.set(K,null);steps.hidden=true;note.hidden=true;b3.disabled=false;draw();toast('כובה.')};
+  b3.onclick=async()=>{if(!confirm('לכבות את קודי האימות על פיקורו?'))return;b3.disabled=true;try{await call('smsoff')}catch(e){}LS.set(K,null);steps.hidden=true;note.hidden=true;pk.hidden=true;b3.disabled=false;draw();toast('כובה.')};
   draw();return true}
 if(document.getElementById('meSub')||/index\.html|\/$/.test(location.pathname)){let n=0;const iv=setInterval(()=>{if(card()&&document.getElementById('otpCard')||++n>60)clearInterval(iv)},1000)}
 
-window.BuddyOtp={open,get on(){return!!LS.get(K)}};
+window.BuddyOtp={open,packs,get on(){return!!LS.get(K)}};
 })();

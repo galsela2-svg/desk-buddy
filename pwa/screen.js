@@ -178,7 +178,7 @@ async function refresh(c){try{
   if(!c||c==='members'||c==='look')await loadFriends();
   if(!c||c==='prof')pullProf(await owners());
   if(!c||c==='music')await pullMusic();
-  if((!c||c==='otp')&&window.BuddyOtp&&window.BuddyOtp.on){const r=await sb.from('docs').select('id,data').eq('grp',P.grp).eq('coll','otp');for(const x of(r.data||[]))if(OWN.has(x.id)){const o=await window.BuddyOtp.open(x.data);if(o)post({k:'otp',code:o.code,src:o.from})}} /* SMS codes, pwa/otp.js */
+  if((!c||c==='otp')&&window.BuddyOtp&&window.BuddyOtp.on){const r=await sb.from('docs').select('id,data').eq('grp',P.grp).eq('coll','otp');for(const x of(r.data||[]))if(/_pk$/.test(x.id)&&OWN.has(x.id.slice(0,-3)))window.BuddyOtp.packs(x.data);else if(OWN.has(x.id)){const o=await window.BuddyOtp.open(x.data);if(o)post({k:'otp',code:o.code,src:o.from})}} /* SMS codes, pwa/otp.js */
   if(c==='brain'&&window.BuddyBrain)window.BuddyBrain.kick();
 }catch(e){console.warn('screen',e)}}
 
