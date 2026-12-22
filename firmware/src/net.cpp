@@ -493,7 +493,19 @@ static void routes() {
     if (c.length()) pendingCode = c;
     if (s.length()) { newSsid = s; newPass = p; haveNew = true; }
     if (s.length()) reply("שמרתי. מתחבר ל-" + esc(s) + "... אם זה הצליח, הוא יתעורר ויראה עיניים. אפשר לסגור את הדף.", !apOn);
-    else reply(c.length() ? "מתחבר לאפליקציה..." : "לא שיניתי כלום");
+    else if (c.length()) {  // wait on the page for the answer (the pairing itself runs in the loop below)
+      String h = FPSTR(PAGE_HEAD);
+      h += "<h1 id=m>מתחבר לאפליקציה...</h1><p id=d class=small>זה לוקח כמה שניות</p><script>let n=0;const s=" + String(pairSeq) +
+           ";const t=setInterval(async()=>{n++;try{const r=await(await fetch('/pairres')).json();if(r.seq!=s){clearInterval(t);m.textContent=r.msg;d.textContent=r.ok?'אפשר לסגור את הדף':'';if(!r.ok)d.innerHTML='<a href=/ style=color:#9ff3e1>לנסות שוב</a>'}}catch(e){}"
+           "if(n>40){clearInterval(t);m.textContent='לא קיבלתי תשובה. מנסים שוב';d.innerHTML='<a href=/ style=color:#9ff3e1>חזרה</a>'}},1000)</script></main></body></html>";
+      web.send(200, "text/html; charset=utf-8", h);
+    } else reply("לא שיניתי כלום");
+  });
+  web.on("/pairres", [] {
+    String m;
+    xSemaphoreTake(St::lock, portMAX_DELAY); m = St::pairMsg; xSemaphoreGive(St::lock);
+    m.replace("\"", "'");
+    web.send(200, "application/json", "{\"seq\":" + String(pairSeq) + ",\"ok\":" + String(pairRes == 0 ? "true" : "false") + ",\"msg\":\"" + m + "\"}");
   });
   web.on("/update", HTTP_POST, [] { St::wantUpdate = true; lastOtaCheck = 0; reply("בודק אם יש גרסה חדשה. אם יש, הוא יתעדכן לבד תוך דקה."); });
   web.on("/unpair", HTTP_POST, [] { pendingCode = "-"; reply("מנתק..."); });
@@ -624,7 +636,7 @@ static void task(void *) {
         if (code == "-") { unpair(); St::pairMsg = "נותק מהאפליקציה"; }
         else {
           int r = pair(code);
-          const char *T[] = {"מחובר! עוד רגע הוא יכיר את החברים", "הקוד צריך להיראות כמו ABCD1234-123456", "אין חיבור לשרת כרגע, נסו שוב עוד רגע",
+          const char *T[] = {"מחובר! עוד רגע הוא יכיר את החברים", "צריך את כל הקוד, עם החלק של הקבוצה: ABCD1234-1234", "אין חיבור לשרת כרגע, נסו שוב עוד רגע",
                              "לא מצאתי את הקבוצה", "הקוד לא נכון או שפג תוקפו (10 דקות). מבקשים קוד חדש באפליקציה"};
           xSemaphoreTake(St::lock, portMAX_DELAY); St::pairMsg = T[r]; xSemaphoreGive(St::lock);
           if (r == 0) { lastOwner = 0; firstPoll = true; seen.clear(); }
