@@ -27,6 +27,12 @@ const PRESETS={
 const PRESET_NAMES={person:'אדם',cat:'חתול',dog:'כלב',bear:'דוב',monkey:'קוף',bird:'ציפור',ghost:'רוח',blob:'בלוב',robot1:'רובוט קופסה',robot2:'רובוט עגול',robot3:'רובוט מסך'};
 const preset=k=>({...(PRESETS[k]||PRESETS[{robot:'robot1'}[k]]||PRESETS.cat)});
 function random(){const f={};for(const k in PARTS){const o=PARTS[k][1];f[k]=o[Math.floor(Math.random()*o.length)][0]}if(Math.random()<.7)f.line='neon';if(Math.random()<.5)f.extra='none';if(Math.random()<.5)f.pattern='none';return f}
+/* follow-through (opt-in: pass o.key, needs motion.js): arms chase their pose on a spring, and the tail, dog ears and scarf swing after the
+   body has turned or leaned. State is kept per key; without a key the drawing stays stateless as before. */
+const RIG=new Map();
+function rigOf(o,x,t){const M=window.BuddyMotion;if(!M||!o.key)return null;const n=performance.now()/1000;let r=RIG.get(o.key);if(!r||n-r.at>.35){r={at:n,x,lean:o.lean||0,arm:{},sw:M.spring(90,6),swT:0};RIG.set(o.key,r)}
+ const dt=M.clampDt(n-r.at);if(dt){const vx=(x-r.x)/dt*(o.flip?-1:1),vl=((o.lean||0)-r.lean)/dt;r.x=x;r.lean=o.lean||0;r.swT=M.cl(-vx/900-vl*.12,-.6,.6)}r.at=n;r.dt=dt;r.sw.step(r.swT,dt);
+ r.armTo=(sd,a)=>{const s=r.arm[sd]||(r.arm[sd]=M.spring(210,15,a));return s.step(a,dt)};return r}
 /* older saved figures (part-based) map to the closest kind */
 function kindOf(f){if(f.kind&&PARTS.kind[1].some(k=>k[0]===f.kind))return f.kind;if(f.body==='ghost')return'ghost';
  return{cat:'cat',fox:'cat',dog:'dog',bear:'bear',mouse:'bear',bunny:'bear',monkey:'monkey',antenna:f.head==='tv'?'robot3':f.legs==='float'?'robot2':'robot',horns:'blob',leaf:'blob'}[f.ears]||'cat'}
@@ -43,6 +49,7 @@ function draw(c,fig,x,y,s,o={}){
  const HR={person:25,cat:27,dog:27,bear:27,monkey:26,bird:0,ghost:0,blob:0,robot:26,robot2:25,robot3:26}[K];
  const [bw,bh]=BD,hover=floaty&&!sit?10+Math.sin(t*2.4)*4:0,bob=walk?-Math.abs(Math.cos(ph))*(run?6:3):0;
  const hipY=sit?-seatH:-(floaty?0:legL+4)-hover+bob,by=hipY-bh*.7,shY=by-bh*.45,hy=HR?by-bh-HR*.72:by-bh*.2;
+ const rig=rigOf(o,x,t),swing=rig?rig.sw.x:0;
  c.save();c.translate(x,y);c.scale(s*(o.flip?-1:1),s);
  const lean=(o.lean||0)+(run?.18:0);if(lean)c.rotate(lean);if(o.squash&&o.squash!==1)c.scale(1+(1-o.squash)*.5,o.squash);if(o.alpha!=null)c.globalAlpha*=o.alpha;
  c.lineJoin='round';c.lineCap='round';
@@ -64,7 +71,7 @@ function draw(c,fig,x,y,s,o={}){
  /* ---------- tail (behind body) ---------- */
  const tw=Math.sin(t*(K==='dog'?9:2))*(K==='dog'?.35:.12);
  const _AR=Array.isArray(o.arms)?o.arms:null,upL=_AR?(_AR[0]||0)>1.2:false,upR=_AR?(_AR[1]||0)>1.2:(!walk&&happy&&!o.hold),tSd=upR&&!upL?-1:1,tTuck=upL&&upR?.9:0;
- c.save();c.translate(tSd*bw*.7,by+bh*(tTuck?.5:.35));c.scale(tSd,1);c.rotate(tw+tTuck);
+ c.save();c.translate(tSd*bw*.7,by+bh*(tTuck?.5:.35));c.scale(tSd,1);c.rotate(tw+tTuck+swing*tSd*.9);
  ({cat:()=>L(()=>{c.moveTo(0,0);c.bezierCurveTo(22,4,30,-14,22,-30);c.quadraticCurveTo(18,-40,26,-44)}),
    dog:()=>L(()=>{c.moveTo(0,0);c.quadraticCurveTo(14,-2,16,-18)}),
    monkey:()=>L(()=>{c.moveTo(0,0);c.bezierCurveTo(22,6,32,-12,26,-26);c.bezierCurveTo(22,-36,10,-32,14,-24)}),
@@ -109,7 +116,7 @@ function draw(c,fig,x,y,s,o={}){
     cat:()=>{S(()=>{const w=er*1.06,h=er*.9,half=sd=>[[sd*w*.18,hy-h*.9,sd*w*.28,hy-h*.94,sd*w*.36,hy-h*.95],[sd*w*.52,hy-h*1.1,sd*w*.68,hy-h*1.32,sd*w*.8,hy-h*1.4],[sd*w*.92,hy-h*1.2,sd*w*1.0,hy-h*.75,sd*w*1.0,hy-h*.4],[sd*w*1.08,hy-h*.05,sd*w*1.1,hy+h*.25,sd*w*.98,hy+h*.45],[sd*w*.8,hy+h*.95,sd*w*.4,hy+h,0,hy+h]];const R=half(1),Lf=half(-1);c.moveTo(0,hy-h*.88);R.forEach(q=>c.bezierCurveTo(...q));const pts=[[0,hy-h*.88],...Lf.map(q=>[q[4],q[5]])];for(let i=Lf.length-1;i>=0;i--){const q=Lf[i],p=pts[i];c.bezierCurveTo(q[2],q[3],q[0],q[1],p[0],p[1])}c.closePath()})},
     person:()=>S(HP(er*.9,er))}[K]||(()=>S(HP(er,er*.94))))();
   if(K==='person'){S(()=>{c.moveTo(-er*.95,hy-er*.05);c.bezierCurveTo(-er*1.05,hy-er*1.25,er*.9,hy-er*1.4,er*.97,hy-er*.12);c.bezierCurveTo(er*.7,hy-er*.5,er*.1,hy-er*.75,-er*.35,hy-er*.42);c.quadraticCurveTo(-er*.75,hy-er*.3,-er*.95,hy-er*.05)})}
-  if(K==='dog')for(const sd of[-1,1]){const fl=Math.sin(t*3+sd)*.06;c.save();c.translate(sd*er*.78,hy-er*.72);c.rotate(-sd*(.12+fl));S(()=>{c.moveTo(-sd*3,0);c.bezierCurveTo(sd*16,-6,sd*20,22,sd*11,34);c.bezierCurveTo(sd*4,40,-sd*6,26,-sd*3,0)});c.restore()}
+  if(K==='dog')for(const sd of[-1,1]){const fl=Math.sin(t*3+sd)*.06;c.save();c.translate(sd*er*.78,hy-er*.72);c.rotate(-sd*(.12+fl)+swing*.7);S(()=>{c.moveTo(-sd*3,0);c.bezierCurveTo(sd*16,-6,sd*20,22,sd*11,34);c.bezierCurveTo(sd*4,40,-sd*6,26,-sd*3,0)});c.restore()}
   if(K==='bear'||K==='dog'||K==='monkey')L(()=>{K==='monkey'?(c.moveTo(0,hy-er*.38),c.bezierCurveTo(er*.95,hy-er*.75,er*.95,hy+er*.85,0,hy+er*.82),c.bezierCurveTo(-er*.95,hy+er*.85,-er*.95,hy-er*.75,0,hy-er*.38)):c.ellipse(0,hy+er*.38,er*.42,er*.3,0,0,TAU)},2.4);
  }
  /* ---------- face ---------- */
@@ -146,12 +153,13 @@ function draw(c,fig,x,y,s,o={}){
    phones:()=>{const hr=HR||bw;L(()=>c.ellipse(0,HR?hy:fy,hr+4,hr+3,0,Math.PI*1.12,Math.PI*1.88),3.2);for(const sd of[-1,1])S(E(sd*(hr+2),HR?hy:fy,6,10))},
    flower:()=>{c.save();c.translate(-R2*.6,top+R2*.25);for(let i=0;i<5;i++){const a=i/5*TAU;S(E(Math.cos(a)*5.5,Math.sin(a)*5.5,4,4),2.6)}F(E(0,0,2.6,2.6));c.restore()},
    cap:()=>{S(()=>{c.moveTo(-R2*.9,top+R2*.48);c.bezierCurveTo(-R2*.9,top-R2*.15,R2*.9,top-R2*.15,R2*.9,top+R2*.48);c.closePath()});L(()=>{c.moveTo(R2*.85,top+R2*.48);c.lineTo(R2*1.45,top+R2*.5)},4.4)},
-   scarf:()=>{L(()=>{c.moveTo(-bw*.8,shY-2);c.quadraticCurveTo(0,shY+5,bw*.8,shY-2)},6);L(()=>{c.moveTo(bw*.35,shY+1);c.quadraticCurveTo(bw*.45,shY+12,bw*.3+Math.sin(t*3)*2,shY+20)},5)},
+   scarf:()=>{L(()=>{c.moveTo(-bw*.8,shY-2);c.quadraticCurveTo(0,shY+5,bw*.8,shY-2)},6);L(()=>{c.moveTo(bw*.35,shY+1);c.quadraticCurveTo(bw*.45,shY+12,bw*.3+Math.sin(t*3)*2+swing*14,shY+20)},5)},
    collar:()=>{L(()=>{c.moveTo(-bw*.7,by-bh+2);c.quadraticCurveTo(0,by-bh+8,bw*.7,by-bh+2)},3);F(E(0,by-bh+9,3.2,3.2))},none:()=>{},cape:()=>{}}[fig.extra]||(()=>{}))();
  /* ---------- arms (in front) ---------- */
  const AR=Array.isArray(o.arms)?o.arms:null,wave=Math.sin(t*9)*.35,armL=bird?20:K==='blob'?18:24,shX=bird?bw*.92:K==='ghost'||K==='blob'?bw*.92:bw*.9,shYY=bird?by-bh*.2:K==='ghost'?by-bh*.55:K==='blob'?by-bh*.2:shY+3;
  for(const sd of[-1,1]){let a=AR?(AR[sd<0?0:1]||0):walk?(-sd*sw*(run?.9:.45)+.25):(sd>0&&happy?2.5+wave:.28+Math.sin(t*1.6+sd)*.04);
   if(sd>0&&o.hold&&!AR)a=1.15;
+  if(rig)a=rig.armTo(sd,a);
   if(bird){c.save();c.translate(sd*shX,shYY);c.rotate(-sd*(a-.2));S(()=>{c.moveTo(0,-2);c.bezierCurveTo(sd*6,6,sd*8,18,sd*2,24);c.bezierCurveTo(-sd*2,18,-sd*3,8,0,-2)});c.restore();continue}
   const up=a>1.2&&!(sd>0&&o.hold&&!AR),bend=sd>0&&o.hold&&!AR?-9:up?3:5,[hx2,hy2]=limb(sd*shX,shYY,a,up?armL*1.38:armL,sd,bend,up?LW+1.4:LW);
   if(up&&!robot)S(E(hx2,hy2,4.6,4.6),LW);

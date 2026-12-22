@@ -107,5 +107,21 @@
     tr.forEach((q,i)=>{const r=on[i];if(r<1)return;const rp=i?on[i-1]:q.pr*g;if(rp>=1)neck(q.px,q.py,i?rp:Math.max(r*1.1,rp*Math.min(1,q.vis*1.2)),q.x,q.y,r);
       for(let j=i+2;j<tr.length;j++){const o=tr[j],r2=on[j];if(r2>=1)neck(q.x,q.y,r,o.x,o.y,r2)}});
     tr.forEach((q,i)=>{const r=on[i];if(r<1)return;ctx.beginPath();bubble(ctx,q.x,q.y,r,q.vx,q.vy,q.ph,t);fn(ctx,0)})}
-  window.BuddyJelly={create,step,path,edge,centroid,meta,trail,trailPath,bubble};
+  // ---- impulses and the envelope around the eyes (live buddy only, needs motion.js) ----
+  // push the soft body: (dx,dy) = velocity in px/s, felt most at the side it comes from (x,y; default: the whole body)
+  function impulse(B,dx,dy,x,y,rad){if(!B||!B.init)return;const r=rad||80;for(const q of B.p){const f=x==null?1:Math.exp(-((q.x-x)**2+(q.y-y)**2)/(2*r*r));q.vx+=dx*f;q.vy+=dy*f}}
+  // slow uneven swelling of an outline at angle th: noise sampled around a circle, so it closes without a seam
+  const swell=(th,t,seed)=>window.BuddyMotion?window.BuddyMotion.fbm2(Math.cos(th)*1.25+t*.5,Math.sin(th)*1.25-t*.37,seed||0,2):.6*Math.sin(3*th+t*3)+.4*Math.sin(5*th-t*4);
+  // body spring of the two eyes: y follows the hops (never teleports), s = stretch(+)/squash(-) that comes from the speed and rings out
+  function createEnv(){return{y:0,vy:0,s:0,vs:0}}
+  function stepEnv(V,lift,dt){const S=window.BuddyMotion.springStep;S(V,'y','vy',lift,1900,58,dt);S(V,'s','vs',Math.max(-.12,Math.min(.16,-V.vy/3600)),260,11,dt);V.s=Math.max(-.22,Math.min(.24,V.s));return V}
+  const kickEnv=(V,v)=>{V.vs+=v};
+  // two eyes melting into one: k = 0 apart .. 1 one blob, dir = the leading side, vx,vy = smoothed speed of the pair
+  function createMerge(){return{k:0,v:0,dir:0,vx:0,vy:0,plx:0,ply:0}}
+  // x,y = place of the pair, o = {ok: may merge at all, forced: merge now, small: shrunk while moving}
+  function stepMerge(G,x,y,dt,o){const M=window.BuddyMotion,h=dt||.016,a=M.damp(12,h);G.vx+=((x-G.plx)/h-G.vx)*a;G.vy+=((y-G.ply)/h-G.vy)*a;G.plx=x;G.ply=y;
+    const sp=Math.hypot(G.vx,G.vy),tg=!o.ok?0:o.forced?1:o.small&&sp>160?Math.min(1,(sp-160)/260):0;
+    if(o.forced)G.dir=Math.abs(G.vx)>40?Math.sign(G.vx):0;else if(sp>160)G.dir=Math.abs(G.vx)>Math.abs(G.vy)*.6?Math.sign(G.vx):0;
+    M.springStep(G,'k','v',tg,140,8,h);G.k=Math.max(-.22,Math.min(1.05,G.k));return G}
+  window.BuddyJelly={create,step,path,edge,centroid,meta,trail,trailPath,bubble,impulse,swell,createEnv,stepEnv,kickEnv,createMerge,stepMerge};
 })();
