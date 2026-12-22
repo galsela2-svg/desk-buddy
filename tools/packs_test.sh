@@ -33,3 +33,4 @@ assert packs.parse(F['mails'],F['now'])[0]['since']==1797854319000
 import ask;assert any(t['name']=='get_packages' for t in ask.TOOLS)
 print('packs ok')
 PY
+node tools/packs_tasks_test.js
