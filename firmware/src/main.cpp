@@ -32,11 +32,17 @@ static void qr(const String &text, int cx, int cy, int size) {
 static void setupScreen(const String &qrText, const char *l1, const char *l2, const String &l3) {
   G::clear();
   Buddy::drawSmallEyes(MID, 70, .3f, 0, .9f);
-  qr(qrText, MID, MID - 8, 200);
+  qr(qrText, MID, MID - 14, 260);
   uint16_t w = G::rgb(244, 241, 248), d = G::rgb(190, 183, 202);
-  G::text(l1, MID, MID + 104, F_SMALL, w);
-  G::text(l2, MID, MID + 132, F_SMALL, d);
-  G::text(l3.c_str(), MID, MID + 160, F_SMALL, d);
+  G::text(l1, MID, MID + 124, F_SMALL, w);
+  if (G::textW(l3.c_str(), F_SMALL) > 300) {  // a long status message takes the two lower lines
+    String L[2];
+    int n = G::wrap(l3.c_str(), F_SMALL, 300, L, 2);
+    for (int i = 0; i < n; i++) G::text(L[i].c_str(), MID, MID + 150 + i * 26, F_SMALL, G::rgb(255, 211, 77));
+  } else {
+    G::text(l2, MID, MID + 150, F_SMALL, d);
+    G::text(l3.c_str(), MID, MID + 176, F_SMALL, d);
+  }
 }
 
 static float now_arc() { return millis() / 400.f; }
@@ -88,7 +94,9 @@ void loop() {
   } else if (needPair && !play) {
     String ip;
     xSemaphoreTake(St::lock, portMAX_DELAY); ip = St::ip; xSemaphoreGive(St::lock);
-    setupScreen("http://" + ip + "/", "סורקים כדי לחבר אותי לאפליקציה", "או בדף ההתקנה במחשב, דרך הכבל", ip);
+    String pm;
+    xSemaphoreTake(St::lock, portMAX_DELAY); pm = St::pairMsg; xSemaphoreGive(St::lock);
+    setupScreen("http://" + ip + "/", "סורקים כדי לחבר אותי לאפליקציה", "או בדף ההתקנה במחשב, דרך הכבל", pm.length() ? pm : ip);
     G::brightness(200);
   } else {
     Buddy::draw();

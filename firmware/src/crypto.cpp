@@ -2,6 +2,8 @@
 // SHA-256 (FIPS 180-4), HMAC (RFC 2104), PBKDF2 (RFC 8018), AES-256 encrypt (FIPS 197), GCM decrypt (SP 800-38D), base64.
 #include "crypto.h"
 #include <string.h>
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 
 namespace Crypto {
 /* ---------- SHA-256 ---------- */
@@ -81,7 +83,7 @@ void pbkdf2(const uint8_t *pw, size_t pn, const uint8_t *salt, size_t sn, uint32
   for (uint32_t i = 1; i < iters; i++) {
     hmacRun(m, u, 32, u);
     for (int j = 0; j < 32; j++) out[j] ^= u[j];
-    if ((i & 4095) == 0) yield();
+    if ((i & 2047) == 0) vTaskDelay(1);  // let the idle task run, or the task watchdog restarts the board (150000 rounds take seconds)
   }
 }
 

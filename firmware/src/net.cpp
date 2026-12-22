@@ -140,7 +140,9 @@ static String hmacSig(const String &msg) {
 
 /* ---------- pairing (same as buddy.html: GROUP-CODE from the app's "turn a screen into the buddy") ---------- */
 static String grp, bid, owner;
+static String diag;  // which step failed, shown small next to the message (for fixing problems from a photo)
 static int pair(String code) {  // 0 ok, 1 bad, 2 net, 3 group, 4 code
+  diag = "";
   code.toUpperCase();
   code.replace(" ", "");
   String last = pf.getString("lastGrp", "");
@@ -150,24 +152,26 @@ static int pair(String code) {  // 0 ok, 1 bad, 2 net, 3 group, 4 code
   String g = code.substring(0, dash), c = code.substring(dash + 1);
   for (char ch : g + c) if (!isalnum(ch)) return 1;
   if (c.length() < 4 || c.length() > 12 || g.length() > 12) return 1;
-  if (!session()) return 2;
+  if (!session()) { diag = "S" + String(lastCode) + " H" + String(ESP.getFreeHeap() / 1024); return 2; }
   String r = req("POST", String(SB_URL) + "/rest/v1/rpc/join_group", "{\"g\":\"" + g + "\",\"my_name\":\"מסך באדי\"}");
-  if (lastCode != 200) return 2;
-  if (r.indexOf("true") < 0) return 3;
+  if (lastCode != 200) { diag = "J" + String(lastCode) + " " + r.substring(0, 60); return 2; }
+  if (r.indexOf("true") < 0) { diag = "J " + r.substring(0, 40); return 3; }
   r = req("GET", String(SB_URL) + "/rest/v1/docs?grp=eq." + g + "&coll=eq.link&id=eq." + c + "&select=data,created_by");
-  if (lastCode != 200) return 2;
+  if (lastCode != 200) { diag = "L" + String(lastCode) + " " + r.substring(0, 60); return 2; }
   JsonDocument d;
-  if (deserializeJson(d, r) || !d.is<JsonArray>() || d.as<JsonArray>().size() == 0) return 4;
+  if (deserializeJson(d, r) || !d.is<JsonArray>() || d.as<JsonArray>().size() == 0) { diag = "L0 " + c; return 4; }
   JsonObject row = d[0];
   String b = row["data"]["bid"] | "";
   double exp = row["data"]["exp"] | 0.0;
   if (!b.length()) return 4;
-  if (St::timeOk && exp < (double)nowMs()) return 4;
+  if (St::timeOk && exp < (double)nowMs()) { diag = "E" + String((int)(((double)nowMs() - exp) / 1000)); return 4; }
   grp = g; bid = b; owner = row["created_by"] | "";
+  pf.putString("pstep", "V");  // if the board restarts during the slow key step, the next boot says so
   String vkNew = unwrapVault(g + "-" + c, g, row["data"]["kw"]["iv"] | "", row["data"]["kw"]["ct"] | "");
   if (vkNew.length()) { vk = vkNew; pf.putString("vk", vk); }
   pf.putString("grp", grp); pf.putString("bid", bid); pf.putString("owner", owner); pf.putString("lastGrp", grp);
   pf.putULong64("profAt", 0);
+  pf.remove("pstep");
   St::paired = true;
   return 0;
 }
@@ -604,6 +608,7 @@ static void task(void *) {
   owner = pf.getString("owner", "");
   vk = pf.getString("vk", "");
   St::paired = grp.length() && bid.length();
+  { String ps = pf.getString("pstep", ""); if (ps.length()) { pf.remove("pstep"); St::pairMsg = "הלוח נכבה באמצע החיבור (" + ps + String((int)esp_reset_reason()) + "). מנסים שוב"; } }
   String c = pf.getString("cfg", "");
   if (c.length()) applyCfg(c);
   tls.setInsecure();
@@ -638,7 +643,7 @@ static void task(void *) {
           int r = pair(code);
           const char *T[] = {"מחובר! עוד רגע הוא יכיר את החברים", "צריך את כל הקוד, עם החלק של הקבוצה: ABCD1234-1234", "אין חיבור לשרת כרגע, נסו שוב עוד רגע",
                              "לא מצאתי את הקבוצה", "הקוד לא נכון או שפג תוקפו (10 דקות). מבקשים קוד חדש באפליקציה"};
-          xSemaphoreTake(St::lock, portMAX_DELAY); St::pairMsg = T[r]; xSemaphoreGive(St::lock);
+          xSemaphoreTake(St::lock, portMAX_DELAY); St::pairMsg = String(T[r]) + (diag.length() ? " (" + diag + ")" : ""); xSemaphoreGive(St::lock);
           if (r == 0) { lastOwner = 0; firstPoll = true; seen.clear(); }
           pairRes = r; pairSeq++;
         }
