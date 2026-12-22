@@ -47,14 +47,16 @@ function parse(mails,now,gone){now=now||Date.now();gone=gone||{};
    if(e.st==='done'){same.forEach(p=>{p.st='done';p.at=e.at});continue}
    if(!same.length&&e.st==='out')P.push({...e,froms:[e.from]});else if(same.length===1){same[0].st=e.st;same[0].at=e.at}
    continue}
+  if(e.st==='wait')e.since=e.at;
   const hit=P.filter(p=>p.ids.some(i=>e.ids.includes(i)));let p=hit[0];
   if(!p){P.push({...e,froms:[e.from]});continue}
   for(const h of hit.slice(1)){h.ids.forEach(i=>p.ids.includes(i)||p.ids.push(i));h.froms.forEach(f=>p.froms.includes(f)||p.froms.push(f));if(!p.shop)p.shop=h.shop;P.splice(P.indexOf(h),1)}
   e.ids.forEach(i=>p.ids.includes(i)||p.ids.push(i));if(!p.froms.includes(e.from))p.froms.push(e.from);
   if(p.st==='done'&&e.st!=='done')continue; /* "how was it?" mails after the delivery */
+  if(e.st==='wait')p.since=p.st==='wait'&&p.since||e.at;/* reminders keep the first day */
   p.st=e.st;p.at=e.at;for(const k of['place','addr','shelf'])if(e[k])p[k]=e[k];if(e.shop&&!p.shop)p.shop=e.shop}
  const ORD=['wait','out','il','way','ship','ret'];
- return P.filter(p=>p.st!=='done'&&now-p.at<KEEP[p.st]*DAY&&!p.ids.some(i=>gone[i]>=p.at)).map(p=>({id:p.ids[0]||'',ids:p.ids,st:p.st,at:p.at,shop:p.shop||'',place:p.place||'',addr:p.addr||'',shelf:p.shelf||''}))
+ return P.filter(p=>p.st!=='done'&&now-p.at<KEEP[p.st]*DAY&&!p.ids.some(i=>gone[i]>=p.at)).map(p=>({id:p.ids[0]||'',ids:p.ids,st:p.st,at:p.at,shop:p.shop||'',place:p.place||'',addr:p.addr||'',shelf:p.shelf||'',since:p.st==='wait'?p.since||p.at:0}))
   .sort((a,b)=>ORD.indexOf(a.st)-ORD.indexOf(b.st)||b.at-a.at)}
 const dm=t=>{const d=new Date(t);return d.getDate()+'/'+(d.getMonth()+1)};
 const sameDay=(a,b)=>new Date(a).toDateString()===new Date(b).toDateString();
@@ -76,7 +78,7 @@ let H=null,C={at:0,list:[],old:0},busy=null;try{C=Object.assign(C,JSON.parse(loc
 const gone=()=>{try{return H.mem().packDone||{}}catch(e){return{}}};
 /* what matters right now: the kept list, minus what was collected or went stale since the last read */
 function now(){const n=Date.now(),G=gone();return(C.list||[]).filter(p=>n-p.at<KEEP[p.st]*DAY&&!p.ids.some(i=>G[i]>=p.at))}
-function push(){if(!H)return;const n=Date.now();H.sim('packs',{list:now().filter(p=>p.st==='wait'||(p.st==='out'&&sameDay(p.at,n))).slice(0,5).map(p=>({st:p.st,shop:p.shop,place:p.place,addr:p.addr,shelf:p.shelf,id:p.id}))})}
+function push(){if(!H)return;const n=Date.now();H.sim('packs',{list:now().filter(p=>p.st==='wait'||(p.st==='out'&&sameDay(p.at,n))).slice(0,5).map(p=>({st:p.st,shop:p.shop,place:p.place,addr:p.addr,shelf:p.shelf,since:p.st==='wait'?p.since||p.at:0,id:p.id}))})}
 async function read(){const j=await H.gcall('mail',{q:Q,n:40,full:1});let M=j.mail||[],old=M.length>0&&M.every(m=>m.txt==null);
  if(old)for(const[q,t]of POSTQ){const k=await H.gcall('mail',{q:'from:postil.co.il newer_than:45d '+q,n:25});M=M.concat((k.mail||[]).map(m=>({...m,txt:t})))}
  C={at:Date.now(),list:parse(M,Date.now(),gone()),old:old?1:0};try{localStorage.setItem(KEY,JSON.stringify(C))}catch(e){}push();return now()}

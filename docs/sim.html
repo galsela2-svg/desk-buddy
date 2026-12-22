@@ -238,16 +238,16 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="look.js?v=6d92a33d83c7"></script>
-<script src="figure.js?v=6d92a33d83c7"></script>
+<script src="look.js?v=ea238969c1ff"></script>
+<script src="figure.js?v=ea238969c1ff"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=6d92a33d83c7"></script>
-<script src="noodle-data.js?v=6d92a33d83c7"></script>
-<script src="jelly.js?v=6d92a33d83c7"></script>
-<script src="noodle.js?v=6d92a33d83c7"></script>
-<script src="news.js?v=6d92a33d83c7"></script>
-<script src="side.js?v=6d92a33d83c7"></script>
+<script src="anim.js?v=ea238969c1ff"></script>
+<script src="noodle-data.js?v=ea238969c1ff"></script>
+<script src="jelly.js?v=ea238969c1ff"></script>
+<script src="noodle.js?v=ea238969c1ff"></script>
+<script src="news.js?v=ea238969c1ff"></script>
+<script src="side.js?v=ea238969c1ff"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -599,7 +599,7 @@ function draw(){
  if(mode==='invite'&&inv){txt(`🍽️ ארוחה ב-${hm(inv)}?`,M+30,32);btn(M+85,M+118,46,'כן','#2f9e63',24);btn(M-85,M+118,46,'שעה אחרת','#444',16)}
  if(mode==='five'){if(!AF('hi5',M,M+50,170,now/1000)){X.font='110px system-ui';X.textAlign='center';X.fillText('✋',M,M+60+Math.sin(now/120)*6)}txt('הקש/י מהר!',M+150,20,'#ffd34d')}
  if(mode==='waiting')txt('מחכה לתשובה…',M+80,28,'#ccc');
- if(mode==='card'&&card){const pk=card.pull?Math.pow(Math.max(0,1-(now-card.pull.t0)/320),2):0;if(pk){X.save();X.globalAlpha=1-pk*.8;X.translate(Math.cos(card.pull.a)*170*pk,Math.sin(card.pull.a)*170*pk)}
+ if(mode==='card'&&card&&card.pack)drawPackCard(card);else if(mode==='card'&&card){const pk=card.pull?Math.pow(Math.max(0,1-(now-card.pull.t0)/320),2):0;if(pk){X.save();X.globalAlpha=1-pk*.8;X.translate(Math.cos(card.pull.a)*170*pk,Math.sin(card.pull.a)*170*pk)}
   if(card.k){txt(card.k,M-38,15,card.kc||'#9ff3e1',240)}txt(card.t,M+15,30,'#fff',300);if(card.s)txt(card.s,M+62,18,'#bbb',280);if(card.s2)txt(card.s2,M+94,17,'#8fb3c9',280);if(pk)X.restore();
   if(card.cups!=null)for(let i=0;i<8;i++){X.fillStyle=i<cups?'#79c8ff':'#333';X.beginPath();X.arc(M-77+i*22,M+100,7,0,7);X.fill()}
   if(card.y){btn(M+80,M+150,40,card.y,'#2f9e63',18);btn(M-80,M+150,40,card.n||'אחר כך','#444',16)}}
@@ -671,7 +671,7 @@ function update(dt){if(typeof nbUpdate==='function')nbUpdate(dt);
   if(MG.k<.35){EBR.x=cx;EBR.y=cy;EBR.vx=EBR.vy=0;EBR.att=true}else{const rk=P.rk*(EBR.att?1:2.2);EBR.vx+=((cx-EBR.x)*rk-EBR.vx*P.rd)*sd;EBR.vy+=((cy-EBR.y)*rk-EBR.vy*P.rd)*sd;EBR.x+=EBR.vx*sd;EBR.y+=EBR.vy*sd;
    const d=Math.hypot(EBR.x-cx,EBR.y-cy);if(EBR.att&&d>P.det)EBR.att=false;else if(!EBR.att&&d<26*lay.s){EBR.att=true;jvx+=(EBR.vx>0?1:-1)*3;oy-=3}}}
  oy+=-oy*Math.min(1,dt*7);shakeA*=Math.max(0,1-dt*2.5);
- const up=['qpick','qto'].includes(mode)?{y:0,s:.3}:mode==='remote'?(()=>{const bp=60000/(((window.__L2||{}).mus||{}).bpm||110),ph=now/bp*Math.PI,lo=rmView()==='pl';if(rmView()==='bare')return{x:Math.sin(ph/2)*26,y:-Math.abs(Math.sin(ph))*12,s:1};return{x:Math.sin(ph/2)*22,y:(lo?172:-150)-Math.abs(Math.sin(ph))*6,s:lo?.22:.27}})():mode==='info'?infoSpot():mode==='snap'?(snap&&snap.phase?{y:-150,s:.3}:{y:-70,s:.62}):mode==='notify'?{y:-40,s:.85}:mode==='picker'?{y:-150,s:.36}:mode==='sched'?{y:-158,s:.28}:mode==='home'&&HM.sel!=null?{y:-128,s:.34}:['menu','mood','home','sched'].includes(mode)?{y:0,s:.3}:mode==='hist'?{x:-118,y:112,s:.34}:(mode==='msg'&&msg&&!msg.img)?{x:0,y:-150,s:.3}:['msg','invite','waiting','five','card'].includes(mode)?{y:-125,s:.46}:{y:0,s:1};
+ const up=['qpick','qto'].includes(mode)?{y:0,s:.3}:mode==='remote'?(()=>{const bp=60000/(((window.__L2||{}).mus||{}).bpm||110),ph=now/bp*Math.PI,lo=rmView()==='pl';if(rmView()==='bare')return{x:Math.sin(ph/2)*26,y:-Math.abs(Math.sin(ph))*12,s:1};return{x:Math.sin(ph/2)*22,y:(lo?172:-150)-Math.abs(Math.sin(ph))*6,s:lo?.22:.27}})():mode==='card'&&card&&card.pack?{y:-158,s:.28}:mode==='info'?infoSpot():mode==='snap'?(snap&&snap.phase?{y:-150,s:.3}:{y:-70,s:.62}):mode==='notify'?{y:-40,s:.85}:mode==='picker'?{y:-150,s:.36}:mode==='sched'?{y:-158,s:.28}:mode==='home'&&HM.sel!=null?{y:-128,s:.34}:['menu','mood','home','sched'].includes(mode)?{y:0,s:.3}:mode==='hist'?{x:-118,y:112,s:.34}:(mode==='msg'&&msg&&!msg.img)?{x:0,y:-150,s:.3}:['msg','invite','waiting','five','card'].includes(mode)?{y:-125,s:.46}:{y:0,s:1};
  if(['menu','mood','home','sched'].includes(mode)&&mscan.a!=null&&up&&typeof up==='object'){up.x=(up.x||0)+Math.cos(mscan.a)*34;up.y=(up.y||0)+Math.sin(mscan.a)*34}
  if(runHome){const e=now-runHome.t0;if(e<1950)up.y=-20,up.s=.12;else if(e>2400){runHome=null;tmp('excited',1300);hop(30);toastS('הנה אני!',1500);emo.pant=1;glowSet('255,200,120',.9)}}
  if(robDemo){up.y=-20;up.s=.0001}
@@ -762,7 +762,18 @@ let PACKS=[],PACI=0,PACJ=0;const PACX=M-124,PACY=M+126;
 function packOn(){return PACKS.length&&bcfg().packSign!==false&&mode==='idle'&&!fb&&!scene&&!robDemo&&!busyAny()&&MAL.a<.3}
 function packHit(x,y){return packOn()&&Math.hypot(x-PACX,y-PACY)<30}
 function packOpen(){const p=PACKS[PACI++%PACKS.length];PACJ=now;tmp('happy',900);tone(700,980,.07,'sine',.04);
- showCard({k:p.st==='out'?'מגיעה היום':'חבילה מחכה לך'+(PACKS.length>1?' ('+((PACI-1)%PACKS.length+1)+' מתוך '+PACKS.length+')':''),kc:'#e0a868',t:p.st==='out'?(p.shop||'עם שליח'):(p.place||p.shop||'לאיסוף'),s:p.addr||(p.st==='out'&&p.shop?'עם שליח':''),s2:p.shelf?'מספר לאיסוף: '+p.shelf:'',ms:9000})}
+ showCard({t:p.place||p.shop||'לאיסוף',pack:p,n:(PACI-1)%PACKS.length+1,of:PACKS.length,ms:22000})}
+/* Gal 2026-12-22: the tapped package fills the screen: where it waits, since when, and its number biggest of all */
+const packDays=t=>{const a=new Date(t),b=new Date();a.setHours(0,0,0,0);b.setHours(0,0,0,0);return Math.round((b-a)/864e5)};
+function packSince(t){if(!t)return'';const d=new Date(t),n=packDays(t);return'מאז '+(n<=0?'היום ב-\u2066'+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+'\u2069':(n===1?'אתמול':n===2?'שלשום':'יום '+['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'][d.getDay()])+', \u2066'+d.getDate()+'/'+(d.getMonth()+1)+'\u2069'+(n>2?' ('+n+' ימים)':''))}
+function drawPackCard(c){const p=c.pack,out=p.st==='out',more=c.of>1?' · '+c.n+' מתוך '+c.of:'';X.save();
+ line1((out?'מגיעה היום עם שליח':'החבילה מחכה לך')+more,M-92,18,'#e0a868',290);
+ const t=out?(p.shop||'חבילה'):(p.place||(p.shop?'חבילה מ-'+p.shop:'נקודת האיסוף'));let fs=42,L=wrap2(t,fs,330);while(fs>26&&(L.length>2||L.some(l=>X.measureText(l).width>330))){fs-=4;L=wrap2(t,fs,330)}
+ let y=L.length>1?M-52:M-36;for(const l of L.slice(0,2)){line1(l,y,fs,'#fff',360);y+=fs+4}y+=L.length>1?-2:4;
+ const ad=out?'':p.addr||(p.place?'':'המקום יופיע אחרי עדכון החיבור לגוגל');if(ad){line1(ad,y,p.addr?23:17,'#d5cfdd',370);y+=31}
+ if(!out&&p.since){line1(packSince(p.since),y,21,'#9fd0ff',360)}
+ if(p.shelf){X.font='700 54px Rubik,system-ui';const w=Math.min(290,X.measureText(p.shelf).width+56),cy=M+122;X.fillStyle='#e0a868';X.beginPath();X.roundRect(M-w/2,cy-36,w,72,24);X.fill();X.fillStyle='#1a1208';X.textAlign='center';X.textBaseline='middle';X.direction='rtl';X.fillText(p.shelf,M,cy+3,270);line1('המספר שלה',M+174,15,'#b9a88f',200)}
+ X.restore()}
 function drawPack(){if(!packOn())return;const j=now-PACJ<600?Math.sin((now-PACJ)/60)*.16*(1-(now-PACJ)/600):0;X.save();X.translate(PACX,PACY);X.rotate(j);X.globalAlpha=.9;X.lineJoin='round';
  X.fillStyle='#b9804a';X.beginPath();X.roundRect(-13,-8,26,19,3);X.fill();X.fillStyle='#d79c62';X.beginPath();X.moveTo(-13,-7);X.lineTo(-9,-13);X.lineTo(9,-13);X.lineTo(13,-7);X.closePath();X.fill();
  X.fillStyle='#f3dcb8';X.fillRect(-3,-13,6,12);
@@ -849,6 +860,7 @@ function tap(x,y){if(BLB){if(BLB.p==='hide'){toastS('מצאת אותי!',1400);s
  if(mode==='invite'){if(Math.hypot(x-(M+85),y-(M+118))<50){back();sentTop('ענית כן ✓');foodYes(inv);say(`ענית <b>כן</b> לארוחה ב-${hm(inv)}. במכשיר תקבל/י גם תזכורת 5 דקות לפני.`)}
   else if(Math.hypot(x-(M-85),y-(M+118))<50)openPicker(inv+30);return}
  if(mode==='five'){mode=ret;celebrate('כיף! ✋','עשיתם <b>כיף מרחוק</b> בזמן! שני הבאדים חוגגים.');return}
+ if(mode==='card'&&card.pack&&card.of>1&&card.n<card.of&&PACKS.length>1){back();packOpen();return}
  if(mode==='card'){const c=card;if(c.y){if(Math.hypot(x-(M+80),y-(M+150))<46){back();c.yes&&c.yes()}else if(Math.hypot(x-(M-80),y-(M+150))<46){back();c.no&&c.no()}}else back();return}
  if(mode==='waiting')return;
  if(d>192&&showCal&&!focusEnd){const n=nowMin(),nx=MEET.find(m=>m[1]>n);toastS(nx?`הבאה: ${hm(nx[0])} ${nx[2]}`:'אין עוד פגישות היום',2800);say('הקשה על שולי המסך מראה את <b>הפגישה הבאה</b> ביומן.');return}
@@ -2673,7 +2685,7 @@ function rmTap(x,y){if(rmL().bare){const v=rmNextView();hop(6);RMH.err={t:RMVN[v
 let SCHED=null,schedU=0,SCHERR='';
 setInterval(()=>{if(SCHED)return;try{const V=window.parent!==window&&window.parent.BuddyVoice;if(V&&V.sched)V.sched()}catch(_){}},20000);
 window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent===window)return;if(/^https?:$/.test(location.protocol)&&e.origin!==location.origin)return;const d=e.data;if(!d||d.buddy!=='voice')return;
- if(d.k==='packs'&&Array.isArray(d.list)){const s=(v,n)=>String(v||'').slice(0,n),L=d.list.slice(0,9).map(p=>({st:p.st==='out'?'out':'wait',shop:s(p.shop,30),place:s(p.place,40),addr:s(p.addr,50),shelf:s(p.shelf,12),id:s(p.id,30)}));if(L.some(p=>!PACKS.some(q=>q.id===p.id)))PACJ=now;if(L.length!==PACKS.length)PACI=0;PACKS=L}
+ if(d.k==='packs'&&Array.isArray(d.list)){const s=(v,n)=>String(v||'').slice(0,n),L=d.list.slice(0,9).map(p=>({st:p.st==='out'?'out':'wait',shop:s(p.shop,30),place:s(p.place,40),addr:s(p.addr,50),shelf:s(p.shelf,12),since:+p.since||0,id:s(p.id,30)}));if(L.some(p=>!PACKS.some(q=>q.id===p.id)))PACJ=now;if(L.length!==PACKS.length)PACI=0;PACKS=L}
  if(d.k==='bdays'&&Array.isArray(d.tom))FBDT=d.tom.filter(x=>x&&x.n).map(x=>({n:String(x.n).slice(0,24),heb:!!x.heb}));
  if(d.k==='bdays'&&Array.isArray(d.today)){const nk=JSON.stringify(d.today);if(nk!==JSON.stringify(FBD)){FBD=d.today.filter(x=>x&&x.n).map(x=>({n:String(x.n).slice(0,24),heb:!!x.heb}));if(FBD.length)topSeen.fbd=now}}
  if(d.k==='bdayFx'){try{AN('balloon',{y:M+120,size:150,loops:2,id:'bdb'});setTimeout(()=>{try{burst('c',30,'top')}catch(_){}},500);tmp('excited',1600);hop(26);topSeen.fbd=now}catch(_){}}});
