@@ -59,12 +59,12 @@
   // A hand that holds something or points stays exactly where the pose puts it (hold = 1, blended so that it never snaps).
   function followArm(st,s,hx,hy,ex,ey,hold,h,dt){const MO=window.BuddyMotion,A=st.hd[s]||(st.hd[s]={c:[],k:hold?1:0});
     if(!MO){if(!A.p||Math.hypot(A.p[0]-hx,A.p[1]-hy)>h*.6)A.p=[hx,hy];if(hold){A.p[0]=hx;A.p[1]=hy;A.p.v=[0,0]}else spring(A.p,hx,hy,240,17,dt);return[A.p[0],A.p[1],ex,ey]}
-    MO.chain(A.c,[[ex,ey],[hx,hy]],[{k:460,d:31},{k:240,d:16}],dt,{pass:.45,max:h*.6});A.k+=((hold?1:0)-A.k)*MO.damp(16,dt);if(hold&&A.k>.98)A.k=1;
+    MO.chain(A.c,[[ex,ey],[hx,hy]],[{k:300,d:19},{k:150,d:9}],dt,{pass:.7,max:h*.6});A.k+=((hold?1:0)-A.k)*MO.damp(16,dt);if(hold&&A.k>.98)A.k=1;
     const E=A.c[0],H=A.c[1],m=(a,b)=>a+(b-a)*A.k;return[m(H.x,hx),m(H.y,hy),m(E.x,ex),m(E.y,ey)]}
   // the face floats in the jelly: it trails a sudden move by a little and swings back, but never leaves its place by more than a bit
   function followFace(st,p,c,hr,dt){const MO=window.BuddyMotion;if(!MO)return p;const F=st.fc||(st.fc={x:p[0]-c[0],y:p[1]-c[1],vx:0,vy:0,cx:c[0],cy:c[1]}),jump=Math.hypot(c[0]-F.cx,c[1]-F.cy)>hr*2;
-    if(!jump){F.x-=(c[0]-F.cx)*.35;F.y-=(c[1]-F.cy)*.35}F.cx=c[0];F.cy=c[1];const tx=p[0]-c[0],ty=p[1]-c[1];
-    MO.springStep(F,'x','vx',tx,260,19,dt);MO.springStep(F,'y','vy',ty,260,19,dt);const ox=F.x-tx,oy=F.y-ty,l=Math.hypot(ox,oy),mx=hr*.14;if(l>mx){F.x=tx+ox/l*mx;F.y=ty+oy/l*mx}
+    if(!jump){F.x-=(c[0]-F.cx)*.6;F.y-=(c[1]-F.cy)*.6}F.cx=c[0];F.cy=c[1];const tx=p[0]-c[0],ty=p[1]-c[1];
+    MO.springStep(F,'x','vx',tx,210,12,dt);MO.springStep(F,'y','vy',ty,210,12,dt);const ox=F.x-tx,oy=F.y-ty,l=Math.hypot(ox,oy),mx=hr*.2;if(l>mx){F.x=tx+ox/l*mx;F.y=ty+oy/l*mx}
     return[c[0]+F.x,c[1]+F.y]}
   // a push on every full body on the screen now (dx,dy in body heights per second), e.g. a tap on him
   function impulse(dx,dy){const t=nowS();for(const s of BST.values())if(t-s.t<.35&&s.jb)window.BuddyJelly.impulse(s.jb,dx*(s.h||200),dy*(s.h||200))}
@@ -78,20 +78,27 @@
       const oc=OFF.getContext('2d');oc.setTransform(1,0,0,1,0,0);oc.clearRect(0,0,OFF.width,OFF.height);oc.setTransform(ctx.getTransform());renderBlob0(oc,f,x,y,h,col,{...o,alpha:1});ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=al;ctx.drawImage(OFF,0,0);ctx.restore();return}
     renderBlob0(ctx,f,x,y,h,col,o)}
   function renderBlob0(ctx,f,x,y,h,col,o){
-    const S=h*NORM,fx=o.flip?-1:1,P=n=>{const p=f[I[n]];return[x+p[0]*S*fx,y+p[1]*S,p[2]]};
+    // bigger acting: in the free clips (walk, wave, dance...) the hips' own movement around their slow average is enlarged. Not when
+    // seated or with a prop, which must stay put.
+    const x0=x,S=h*NORM,fx=o.flip?-1:1,free=!o.post&&!o.furn&&!o.hold&&o.pose!=='sit'&&o.pose!=='sleep'&&!!window.BuddyMotion;
+    const st=bstate(o.key||col,x,y);
+    if(free){const q=f[I.Hips],s0=st,a=s0.avg||(s0.avg=[q[0],q[1]]),k=window.BuddyMotion.damp(1.3,s0.dt||.016),lim=h*.075,c=v=>lim*Math.tanh(v/lim);
+      a[0]+=(q[0]-a[0])*k;a[1]+=(q[1]-a[1])*k;x+=c((q[0]-a[0])*S*fx*1.1);y+=c((q[1]-a[1])*S*1.1)}
+    const P=n=>{const p=f[I[n]];return[x+p[0]*S*fx,y+p[1]*S,p[2]]};
     const lw=o.lw||Math.max(2.2,h*.02),armW=h*.05,t=o.t??nowS(),seated=!!o.furn||o.pose==='sit'||o.pose==='sleep';
     const head=P('Head'),top=P('Head_end'),neck=P('Neck'),hips=P('Hips'),hr=hrR*S,hdx=(top[0]-head[0]),hdy=(top[1]-head[1]),hdl=Math.hypot(hdx,hdy)||1;
     const hc=[(head[0]+top[0])/2,(head[1]+top[1])/2],T=[hc[0]+hdx/hdl*hr,hc[1]+hdy/hdl*hr];
     const ux=hips[0]-neck[0],uy=hips[1]-neck[1],ul=Math.hypot(ux,uy)||1,B=[hips[0]+ux/ul*h*.07,hips[1]+uy/ul*h*.07];
-    const hov=seated?0:-(h*.045+h*.014*Math.sin(t*2.3));lastHov=hov;
+    const hov=seated?0:-(h*.05+h*.026*Math.sin(t*2.3));lastHov=hov;
     const SH=SHAPES[o.shape||(typeof window!=='undefined'&&window.BuddyBlobShape)||'classic']||SHAPES.classic,bb0=Math.hypot(T[0]-B[0],T[1]-B[1])/2,ux0=(B[0]-T[0])/(2*bb0||1),uy0=(B[1]-T[1])/(2*bb0||1);
     // body shape (Gal: 10 blob shapes to pick from): width/height scale, squareness, bottom/top fullness. Height grows half up, half down.
-    const C0=[(T[0]+B[0])/2+ux0*bb0*(SH.h-1)*.5,(T[1]+B[1])/2+hov+uy0*bb0*(SH.h-1)*.5],bb=bb0*SH.h,aa=hr*1.22*SH.w,ang=Math.atan2(T[0]-B[0],-(T[1]-B[1]));
+    const C0=[(T[0]+B[0])/2+ux0*bb0*(SH.h-1)*.5,(T[1]+B[1])/2+hov+uy0*bb0*(SH.h-1)*.5],MO=window.BuddyMotion,calm=seated?.5:1,bre=.045*calm*Math.sin(t*2.3+.9),bb=bb0*SH.h*(1+bre),aa=hr*1.22*SH.w*(1-bre*.8), // he breathes: taller and thinner, then lower and wider
+      ang=Math.atan2(T[0]-B[0],-(T[1]-B[1]))*(free?1.3:1)+(MO?.13*calm*MO.fbm(t*.45,51):0);
     // per-figure soft body (BuddyJelly): ring of springy points around the goal shape; trailing side soft -> stretches, overshoots, wobbles
-    const st=bstate(o.key||col,C0[0],C0[1]),dt=st.dt;st.h=h;const BJ=window.BuddyJelly;
+    const dt=st.dt;st.h=h;const BJ=window.BuddyJelly;
     const shape=th=>{const c=Math.cos(th),s=Math.sin(th),bot=Math.max(0,s),tp=Math.max(0,-s),sc=Math.sign(c)*Math.pow(Math.abs(c),SH.pw),r=1+.03*BJ.swell(th,t,3);return[aa*sc*(1+SH.bot*bot)*(1-SH.top*tp*tp)*r,bb*s*r]};
-    const jb=st.jb||(st.jb=BJ.create(30));BJ.step(jb,dt,{x:C0[0],y:C0[1],rot:ang,shape,reset:h*1.6},{k:52,d:3,soft:.9,smooth:.2,press:1.15,spRef:h*1.8,maxOff:h*.27,kmin:.2});
-    if(!seated)BJ.trail(jb,dt,{count:4,r0:h*.075,k:55,kd:.86,kA:15,zeta:.6,fuse:3,inset:.58,spVis:h*1.4,gx:0,gy:0});else jb.tr=[],jb.hist=null;
+    const jb=st.jb||(st.jb=BJ.create(30));BJ.step(jb,dt,{x:C0[0],y:C0[1],rot:ang,shape,reset:h*1.6},{k:46,d:2.3,soft:.95,smooth:.2,press:1.15,spRef:h*1.5,maxOff:h*.3,kmin:.2});
+    if(!seated)BJ.trail(jb,dt,{count:4,r0:h*.075,k:55,kd:.86,kA:15,zeta:.6,fuse:3,inset:.58,spVis:h*1.4,sp0:h*.8,leash:.7,gx:0,gy:0});else jb.tr=[],jb.hist=null;
     const jc=BJ.centroid(jb);let gcx=0,gcy=0;{const ca=Math.cos(ang),sa=Math.sin(ang);for(let i=0;i<30;i++){const q=shape(i/30*Math.PI*2);gcx+=C0[0]+q[0]*ca-q[1]*sa;gcy+=C0[1]+q[0]*sa+q[1]*ca}gcx/=30;gcy/=30}
     const dcx=(jc[0]-gcx)*.8,dcy=(jc[1]-gcy)*.8,tf=p=>[p[0]+dcx,p[1]+dcy];
     const L2W=(lx,ly)=>{const th=Math.atan2(ly/bb,lx/aa)-0,i=((Math.round(th/(Math.PI*2)*30)%30)+30)%30,q=jb.p[i];return[q.x+(jc[0]-q.x)*.1,q.y+(jc[1]-q.y)*.1]};
@@ -119,7 +126,7 @@
     const handR=h*.046*Math.max(.4,armK),drawHand=(A,r)=>{ctx.beginPath();ctx.arc(A.H[0],A.H[1],r,0,7);ctx.fill()};
     ctx.save();if(o.alpha!=null)ctx.globalAlpha*=o.alpha;ctx.lineCap='round';ctx.lineJoin='round';
     // ground shadow
-    if(!seated&&!o.noShadow){ctx.save();ctx.globalAlpha*=.22-.06*Math.sin(t*2.3);ctx.fillStyle=col;ctx.beginPath();ctx.ellipse(x,y,h*(.17+.02*Math.sin(t*2.3)),h*.025,0,0,7);ctx.fill();ctx.restore()}
+    if(!seated&&!o.noShadow){ctx.save();ctx.globalAlpha*=.22-.06*Math.sin(t*2.3);ctx.fillStyle=col;ctx.beginPath();ctx.ellipse(x0,y,h*(.17+.02*Math.sin(t*2.3)),h*.025,0,0,7);ctx.fill();ctx.restore()}
     if(o.furn)o.furn(ctx,0);
     ctx.shadowColor=col;ctx.shadowBlur=o.glow??10;
     // ears / hat behind the blob top

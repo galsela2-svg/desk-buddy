@@ -55,19 +55,22 @@
       this.raw=r;this.src=s;this.level+=(r-this.level)*damp(r>this.level?28:10,dt);if(this.level<.002&&!r)this.level=0;return this.level}}}
   /* ---------- the stage: one clock, two directors and one audio level for everything on the screen ---------- */
   // pose = which face, act = what he is doing. Every act has its own temperament:
-  //   drift = how much the gaze wanders, breath = depth, rate = breathing speed, aud = how strongly sound moves him
-  const ACTS={idle:{drift:1,breath:.015,rate:1,aud:.35},busy:{drift:.4,breath:.012,rate:1.25,aud:.35},sleep:{drift:.15,breath:.04,rate:.6,aud:.05},focus:{drift:.35,breath:.012,rate:.8,aud:.15},
-    listen:{drift:.35,breath:.018,rate:1.05,aud:.6},think:{drift:1.3,breath:.014,rate:1.1,aud:.2},talk:{drift:.7,breath:.014,rate:1.2,aud:1}};
+  //   drift = how much the gaze wanders, breath = depth, rate = breathing speed, aud = how strongly sound moves him, float = how much he hovers and sways
+  // Gal 2026-12-22 saw no difference at 2 px of idle movement: these must stay big enough to notice on the 466 px screen (5-10 px at rest)
+  const ACTS={idle:{drift:2.2,breath:.045,rate:1.5,aud:.45,float:1},busy:{drift:.8,breath:.03,rate:1.6,aud:.4,float:.5},sleep:{drift:.2,breath:.075,rate:.8,aud:.05,float:.7},focus:{drift:.5,breath:.025,rate:1,aud:.15,float:.4},
+    listen:{drift:.6,breath:.035,rate:1.4,aud:.7,float:.7},think:{drift:2.4,breath:.035,rate:1.5,aud:.2,float:1},talk:{drift:1.4,breath:.03,rate:1.6,aud:1,float:.8}};
   function createStage(){
     const S={clock:createClock(),audio:createAudio(),ACTS,
-      pose:createDirector('neutral',{surprised:.07,awe:.07,scared:.07,squeeze:.07,press:.07,excited:.1,glee:.1,angry:.12,furious:.12,sleepy:.4,sad:.35,worried:.22,asleep:.3},.16),
+      pose:createDirector('neutral',{surprised:.07,awe:.07,scared:.07,squeeze:.07,press:.07,excited:.1,glee:.1,angry:.12,furious:.12,sleepy:.4,sad:.3,worried:.18,asleep:.3},.09),
       act:createDirector('idle',{sleep:1.1,focus:.6,talk:.14,listen:.22,busy:.2},.35),
-      breathP:0,breath:0,drift:[0,0],
+      breathP:0,breath:0,drift:[0,0],lift:0,sway:0,
       tick(ms){return this.clock.tick(ms)},
       // after the caller has picked pose/act for this frame
       step(){const c=this.clock,dt=c.dt,t=c.t;this.pose.step(dt);this.act.step(dt);this.audio.step(dt,c.now,t,this.act.weight('talk'));
         this.breathP+=dt/1.4*this.act.mix(ACTS,'rate',1)*(1+.18*noise(t*.21,7));this.breath=Math.sin(this.breathP)*this.act.mix(ACTS,'breath',.015)*(1+.35*noise(t*.13,8));
-        const a=this.act.mix(ACTS,'drift',1);this.drift[0]=a*.055*fbm(t*.55,1);this.drift[1]=a*.045*fbm(t*.47,2)},
+        const a=this.act.mix(ACTS,'drift',1);this.drift[0]=a*.055*fbm(t*.55,1);this.drift[1]=a*.045*fbm(t*.47,2);
+        // hover: rises with every breath and wanders on slow noise (px); sway: the head tips from side to side; a loud sound lifts him
+        const f=this.act.mix(ACTS,'float',1);this.lift=f*(-5*Math.sin(this.breathP-.5)+7*fbm(t*.33,3))-16*this.pump();this.sway=f*.085*fbm(t*.29,4)},
       // how strongly sound moves him right now
       pump(){return this.audio.level*this.act.mix(ACTS,'aud',.35)},
       // what a follower (Lottie) needs to stay on the same timeline: loops run a little faster and bigger with the sound, slower when he sleeps
