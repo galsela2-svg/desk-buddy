@@ -38,7 +38,8 @@ static Preferences pf;
 static WebServer web(80);
 static DNSServer dns;
 static bool apOn = false, mdnsOn = false;
-static String pendingCode;                 // pairing code typed on the setup page
+static String pendingCode;                 // pairing code typed on the setup page (or sent over the cable)
+static volatile int pairSeq = 0, pairRes = -1;
 static String newSsid, newPass;            // network typed on the setup page / sent by the flash page
 static volatile bool haveNew = false;
 static volatile int connectResult = 0;     // 0 none, 1 ok, 2 failed (for Improv)
@@ -571,6 +572,15 @@ int improvConnect(const String &s, const String &p) {
   while (!connectResult && millis() - t < 30000) delay(50);
   return connectResult;
 }
+// Pairing over the USB cable (flash page): no need for the phone to reach the device on the office network.
+int serialPair(const String &code) {  // 0 ok, 1..4 as pair(), -1 no Wi-Fi, -2 timeout
+  if (!WiFi.isConnected()) return -1;
+  int seq = pairSeq;
+  pendingCode = code;
+  uint32_t t = millis();
+  while (pairSeq == seq && millis() - t < 30000) delay(50);
+  return pairSeq == seq ? -2 : pairRes;
+}
 String localUrl() { return WiFi.isConnected() ? "http://" + WiFi.localIP().toString() + "/" : ""; }
 
 static void task(void *) {
@@ -618,6 +628,7 @@ static void task(void *) {
                              "לא מצאתי את הקבוצה", "הקוד לא נכון או שפג תוקפו (10 דקות). מבקשים קוד חדש באפליקציה"};
           xSemaphoreTake(St::lock, portMAX_DELAY); St::pairMsg = T[r]; xSemaphoreGive(St::lock);
           if (r == 0) { lastOwner = 0; firstPoll = true; seen.clear(); }
+          pairRes = r; pairSeq++;
         }
       }
       if (St::paired && session()) {

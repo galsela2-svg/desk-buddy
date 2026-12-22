@@ -4,6 +4,7 @@
 #include <WiFi.h>
 #include "net.h"
 #include "config.h"
+#include "state.h"
 
 namespace Improv {
 static void send(uint8_t type, const uint8_t *d, uint8_t n) {
@@ -53,12 +54,30 @@ static void handle(uint8_t type, const uint8_t *d, uint8_t n) {
     default: error(0x02);
   }
 }
+// Plain text lines from the flash page: "PAIR <code>" and "STATUS" (answers start with "PIKORO:")
+static void line(String l) {
+  l.trim();
+  if (l.startsWith("PAIR ")) {
+    String code = l.substring(5);
+    code.trim();
+    Serial.println("PIKORO:WAIT");
+    int r = Net::serialPair(code);
+    const char *T[] = {"OK", "BAD", "NET", "GROUP", "CODE"};
+    Serial.println(String("PIKORO:PAIR:") + (r == -1 ? "NOWIFI" : r == -2 ? "TIMEOUT" : T[r]));
+  } else if (l == "STATUS") {
+    Serial.println(String("PIKORO:STATUS:wifi=") + (WiFi.isConnected() ? WiFi.SSID() : String("-")) + ";ip=" + WiFi.localIP().toString() +
+                   ";paired=" + (St::paired ? "1" : "0") + ";ver=" FW_VERSION);
+  }
+}
 static void task(void *) {
   uint8_t buf[256];
   int pos = 0;
+  String ln;
   for (;;) {
     while (Serial.available()) {
       uint8_t c = Serial.read();
+      if (c == '\n' || c == '\r') { if (ln.length() > 3 && !ln.startsWith("IMPROV")) line(ln); ln = ""; }
+      else if (ln.length() < 120) ln += (char)c;
       if (pos < 6) { if (c == "IMPROV"[pos]) buf[pos++] = c; else pos = (c == 'I') ? (buf[0] = c, 1) : 0; continue; }
       buf[pos++] = c;
       if (pos >= 9 && pos == 9 + buf[8] + 1) {
