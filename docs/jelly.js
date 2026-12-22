@@ -68,7 +68,7 @@
       q.vx+=((tx2-q.x)*k+(pvx-q.vx)*dmp+(bx-q.x)*P.kA)*dt;q.vy+=((ty2-q.y)*k+(pvy-q.vy)*dmp+(by-q.y)*P.kA)*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.r=r;
       // short leash (Gal: separate bubbles must not wander far from the blob): past a short distance from the blob the bubble is softly pulled back
       {const lx=q.x-ax,ly=q.y-ay,ld=Math.hypot(lx,ly),Lm=(B.R||P.r0*3)*(P.leash??(.75+.38*i));if(ld>Lm){const ux=lx/ld,uy=ly/ld,ex=ld-Lm,pull=Math.min(1,dt*14);q.x-=ux*ex*pull;q.y-=uy*ex*pull;const vo=q.vx*ux+q.vy*uy;if(vo>0){q.vx-=ux*vo*.6;q.vy-=uy*vo*.6}}}
-      q.vis+=((Math.min(1,Math.max(0,(B.sp-25)/(P.spVis||220)))-q.vis)*Math.min(1,dt*(q.vis<.05?6:2.2)));
+      q.vis+=((Math.min(1,Math.max(0,(B.sp-(P.sp0??25))/(P.spVis||220)))-q.vis)*Math.min(1,dt*(q.vis<.05?6:2.2)));
       const d=Math.hypot(q.x-px,q.y-py),rp=i?P.r0*SZ[(i-1)%SZ.length]:Math.max(r*1.3,B.R*.45),far=d>(r+rp)*1.1?1:0;
       // reabsorbed into the blob: a soft wobble pushes the nearby outline outwards
       if(i===0&&q.far&&!far&&q.vis>.2){for(const p of B.p){const v=(p.x-c[0])*B.adx+(p.y-c[1])*B.ady;if(v>B.R*.6){p.vx+=B.adx*B.R*2.2*q.vis;p.vy+=B.ady*B.R*2.2*q.vis}}}

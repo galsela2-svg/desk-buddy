@@ -238,17 +238,17 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="motion.js?v=16c498f6b6fb"></script>
-<script src="look.js?v=16c498f6b6fb"></script>
-<script src="figure.js?v=16c498f6b6fb"></script>
+<script src="motion.js?v=7b7859f172d1"></script>
+<script src="look.js?v=7b7859f172d1"></script>
+<script src="figure.js?v=7b7859f172d1"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=16c498f6b6fb"></script>
-<script src="noodle-data.js?v=16c498f6b6fb"></script>
-<script src="jelly.js?v=16c498f6b6fb"></script>
-<script src="noodle.js?v=16c498f6b6fb"></script>
-<script src="news.js?v=16c498f6b6fb"></script>
-<script src="side.js?v=16c498f6b6fb"></script>
+<script src="anim.js?v=7b7859f172d1"></script>
+<script src="noodle-data.js?v=7b7859f172d1"></script>
+<script src="jelly.js?v=7b7859f172d1"></script>
+<script src="noodle.js?v=7b7859f172d1"></script>
+<script src="news.js?v=7b7859f172d1"></script>
+<script src="side.js?v=7b7859f172d1"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -400,9 +400,9 @@ function eye(dx,dy,kk){
  const side=dx<0?-1:1;{const mk=MG.k;if(mk){dx=MG.dir===0?dx*(1-.8*mk):(side===MG.dir?dx*(1-.18*mk):dx*(1-1.72*mk))}}
  const i=side<0?0:1,L=BL.layout(eyeStyle),s=lay.s,br=1+STG.breath,LD=GZ.lid[i],cl=Math.max(blinkFrac(i),wink[i]),pump=STG.pump();
  const as=1-side*(E.asym||0)*.45,etop=Math.max(0,Math.min(.9,LD.top)),vx=Math.min(1,Math.abs(jx)),vy=Math.min(1,Math.abs(jy)),sx=Math.min(1.55,Math.max(.75,1+.6*vx-.28*vy+(jx*jvx<0?-.12*vx:0))),sy=Math.min(1.55,Math.max(.75,1+.6*vy-.28*vx));
- const dpN=Math.max(0,side*gx),dpF=Math.max(0,-side*gx),dpA=Math.min(1,Math.abs(gx)),w=E.w*s*L.w*kk*(1-.3*dpN-.06*dpF)*(1-.05*Math.abs(gy))*as*sx*VX.sx*(1-BODY.s*.45)*(1+.03*pump),h=E.h*s*L.h*kk*Math.max(.06,1-cl*.94)*br*as*sy*VX.sy*(1+BODY.s)*(1+.13*pump)*(1-.07*dpN)*(1-.12*Math.max(0,Math.abs(gy)-.2))*(1+VX.cur*Math.max(0,side*gx)*.06)*(1-VX.cur*Math.max(0,-side*gx)*.08);
+ const dpN=Math.max(0,side*gx),dpF=Math.max(0,-side*gx),dpA=Math.min(1,Math.abs(gx)),w=E.w*s*L.w*kk*(1-.3*dpN-.06*dpF)*(1-.05*Math.abs(gy))*as*sx*VX.sx*(1-BODY.s*.55)*(1-.07*pump),h=E.h*s*L.h*kk*Math.max(.06,1-cl*.94)*br*as*sy*VX.sy*(1+BODY.s)*(1+.26*pump)*(1-.07*dpN)*(1-.12*Math.max(0,Math.abs(gy)-.2))*(1+VX.cur*Math.max(0,side*gx)*.06)*(1-VX.cur*Math.max(0,-side*gx)*.08);
  const lag=-Math.sign(jx)*vx*E.w*L.w*.28,lagY=-Math.sign(jy)*vy*E.h*L.h*.22;
- const cx=M+lay.x+(dx+(gx+emoWob())*44+lag-side*dpN*16+side*dpF*4)*s+shakeX(),cy=M+lay.y+(dy+gy*40+lagY)*s+BODY.y+emoBob()*s+dx*s*VX.tilt;
+ const cx=M+lay.x+(dx+(gx+emoWob())*44+lag+BL.trailEye(GZ,side)-side*dpN*16+side*dpF*4)*s+shakeX(),cy=M+lay.y+(dy+gy*40+lagY)*s+BODY.y+emoBob()*s+dx*s*(VX.tilt+STG.sway);
  EYC[i]={x:cx,y:cy,w,h,f:now};
  X.fillStyle=ecol||eyeCol;X.strokeStyle=ecol||eyeCol;
  if(spec==='love'){heart(cx,cy+8*s,w*1.25*(1+.08*Math.sin(now/120)));return}
@@ -641,9 +641,9 @@ const EKEYS=Object.keys(P.neutral),ESP={x:0,v:0};
 function actNow(){if(mode==='sleep')return'sleep';if(voiceAct)return voiceAct;if(mode==='focus'||ret==='focus')return'focus';return busyAny()?'busy':'idle'}
 function stageUp(){const f=face();STG.pose.to(P[f]?f:'neutral',petting&&f==='asleep'?.45:covered?.12:undefined);STG.act.to(actNow());STG.step()}
 /* a sudden feeling also hits the body: a push on the jelly, + stretches up, - squashes */
-STG.pose.onChange=n=>{const k={surprised:1.5,awe:1.6,excited:1.1,glee:.8,scared:1.2,angry:-1,furious:-1.4,squeeze:-1.2,annoyed:-.5,sad:-.4}[n];if(k){window.BuddyJelly.kickEnv(BODY,k);if(JE)window.BuddyJelly.impulse(JE,0,-k*70)}};
+STG.pose.onChange=n=>{if(covered)return;const k={surprised:3.4,awe:3.4,excited:2.8,glee:2.4,scared:3,happy:2.2,angry:-2.4,furious:-3,squeeze:-2.4,annoyed:-1.6,sad:-1.4,sleepy:-1,asleep:-1}[n]??1.5;if(k){window.BuddyJelly.kickEnv(BODY,k);if(JE)window.BuddyJelly.impulse(JE,0,-k*70)}};
 function update(dt){if(typeof nbUpdate==='function')nbUpdate(dt);
- watchdog();envTick();poopTick();emoTick(dt);tickleTick(dt);stageUp();const T=emoShape(STG.pose.mixAll(P,EKEYS,P.neutral));for(const n of EKEYS){const sz=n==='w'||n==='h'||n==='r'||n==='asym';ESP.x=E[n];ESP.v=EV[n];BM.springStep(ESP,'x','v',T[n]??0,sz?260:340,sz?17:30,dt);E[n]=ESP.x;EV[n]=ESP.v}
+ watchdog();envTick();poopTick();emoTick(dt);tickleTick(dt);stageUp();const T=emoShape(STG.pose.mixAll(P,EKEYS,P.neutral));for(const n of EKEYS){const sz=n==='w'||n==='h'||n==='r'||n==='asym';ESP.x=E[n];ESP.v=EV[n];BM.springStep(ESP,'x','v',T[n]??0,sz?260:340,sz?12.5:22,dt);E[n]=ESP.x;EV[n]=ESP.v}
  {const g=Math.min(1,emo.grump*1.4);ecol=g>.02?mixHex(eyeCol,'#ff3b30',g):eyeCol;if(g>.3)shakeA=Math.max(shakeA,3.2*g)}
  for(let i=0;i<2;i++)wink[i]+=((now<winkU[i]?1:0)-wink[i])*Math.min(1,dt*18);
  if(spec&&now>specU)spec=null;
@@ -669,7 +669,7 @@ function update(dt){if(typeof nbUpdate==='function')nbUpdate(dt);
   // Gal: never merge on normal gaze moves in the middle; only a fast move that also shrinks toward a side, or a blob moment
   const ok=mode!=='sleep'&&!spec&&E.top<.8&&BL.eyeLayout(eyeStyle).length===2,bq=BLB?(now-BLB.t0)/BLB.d:-1,mw=BLB&&BPRE[BLB.p].mw||[.04,BLB&&BLB.p==='switch'?.7:BLB&&BLB.p==='tour'?.9:.86];
   window.BuddyJelly.stepMerge(MG,lay.x,lay.y,dt,{ok,forced:bq>=mw[0]&&bq<mw[1],small:lay.s<.85})}
- oy-=oy*BM.damp(7,dt);shakeA*=1-BM.damp(2.5,dt);window.BuddyJelly.stepEnv(BODY,oy,dt);
+ oy-=oy*BM.damp(7,dt);shakeA*=1-BM.damp(2.5,dt);window.BuddyJelly.stepEnv(BODY,oy+STG.lift*Math.min(1,lay.s),dt);
  const up=['qpick','qto'].includes(mode)?{y:0,s:.3}:mode==='remote'?(()=>{const bp=60000/(((window.__L2||{}).mus||{}).bpm||110),ph=now/bp*Math.PI,lo=rmView()==='pl';if(rmView()==='bare')return{x:Math.sin(ph/2)*26,y:-Math.abs(Math.sin(ph))*12,s:1};return{x:Math.sin(ph/2)*22,y:(lo?172:-150)-Math.abs(Math.sin(ph))*6,s:lo?.22:.27}})():mode==='card'&&card&&card.pack?{y:-158,s:.28}:mode==='info'?infoSpot():mode==='snap'?(snap&&snap.phase?{y:-150,s:.3}:{y:-70,s:.62}):mode==='notify'?{y:-40,s:.85}:mode==='picker'?{y:-150,s:.36}:mode==='sched'?{y:-158,s:.28}:mode==='home'&&HM.sel!=null?{y:-128,s:.34}:['menu','mood','home','sched'].includes(mode)?{y:0,s:.3}:mode==='hist'?{x:-118,y:112,s:.34}:(mode==='msg'&&msg&&!msg.img)?{x:0,y:-150,s:.3}:['msg','invite','waiting','five','card'].includes(mode)?{y:-125,s:.46}:{y:0,s:1};
  if(['menu','mood','home','sched'].includes(mode)&&mscan.a!=null&&up&&typeof up==='object'){up.x=(up.x||0)+Math.cos(mscan.a)*34;up.y=(up.y||0)+Math.sin(mscan.a)*34}
  if(runHome){const e=now-runHome.t0;if(e<1950)up.y=-20,up.s=.12;else if(e>2400){runHome=null;tmp('excited',1300);hop(30);toastS('הנה אני!',1500);emo.pant=1;glowSet('255,200,120',.9)}}

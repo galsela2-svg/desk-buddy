@@ -210,7 +210,9 @@ function pupil(c,style,cx,cy,w,h,r,o,col){const pu=o.pupil??window.BuddyPupils;i
    x,y = where he looks (-1..1), jx,jy = jelly wobble of the eye after a fast glance, lid = per-eye lid springs (0 left, 1 right). */
 function createGaze(){return{x:0,y:0,vx:0,vy:0,jx:0,jy:0,jvx:0,jvy:0,lid:[0,1].map(()=>({base:0,vb:0,top:0,vt:0,bot:.06,vo:0,tilt:0,vl:0}))}}
 function stepGaze(G,tx,ty,dt){const S=window.BuddyMotion.springStep,cl=v=>Math.max(-1,Math.min(1,v));
- S(G,'x','vx',tx,190,15,dt);S(G,'y','vy',ty,190,15,dt);S(G,'jx','jvx',cl(G.vx*.085),300,9,dt);S(G,'jy','jvy',cl(G.vy*.085),300,9,dt);return G}
+ S(G,'x','vx',tx,210,11.5,dt);S(G,'y','vy',ty,210,11.5,dt);S(G,'jx','jvx',cl(G.vx*.115),300,7,dt);S(G,'jy','jvy',cl(G.vy*.115),300,7,dt);return G}
+/* follow-through between the eyes: the one on the far side of a move sets off a moment later (px, side = -1 left / 1 right) */
+const trailEye=(G,side)=>side*G.vx<0?-Math.max(-15,Math.min(15,G.vx*1.7)):0;
 /* Each eye has its own lids. E = the face pose {top,bot,tilt,asym}. The lid nearer to where he looks leads and the other follows a moment
    later, both rise and fall a little with the gaze, and each droops by its own slow noise, so the two eyes are never exact mirror images. */
 function stepLids(G,E,t,dt){const M=window.BuddyMotion,S=M.springStep;
@@ -227,5 +229,5 @@ function clipLids(c,L,b,S){const{cx,cy,w,h,ww,hh,side,top}=b;
  if(top>.01||Math.abs(L.tilt)>.01){const yt=cy-hh/2+top*hh,k=L.tilt*hh*.45,xi=cx-side*(w/2+4),xo=cx+side*(w/2+4);
   c.beginPath();c.rect(-S,-S,S*3,S*3);c.moveTo(xi,yt+k);c.lineTo(xo,yt-k);c.lineTo(xo,cy-h);c.lineTo(xi,cy-h);c.closePath();c.clip('evenodd')}
  if(L.bot>.01){c.beginPath();c.rect(-S,-S,S*3,S*3);c.ellipse(cx,cy+hh/2+hh*(.55-L.bot),Math.max(ww,w*.6)*.85,hh*.55,0,0,7);c.clip('evenodd')}}
-window.BuddyLook={EYE_STYLES,GROUPS,ANIMALS,layout,eyeLayout,drawEye,drawBrow,drawBody,shade,pupil,pupilAt,pupilShine,createGaze,stepGaze,stepLids,blinkAt,clipLids};
+window.BuddyLook={EYE_STYLES,GROUPS,ANIMALS,layout,eyeLayout,drawEye,drawBrow,drawBody,shade,pupil,pupilAt,pupilShine,createGaze,stepGaze,trailEye,stepLids,blinkAt,clipLids};
 })();
