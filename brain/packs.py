@@ -77,6 +77,8 @@ def parse(mails, now=None, gone=None):
             elif len(same) == 1:
                 same[0].update(st=e['st'], at=e['at'])
             continue
+        if e['st'] == 'wait':
+            e['since'] = e['at']
         hit = [p for p in P if set(p['ids']) & set(e['ids'])]
         if not hit:
             P.append(dict(e, froms=[e['from']]))
@@ -92,13 +94,15 @@ def parse(mails, now=None, gone=None):
             p['froms'].append(e['from'])
         if p['st'] == 'done' and e['st'] != 'done':
             continue
+        if e['st'] == 'wait':
+            p['since'] = p.get('since') if p['st'] == 'wait' and p.get('since') else e['at']  # reminders keep the first day
         p.update(st=e['st'], at=e['at'])
         for k in ('place', 'addr', 'shelf'):
             p[k] = e[k] or p[k]
         p['shop'] = p['shop'] or e['shop']
     L = [p for p in P if p['st'] != 'done' and now - p['at'] < KEEP[p['st']] * DAY and not any((gone.get(i) or 0) >= p['at'] for i in p['ids'])]
     L.sort(key=lambda p: (ORD.index(p['st']), -p['at']))
-    return [{'id': (p['ids'] or [''])[0], **{k: p[k] for k in ('ids', 'st', 'at', 'shop', 'place', 'addr', 'shelf')}} for p in L]
+    return [{'id': (p['ids'] or [''])[0], **{k: p[k] for k in ('ids', 'st', 'at', 'shop', 'place', 'addr', 'shelf')}, 'since': (p.get('since') or p['at']) if p['st'] == 'wait' else 0} for p in L]
 
 
 def read(gcall, gone=None):
@@ -108,4 +112,5 @@ def read(gcall, gone=None):
         for q, t in POSTQ:
             M = M + [dict(m, txt=t) for m in gcall('mail', q='from:postil.co.il newer_than:45d ' + q, n=25).get('mail') or []]
     return [{'state': MEANS[p['st']], 'last_update': datetime.datetime.fromtimestamp(p['at'] / 1000).strftime('%Y-%m-%d'),
+             **({'waiting_since': datetime.datetime.fromtimestamp(p['since'] / 1000).strftime('%Y-%m-%d')} if p['since'] else {}),
              **{k: v for k, v in (('shop', p['shop']), ('pickup_place', p['place']), ('address', p['addr']), ('pickup_number', p['shelf'])) if v}} for p in parse(M, gone=gone)]

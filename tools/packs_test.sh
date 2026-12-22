@@ -6,7 +6,7 @@ node - <<'JS'
 global.window=global;global.localStorage={getItem:()=>null,setItem(){}};
 const P=require('./pwa/packs.js'),F=require('./tools/packs_fixture.json'),A=require('assert');
 const L=P.parse(F.mails,F.now),row=L=>L.map(p=>[p.ids.find(i=>i.startsWith('PO-'))||p.id,p.st,p.place,p.addr,p.shelf,p.shop]);
-A.deepStrictEqual(row(L),F.want);A.strictEqual(P.parse(F.mails,F.now,{RS1111111111Y:F.now}).length,F.want.length-1);
+A.deepStrictEqual(row(L),F.want);A.strictEqual(L[0].since,1797854319000);A.strictEqual(P.parse(F.mails,F.now,{RS1111111111Y:F.now}).length,F.want.length-1);
 for(const q of['תזכיר לי לאסוף את החבילה','כמה עולה משלוח','איפה הטלפון שלי','תוסיף משימה חבילה'])A.strictEqual(P.handle(q),null,q);
 /* the whole path with a fake bridge: a new one (gives txt) and an old one (does not) */
 (async()=>{for(const old of[0,1]){let calls=0;const mem={},sent=[];
@@ -24,6 +24,7 @@ import packs
 F=json.load(open('tools/packs_fixture.json'))
 got=[[next((i for i in p['ids'] if i.startswith('PO-')),p['id']),p['st'],p['place'],p['addr'],p['shelf'],p['shop']] for p in packs.parse(F['mails'],F['now'])]
 assert got==F['want'],got
+assert packs.parse(F['mails'],F['now'])[0]['since']==1797854319000
 import ask;assert any(t['name']=='get_packages' for t in ask.TOOLS)
 print('packs ok')
 PY
