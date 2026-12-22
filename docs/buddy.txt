@@ -14,7 +14,7 @@
 //   encrypted with a key made from TOKEN, to docs coll 'otp' id <owner uid> in the owner's groups. Only the owner's own
 //   screens hold TOKEN (vault 'buddySms1'), so friends in the group can't read it. smsoff turns the link off.
 // Tuya cameras on Pikoro (Gal 2026-12-21: "watch my Tuya cameras from Pikoro, anywhere"):
-//   Secrets TUYA_ID + TUYA_SECRET (Access ID/Secret of a Tuya IoT cloud project linked to Gal's Smart Life / Tuya app),
+//   Keys pasted in the app (camkeys) or secrets TUYA_ID + TUYA_SECRET (Access ID/Secret of a Tuya IoT cloud project linked to Gal's Smart Life / Tuya app),
 //   TUYA_HOST (optional, default openapi.tuyaeu.com = Central Europe). The project needs the free "IoT Video Live Stream"
 //   service. camlist = the cameras; camstream = a fresh HLS link for one camera (Tuya's link lives a few minutes), plus a
 //   relay link through this function (GET ?cam=...) for browsers that Tuya's video server blocks (CORS).
@@ -239,8 +239,21 @@ async function smsIn(req: Request, u: URL) {
 }
 
 /* ---------- Tuya cameras ---------- */
-const TUYA_ID = Deno.env.get('TUYA_ID') || '', TUYA_SECRET = Deno.env.get('TUYA_SECRET') || '';
-const TUYA_HOST = (Deno.env.get('TUYA_HOST') || 'openapi.tuyaeu.com').replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+// keys: Supabase secrets, or (Gal 2026-12-22: easier) pasted once in the app's camera card (op camkeys, owner only)
+let TUYA_ID = Deno.env.get('TUYA_ID') || '', TUYA_SECRET = Deno.env.get('TUYA_SECRET') || '';
+let TUYA_HOST = (Deno.env.get('TUYA_HOST') || 'openapi.tuyaeu.com').replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+const ENV_KEYS = !!(TUYA_ID && TUYA_SECRET);
+let KEYS_AT = 0;
+async function tuyaKeys() {
+  if (ENV_KEYS || Date.now() - KEYS_AT < 60000) return;
+  KEYS_AT = Date.now();
+  const k = await get(PRIV, 'cam', 'keys');
+  if (k && k.id && k.secret) {
+    if (k.id !== TUYA_ID || k.secret !== TUYA_SECRET) TT = { tok: '', exp: 0 };
+    TUYA_ID = String(k.id); TUYA_SECRET = String(k.secret);
+    if (k.host) TUYA_HOST = String(k.host);
+  }
+}
 const RELAY_BASE = (Deno.env.get('SUPABASE_URL') || '').replace(/\/+$/, '') + '/functions/v1/buddy';
 const RELAY_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || 'x';
 const enc = new TextEncoder();
@@ -394,7 +407,20 @@ Deno.serve(async (req) => {
         if (r.status === 403) return json({ ok: false, err: 'premium' });
         return json({ ok: r.status < 300 });
       }
+      case 'camkeys': {
+        const id = String(b.id || '').trim(), sec = String(b.secret || '').trim();
+        let host = String(b.host || '').trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+        if (!/^[A-Za-z0-9]{10,64}$/.test(id) || !/^[A-Za-z0-9]{16,128}$/.test(sec)) return json({ ok: false, err: 'keys' }, 400);
+        if (host && !/^openapi[a-z0-9-]*\.tuya[a-z]*\.com$/.test(host)) return json({ ok: false, err: 'host' }, 400);
+        const o = await get(PRIV, 'cam', 'owner');
+        if (o && o.uid && String(o.uid) !== uid) return json({ ok: false, err: 'owner' }, 403);
+        if (!o || !o.uid) await put(PRIV, 'cam', 'owner', { uid });
+        await put(PRIV, 'cam', 'keys', { id, secret: sec, host: host || '' });
+        KEYS_AT = 0;
+        return json({ ok: true });
+      }
       case 'camlist': {
+        await tuyaKeys();
         if (!TUYA_ID) return json({ ok: false, err: 'notuya' });
         const owner = await camOwner(uid, clean(b.grp), !!b.claim);
         if (!owner) return json({ ok: false, err: 'owner' }, 403);
@@ -402,6 +428,7 @@ Deno.serve(async (req) => {
         return json({ ok: true, mine: owner === uid, ...L });
       }
       case 'camstream': {
+        await tuyaKeys();
         const owner = await camOwner(uid, clean(b.grp), false);
         if (!owner) return json({ ok: false, err: 'owner' }, 403);
         const id = String(b.id || '').replace(/[^A-Za-z0-9_-]/g, '');

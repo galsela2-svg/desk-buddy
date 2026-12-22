@@ -18,7 +18,7 @@ async function call(body){const x=ctx();if(!x)throw new Error('אין חיבור
   const r=await x.c.functions.invoke('buddy',{body:{...body,grp:x.grp}});
   let d=r.data;if(!d&&r.error&&r.error.context&&r.error.context.json){try{d=await r.error.context.json()}catch(e){}}
   if(!d)throw new Error('השרת לא ענה');return d}
-const ERR={notuya:'המפתחות של Tuya עוד לא הוכנסו לשרת.',owner:'רק מי שחיבר את המצלמות יכול לצפות בהן.',signin:'אין חיבור לשרת.',nourl:'המצלמה לא החזירה וידאו.'};
+const ERR={notuya:'עוד לא הדבקנו את המפתחות של Tuya (בכרטיס המצלמות, "מפתחות של Tuya").',owner:'רק מי שחיבר את המצלמות יכול לצפות בהן.',signin:'אין חיבור לשרת.',nourl:'המצלמה לא החזירה וידאו.'};
 function why(d){if(!d)return'משהו השתבש.';if(d.err==='tuya'){const m=String(d.msg||'');
   if(/permission|not subscribe|service/i.test(m)||d.code===1106||d.code===28841105)return'צריך להפעיל ב-Tuya את השירות IoT Video Live Stream.';
   if(/offline/i.test(m))return'המצלמה לא מחוברת לרשת כרגע.';return'Tuya ענו: '+(m||d.code||'שגיאה')}
@@ -101,10 +101,24 @@ function card(){if(window.BuddyScreen||!window.BuddyServer||document.getElementB
   if(!anchor)return;
   const it=el('div');it.className='it col';it.id='bvCams';
   const lb=el('div');lb.className='lb';lb.textContent='מצלמות (Tuya)';const sm=el('small',null,'צופים במצלמות של הבית מכל מקום: מהאפליקציה, מהבאדי ("תראה לי את המצלמה בסלון") ומהתפריט של הבית החכם.');lb.append(sm);
+  /* Gal 2026-12-22: the Tuya keys are pasted here (no Supabase secrets step); they go to the server only, never stay on the phone */
+  const keys=el('details','margin-top:8px');const sum=el('summary','cursor:pointer;font-size:15px','מפתחות של Tuya');keys.append(sum);
+  const inp=(ph,lab)=>{const i=el('input');i.type='text';i.className='bv-inp';i.placeholder=ph;i.setAttribute('aria-label',lab);i.autocomplete='off';i.spellcheck=false;i.style.marginTop='6px';return i};
+  const kId=inp('Access ID / Client ID','Access ID של Tuya'),kSec=inp('Access Secret / Client Secret','Access Secret של Tuya');
+  const dc=el('select','margin-top:6px;width:100%');dc.className='bv-inp';dc.setAttribute('aria-label','מרכז נתונים');
+  for(const[v,t]of[['openapi.tuyaeu.com','Central Europe'],['openapi-weaz.tuyaeu.com','Western Europe'],['openapi.tuyaus.com','Western America'],['openapi-ueaz.tuyaus.com','Eastern America'],['openapi.tuyain.com','India']]){const o=el('option',null,t);o.value=v;dc.append(o)}
+  const save=el('button','margin-top:8px;width:100%','שמירה וחיבור');save.type='button';
+  keys.append(kId,kSec,dc,save);
   const btn=el('button','margin-top:8px;width:100%');btn.type='button';
   const res=el('div','margin-top:6px;font-size:14px;font-weight:600');
   const list=el('div','margin-top:8px;display:grid;gap:6px');
-  it.append(lb,btn,res,list);anchor.after(it);
+  it.append(lb,keys,btn,res,list);anchor.after(it);
+  keys.open=!CAMS.length;
+  save.onclick=async()=>{const id=kId.value.trim(),sec=kSec.value.trim();if(!id||!sec){res.textContent='צריך להדביק את שני המפתחות.';res.style.color='#d33a4a';return}
+    save.disabled=true;res.textContent='שומר...';res.style.color='';
+    try{const d=await call({op:'camkeys',id,secret:sec,host:dc.value});if(!d.ok)throw new Error(d.err==='keys'?'אחד המפתחות לא נראה נכון. מעתיקים שוב מ-Overview.':why(d));
+      kId.value='';kSec.value='';save.disabled=false;keys.open=false;btn.click();return}
+    catch(e){res.textContent=e.message||'משהו השתבש.';res.style.color='#d33a4a'}save.disabled=false};
   const draw=()=>{btn.textContent=CAMS.length?'רענון רשימת המצלמות':'חיבור המצלמות';list.textContent='';
     for(const c of CAMS){const b=el('button','width:100%;text-align:right',(c.online===false?'⚪ ':'🟢 ')+c.name);b.type='button';b.onclick=()=>play(c.id);list.append(b)}};
   btn.onclick=async()=>{btn.disabled=true;res.textContent='בודק...';res.style.color='';
