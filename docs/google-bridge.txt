@@ -67,6 +67,18 @@ function doPost(e) {
         }
         return out({ ok: 1, mail: th.map(t => { const m = t.getMessages().slice(-1)[0]; return { from: m.getFrom().replace(/<.*>/, '').trim(), sub: t.getFirstMessageSubject(), at: +m.getDate(), snip: m.getPlainBody().replace(/\s+/g, ' ').slice(0, 160), imp: t.isImportant() ? 1 : 0 }; }) });
       }
+      case 'drive': {
+        // driving time between two places (Google Maps, no key needed), for "how far is my package"; kept 6 hours
+        const from = String(b.from || '').slice(0, 80), to = String(b.to || '').slice(0, 120);
+        if (!from || !to) return out({ error: 'no place' });
+        const C = CacheService.getScriptCache(), ck = 'drv' + Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, from + '|' + to, Utilities.Charset.UTF_8)), hit = C.get(ck);
+        if (hit) return out(JSON.parse(hit));
+        const d = Maps.newDirectionFinder().setRegion('il').setLanguage('iw').setOrigin(from).setDestination(to).setMode(Maps.DirectionFinder.Mode.DRIVING).getDirections();
+        const g = d && d.routes && d.routes[0] && d.routes[0].legs && d.routes[0].legs[0];
+        const r = g ? { ok: 1, min: Math.max(1, Math.round(g.duration.value / 60)), km: Math.round(g.distance.value / 100) / 10 } : { ok: 1, min: 0 };
+        try { C.put(ck, JSON.stringify(r), 21600); } catch (e) {}
+        return out(r);
+      }
       case 'tasks': {
         const list = listId();
         const items = (Tasks.Tasks.list(list, { showCompleted: false, maxResults: 100 }).items) || [];
