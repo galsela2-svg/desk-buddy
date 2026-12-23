@@ -97,7 +97,9 @@ void loop() {
   Buddy::update(dt);
 
   if (setupAP && !play) {
-    setupScreen("WIFI:T:nopass;S:" + St::apName + ";;", "סורקים כדי לחבר אותי ל-Wi-Fi", "(או בטלפון: הגדרות, Wi-Fi, הרשת)", St::apName);
+    String wm;
+    xSemaphoreTake(St::lock, portMAX_DELAY); wm = St::wifiMsg; xSemaphoreGive(St::lock);
+    setupScreen("WIFI:T:nopass;S:" + St::apName + ";;", "סורקים כדי לחבר אותי ל-Wi-Fi", "(או בטלפון: הגדרות, Wi-Fi, הרשת)", wm.length() ? wm : St::apName);
     G::brightness(200);
   } else if (needPair && !play) {
     String ip;
@@ -117,6 +119,13 @@ void loop() {
         xSemaphoreTake(St::lock, portMAX_DELAY); ip = St::ip; xSemaphoreGive(St::lock);
         G::text(("http://" + ip + "/stream").c_str(), MID, 392, F_SMALL, G::rgb(150, 160, 170));
       }
+    }
+    if (ns != N_ONLINE && ns != N_BOOT) {  // not online: say why, under the eyes
+      String wm;
+      xSemaphoreTake(St::lock, portMAX_DELAY); wm = St::wifiMsg; xSemaphoreGive(St::lock);
+      String L[2];
+      int n = wm.length() ? G::wrap(wm.c_str(), F_SMALL, 320, L, 2) : 0;
+      for (int i = 0; i < n; i++) G::text(L[i].c_str(), MID, 350 + i * 28, F_SMALL, G::rgb(255, 210, 90));
     }
     if (ns != N_ONLINE && ns != N_BOOT && !Buddy::asleep()) G::arc(MID, MID, 226, now_arc(), now_arc() + 1.2f, 6, G::rgb(120, 115, 130));
     G::brightness(Buddy::wantBrightness());

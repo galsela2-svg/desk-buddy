@@ -32,7 +32,7 @@ namespace St {
 extern volatile NetState net;
 extern volatile bool paired, timeOk, updating, updateReady;
 extern volatile int updatePct;
-extern String apName, ip, pairMsg;
+extern String apName, ip, pairMsg, wifiMsg;  // wifiMsg: why Wi-Fi failed, shown on screen
 extern Cfg cfg;
 extern SemaphoreHandle_t lock;          // guards cfg + strings above
 void push(const Event &e);              // network task -> screen
