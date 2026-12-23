@@ -6,6 +6,7 @@
 #include "gfx.h"
 #include <WiFi.h>
 #include <WebServer.h>
+#include <esp_wifi.h>
 #include "stream.h"
 #include <DNSServer.h>
 #include <ESPmDNS.h>
@@ -434,7 +435,10 @@ static void otaRun() {
 static String esc(const String &s) { String o = s; o.replace("&", "&amp;"); o.replace("<", "&lt;"); o.replace("\"", "&quot;"); return o; }
 static String scanOptions;
 static void scan() {
+  WiFi.disconnect(false, false);  // a background reconnect attempt makes the scan fail
+  delay(50);
   int n = WiFi.scanNetworks();
+  if (n < 0) { delay(300); n = WiFi.scanNetworks(); }
   std::vector<String> names;
   scanOptions = "";
   for (int i = 0; i < n; i++) {
@@ -490,7 +494,7 @@ static void reply(const String &msg, bool back = true) {
   web.send(200, "text/html; charset=utf-8", s);
 }
 static void routes() {
-  web.on("/", [] { web.send(200, "text/html; charset=utf-8", page()); });
+  web.on("/", [] { if (apOn && !scanOptions.length()) scan(); web.send(200, "text/html; charset=utf-8", page()); });
   web.on("/save", HTTP_POST, [] {
     String s = web.arg("s"), p = web.arg("p"), c = web.arg("c");
     if (s == "*") s = web.arg("s2");
@@ -528,13 +532,14 @@ static void routes() {
 }
 static void startAP() {
   if (apOn) return;
+  scan();  // scan before the hotspot is up, when nothing else is using the radio
   WiFi.mode(WIFI_AP_STA);
   WiFi.softAP(St::apName.c_str());
   delay(100);
   dns.start(53, "*", WiFi.softAPIP());
   apOn = true;
   St::net = N_SETUP_AP;
-  scan();
+  if (!scanOptions.length()) scan();
 }
 static void stopAP() {
   if (!apOn) return;
@@ -567,6 +572,8 @@ static bool tryConnect(const String &s, const String &p, uint32_t ms) {
     web.handleClient();
     delay(20);
   }
+  WiFi.disconnect(false, false);
+  delay(50);
   int n = WiFi.scanNetworks();
   bool seen = false;
   for (int i = 0; i < n; i++) if (WiFi.SSID(i) == s) seen = true;
@@ -637,6 +644,7 @@ static void task(void *) {
   WiFi.persistent(false);
   WiFi.mode(WIFI_STA);
   WiFi.setHostname("pikoro");
+  esp_wifi_set_country_code("IL", true);  // channels 1-13
   WiFi.setMinSecurity(WIFI_AUTH_OPEN);  // guest networks: accept WPA, WPA2, WPA3 and open
   WiFi.onEvent([](WiFiEvent_t, WiFiEventInfo_t info) { lastReason = info.wifi_sta_disconnected.reason; }, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
   routes();
