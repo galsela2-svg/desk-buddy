@@ -24,7 +24,7 @@ namespace St {
 volatile NetState net = N_BOOT;
 volatile bool paired = false, timeOk = false, updating = false, updateReady = false, wantUpdate = false;
 volatile int updatePct = 0;
-String apName, ip, pairMsg;
+String apName, ip, pairMsg, wifiMsg;
 Cfg cfg;
 SemaphoreHandle_t lock = nullptr;
 static QueueHandle_t evq = nullptr;
@@ -545,15 +545,33 @@ static void stopAP() {
 }
 
 /* ---------- connecting ---------- */
+static volatile int lastReason = 0;
+static void setWifiMsg(const String &m) { xSemaphoreTake(St::lock, portMAX_DELAY); St::wifiMsg = m; xSemaphoreGive(St::lock); }
+// why the last attempt failed, in words (the board only sees 2.4 GHz networks)
+static void explain(const String &s, int r, bool seen) {
+  String m;
+  if (!seen || r == 201) m = "לא רואה את הרשת " + s + ". אולי היא רק 5GHz, או שהשם לא מדויק";
+  else if (r == 15 || r == 202 || r == 204 || r == 2) m = "הסיסמה של " + s + " לא התקבלה";
+  else if (r == 210 || r == 211) m = "הרשת " + s + " משתמשת באבטחה שהלוח לא מכיר";
+  else if (r == 212) m = "הקליטה של " + s + " חלשה מדי כאן";
+  else m = "לא הצלחתי להתחבר ל-" + s + " (" + String(r) + ")";
+  setWifiMsg(m);
+}
 static bool tryConnect(const String &s, const String &p, uint32_t ms) {
+  lastReason = 0;
   WiFi.begin(s.c_str(), p.c_str());
   uint32_t t = millis();
   while (millis() - t < ms) {
-    if (WiFi.status() == WL_CONNECTED) return true;
+    if (WiFi.status() == WL_CONNECTED) { setWifiMsg(""); return true; }
     if (apOn) { dns.processNextRequest(); }
     web.handleClient();
     delay(20);
   }
+  int n = WiFi.scanNetworks();
+  bool seen = false;
+  for (int i = 0; i < n; i++) if (WiFi.SSID(i) == s) seen = true;
+  WiFi.scanDelete();
+  explain(s, lastReason, seen);
   return false;
 }
 static bool connectSaved() {
@@ -619,6 +637,8 @@ static void task(void *) {
   WiFi.persistent(false);
   WiFi.mode(WIFI_STA);
   WiFi.setHostname("pikoro");
+  WiFi.setMinSecurity(WIFI_AUTH_OPEN);  // guest networks: accept WPA, WPA2, WPA3 and open
+  WiFi.onEvent([](WiFiEvent_t, WiFiEventInfo_t info) { lastReason = info.wifi_sta_disconnected.reason; }, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
   routes();
   web.begin();
   bootMs = millis();
