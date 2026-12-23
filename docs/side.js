@@ -46,6 +46,7 @@ body.side.arrived #sideP{visibility:visible;opacity:1;transform:none;transition:
 #sideP .ev b{flex:none;font-weight:500;direction:ltr;font-variant-numeric:tabular-nums;color:var(--mute);min-width:3em;text-align:right}
 #sideP .ev span{overflow:hidden;text-overflow:ellipsis;flex:1}
 #sideP .ev.now b{color:var(--acc)}
+#sideP .tomk{margin-top:.7em}#sideP .ev.tm{opacity:.85}
 /* Gal 2026-12-21: 15 min before a meeting its row shows the minutes left and blinks red until "ראיתי" */
 #sideP .ev em{flex:none;font-style:normal;font-size:.8em;color:#ff8a80;direction:rtl}
 #sideP .ev .seen{flex:none;font:inherit;font-size:.78em;color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:.25em .9em;min-height:2em;cursor:pointer}
@@ -156,8 +157,10 @@ function drawCal(){
   const chips=[...PK,...bd(0).map(x=>'🎈 '+x.n),...AT.map(x=>x.t||'כל היום')];if(chips.length){const w=el('div','ad');for(const c of chips)w.append(el('span',null,c));L.append(w)}
   if(!T.length)L.append(el('div','mu','אין עוד פגישות היום'));
   for(const e of T){const r=el('div','ev'+(e.s<=n?' now':''));r.append(el('b',null,e.s<=n?'עכשיו':hm(e.s)),el('span',null,e.t||'פגישה'));if(e===soon)r.append(el('em',null,'בעוד '+mins+' דק׳'));if(AL&&AL.s===+e.s&&AL.t===String(e.t||'פגישה').slice(0,70)){r.classList.add('al');const sb=el('button','seen','ראיתי');sb.type='button';sb.dataset.seen='1';r.append(sb)}const c=/^#[0-9a-f]{6}$/i.test(String(e.c||''))?e.c:'';if(c){const d=el('i');d.style.background=c;r.prepend(d)}else r.classList.add('nc');L.append(r)}
-  const tm=[...bd(1).map(x=>'🎈 '+x.n),...AW.map(x=>x.t||'כל היום'),...W.slice(0,2).map(e=>'\u2066'+hm(e.s)+'\u2069 '+(e.t||'פגישה'))];
-  L.append(el('div','tom','מחר: '+(tm.length?tm.join(' · ')+(W.length>2?' · +'+(W.length-2):''):'פנוי')));
+  /* Gal 2026-12-23: tomorrow's schedule shows too, as rows under its own header (today stays first; the card scrolls) */
+  L.append(el('div','k tomk','מחר'));const tch=[...bd(1).map(x=>'🎈 '+x.n),...AW.map(x=>x.t||'כל היום')];if(tch.length){const w=el('div','ad');for(const c of tch)w.append(el('span',null,c));L.append(w)}
+  if(!W.length)L.append(el('div','mu','אין פגישות מחר'));
+  for(const e of W){const r=el('div','ev tm');r.append(el('b',null,hm(e.s)),el('span',null,e.t||'פגישה'));const c=/^#[0-9a-f]{6}$/i.test(String(e.c||''))?e.c:'';if(c){const d=el('i');d.style.background=c;r.prepend(d)}else r.classList.add('nc');L.append(r)}
 }
 function drawTasks(V){let L=[];try{L=(V&&V.tasks&&V.tasks())||[]}catch(_){}nTk=L.length;$('tbTk').textContent='משימות'+(L.length?' · '+L.length:'');
   const key=L.map(x=>x.t).join('|');if(key===tkKey)return;tkKey=key;
