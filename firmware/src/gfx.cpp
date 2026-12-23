@@ -19,7 +19,26 @@ bool begin() {
   clear();
   return true;
 }
+#if ROT90
+static uint16_t *rb = nullptr;  // turned copy of the frame
+void flush() {
+  if (!rb) rb = (uint16_t *)heap_caps_malloc(SCR * SCR * 2, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+  if (!rb) { lcd->draw16bitRGBBitmap(0, 0, fb, SCR, SCR); return; }
+  // view (x,y) -> panel (SCR-1-y, x), in 16x16 tiles so PSRAM reads stay in cache
+  for (int by = 0; by < SCR; by += 16)
+    for (int bx = 0; bx < SCR; bx += 16) {
+      int ey = min(by + 16, SCR), ex = min(bx + 16, SCR);
+      for (int y = by; y < ey; y++) {
+        const uint16_t *src = fb + y * SCR;
+        int px = SCR - 1 - y;
+        for (int x = bx; x < ex; x++) rb[x * SCR + px] = src[x];
+      }
+    }
+  lcd->draw16bitRGBBitmap(0, 0, rb, SCR, SCR);
+}
+#else
 void flush() { lcd->draw16bitRGBBitmap(0, 0, fb, SCR, SCR); }
+#endif
 void brightness(uint8_t b) {
   static int last = -1;
   if (b == last) return;
