@@ -245,7 +245,7 @@ body{font-family:-apple-system,system-ui,sans-serif;background:#0b0d10;color:#e8
 h1{font-size:20px;margin:6px 0 4px}p{color:#9aa7b0;font-size:14px;margin:4px 0}
 button{font-size:17px;padding:10px 18px;margin:6px;border-radius:12px;border:0;background:#1f6f63;color:#fff}button.off{background:#2a3138}
 #box{width:300px;height:300px;margin:12px auto;border-radius:50%;overflow:hidden;position:relative;background:#000}
-#box canvas{width:300px;height:300px}#hid{position:fixed;left:0;top:0;width:466px;height:466px;opacity:.01;pointer-events:none;z-index:-1;overflow:hidden}#hid iframe{width:466px;height:466px;border:0}
+#box canvas{width:300px;height:300px}#hid.show{position:static;opacity:1;pointer-events:auto;z-index:1;width:100%;height:640px;margin-top:10px}#hid.show iframe{width:100%;height:640px}#hid{position:fixed;left:0;top:0;width:466px;height:466px;opacity:.01;pointer-events:none;z-index:-1;overflow:hidden}#hid iframe{width:466px;height:466px;border:0}
 #st{font-size:15px;line-height:1.7;margin-top:8px}b{color:#9ff3e1}select{font-size:16px;padding:6px;border-radius:8px}
 </style></head><body>
 <h1>פיקורו על המסך העגול</h1><p>הדף הזה מצייר את פיקורו ושולח אותו ללוח. צריך להשאיר אותו פתוח ועל המסך.</p>
@@ -255,18 +255,18 @@ button{font-size:17px;padding:10px 18px;margin:6px;border-radius:12px;border:0;b
 <script>
 const W=466,BASE='https://galsela2-svg.github.io/desk-buddy/';
 const box=document.getElementById('box'),hid=document.getElementById('hid'),st=document.getElementById('st'),out=document.createElement('canvas');out.width=out.height=W;const ox=out.getContext('2d');box.appendChild(out);
-let ws,busy=false,mode='',sent=0,sentFps=0,board='',touchMsg='',fr,tc,tx,t0=performance.now();
+let simT=0,ws,busy=false,mode='',sent=0,sentFps=0,board='',touchMsg='',fr,tc,tx,t0=performance.now();
 function connect(){ws=new WebSocket('ws://'+location.hostname+':81/');ws.binaryType='arraybuffer';
  ws.onopen=()=>{busy=false;show()};ws.onclose=()=>{board='';st.textContent='החיבור ללוח נותק, מתחבר שוב...';setTimeout(connect,1500)};
  ws.onmessage=e=>{const m=String(e.data);if(m==='k'){busy=false}else if(m.startsWith('s,')){board=m.slice(2);show()}else if(m.startsWith('t,')){touch(m.split(',').map(Number))}}}
 function kv(s){const o={};s.split(';').forEach(p=>{const[a,b]=p.split('=');o[a]=b});return o}
 function show(){const b=kv(board||'');st.innerHTML=(ws&&ws.readyState===1?'מחובר ללוח':'לא מחובר')+'<br>בלוח: <b>'+(b.fps||'0')+'</b> פריימים בשנייה'+
  '<br>פענוח '+(b.dec||0)+' מ"ש · שליחה למסך '+(b.fl||0)+' מ"ש · '+(b.kb||0)+' KB לפריים<br>מהדף: '+sentFps.toFixed(1)+' בשנייה · כשהלוח מצייר לבד: '+(b.loc||0)+(touchMsg?'<br>'+touchMsg:'')}
-function srcCanvases(){if(mode==='test')return[{c:tc,x:0,y:0,w:W,h:W}];if(!fr)return[];let d;try{d=fr.contentDocument}catch(e){return[]}if(!d)return[];
+function srcCanvases(){if(mode==='test')return[{c:tc,x:0,y:0,w:W,h:W}];if(!fr)return[];let d;try{d=fr.contentDocument;const sf=d&&d.getElementById('simFrame');d=sf&&sf.contentDocument}catch(e){return[]}if(!d)return[];
  const cs=[...d.querySelectorAll('canvas')].filter(c=>c.width>50&&getComputedStyle(c).display!=='none'&&getComputedStyle(c).visibility!=='hidden');if(!cs.length)return[];
  let big=cs[0],ba=0;cs.forEach(c=>{const r=c.getBoundingClientRect(),a=r.width*r.height;if(a>ba){ba=a;big=c}});const R=big.getBoundingClientRect(),s=Math.min(R.width,R.height),L=R.left+(R.width-s)/2,T=R.top+(R.height-s)/2,k=W/s;
  window.__map={L,T,s,d};return cs.map(c=>{const r=c.getBoundingClientRect();return{c,x:(r.left-L)*k,y:(r.top-T)*k,w:r.width*k,h:r.height*k}})}
-function frame(){requestAnimationFrame(frame);if(mode==='test')drawTest();const L=srcCanvases();if(!L.length)return;
+function frame(){requestAnimationFrame(frame);if(mode==='test')drawTest();const L=srcCanvases();const need=mode==='sim'&&!localStorage.getItem('scr:buddyScreen1')&&performance.now()-simT>3000;if(need!==hid.classList.contains('show')){hid.classList.toggle('show',need);box.style.display=need?'none':''}if(need)st.textContent='פעם ראשונה בדף הזה: מקלידים למטה את הקודים מהאפליקציה (הגדרות, מסכים, להפוך מסך לבאדי)';if(!L.length)return;
  ox.fillStyle='#000';ox.fillRect(0,0,W,W);try{L.forEach(o=>ox.drawImage(o.c,o.x,o.y,o.w,o.h))}catch(e){}if(!ws||ws.readyState!==1||busy)return;busy=true;
  try{out.toBlob(b=>{if(!b){busy=false;return}b.arrayBuffer().then(a=>{ws.send(a);sent++})},'image/jpeg',+document.getElementById('q').value)}catch(e){busy=false;st.textContent='הדפדפן לא נותן לקרוא את הציור ('+e.name+')'}
  const n=performance.now();if(n-t0>1000){sentFps=sent*1000/(n-t0);sent=0;t0=n;show()}}
@@ -281,9 +281,12 @@ function touch(a){const[,k,x,y]=a;touchMsg='מגע מהלוח: '+(KIND[k]||k);sh
  const tap=(d)=>{pev(el,'pointerdown',X,Y);setTimeout(()=>{pev(el,'pointerup',X,Y);try{el.dispatchEvent(new MouseEvent('click',{clientX:X,clientY:Y,bubbles:true}))}catch(e){}},d)};
  const sw=(dx,dy)=>{pev(el,'pointerdown',X,Y);for(let i=1;i<=6;i++)setTimeout(()=>pev(el,'pointermove',X+dx*i/6,Y+dy*i/6),i*25);setTimeout(()=>pev(el,'pointerup',X+dx,Y+dy),180)};
  if(k===1)tap(60);else if(k===2){tap(50);setTimeout(()=>tap(50),150)}else if(k===3)tap(800);else if(k===4)sw(-M.s*.4,0);else if(k===5)sw(M.s*.4,0);else if(k===6)sw(0,-M.s*.4);else if(k===7)sw(0,M.s*.4)}
-async function startSim(){mode='sim';hid.innerHTML='';fr=document.createElement('iframe');hid.appendChild(fr);st.textContent='טוען את פיקורו...';
- try{let h=await (await fetch(BASE+'sim.html',{cache:'no-store'})).text();h=h.replace(/<head[^>]*>/i,m=>m+'<base href="'+BASE+'">');fr.srcdoc=h}catch(e){st.textContent='לא הצלחתי לטעון את פיקורו מהאתר'}}
-function startTest(){mode='test';hid.innerHTML='';fr=null;tc=document.createElement('canvas');tc.width=tc.height=W;tx=tc.getContext('2d')}
+/* the real buddy screen (buddy.html: pairing, the owner's look and settings, messages), with its sim made same-origin so its picture can be read */
+const get=async f=>(await fetch(BASE+f,{cache:'no-store'})).text(),BTAG='<base href="'+BASE+'">',addBase=h=>h.replace(/<head[^>]*>/i,m=>m+BTAG);
+const HOOK='<scr'+'ipt>(function(){var P=HTMLIFrameElement.prototype,D=Object.getOwnPropertyDescriptor(P,"src");Object.defineProperty(P,"src",{configurable:true,get:function(){return this.__s||D.get.call(this)},set:function(v){if(/sim\\.html/.test(v)){this.__s=v;this.srcdoc=parent.__simH}else D.set.call(this,v)}});var R=history.replaceState;history.replaceState=function(){try{return R.apply(history,arguments)}catch(e){}}})()</scr'+'ipt>';
+async function startSim(){mode='sim';simT=performance.now();hid.innerHTML='';fr=document.createElement('iframe');fr.allow='autoplay';hid.appendChild(fr);st.textContent='טוען את פיקורו...';
+ try{const[b,s]=await Promise.all([get('buddy.html'),get('sim.html')]);window.__simH=addBase(s).replace(/(?<![\w.])location\.search/g,'"?embed=1&ns=scr"');fr.srcdoc=addBase(b).replace(BTAG,BTAG+HOOK)}catch(e){st.textContent='לא הצלחתי לטעון את פיקורו מהאתר'}}
+function startTest(){mode='test';hid.classList.remove('show');box.style.display='';hid.innerHTML='';fr=null;tc=document.createElement('canvas');tc.width=tc.height=W;tx=tc.getContext('2d')}
 document.getElementById('bS').onclick=()=>{bS.className='';bT.className='off';startSim()};document.getElementById('bT').onclick=()=>{bT.className='';bS.className='off';startTest()};
 connect();startSim();frame();
 </script></body></html>)HTML";

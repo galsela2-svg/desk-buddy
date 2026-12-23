@@ -108,6 +108,16 @@ void loop() {
     G::brightness(200);
   } else {
     Buddy::draw();
+    {  // first minute online: show where the live page is, so the phone can open it
+      static uint32_t onlineAt = 0;
+      if (ns != N_ONLINE) onlineAt = 0;
+      else if (!onlineAt) onlineAt = ms;
+      if (onlineAt && ms - onlineAt < 60000 && St::paired) {
+        String ip;
+        xSemaphoreTake(St::lock, portMAX_DELAY); ip = St::ip; xSemaphoreGive(St::lock);
+        G::text(("http://" + ip + "/stream").c_str(), MID, 392, F_SMALL, G::rgb(150, 160, 170));
+      }
+    }
     if (ns != N_ONLINE && ns != N_BOOT && !Buddy::asleep()) G::arc(MID, MID, 226, now_arc(), now_arc() + 1.2f, 6, G::rgb(120, 115, 130));
     G::brightness(Buddy::wantBrightness());
   }

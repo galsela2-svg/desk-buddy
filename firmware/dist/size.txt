@@ -1,2 +1,2 @@
-RAM:   [==        ]  24.9% (used 81472 bytes from 327680 bytes)
-Flash: [==        ]  22.7% (used 1490176 bytes from 6553600 bytes)
+RAM:   [==        ]  24.9% (used 81488 bytes from 327680 bytes)
+Flash: [==        ]  22.8% (used 1491912 bytes from 6553600 bytes)
