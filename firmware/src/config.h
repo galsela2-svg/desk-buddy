@@ -34,3 +34,7 @@
 // Updates: the site publishes firmware/manifest.json + firmware/pikoro.bin
 #define SITE_URL "https://galsela2-svg.github.io/desk-buddy/"
 #define TZ_ISRAEL "IST-2IDT,M3.4.4/26,M10.5.0"
+
+// Gal 2026-12-23: the new case holds the board with its USB socket at the bottom (it was upright with USB on the left),
+// so the picture is turned 90 degrees at flush, and touch / tilt are turned the same way.
+#define ROT90 1

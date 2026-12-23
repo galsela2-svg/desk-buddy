@@ -60,6 +60,9 @@ TouchEv touch() {
   uint8_t n = tp.getPoint(x, y, 1);
   if (n) {
     int px = constrain((int)x[0], 0, SCR - 1), py = constrain((int)y[0], 0, SCR - 1);
+#if ROT90
+    { int vx = py, vy = SCR - 1 - px; px = vx; py = vy; }  // panel -> view (see flush)
+#endif
     if (!down) { down = true; t0 = now; sx = lx = px; sy = ly = py; path = 0; longSent = rubSent = false; }
     path += sqrtf((px - lx) * (px - lx) + (py - ly) * (py - ly));
     lx = px; ly = py; tx = px; ty = py;
@@ -109,8 +112,13 @@ MotionEv motion() {
     bx += (x - bx) * k; by += (y - by) * k; bz += (z - bz) * k;
   }
   // lean: sideways component of gravity relative to the rest pose (screen x = sensor y on this board; sign checked on hardware)
+#if ROT90
+  tiltX = tiltX * 0.85f + constrain((x - bx) * -2.0f, -1.f, 1.f) * 0.15f;
+  tiltY = tiltY * 0.85f + constrain((y - by) * -2.0f, -1.f, 1.f) * 0.15f;
+#else
   tiltX = tiltX * 0.85f + constrain((y - by) * 2.0f, -1.f, 1.f) * 0.15f;
   tiltY = tiltY * 0.85f + constrain((x - bx) * -2.0f, -1.f, 1.f) * 0.15f;
+#endif
   if (shakeE > 0.45f) { shakeE = 0; return M_SHAKE; }
   if (!flipped && dot < -0.5f && calm) {
     if (!flipSince) flipSince = now;
