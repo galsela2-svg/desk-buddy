@@ -30,7 +30,8 @@ async function viaUsb(d){await d.open();if(!d.configuration)await d.selectConfig
  return{send:a=>d.transferOut(outE,a)}}
 function lost(){link=null;busy=false;st.textContent='העיגול התנתק. מחברים שוב את הכבל.';setTimeout(auto,2000)}
 async function connect(pick){try{
- if('serial'in navigator){const ps=await navigator.serial.getPorts();const p=ps[0]||(pick?await navigator.serial.requestPort({filters:[{usbVendorId:0x303a}]}):null);if(p)link=await viaSerial(p)}
+ const AND=/Android/i.test(navigator.userAgent);/* Android Chrome's Web Serial may only see Bluetooth: use WebUSB there */
+ if('serial'in navigator&&!(AND&&'usb'in navigator)){const ps=await navigator.serial.getPorts();const p=ps[0]||(pick?await navigator.serial.requestPort({filters:[{usbVendorId:0x303a}]}):null);if(p)link=await viaSerial(p)}
  else if('usb'in navigator){const ds=await navigator.usb.getDevices();const d=ds[0]||(pick?await navigator.usb.requestDevice({filters:[{vendorId:0x303a}]}):null);if(d)link=await viaUsb(d)}
  else{st.textContent='הדפדפן הזה לא יכול לדבר עם הכבל. פותחים את הדף ב-Chrome.';return}
  if(link){busy=false;st.textContent='מחובר לעיגול';wake()}}catch(e){if(pick)st.textContent='לא הצלחתי להתחבר לעיגול ('+(e.message||e)+')'}}
