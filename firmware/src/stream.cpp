@@ -10,6 +10,8 @@ static uint8_t *rx = nullptr, *ready = nullptr;  // PSRAM buffers: one being rec
 static volatile size_t readyLen = 0;             // >0 = 'ready' holds a frame for core 1
 static volatile uint32_t lastFrame = 0;
 static volatile bool connected = false;
+static volatile uint32_t usbAt = 0;  // last frame over the cable
+static volatile bool usbStats = false;
 static SemaphoreHandle_t txLock;
 static WiFiClient cli;
 static QueueHandle_t touchQ;
@@ -178,10 +180,27 @@ void begin() {
   ready = (uint8_t *)heap_caps_malloc(MAXF, MALLOC_CAP_SPIRAM);
   txLock = xSemaphoreCreateMutex();
   touchQ = xQueueCreate(8, sizeof(TouchEv));
+  Serial.setRxBufferSize(32768);
   if (rx && ready) xTaskCreatePinnedToCore(task, "stream", 8192, nullptr, 2, nullptr, 0);
 }
 
-bool active() { return connected && millis() - lastFrame < 1500; }
+bool active() { return (connected || millis() - usbAt < 1500) && millis() - lastFrame < 1500; }
+uint8_t *usbBuf(size_t &max) { max = MAXF; return rx; }
+void usbFrame(size_t len) {
+  uint32_t w = millis();
+  while (readyLen && millis() - w < 1000) vTaskDelay(1);
+  uint8_t *t = ready; ready = rx; rx = t;
+  bytesSum += len;
+  readyLen = len;
+  lastFrame = usbAt = millis();
+  Serial.print("k\n");
+}
+void usbPump() {
+  if (millis() - usbAt > 3000) return;
+  TouchEv e;
+  while (xQueueReceive(touchQ, &e, 0)) Serial.print(String("t,") + (int)e + "," + In::tx + "," + In::ty + "\n");
+  if (usbStats) { usbStats = false; Serial.print("s," + stats() + "\n"); }
+}
 
 static JPEGDEC jpg;
 static int drawCb(JPEGDRAW *d) {
@@ -208,6 +227,7 @@ static void tickStats() {
   kb = nShown ? bytesSum / 1024.f / nShown : 0;
   nShown = nLocal = decSum = flSum = bytesSum = 0;
   if (connected) sendText("s," + stats());
+  usbStats = true;
 }
 
 bool show() {
@@ -231,7 +251,7 @@ bool show() {
 }
 
 void localFrame() { nLocal++; tickStats(); }
-void touch(TouchEv e) { if (connected && e != T_NONE) xQueueSend(touchQ, &e, 0); }
+void touch(TouchEv e) { if ((connected || millis() - usbAt < 3000) && e != T_NONE) xQueueSend(touchQ, &e, 0); }
 
 String stats() {
   char b[96];

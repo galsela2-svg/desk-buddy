@@ -11,4 +11,9 @@ void touch(TouchEv e);        // send a touch back to the page
 void localFrame();            // count a frame the board drew itself (for the fps readout)
 String stats();               // "fps=..;dec=..;fl=..;kb=..;loc=.."
 const char *page();           // the test page served at /stream
+// USB cable route (the site's round.html on the server phone, for networks that block phone <-> board):
+// frames arrive on the serial port as "PKF1" + 4-byte little-endian length + JPEG; replies are lines k / s,... / t,...
+uint8_t *usbBuf(size_t &max);
+void usbFrame(size_t len);
+void usbPump();               // call often from the serial task: sends touches and stats back over the cable
 }

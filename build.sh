@@ -16,7 +16,7 @@ cp pwa/home.html docs/home.html
 cp pwa/buddy.html pwa/buddy.webmanifest pwa/screen.js pwa/screenlink.js pwa/watchlink.js pwa/watch.html pwa/pikoro.wp2app pwa/qr.js docs/
 cp pwa/*.png pwa/manifest.webmanifest pwa/supabase.js pwa/server.js pwa/cloud.js pwa/brain.js pwa/otp.js pwa/live.js pwa/wide.js pwa/settings-layout.js pwa/config.js docs/
 cp pwa/cams.js pwa/packs.js pwa/nightscreen.js docs/; mkdir -p docs/vendor && cp pwa/vendor/* docs/vendor/
-cp pwa/flash.html docs/flash.html; cp -r pwa/ewt docs/ewt
+cp pwa/flash.html pwa/round.html docs/; cp -r pwa/ewt docs/ewt
 cp -r pwa/eink docs/eink; cp pwa/einklink.js docs/; cp server/eink/index.ts docs/eink.txt
 # Round-screen firmware (built by .github/workflows/firmware.yml into firmware/dist/): flash page manifest + update file
 if [ -f firmware/dist/pikoro.bin ]; then

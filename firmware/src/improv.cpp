@@ -75,9 +75,26 @@ static void task(void *) {
   uint8_t buf[256];
   int pos = 0;
   String ln;
+  int mpos = 0;  // matching "PKF1", a picture frame over the cable
   for (;;) {
+    Live::usbPump();
     while (Serial.available()) {
       uint8_t c = Serial.read();
+      if (c == "PKF1"[mpos]) {
+        if (++mpos == 4) {
+          mpos = 0;
+          uint8_t lb[4];
+          if (Serial.readBytes(lb, 4) != 4) continue;
+          size_t len = lb[0] | lb[1] << 8 | lb[2] << 16 | (size_t)lb[3] << 24, max, got = 0;
+          uint8_t *b = Live::usbBuf(max);
+          if (!b || len == 0 || len > max) continue;
+          while (got < len) { size_t r = Serial.readBytes(b + got, len - got); if (!r) break; got += r; }
+          if (got == len) Live::usbFrame(len);
+          ln = "";
+          pos = 0;
+          continue;
+        }
+      } else mpos = (c == 'P') ? 1 : 0;
       if (c == '\n' || c == '\r') { if (ln.length() > 3 && !ln.startsWith("IMPROV")) line(ln); ln = ""; }
       else if (ln.length() < 120) ln += (char)c;
       if (pos < 6) { if (c == "IMPROV"[pos]) buf[pos++] = c; else pos = (c == 'I') ? (buf[0] = c, 1) : 0; continue; }
@@ -90,8 +107,8 @@ static void task(void *) {
       }
       if (pos >= (int)sizeof(buf)) pos = 0;
     }
-    delay(10);
+    delay(Live::active() ? 1 : 10);
   }
 }
-void begin() { xTaskCreatePinnedToCore(task, "improv", 6144, nullptr, 1, nullptr, 0); }
+void begin() { Serial.setTimeout(500); xTaskCreatePinnedToCore(task, "improv", 6144, nullptr, 1, nullptr, 0); }
 }
