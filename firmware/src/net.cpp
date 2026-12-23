@@ -562,6 +562,7 @@ static void explain(const String &s, int r, bool seen) {
   else m = "לא הצלחתי להתחבר ל-" + s + " (" + String(r) + ")";
   setWifiMsg(m);
 }
+static bool userTry = false;  // the attempt is a network someone just typed: its reason wins over the saved networks' retries
 static bool tryConnect(const String &s, const String &p, uint32_t ms) {
   lastReason = 0;
   WiFi.begin(s.c_str(), p.c_str());
@@ -578,7 +579,8 @@ static bool tryConnect(const String &s, const String &p, uint32_t ms) {
   bool seen = false;
   for (int i = 0; i < n; i++) if (WiFi.SSID(i) == s) seen = true;
   WiFi.scanDelete();
-  explain(s, lastReason, seen);
+  { bool keep; xSemaphoreTake(St::lock, portMAX_DELAY); keep = St::wifiMsg.indexOf("*") == 0; xSemaphoreGive(St::lock);
+    if (userTry || !keep) { explain(s, lastReason, seen); if (userTry) { xSemaphoreTake(St::lock, portMAX_DELAY); St::wifiMsg = "*" + St::wifiMsg; xSemaphoreGive(St::lock); } } }
   return false;
 }
 static bool connectSaved() {
@@ -660,7 +662,10 @@ static void task(void *) {
       haveNew = false;
       String s = newSsid, p = newPass;
       St::net = N_CONNECTING;
-      if (tryConnect(s, p, 20000)) { saveNet(s, p); connectResult = 1; online(); if (apOn) { uint32_t t = millis(); while (millis() - t < 8000) { web.handleClient(); dns.processNextRequest(); delay(10); } stopAP(); } }
+      userTry = true;
+      bool okNew = tryConnect(s, p, 20000);
+      userTry = false;
+      if (okNew) { saveNet(s, p); connectResult = 1; online(); if (apOn) { uint32_t t = millis(); while (millis() - t < 8000) { web.handleClient(); dns.processNextRequest(); delay(10); } stopAP(); } }
       else { connectResult = 2; if (netCount()) connectSaved(); if (WiFi.isConnected()) online(); else startAP(); }
     }
     if (WiFi.isConnected()) {

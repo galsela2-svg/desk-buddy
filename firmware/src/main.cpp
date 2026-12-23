@@ -99,6 +99,7 @@ void loop() {
   if (setupAP && !play) {
     String wm;
     xSemaphoreTake(St::lock, portMAX_DELAY); wm = St::wifiMsg; xSemaphoreGive(St::lock);
+    if (wm.startsWith("*")) wm = wm.substring(1);
     setupScreen("WIFI:T:nopass;S:" + St::apName + ";;", "סורקים כדי לחבר אותי ל-Wi-Fi", "(או בטלפון: הגדרות, Wi-Fi, הרשת)", wm.length() ? wm : St::apName);
     G::brightness(200);
   } else if (needPair && !play) {
@@ -123,6 +124,7 @@ void loop() {
     if (ns != N_ONLINE && ns != N_BOOT) {  // not online: say why, under the eyes
       String wm;
       xSemaphoreTake(St::lock, portMAX_DELAY); wm = St::wifiMsg; xSemaphoreGive(St::lock);
+    if (wm.startsWith("*")) wm = wm.substring(1);
       String L[2];
       int n = wm.length() ? G::wrap(wm.c_str(), F_SMALL, 320, L, 2) : 0;
       for (int i = 0; i < n; i++) G::text(L[i].c_str(), MID, 350 + i * 28, F_SMALL, G::rgb(255, 210, 90));
