@@ -186,11 +186,22 @@ static void habit() {
   nextHabit = millis() + (uint32_t)frand(14000, 42000);
 }
 
+/* The face sits on a ball (same as ball() in look.js): looking sideways turns it, so the eye near the rim slides out and gets narrow
+   while the other comes to the middle. side = -1 / 1, 0 = middle of the face. Returns x, y offsets and the width factor. */
+struct BallP { float x, y, w; };
+static BallP ballAt(int side) {
+  const float R = 190;
+  float lon = asinf(side * 92 / R), a = lon + 1.1f * tanhf(.95f * gx);
+  a = constrain(a, -1.36f, 1.36f);
+  return { R * sinf(a), R * sinf(.44f * tanhf(.9f * gy)), fmaxf(.2f, cosf(a) / cosf(lon)) };
+}
+
 /* ---------------- public: input ---------------- */
 static bool onEye(int x, int y) {
   for (int i = 0; i < 2; i++) {
-    float ex = MID + (i ? 92 : -92) + gx * 44, ey = MID + gy * 36 + hy;
-    if (fabsf(x - ex) < 62 && fabsf(y - ey) < 74) return true;
+    BallP b = ballAt(i ? 1 : -1);
+    float ex = MID + b.x, ey = MID + b.y + hy;
+    if (fabsf(x - ex) < 54 * b.w + 12 && fabsf(y - ey) < 74) return true;
   }
   return false;
 }
@@ -476,16 +487,16 @@ static void face(float cx, float cy, float s, uint16_t col, float bl) {
   for (int i = 0; i < 2; i++) {
     int side = i ? 1 : -1;
     const Ex &e = cur[i];
-    float persp = 1 - .07f * fabsf(gx) * ((gx > 0) == (side < 0) ? 1 : -.3f);  // the far eye is a bit smaller
-    float w = 108 * s * e.w * persp, h0 = 132 * s * e.h;
+    BallP b = ballAt(side);
+    float w = 108 * s * e.w * b.w, h0 = 132 * s * e.h;
     float h = h0 * fmaxf(.06f, 1 - bl * .94f);
-    float ex = cx + side * 92 * s + gx * 44 * s, ey = cy + gy * 36 * s;
+    float ex = cx + b.x * s, ey = cy + b.y * s;
     if (x == X_LOVE && millis() < tmpU) { G::heart(ex, ey + 6 * s, fminf(w, h0) * .72f * (1 + .06f * sinf(t * 7)), G::rgb(255, 110, 160)); continue; }
     if (x == X_DIZZY && millis() < tmpU) { spiral(ex, ey, 52 * s, t * side, col); continue; }
     if (e.top > .93f) { G::arc(ex, ey - h0 * .25f, fminf(w, 150) * .42f, .25f * PI, .75f * PI, 9 * s + 1, col); continue; }
     eyeShape(ex, ey, w, h, 38 * s, e, side, col, 255);
   }
-  if (blush > .02f) for (int i = 0; i < 2; i++) G::circle(cx + (i ? 1 : -1) * 118 * s + gx * 30 * s, cy + 92 * s + gy * 30 * s, 22 * s, G::rgb(255, 120, 160), (uint8_t)(blush * 110));
+  if (blush > .02f) for (int i = 0; i < 2; i++) G::circle(cx + ((i ? 1 : -1) * 118 + ballAt(0).x * .5f) * s, cy + 92 * s + gy * 30 * s, 22 * s, G::rgb(255, 120, 160), (uint8_t)(blush * 110));
 }
 static float blinkNow() {
   uint32_t ms = millis();

@@ -212,6 +212,20 @@ function pupil(c,style,cx,cy,w,h,r,o,col){const pu=o.pupil??window.BuddyPupils;i
 function createGaze(){return{x:0,y:0,vx:0,vy:0,jx:0,jy:0,jvx:0,jvy:0,lid:[0,1].map(()=>({base:0,vb:0,top:0,vt:0,bot:.06,vo:0,tilt:0,vl:0}))}}
 function stepGaze(G,tx,ty,dt){const S=window.BuddyMotion.springStep,cl=v=>Math.max(-1,Math.min(1,v));
  S(G,'x','vx',tx,75,16.5,dt);S(G,'y','vy',ty,75,16.5,dt);S(G,'jx','jvx',cl(G.vx*.08),160,17,dt);S(G,'jy','jvy',cl(G.vy*.08),160,17,dt);return G}
+/* Gal 2026-12-23: his face sits on a ball. Looking to the side turns the ball: both eyes slide along it, the one near the rim gets
+   narrow and leans along the curve, the other comes to the middle and stays wide. dx,dy = the eye's place when he looks ahead,
+   R = radius of the ball in the same units, flat 0..1 = back to a plain slide (for the merged drop).
+   Returns the new place (x,y) and the squeeze m = [a,b,c,d] for ctx.transform around it; looking ahead changes nothing. */
+const BALL=185;
+function ball(dx,dy,gx,gy,R=BALL,flat=0){const as=v=>Math.asin(Math.max(-.97,Math.min(.97,v))),mix=(a,b)=>a+(b-a)*flat,
+ lon=as(dx/R),lat=as(dy/R),yaw=mix(1.1*Math.tanh(.95*gx),as(gx*44/BALL)),pit=mix(.44*Math.tanh(.9*gy),as(gy*40/BALL)),
+ cp=Math.cos(pit),sp=Math.sin(pit),cl=Math.cos(lon),sl=Math.sin(lon),
+ turn=(x,y,z)=>{const Y=y*cp+z*sp,Z=z*cp-y*sp,t=Math.max(-1.36,Math.min(1.36,Math.atan2(x,Z)+yaw)),r=Math.hypot(x,Z);return[r*Math.sin(t),Y]},
+ at=(o,a)=>turn(Math.sin(o)*Math.cos(a),Math.sin(a),Math.cos(o)*Math.cos(a)),e=.01,p=at(lon,lat),u0=at(lon-e,lat),u1=at(lon+e,lat),v0=at(lon,lat-e),v1=at(lon,lat+e),
+ ku=2*e*cl*Math.cos(lat),kv=2*e*Math.cos(lat);
+ return{x:p[0]*R,y:p[1]*R,m:[Math.max(.2,(u1[0]-u0[0])/ku),(u1[1]-u0[1])/ku,(v1[0]-v0[0])/kv,(v1[1]-v0[1])/kv]}}
+/* draw fn as if the eye were at (cx,cy) looking ahead, squeezed onto the ball */
+function onBall(c,b,cx,cy,fn){c.save();c.translate(cx,cy);c.transform(b.m[0],b.m[1],b.m[2],b.m[3],0,0);c.translate(-cx,-cy);fn();c.restore()}
 /* follow-through between the eyes: the one on the far side of a move sets off a moment later (px, side = -1 left / 1 right) */
 const trailEye=(G,side)=>side*G.vx<0?-Math.max(-9,Math.min(9,G.vx*1.4)):0;
 /* Each eye has its own lids. E = the face pose {top,bot,tilt,asym}. The lid nearer to where he looks leads and the other follows a moment
@@ -258,5 +272,5 @@ function fullEye(c,style,cx,cy,w,h,r,o){const L={...REST,...o.lid},F=layout(styl
  else{clipLids(c,L,{cx,cy,w,h,ww:w*F,hh:h*F,side,top:/^pw/.test(style)?0:top},1000);drawEye(c,style,cx,cy,w,h,Math.min(r,w/2,h/2),o);c.shadowBlur=0;c.globalCompositeOperation='source-over';c.restore();return}
  eyeShade(c,cx,cy,w,h,o.gx,o.gy);c.restore()}
 function volume(c,x,y,r,col){const g=c.createRadialGradient(x-r*.34,y-r*.4,0,x-r*.1,y-r*.1,r*1.3);g.addColorStop(0,shade(col,.42));g.addColorStop(.34,col);g.addColorStop(.62,col);g.addColorStop(1,shade(col,-.42));return g}
-window.BuddyLook={pupilLift,eyeShade,fullEye,volume,REST,LID_OK,lidShape,EYE_STYLES,GROUPS,ANIMALS,layout,eyeLayout,drawEye,drawBrow,drawBody,shade,pupil,pupilAt,pupilShine,createGaze,stepGaze,trailEye,stepLids,blinkAt,clipLids};
+window.BuddyLook={ball,onBall,pupilLift,eyeShade,fullEye,volume,REST,LID_OK,lidShape,EYE_STYLES,GROUPS,ANIMALS,layout,eyeLayout,drawEye,drawBrow,drawBody,shade,pupil,pupilAt,pupilShine,createGaze,stepGaze,trailEye,stepLids,blinkAt,clipLids};
 })();

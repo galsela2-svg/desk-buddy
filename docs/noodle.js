@@ -184,11 +184,11 @@
     if(t>G.n||G.n-t>4){const r=Math.random();G.tx=r<.5?0:(Math.random()*2-1)*.35;G.ty=r<.5?0:(Math.random()*2-1)*.2;G.n=t+2.2+Math.random()*3.5}if(G.b-t>7)G.b=t;
     const calmG=o.look==null?1:.35,tgx=(o.look??.25*fx)+G.tx*calmG,tgy=G.ty*calmG;if(MO){MO.springStep(G,'x','vx',tgx,75,16.5,dt);MO.springStep(G,'y','vy',tgy,75,16.5,dt)}else{G.x=tgx;G.y=tgy}
     let bk=o.blink||0;if(o.blink==null){if(t>G.b+.29)G.b=t+3+Math.random()*4;const p=(t-G.b)/.29;if(p>0&&p<1)bk=Math.sin(p*Math.PI)}
-    const look=G.x,ec=o.eyeCol||col,ew=hr*.33*(1+.18*bk),open=Math.min(1,.8*(o.eyeH??1)),eh=hr*.56*Math.max(.11,open*(1-bk)),lid=Math.max(0,hr*.56*(1-open)*(1-bk)),rb=Math.min(ew,eh)/2,rt=Math.min(rb,Math.max(ew*.3,ew*.5-lid*.8));ctx.fillStyle=ec;ctx.strokeStyle=ec;ctx.shadowBlur=14;{const u=look*hr*.22,v=hr*.02+(o.eyeY||0)*hr+G.y*hr*.14,ca=Math.cos(ang),sa=Math.sin(ang);lastFace=[E0[0]+u*ca-v*sa,E0[1]+u*sa+v*ca,hr]}const ga=ctx.globalAlpha;ctx.globalAlpha=ga*(window.BuddyNoodle.eyesA??1);
-    for(const sd of[-1,1]){const ex=sd*hr*.4+look*hr*.22,ey=hr*.02+(o.eyeY||0)*hr+G.y*hr*.14+(o.happy?0:lid*.3);ctx.beginPath();
+    const look=G.x,ec=o.eyeCol||col,ew=hr*.33*(1+.18*bk),open=Math.min(1,.8*(o.eyeH??1)),eh=hr*.56*Math.max(.11,open*(1-bk)),lid=Math.max(0,hr*.56*(1-open)*(1-bk)),rb=Math.min(ew,eh)/2,rt=Math.min(rb,Math.max(ew*.3,ew*.5-lid*.8));ctx.fillStyle=ec;ctx.strokeStyle=ec;ctx.shadowBlur=14;{const u=hr*.86*Math.sin(1.1*Math.tanh(.8*look))*.88,v=hr*.02+(o.eyeY||0)*hr+G.y*hr*.14,ca=Math.cos(ang),sa=Math.sin(ang);lastFace=[E0[0]+u*ca-v*sa,E0[1]+u*sa+v*ca,hr]}const ga=ctx.globalAlpha;ctx.globalAlpha=ga*(window.BuddyNoodle.eyesA??1);
+    for(const sd of[-1,1]){const bp=BuddyLook.ball(sd*hr*.4,0,look*.85,G.y*.5,hr*.86),ex=bp.x,ey=hr*.02+(o.eyeY||0)*hr+bp.y+(o.happy?0:lid*.3);ctx.save();ctx.translate(ex,ey);ctx.transform(...bp.m,0,0);ctx.translate(-ex,-ey);ctx.beginPath();
       if(o.happy){ctx.lineWidth=lw*1.6;ctx.arc(ex,ey+eh*.15,ew*.75,Math.PI*1.1,Math.PI*1.9);ctx.stroke()}
       else if(o.pose==='sleep'){ctx.lineWidth=lw*1.4;ctx.arc(ex,ey-eh*.1,ew*.7,Math.PI*.15,Math.PI*.85);ctx.stroke()}
-      else{if(ctx.roundRect)ctx.roundRect(ex-ew/2,ey-eh/2,ew,eh,[rt,rt,rb,rb]);else ctx.rect(ex-ew/2,ey-eh/2,ew,eh);ctx.fill();if(window.BuddyLook&&BuddyLook.pupil)BuddyLook.pupil(ctx,'pill',ex,ey,ew,eh,Math.min(ew,eh)/2,{pupil:o.pupil,gx:Math.max(-1,Math.min(1,look*1.6)),gy:G.y,dil:.9,py:-lid*.3,lidA:Math.max(0,Math.min(1,(eh/ew-.25)/.2)),side:sd},ec);ctx.fillStyle=ec}}
+      else{if(ctx.roundRect)ctx.roundRect(ex-ew/2,ey-eh/2,ew,eh,[rt,rt,rb,rb]);else ctx.rect(ex-ew/2,ey-eh/2,ew,eh);ctx.fill();if(window.BuddyLook&&BuddyLook.pupil)BuddyLook.pupil(ctx,'pill',ex,ey,ew,eh,Math.min(ew,eh)/2,{pupil:o.pupil,gx:Math.max(-1,Math.min(1,look*1.6)),gy:G.y,dil:.9,py:-lid*.3,lidA:Math.max(0,Math.min(1,(eh/ew-.25)/.2)),side:sd},ec);ctx.fillStyle=ec}ctx.restore()}
     ctx.globalAlpha=ga;
     if(o.mouth){ctx.lineWidth=lw*1.2;ctx.beginPath();const my=hr*.45,mx=look*hr*.2;if(o.mouth==='open'||o.mouth==='o'){ctx.ellipse(mx,my,hr*.11,hr*(o.mouth==='o'?.11:.08),0,0,7);ctx.fill()}else if(o.mouth==='flat'){ctx.moveTo(mx-hr*.12,my);ctx.lineTo(mx+hr*.12,my);ctx.stroke()}else{ctx.arc(mx,my-hr*.08,hr*.14,.2*Math.PI,.8*Math.PI);ctx.stroke()}}
     ctx.restore();
@@ -219,10 +219,10 @@
     ctx.beginPath();ctx.arc(0,0,hr,0,7);ctx.fillStyle='#000';ctx.fill();ctx.lineWidth=lw*1.2;ctx.strokeStyle=col;ctx.stroke();
     if(o.extra==='party'){ctx.beginPath();ctx.moveTo(-hr*.35,-hr*.85);ctx.lineTo(hr*.05,-hr*1.7);ctx.lineTo(hr*.38,-hr*.82);ctx.closePath();ctx.fillStyle='#000';ctx.fill();ctx.strokeStyle='#ff9ecf';ctx.stroke();ctx.fillStyle='#ffd34d';ctx.beginPath();ctx.arc(hr*.05,-hr*1.72,hr*.1,0,7);ctx.fill()}
     const look=(o.look??(.25*fx)),ec=o.eyeCol||col,ew=hr*.28,eh=hr*.5*(o.eyeH??1)*Math.max(.1,1-(o.blink||0));ctx.fillStyle=ec;ctx.strokeStyle=ec;ctx.shadowBlur=14;
-    for(const sd of[-1,1]){const ex=sd*hr*.38+look*hr*.22,ey=hr*.02+(o.eyeY||0)*hr;ctx.beginPath();
+    for(const sd of[-1,1]){const bp=BuddyLook.ball(sd*hr*.38,0,look*.85,0,hr*.86),ex=bp.x,ey=hr*.02+(o.eyeY||0)*hr+bp.y;ctx.save();ctx.translate(ex,ey);ctx.transform(...bp.m,0,0);ctx.translate(-ex,-ey);ctx.beginPath();
       if(o.happy){ctx.lineWidth=lw*1.6;ctx.lineCap='round';ctx.arc(ex,ey+eh*.15,ew*.75,Math.PI*1.1,Math.PI*1.9);ctx.stroke()}
       else if(o.pose==='sleep'){ctx.lineWidth=lw*1.4;ctx.lineCap='round';ctx.arc(ex,ey-eh*.1,ew*.7,Math.PI*.15,Math.PI*.85);ctx.stroke()}
-      else{if(ctx.roundRect)ctx.roundRect(ex-ew/2,ey-eh/2,ew,eh,Math.min(ew,eh)/2);else ctx.rect(ex-ew/2,ey-eh/2,ew,eh);ctx.fill();if(window.BuddyLook&&BuddyLook.pupil)BuddyLook.pupil(ctx,'pill',ex,ey,ew,eh,Math.min(ew,eh)/2,{pupil:o.pupil,gx:Math.max(-1,Math.min(1,look*1.6)),gy:0,side:sd},ec);ctx.fillStyle=ec}}
+      else{if(ctx.roundRect)ctx.roundRect(ex-ew/2,ey-eh/2,ew,eh,Math.min(ew,eh)/2);else ctx.rect(ex-ew/2,ey-eh/2,ew,eh);ctx.fill();if(window.BuddyLook&&BuddyLook.pupil)BuddyLook.pupil(ctx,'pill',ex,ey,ew,eh,Math.min(ew,eh)/2,{pupil:o.pupil,gx:Math.max(-1,Math.min(1,look*1.6)),gy:0,side:sd},ec);ctx.fillStyle=ec}ctx.restore()}
     if(o.mouth){ctx.lineWidth=lw*1.2;ctx.beginPath();const my=hr*.45,mx=look*hr*.2;if(o.mouth==='open'||o.mouth==='o'){ctx.ellipse(mx,my,hr*.11,hr*(o.mouth==='o'?.11:.08),0,0,7);ctx.fill()}else if(o.mouth==='flat'){ctx.moveTo(mx-hr*.12,my);ctx.lineTo(mx+hr*.12,my);ctx.stroke()}else{ctx.arc(mx,my-hr*.08,hr*.14,.2*Math.PI,.8*Math.PI);ctx.stroke()}}
     ctx.restore();
     parts.filter(p=>!p.leg&&ov(p)).forEach(p=>p.draw());

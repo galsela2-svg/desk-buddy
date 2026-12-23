@@ -239,18 +239,18 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="motion.js?v=d405fa41565b"></script>
-<script src="look.js?v=d405fa41565b"></script>
-<script src="figure.js?v=d405fa41565b"></script>
+<script src="motion.js?v=ea7db5f36371"></script>
+<script src="look.js?v=ea7db5f36371"></script>
+<script src="figure.js?v=ea7db5f36371"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=d405fa41565b"></script>
-<script src="noodle-data.js?v=d405fa41565b"></script>
-<script src="jelly.js?v=d405fa41565b"></script>
-<script src="noodle.js?v=d405fa41565b"></script>
-<script src="news.js?v=d405fa41565b"></script>
-<script src="scenes.js?v=d405fa41565b"></script>
-<script src="side.js?v=d405fa41565b"></script>
+<script src="anim.js?v=ea7db5f36371"></script>
+<script src="noodle-data.js?v=ea7db5f36371"></script>
+<script src="jelly.js?v=ea7db5f36371"></script>
+<script src="noodle.js?v=ea7db5f36371"></script>
+<script src="news.js?v=ea7db5f36371"></script>
+<script src="scenes.js?v=ea7db5f36371"></script>
+<script src="side.js?v=ea7db5f36371"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -411,14 +411,17 @@ Object.defineProperty(window,'BuddyPupils',{configurable:true,get:()=>pupils});O
 const PUPD={excited:.6,happy:.45,surprised:-.35,angry:-.4,worried:-.1,focus:.1,sad:.35,sleepy:.4,mischief:.1,skeptic:0,confused:.15,squeeze:.3,press:.2,tall:0,neutral:.2};let PDv=0,PDt=0;
 function pupilDil(){if(PDt===now)return PDv;PDt=now;const dt=STG.clock.dt;
  let tg=STG.pose.mix(PUPD)+(emo.bliss||0)*.6+(emo.laugh||0)*.3-(emo.grump||0)*.5-(emo.tremble||0)*.6;if(mode==='five')tg=Math.max(tg,.8);tg=Math.max(-1,Math.min(1,tg));PDv+=(tg-PDv)*BM.damp(4,dt);return PDv}
-function eye(dx,dy,kk){
+/* where a point of his face is now, on the ball (units of the 466 screen, from the middle of his face) */
+const faceP=(dx,dy=0)=>BL.ball(dx,dy,gx+emoWob(),gy,undefined,Math.min(1,MG.k/.42));
+function eye(dx,dy,kk){X.save();eyeOn(dx,dy,kk);X.restore()}
+function eyeOn(dx,dy,kk){
  const side=dx<0?-1:1;{const mk=MG.k;if(mk){dx=MG.dir===0?dx*(1-.8*mk):(side===MG.dir?dx*(1-.18*mk):dx*(1-1.72*mk))}}
  const i=side<0?0:1,L=BL.layout(eyeStyle),s=lay.s,br=1+STG.breath,LD=GZ.lid[i],cl=Math.max(blinkFrac(i),wink[i]),pump=STG.pump();
  const as=1-side*(E.asym||0)*.45,etop=Math.max(0,Math.min(.9,LD.top)),vx=Math.min(1,Math.abs(jx)),vy=Math.min(1,Math.abs(jy)),sx=Math.min(1.55,Math.max(.75,1+.6*vx-.28*vy+(jx*jvx<0?-.12*vx:0))),sy=Math.min(1.55,Math.max(.75,1+.6*vy-.28*vx));
- const dpN=Math.max(0,side*gx),dpF=Math.max(0,-side*gx),dpA=Math.min(1,Math.abs(gx)),w=E.w*s*L.w*kk*(1-.3*dpN-.06*dpF)*(1-.05*Math.abs(gy))*as*sx*VX.sx*(1-BODY.s*.55)*(1-.07*pump),h=E.h*s*L.h*kk*Math.max(.06,1-cl*.94)*br*as*sy*VX.sy*(1+BODY.s)*(1+.16*pump)*(1-.07*dpN)*(1-.12*Math.max(0,Math.abs(gy)-.2))*(1+VX.cur*Math.max(0,side*gx)*.06)*(1-VX.cur*Math.max(0,-side*gx)*.08);
+ const bp=faceP(dx,dy),w=E.w*s*L.w*kk*as*sx*VX.sx*(1-BODY.s*.55)*(1-.07*pump),h=E.h*s*L.h*kk*Math.max(.06,1-cl*.94)*br*as*sy*VX.sy*(1+BODY.s)*(1+.16*pump)*(1+VX.cur*Math.max(0,side*gx)*.06)*(1-VX.cur*Math.max(0,-side*gx)*.08);
  const lag=-Math.sign(jx)*vx*E.w*L.w*.28,lagY=-Math.sign(jy)*vy*E.h*L.h*.22;
- const cx=M+lay.x+(dx+(gx+emoWob())*44+lag+BL.trailEye(GZ,side)-side*dpN*16+side*dpF*4)*s+shakeX(),cy=M+lay.y+(dy+gy*40+lagY)*s+BODY.y+emoBob()*s+dx*s*(VX.tilt+STG.sway);
- EYC[i]={x:cx,y:cy,w,h,f:now};
+ const cx=M+lay.x+(bp.x+lag+BL.trailEye(GZ,side))*s+shakeX(),cy=M+lay.y+(bp.y+lagY)*s+BODY.y+emoBob()*s+dx*s*(VX.tilt+STG.sway);
+ EYC[i]={x:cx,y:cy,w:w*bp.m[0],h,f:now};X.translate(cx,cy);X.transform(...bp.m,0,0);X.translate(-cx,-cy);
  X.fillStyle=ecol||eyeCol;X.strokeStyle=ecol||eyeCol;
  if(spec==='love'){heart(cx,cy+8*s,w*1.25*(1+.08*Math.sin(now/120)));return}
  if(spec==='drop'){X.fillStyle='#79c8ff';drop(cx,cy,w*1.1);return}
@@ -633,7 +636,7 @@ function draw(){
   if(card.y){btn(M+80,M+150,40,card.y,'#2f9e63',18);btn(M-80,M+150,40,card.n||'אחר כך','#444',16)}}
  if(dream&&mode==='sleep'){const a=Math.min(1,(dream.u-now)/500,(now-dream.s)/500);X.globalAlpha=Math.max(0,a);X.fillStyle='rgba(255,255,255,.18)';[[M+50,M-50,7],[M+72,M-78,11]].forEach(([x,y,r])=>{X.beginPath();X.arc(x,y,r,0,7);X.fill()});X.beginPath();X.arc(M+112,M-124,44,0,7);X.fill();X.font='44px system-ui';X.textAlign='center';X.textBaseline='middle';X.fillText(dream.e,M+112,M-122);X.globalAlpha=1}
  if(thought&&now<thought.u&&mode==='idle'&&!scene){X.fillStyle='rgba(255,255,255,.18)';[[M+50,M-50,7],[M+72,M-78,11]].forEach(([x,y,r])=>{X.beginPath();X.arc(x,y,r,0,7);X.fill()});X.beginPath();X.arc(M+112,M-124,44,0,7);X.fill();X.font='44px system-ui';X.textAlign='center';X.textBaseline='middle';X.fillText(thought.e,M+112,M-122)}
- if(wx==='hot'&&['idle','focus'].includes(mode)&&!spec){const cy=M+gy*40+BODY.y;X.fillStyle='#111';X.strokeStyle='#333';X.lineWidth=6;for(const sd of[-1,1]){const cx=M+sd*86+gx*44;rr(cx-68,cy-62,136,124,34);X.fill();X.stroke();X.fillStyle='rgba(255,255,255,.35)';X.beginPath();X.moveTo(cx-40,cy-30);X.lineTo(cx-20,cy-30);X.lineTo(cx-48,cy+10);X.lineTo(cx-56,cy);X.fill();X.fillStyle='#111'}X.fillRect(M-22+gx*44,cy-30,44,10)}
+ if(wx==='hot'&&['idle','focus'].includes(mode)&&!spec){const cy=M+faceP(0).y+BODY.y;X.fillStyle='#111';X.strokeStyle='#333';X.lineWidth=6;for(const sd of[-1,1]){const q=faceP(sd*86),cx=M+q.x;BL.onBall(X,q,cx,cy,()=>{rr(cx-68,cy-62,136,124,34);X.fill();X.stroke();X.fillStyle='rgba(255,255,255,.35)';X.beginPath();X.moveTo(cx-40,cy-30);X.lineTo(cx-20,cy-30);X.lineTo(cx-48,cy+10);X.lineTo(cx-56,cy);X.fill();X.fillStyle='#111'})}X.fillRect(M-22+faceP(0).x,cy-30,44,10)}
  if(wx==='rain'){X.strokeStyle='rgba(121,200,255,.55)';X.lineWidth=3;for(const p of parts)if(p.k==='r'){X.beginPath();X.moveTo(p.x,p.y);X.lineTo(p.x-4,p.y+16);X.stroke()}}
  if(covered){X.fillStyle='rgba(0,0,0,.92)';X.fillRect(0,0,S,S)}
  for(const p of parts){if(p.k==='r')continue;X.globalAlpha=Math.max(0,Math.min(1,p.l));X.fillStyle=p.c;if(p.k==='h')heart(p.x,p.y,p.s);else if(p.k==='z'){X.font=`700 ${p.s}px Rubik`;X.fillText('z',p.x,p.y)}else if(p.k==='ha'){X.font=`700 ${p.s}px Rubik`;X.textAlign='center';X.fillText(p.t||'חח',p.x,p.y)}else X.fillRect(p.x,p.y,p.s,p.s*.6)}
@@ -692,7 +695,7 @@ function update(dt){if(typeof nbUpdate==='function')nbUpdate(dt);
    if(mscan.k%4===0&&now>tmpU)tmp(pick(['skeptic','confused','skeptic']),R(500,900));if(mscan.i===mscan.fav&&Math.random()<.5&&now>tmpU)tmp('happy',500)}
   mscan.a=-Math.PI/2+mscan.i*2*Math.PI/n;tgx=Math.cos(mscan.a)*1.15;tgy=Math.sin(mscan.a)*1.05}
  else if(mode==='focus'){if(now>nextSac){tgx=R(-.15,.15);tgy=.25;nextSac=now+R(2500,6000)}}
- else if(now>nextSac){if(Math.random()<.5){tgx=0;tgy=0}else{tgx=R(-.55,.55);tgy=R(-.25,.3)}if(mode==='idle'&&Math.random()<.06)hop(R(5,9));if(mode==='idle'&&now>tmpU&&Math.random()<.16)tmp(pick(['happy','happy','happy','skeptic','mischief']),R(1800,3000));nextSac=now+R(2200,6000)}
+ else if(now>nextSac){if(Math.random()<.5){tgx=0;tgy=0}else{tgx=R(-.7,.7);tgy=R(-.25,.3)}if(mode==='idle'&&Math.random()<.06)hop(R(5,9));if(mode==='idle'&&now>tmpU&&Math.random()<.16)tmp(pick(['happy','happy','happy','skeptic','mischief']),R(1800,3000));nextSac=now+R(2200,6000)}
  {BL.stepGaze(GZ,tgx+STG.drift[0],tgy+STG.drift[1],dt);BL.stepLids(GZ,E,STG.clock.t,dt);gx=GZ.x;gy=GZ.y;gvx=GZ.vx;gvy=GZ.vy;jx=GZ.jx;jy=GZ.jy;jvx=GZ.jvx;jvy=GZ.jvy}
  {// liquid merge (Gal): when the eyes travel fast the trailing eye flows into the leading one, then they split with a bounce
   // Gal: never merge on normal gaze moves in the middle; only a fast move that also shrinks toward a side, or a blob moment
@@ -760,7 +763,7 @@ function emoShape(T){const t={...T},L=Math.min(1,emo.laugh);
  return t}
 const emoBob=()=>-Math.abs(Math.sin(now/75))*12*Math.min(1,emo.laugh);
 const emoWob=()=>Math.sin(now/95)*.9*emo.wobble;
-function drawBlush(){if(emo.blush<.03)return;const s=lay.s;X.fillStyle=`rgba(255,120,160,${.5*Math.min(1,emo.blush)})`;for(const sd of[-1,1]){X.beginPath();X.ellipse(M+lay.x+(sd*96+gx*44)*s,M+lay.y+(gy*40+E.h*.62)*s+BODY.y,30*s,13*s,0,0,7);X.fill()}}
+function drawBlush(){if(emo.blush<.03)return;const s=lay.s;X.fillStyle=`rgba(255,120,160,${.5*Math.min(1,emo.blush)})`;for(const sd of[-1,1]){X.beginPath();const q=faceP(sd*96);X.ellipse(M+lay.x+q.x*s,M+lay.y+(q.y+E.h*.62)*s+BODY.y,30*s*q.m[0],13*s,0,0,7);X.fill()}}
 /* extra small habits */
 Object.assign(HAB,{
  hum(){busyU=now+3200;tmp('happy',3000);emo.content=.6;say('<b>מזמזם</b> לעצמו מנגינה');[523,587,659,587,784].forEach((f,i)=>setTimeout(()=>{tone(f,f,.28,'triangle',.05);parts.push({k:'ha',t:'♪',x:M+R(40,120),y:M-40,vx:R(5,25),vy:-60,l:1.4,s:30,c:'#9ff3e1'})},i*420))},
@@ -897,7 +900,7 @@ function habit(n){if(poop&&!n){nextHabit=now+8000;return}if(!gate(2,'habit')){ne
 function wake(why){mode='idle';ret='idle';if(!present){present=true;try{$('bPres')&&$('bPres').classList.toggle('on',false)}catch(e){}}awaySince=now;tmp('sleepy',900);seq([[900,()=>{tmp('surprised',300);hop(18)}],[300,()=>tmp('happy',1200)],[900,()=>blobGo('switch')]]);say(why);syncBtns()}
 function lookAt(x,y){gzx=(x-M)/150;gzy=(y-M)/140;gzU=now+1300}
 function showCard(c){if(c){if(c.t)c.t=noEmo(c.t);if(c.s)c.s=noEmo(c.s)}enter('card');card=c;if(!c.y)setTimeout(()=>{if(card===c&&mode==='card')back()},c.ms||4500)}
-function eyeHit(x,y){for(const side of[-1,1]){const cx=M+(side*86+gx*44),cy=M+gy*40;if(Math.abs(x-cx)<E.w/2+6&&Math.abs(y-cy)<E.h/2+6)return side<0?0:1}return -1}
+function eyeHit(x,y){for(const side of[-1,1]){const q=faceP(side*86),cx=M+q.x,cy=M+q.y;if(Math.abs(x-cx)<E.w/2*q.m[0]+12&&Math.abs(y-cy)<E.h/2+6)return side<0?0:1}return -1}
 let lastBT=0,chatU=0;function busyAny(){return isBusy()||!!fb||!!runHome||!!robDemo||now<chatU}
 /* while the owner talks/types or the buddy thinks/answers: no random habits, blob tricks or ambient antics */
 function chatHold(ms){chatU=Math.max(chatU,now+ms);busyU=Math.max(busyU,now+ms);nextHabit=Math.max(nextHabit,now+ms+4000)}
@@ -1271,7 +1274,7 @@ function faintWake(how){if(!faint||now-faint.t0<1200)return;setTimeout(()=>tmp('
     setTimeout(()=>{emo.grump=0;emo.laugh=.9;tmp('happy',1500);toastS('חחח… טוב, היה מצחיק 😆',1800)},2400)}else{emo.laugh=.5;tmp('happy',1200);toastS('אה… זה שוב את/ה 😅',1600)}}]]);
  say(`התעורר (${how}) <b>מבולבל</b>: מסתכל לצדדים ושואל מה קרה. לפעמים מתעצבן ושואל אם דגדגת אותו למוות, ואז צוחק.`)}
 let mouthE=null,mouthEA=0;function smile(k='smile',ms=2200){mouthE={k,u:now+ms}}
-function drawMouthE(){const on=mouthE&&now<mouthE.u&&mouthA<.05&&!faint&&mode!=='sleep';mouthEA+=((on?1:0)-mouthEA)*BM.damp(60,STG.clock.dt);if(mouthEA<.03)return;const k=mouthE.k,s=lay.s,a=mouthEA,x=M+lay.x+gx*44*s,y=M+lay.y+(gy*40+E.h*.5+28)*s+BODY.y;
+function drawMouthE(){const on=mouthE&&now<mouthE.u&&mouthA<.05&&!faint&&mode!=='sleep';mouthEA+=((on?1:0)-mouthEA)*BM.damp(60,STG.clock.dt);if(mouthEA<.03)return;const k=mouthE.k,s=lay.s,a=mouthEA,x=M+lay.x+faceP(0).x*s,y=M+lay.y+(faceP(0).y+E.h*.5+28)*s+BODY.y;
  X.save();X.globalAlpha=a;X.strokeStyle=eyeCol;X.fillStyle='#120608';X.lineWidth=6*s;X.lineCap='round';
  if(k==='smile'){X.beginPath();X.arc(x,y-20*s,42*s,.2*Math.PI,.8*Math.PI);X.stroke()}
  else if(k==='grin'){X.beginPath();X.moveTo(x-46*s,y-8*s);X.quadraticCurveTo(x,y+42*s,x+46*s,y-8*s);X.closePath();X.fill();X.stroke()}
@@ -1280,10 +1283,10 @@ function drawMouthE(){const on=mouthE&&now<mouthE.u&&mouthA<.05&&!faint&&mode!==
  else if(k==='talk'){/* lips follow the audio level: a small line when quiet, round when loud */const L=STG.audio.level;X.beginPath();X.ellipse(x,y+2*s,(15-4*L)*s,(1.5+15*L)*s,0,0,7);X.fill();X.stroke()}
  else if(k==='smirk'){X.beginPath();X.moveTo(x-30*s,y);X.quadraticCurveTo(x+8*s,y+16*s,x+36*s,y-14*s);X.stroke()}
  X.restore()}
-function drawMouth(){if(rdOn())return;drawMouthE();if(mouthA<.03||faint)return;const s=lay.s,k=mouthA,o=.45+.55*Math.abs(Math.sin(now/75)),w=62*s*k,h=(14+30*o*Math.min(1,emo.laugh+.2))*s*k,x=M+lay.x+gx*44*s,y=M+lay.y+(gy*40+E.h*.5+30)*s+BODY.y+emoBob()*s;
+function drawMouth(){if(rdOn())return;drawMouthE();if(mouthA<.03||faint)return;const s=lay.s,k=mouthA,o=.45+.55*Math.abs(Math.sin(now/75)),w=62*s*k,h=(14+30*o*Math.min(1,emo.laugh+.2))*s*k,x=M+lay.x+faceP(0).x*s,y=M+lay.y+(faceP(0).y+E.h*.5+30)*s+BODY.y+emoBob()*s;
  X.save();X.beginPath();X.moveTo(x-w/2,y);X.quadraticCurveTo(x,y-h*.25,x+w/2,y);X.quadraticCurveTo(x+w/2,y+h,x,y+h);X.quadraticCurveTo(x-w/2,y+h,x-w/2,y);X.closePath();
  X.fillStyle='#120608';X.fill();X.lineWidth=5*s;X.strokeStyle=eyeCol;X.stroke();X.restore()}
-function drawSweat(){if(sweatA>.04){const s=lay.s;X.fillStyle=`rgba(140,210,255,${.85*Math.min(1,sweatA)})`;for(const sd of[-1,1])for(let i=0;i<2;i++){const p=((now/1000)*.7+i*.5+(sd>0?.25:0))%1;drop(M+lay.x+(sd*(150+i*14)+gx*44)*s,M+lay.y+(-60+p*130)*s+BODY.y,(16+i*4)*s*Math.min(1,sweatA))}}
+function drawSweat(){if(sweatA>.04){const s=lay.s;X.fillStyle=`rgba(140,210,255,${.85*Math.min(1,sweatA)})`;for(const sd of[-1,1])for(let i=0;i<2;i++){const p=((now/1000)*.7+i*.5+(sd>0?.25:0))%1;drop(M+lay.x+(sd*(150+i*14)+faceP(0).x*.6)*s,M+lay.y+(-60+p*130)*s+BODY.y,(16+i*4)*s*Math.min(1,sweatA))}}
  if(redA>.04){const g=X.createRadialGradient(M,M,60,M,M,M);g.addColorStop(0,`rgba(255,40,40,${.22*redA})`);g.addColorStop(1,'rgba(255,40,40,0)');X.fillStyle=g;X.fillRect(0,0,S,S)}
  if(faint){X.fillStyle='#ffd34d';for(let i=0;i<3;i++){const a=now/500+i*2.1;X.font='26px system-ui';X.textAlign='center';X.fillText('⭐',M+lay.x+Math.cos(a)*120,M-120+Math.sin(a)*22+BODY.y)}}}
 
@@ -1859,13 +1862,13 @@ function rrc(c,x,y,w,h,r){c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rec
 function hc(c,x,y,s){c.beginPath();c.moveTo(x,y+s*.35);c.bezierCurveTo(x-s*.7,y-s*.1,x-s*.35,y-s*.65,x,y-s*.25);c.bezierCurveTo(x+s*.35,y-s*.65,x+s*.7,y-s*.1,x,y+s*.35);c.fill()}
 function drawPair(c,a,px,py){const s=a.s,bl=a.bl>0?Math.sin(Math.min(1,(now-a.bl)/170)*Math.PI):0,L=BL.layout(a.st);
  c.fillStyle=a.col;c.strokeStyle=a.col;c.lineWidth=12*s;c.lineCap='round';c.lineJoin='round';
- for(const[dx,dy,kk]of BL.eyeLayout(a.st)){const sd=dx<0?-1:1,w=96*s*L.w*kk,h=118*s*L.h*kk*(1-bl*.92),cx=px+dx*s+a.gx*30*s,cy=py+dy*s+a.gy*28*s;
+ for(const[dx,dy,kk]of BL.eyeLayout(a.st)){const sd=dx<0?-1:1,w=96*s*L.w*kk,h=118*s*L.h*kk*(1-bl*.92),bp=BL.ball(dx,dy,a.gx*.8,a.gy*.8),cx=px+bp.x*s,cy=py+bp.y*s;c.save();c.translate(cx,cy);c.transform(...bp.m,0,0);c.translate(-cx,-cy);
   c.fillStyle=a.col;c.strokeStyle=a.col;
   if(a.e==='happy'){c.beginPath();c.arc(cx,cy+22*s,Math.min(w,100*s)*.42,Math.PI*1.1,Math.PI*1.9);c.stroke()}
   else if(a.e==='sq'){c.beginPath();c.moveTo(cx+sd*24*s,cy-26*s);c.lineTo(cx-sd*20*s,cy);c.lineTo(cx+sd*24*s,cy+26*s);c.stroke()}
   else if(a.e==='love')hc(c,cx,cy+8*s,Math.min(w,110*s)*1.2);
-  else{const k=a.e==='sur'?1.2:1;c.save();BL.fullEye(c,a.st,cx,cy,w*k,h*k*1.08,40*s,{lid:a.e==='mis'?{top:.3,tilt:.45,bot:.16}:a.e==='sur'?{top:0,tilt:0,bot:0}:0,col:a.col,gx:a.gx,gy:a.gy,side:sd,t:now/1000,sparkle:a===A.me&&sparkle,lashes:a===A.me&&lashes,pupil:a===A.me&&pupils});c.restore();
-}}}
+  else{const k=a.e==='sur'?1.2:1;c.save();BL.fullEye(c,a.st,cx,cy,w*k,h*k*1.08,40*s,{lid:a.e==='mis'?{top:.3,tilt:.45,bot:.16}:a.e==='sur'?{top:0,tilt:0,bot:0}:0,col:a.col,gx:a.gx,gy:a.gy,side:sd,t:now/1000,sparkle:a===A.me&&sparkle,lashes:a===A.me&&lashes,pupil:a===A.me&&pupils});c.restore()}
+  c.restore()}}
 function bob(a){return a.tw&&Math.abs(a.tw.t.x-a.tw.f.x)>.3&&now-a.tw.t0<a.tw.d?-Math.abs(Math.sin(now/85))*16*a.s:0}
 function drawWorld(c,wx){
  const sph=stayPhase();if(stay&&!sph&&(HOME[stay.host]===wx||HOME[stay.guest]===wx)){drawStay(c,wx);return}
