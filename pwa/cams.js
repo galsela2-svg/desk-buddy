@@ -72,6 +72,14 @@ const okPic=vid=>vid.videoWidth>0&&vid.currentTime>0.2&&!vid.error;
 const mse=()=>!!window.MediaSource;
 const apple=/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)&&!/Chrome|CriOS|Android/.test(navigator.userAgent)||/iPhone|iPad|iPod/.test(navigator.userAgent);
 const nativeHls=vid=>(apple||!mse())&&!!vid.canPlayType('application/vnd.apple.mpegurl');
+/* Gal 2026-12-24: frames arrived but were all black. Ask the camera's own switches; privacy mode = black picture */
+async function camState(id,n){const v=V;let d;try{d=await call({op:'camstatus',id})}catch(e){return}if(!v||n!==v.n)return;
+  if(!d||!d.ok){v.stx='status: '+(d&&(d.msg||d.err)||'?');return}
+  const st=d.st||{};const keys=['basic_private','basic_indicator','basic_flip','basic_osd','motion_switch','record_switch','sd_status','wireless_awake','basic_nightvision','ipc_work_mode','wireless_electricity'];
+  v.stx='status: '+keys.filter(k=>k in st).map(k=>k.replace(/^basic_/,'')+'='+st[k]).join(' ')+' ('+Object.keys(st).length+')';
+  if(st.basic_private===true){const b=el('button','position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);padding:14px 24px;border-radius:99px;border:0;background:#9ff3e1;color:#09080d;font-size:17px;font-weight:700','המצלמה במצב פרטיות. לכבות אותו?');
+    v.st.textContent='';b.onclick=async()=>{b.disabled=true;b.textContent='מכבה...';try{const r=await call({op:'camprivacy',id});if(!r.ok)throw 0;b.remove();setTimeout(()=>{if(V&&V.on&&V.id===id)play(id)},3000)}catch(e){b.textContent='לא הצלחתי. אפשר לכבות באפליקציית Smart Life.'}};
+    v.vid.parentNode.append(b);v.priv=b}}
 function bright(vid){try{const c=document.createElement('canvas');c.width=32;c.height=18;const x=c.getContext('2d');x.drawImage(vid,0,0,32,18);const d=x.getImageData(0,0,32,18).data;let s=0;for(let i=0;i<d.length;i+=4)s+=d[i]+d[i+1]+d[i+2];return Math.round(s/(d.length/4)/3)}catch(e){return'n/a '+(e.name||'')}}
 function report(kind,diag,msg){const v=V;if(!v)return;const vid=v.vid;let hs='?';try{hs=window.MediaSource&&MediaSource.isTypeSupported('video/mp4;codecs="hvc1.1.6.L93.B0"')?'yes':'no'}catch(e){}
   const r={kind,ver:VER,ua:navigator.userAgent.slice(0,160),ms:Date.now()-(v.t0||Date.now()),diag:(diag||[]).filter(x=>!/^src:/.test(x)).map(x=>String(x).replace(/https?:\/\/\S+/g,'<url>')).slice(0,20),
@@ -79,7 +87,7 @@ function report(kind,diag,msg){const v=V;if(!v)return;const vid=v.vid;let hs='?'
     w:vid.videoWidth,h:vid.videoHeight,rs:vid.readyState,ns:vid.networkState,t:Math.round(vid.currentTime*10)/10,paused:vid.paused,err:vid.error?vid.error.code+' '+(vid.error.message||''):'',
     bright:vid.videoWidth?bright(vid):'',hevc:hs,
     q:(()=>{try{const q=vid.getVideoPlaybackQuality&&vid.getVideoPlaybackQuality();return q?q.totalVideoFrames+'/'+q.droppedVideoFrames:''}catch(e){return''}})()};
-  try{v.info.textContent='v'+VER+' | '+kind+' '+r.ms+'ms | '+(r.codec||'?')+(r.acodec?'+'+r.acodec:'')+' | '+r.w+'x'+r.h+' | bright '+r.bright+' | frames '+r.q+' | t '+r.t+(r.paused?' paused':'')+' | rs'+r.rs+' | h265 '+r.hevc+(r.err?' | err '+r.err:'')+(r.lastErr?' | '+r.lastErr:'')+' | '+r.ev.slice(0,8).join(' ');v.info.style.display=''}catch(e){}
+  try{v.info.textContent='v'+VER+' | '+kind+' '+r.ms+'ms | '+(r.codec||'?')+(r.acodec?'+'+r.acodec:'')+' | '+r.w+'x'+r.h+' | bright '+r.bright+' | frames '+r.q+' | t '+r.t+(r.paused?' paused':'')+' | rs'+r.rs+' | h265 '+r.hevc+(r.err?' | err '+r.err:'')+(r.lastErr?' | '+r.lastErr:'')+(v.stx?' | '+v.stx:'')+' | '+r.ev.slice(0,8).join(' ');v.info.style.display=''}catch(e){}
 }
 /* Gal 2026-12-24: "loads a long time and then doesn't work". After a failure, look at what Tuya actually sends, so a screenshot says why */
 async function probe(relay,diag){const get=async u=>{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),12000);try{const r=await fetch(u,{signal:ac.signal,cache:'no-store'});return r}finally{clearTimeout(t)}};
@@ -111,11 +119,13 @@ async function play(id){const v=build(),c=CAMS.find(x=>x.id===id)||{id,name:'מ�
   if(n!==v.n)return;if(!d.ok){fail(why(d));return}
   const diag=[];try{diag.push('src: '+new URL(d.url).host)}catch(e){}diag.push('player: '+(nativeHls(v.vid)?'native':'hls.js'));
   const L=[['ישיר',d.url,15000],['דרך השרת',d.relay,25000]].filter(x=>x[1]);
-  v.codec='';v.acodec='';v.lastErr='';v.fatal=0;v.ev=[];v.t0=Date.now();
+  v.codec='';v.acodec='';v.lastErr='';v.fatal=0;v.stx='';if(v.priv){v.priv.remove();v.priv=null}v.ev=[];v.t0=Date.now();
   for(const[nm,u,tm]of L){try{await attach(u,tm);if(n!==v.n){stop();return}
       /* connected: wait for a real picture (H.265 cameras can play sound with a black picture) */
       for(let i=0;i<16&&!okPic(v.vid)&&!v.fatal&&!v.vid.error;i++){await new Promise(z=>setTimeout(z,500));if(n!==v.n)return}
-      if(okPic(v.vid)){diag.push(nm==='ישיר'?'direct: picture':'relay: picture');setTimeout(()=>{if(n===v.n)report('ok',diag)},5000);return}
+      if(okPic(v.vid)){diag.push(nm==='ישיר'?'direct: picture':'relay: picture');setTimeout(()=>{if(n===v.n){report('ok',diag);camState(id,n)}},5000);
+        /* keep the technical line fresh for half a minute (brightness, frames, time) */
+        let k=0;const iv=setInterval(()=>{if(n!==v.n||++k>10){clearInterval(iv);return}report('live',diag)},3000);return}
       diag.push(nm==='ישיר'?'direct: no picture':'relay: no picture');diag.push('video codec: '+(v.codec||'?')+(v.acodec?'  audio: '+v.acodec:''));if(v.lastErr)diag.push('hls: '+v.lastErr);
       try{diag.push('h265 support: '+(window.MediaSource&&MediaSource.isTypeSupported('video/mp4;codecs="hvc1.1.6.L93.B0"')?'yes':'no'))}catch(_){}
       stop();fail('יש חיבור למצלמה, אבל התמונה לא מגיעה. צלם לי את המסך הזה.',diag);return}catch(e){if(n!==v.n)return;diag.push((nm==='ישיר'?'direct':'relay')+': '+(e.message||e));stop();v.st.textContent=nm==='ישיר'?'מנסה דרך השרת...':'בודק מה קרה...'}}
