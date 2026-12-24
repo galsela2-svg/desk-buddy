@@ -31,7 +31,7 @@ let unlocked=false;function unlockIOS(){if(unlocked)return;unlocked=true;try{if(
 try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}
 ['pointerdown','touchend','keydown'].forEach(ev=>document.addEventListener(ev,()=>{unlockIOS();ac()},{passive:true}));
 let AC=null;const ac=()=>{if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC};
-function quiet(){if(window.__scrOff)return true;const c=cfg();if(c.sound===false)return true;try{if(inMeeting())return true}catch(e){}if(!c.quiet)return false;const n=new Date(),m=n.getHours()*60+n.getMinutes(),p=s=>{const[a,b]=String(s||'').split(':').map(Number);return a*60+(b||0)};const a=p(c.quietFrom||'22:00'),b=p(c.quietTo||'07:00');return a<b?m>=a&&m<b:m>=a||m<b}
+function quiet(){if(window.__scrOff)return true;const c=cfg();if(c.sound===false)return true;if(!c.quiet)return false;const n=new Date(),m=n.getHours()*60+n.getMinutes(),p=s=>{const[a,b]=String(s||'').split(':').map(Number);return a*60+(b||0)};const a=p(c.quietFrom||'22:00'),b=p(c.quietTo||'07:00');return a<b?m>=a&&m<b:m>=a||m<b}
 /* how loud he is right now -> the buddy's mouth and body (sim 'level'). Only for sound we make ourselves (creature voice, Gemini voice);
    Google and phone voices can't be measured, there the buddy makes up a speech rhythm by himself. */
 let LVA=null,LVT=0;function lvTap(node,A){try{if(!LVA||LVA.context!==A){LVA=A.createAnalyser();LVA.fftSize=1024}node.connect(LVA);clearInterval(LVT);const b=new Float32Array(LVA.fftSize);let q=0;
@@ -412,17 +412,16 @@ function presence(Q){if(/^(?:הגעתי|אני פה|אני כאן|הגעתי ל�
 /* Clawd: mood and quiet follow the calendar (through the Google bridge) */
 let CAL={at:0,ev:[]},calSaid={};
 async function calEvents(force){if(!XC.gUrl)return null;if(!force&&Date.now()-CAL.at<5*6e4)return CAL.ev;try{const j=await gcall('events',{hours:24});if(j&&Array.isArray(j.events)){CAL={at:Date.now(),ev:j.events};try{const d0=new Date();d0.setHours(8,0,0,0);const span=(945-480)*6e4;sim('meets',{t:j.events.map(e=>(e.s-d0)/span).filter(x=>x>=0&&x<=1),ev:(()=>{const m0=new Date();m0.setHours(0,0,0,0);const dm=t=>Math.round((t-m0)/6e4);return j.events.filter(e=>!e.all&&dm(e.s)<1440&&dm(e.e)>0).map(e=>[Math.max(0,dm(e.s)),Math.min(1440,dm(e.e)),e.t||'',calCol(e.c)])})()})}catch(_){}return CAL.ev}}catch(e){}return CAL.at?CAL.ev:null}
-const inMeeting=()=>{const n=Date.now();return(CAL.ev||[]).find(e=>e.s<=n&&e.e>n)};
-async function calTick(){const ev=await calEvents();if(!ev)return;const n=Date.now(),cur=inMeeting();
- if(cur&&!calSaid['in'+cur.s]){calSaid['in'+cur.s]=1;sim('mood',{mood:'focused'})}
- const nx=ev.find(e=>e.s>n&&e.s-n<=5.5*6e4);if(nx&&!calSaid['soon'+nx.s]&&!cur){calSaid['soon'+nx.s]=1;sim('remind',{text:`${nx.t} בעוד ${Math.max(1,Math.round((nx.s-n)/6e4))} דקות`,ms:7000});speak(pick([`${nx.t} עוד ${Math.max(1,Math.round((nx.s-n)/6e4))} דקות. ${g('מוכן','מוכנה')}?`,`פססט! ${nx.t} מתחיל עוד רגע.`]))}}
+/* Gal 2026-12-24: a running meeting does not silence him or hold anything back */
+async function calTick(){const ev=await calEvents();if(!ev)return;const n=Date.now();
+ const nx=ev.find(e=>e.s>n&&e.s-n<=5.5*6e4);if(nx&&!calSaid['soon'+nx.s]){calSaid['soon'+nx.s]=1;sim('remind',{text:`${nx.t} בעוד ${Math.max(1,Math.round((nx.s-n)/6e4))} דקות`,ms:7000});speak(pick([`${nx.t} עוד ${Math.max(1,Math.round((nx.s-n)/6e4))} דקות. ${g('מוכן','מוכנה')}?`,`פססט! ${nx.t} מתחיל עוד רגע.`]))}}
 /* Open-LLM-VTuber: [mood] tags inside a reply change the face per sentence */
 const MOODS='happy|excited|glee|sad|worried|surprised|awe|love|mischief|suspicious|annoyed|unimpressed|frustrated|scared|furious|focused|neutral';
 function beats(t){const re=new RegExp('\\[('+MOODS+')\\]\\s*','g'),B=[];let clean='',last=0,m;while((m=re.exec(t))){clean+=t.slice(last,m.index);B.push({pos:clean.length,mood:m[1]});last=re.lastIndex}clean+=t.slice(last);clean=clean.replace(/\[[a-z]+\]\s*/g,'').trim();return{clean,B:B.map(b=>({f:clean.length?b.pos/clean.length:0,mood:b.mood}))}}
 function playBeats(B,text){const ms=Math.min(9000,1300+text.length*(V.style==='voice'?85:65));B.forEach((b,i)=>setTimeout(()=>sim('mood',{mood:b.mood}),i===0&&b.f<.05?0:Math.round(b.f*ms)))}
 /* Moshi: tiny listening nods (and a very soft "mm") while you talk */
 let bcT=null,bcLast=0;function backchannel(words){clearTimeout(bcT);if(words<4)return;bcT=setTimeout(()=>{if(!turn||Date.now()-bcLast<3500)return;bcLast=Date.now();sim('nod');if(V.bc!==false&&V.style!=='text')hum()},650)}
-function hum(){const A=ac();if(!A||quiet()||inMeeting())return;const t=A.currentTime+.02,o=A.createOscillator(),gn=A.createGain(),f=190*V.pitch;o.type='sine';o.frequency.setValueAtTime(f,t);o.frequency.linearRampToValueAtTime(f*1.12,t+.12);o.frequency.linearRampToValueAtTime(f*.95,t+.26);gn.gain.setValueAtTime(0,t);gn.gain.linearRampToValueAtTime(.035,t+.04);gn.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(gn).connect(A.destination);o.start(t);o.stop(t+.32)}
+function hum(){const A=ac();if(!A||quiet())return;const t=A.currentTime+.02,o=A.createOscillator(),gn=A.createGain(),f=190*V.pitch;o.type='sine';o.frequency.setValueAtTime(f,t);o.frequency.linearRampToValueAtTime(f*1.12,t+.12);o.frequency.linearRampToValueAtTime(f*.95,t+.26);gn.gain.setValueAtTime(0,t);gn.gain.linearRampToValueAtTime(.035,t+.04);gn.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(gn).connect(A.destination);o.start(t);o.stop(t+.32)}
 /* Willow: instant "got it" chirp when you stop talking */
 function chirp(){const A=ac();if(!A||quiet()||V.style==='text')return;const t=A.currentTime+.01;[0,.07].forEach((d,i)=>{const o=A.createOscillator(),gn=A.createGain(),f=520*V.pitch*(i?1.25:1);o.type='sine';o.frequency.setValueAtTime(f,t+d);gn.gain.setValueAtTime(0,t+d);gn.gain.linearRampToValueAtTime(.04,t+d+.015);gn.gain.exponentialRampToValueAtTime(.001,t+d+.09);o.connect(gn).connect(A.destination);o.start(t+d);o.stop(t+d+.1)})}
 /* Pipecat / RealtimeVoiceChat: wait longer when the sentence sounds unfinished */
@@ -875,8 +874,8 @@ async function journal(force){const d=new Date(),wk=d.getFullYear()+'-'+Math.cei
 async function photoAsk(file){if(!file)return;if(!V.key){bubble('s','להבנת תמונות צריך מפתח Gemini בהגדרות.');return}bubble('me','[תמונה]');sim('think');
  const b64=await new Promise(ok=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1280/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.8).split(',')[1])};im.src=URL.createObjectURL(file)});
  const r=await aiTools('הנה תמונה. תגיד בקצרה מה יש בה, ואם יש בה משהו לעשות (תאריך, תשלום, משימה, אירוע, מתכון) תעשה את זה עם הכלים או תציע.',{mimeType:'image/jpeg',data:b64});const say=r&&r.say||'לא הצלחתי להבין את התמונה.';MEM.log.push({q:'[תמונה]',a:say,at:Date.now()});saveM();speak(say)}
-/* 17. smart do-not-disturb: during meetings and focus, friends' messages wait quietly */
-let dndOn=null;function dndTick(){const on=!!(inMeeting()||(window.BuddyApp&&window.__focusUntil>Date.now()));if(on!==dndOn){dndOn=on;sim('dnd',{on:on?1:0})}}
+/* 17. smart do-not-disturb: during focus (not meetings, Gal 2026-12-24), friends' messages wait quietly */
+let dndOn=null;function dndTick(){const on=!!(window.BuddyApp&&window.__focusUntil>Date.now());if(on!==dndOn){dndOn=on;sim('dnd',{on:on?1:0})}}
 /* home commands: Alexa routines through Voice Monkey, or Home Assistant */
 /* home phrase parser (Gal 2026-12-12): "כבה את המזגן בסלון" matches row "תכבה את המזגן בסלון" */
 function homeParse(t){t=String(t||'');const act=/(?:^|\s)(?:ת?כבה|ת?כבי|כיבוי|ת?סגור|ת?סגרי|off)(?=\s|$)/i.test(t)?'off':/(?:^|\s)(?:ת?דליק|ת?דליקי|הדלק|הדלקה|ת?פעיל|ת?פעילי|הפעל|on)(?=\s|$)/i.test(t)?'on':'';
