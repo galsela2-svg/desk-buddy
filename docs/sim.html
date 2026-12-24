@@ -250,7 +250,7 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 </details></section>
 </main>
 <script src="motion.js?v=20261224a"></script>
-<script src="look.js?v=20261224f"></script>
+<script src="look.js?v=20261224m"></script>
 <script src="figure.js?v=20261224a"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
@@ -259,9 +259,9 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <script src="jelly.js?v=20261224a"></script>
 <script src="noodle.js?v=20261224a"></script>
 <script src="news.js?v=20261224a"></script>
-<script src="eyegames.js?v=20261224f"></script>
-<script src="games.js?v=20261224f"></script>
-<script src="scenes.js?v=20261224f"></script>
+<script src="eyegames.js?v=20261224m"></script>
+<script src="games.js?v=20261224m"></script>
+<script src="scenes.js?v=20261224m"></script>
 <script src="side.js?v=20261224a"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
@@ -660,7 +660,7 @@ function draw(){thkTick();
   const an=ang(clkMin());if(!(GH&&GH.now))thDraw('now',M+Math.cos(an)*222,M+Math.sin(an)*222,()=>{X.fillStyle='#fff';X.beginPath();X.arc(M+Math.cos(an)*222,M+Math.sin(an)*222,5,0,7);X.fill()})}
  malTick();thStep();{const a=ang(eodMin());thDraw('eod',M+Math.cos(a)*216,M+Math.sin(a)*216,drawEod)}if(!thHold('pack'))drawPack();drawPokes();
  if(mode==='five'){const p=Math.max(0,(fiveEnd-now)/6000);X.lineWidth=8;X.strokeStyle='#ffd34d';X.beginPath();X.arc(M,M,222,-Math.PI/2,-Math.PI/2+p*2*Math.PI);X.stroke()}
- drawAura();malRing();
+ drawAura();malRing();if(rmBareOn()&&mode!=='remote'&&!fb)rmRing(M,M,M-15,.8);
  if(!['menu','mood','home','sched','picker','snap','info','news','otp','qpick','qto','msg','remote'].includes(mode)&&!(mode==='card'&&card&&card.pack)&&!fb&&!robDemo&&MAL.a<.3)drawTops();
  if(bday&&topBig('bday')){X.save();X.translate(M+gx*12+150,130+lay.y*.15);X.rotate(.4);X.scale(.6,.6);X.fillStyle='#ff6fae';X.beginPath();X.moveTo(0,-30);X.lineTo(-42,62);X.lineTo(42,62);X.fill();
   X.fillStyle='#ffd34d';for(let i=0;i<3;i++){X.beginPath();X.arc(-14+i*14,10+i*16,6,0,7);X.fill()}X.beginPath();X.arc(0,-32,11,0,7);X.fill();X.restore()}
@@ -979,7 +979,7 @@ function tap(x,y){if(BLB){if(BLB.p==='hide'){toastS('מצאת אותי!',1400);s
   msgRead();back();msg=null;envOpen=null;tmp('happy',900);say('סגרת את ההודעה והיא סומנה כנקראה. החלקה שמאלה מראה הודעות קודמות.');return}
  if(mode==='hist'){back();say('סגרת את ההיסטוריה.');return}
  if(mode==='info'){back();return}
- if(mode==='remote'){rmTap(x,y);return}if(mode==='idle'&&SPR&&SPR.playing&&!malHold()&&(rmHidden()||y>M+140)){/* Gal 2026-12-14: tap on the song = big buttons */rmHide(false);RMH.det=null;if(rmPref()==='off')RMH.force=SPR.id;if(!busyAny()){mode='remote';RMH.t0=now}return}
+ if(mode==='remote'){rmTap(x,y);return}if(mode==='idle'&&SPR&&SPR.playing&&!malHold()&&(rmHidden()||y>M+140)){if(rmView()==='bare')rmNextView();/* Gal 2026-12-14: tap on the song = big buttons */rmHide(false);RMH.det=null;if(rmPref()==='off')RMH.force=SPR.id;if(!busyAny()){mode='remote';RMH.t0=now}return}
  if(mode==='sched'){back();return}if(mode==='idle'&&schedHit(x,y)){openSched();return}if(mode==='home'){homeTap(x,y);return}if(mode==='news'){newsTap();return}if(mode==='otp'){otpTap();return}
  if(mode==='qpick'||mode==='qto'){qTap(x,y);return}
  if(mode==='idle'&&poopTap(x,y))return;
@@ -2635,9 +2635,9 @@ let TALKDBG=null;
   if(rtl){logo(c,W-10,H/2,9);c.textAlign='right';c.fillText(txt,W-26,H/2+1)}else{logo(c,10,H/2,9);c.textAlign='left';c.fillText(txt,26,H/2+1)}S.strip={k:S.src+S.title+S.artist,c:cv,txt,rtl};return cv}
  L2.strip=musStrip;
  const SBX=M-128,SBY=M-128;/* Gal: a stop button always on screen while music plays (radio or Spotify) */
- function drawStop(){const S=L2.mus;if(!S||mode!=='idle')return;const c=X,a=Math.min(1,(now-S.t0)/600)*.9,col=S.src==='radio'?'255,176,64':'30,215,96';c.save();c.globalAlpha=a;c.fillStyle='rgba(20,18,26,.85)';c.strokeStyle=`rgba(${col},.9)`;c.lineWidth=2.5;c.shadowColor=`rgba(${col},.5)`;c.shadowBlur=8;c.beginPath();c.arc(SBX,SBY,19,0,7);c.fill();c.stroke();c.shadowBlur=0;c.fillStyle='#fff';c.beginPath();c.roundRect?c.roundRect(SBX-6.5,SBY-6.5,13,13,2.5):c.rect(SBX-6.5,SBY-6.5,13,13);c.fill();c.restore()}
+ function drawStop(){const S=L2.mus;if(!S||mode!=='idle'||rmBareOn())return;const c=X,a=Math.min(1,(now-S.t0)/600)*.9,col=S.src==='radio'?'255,176,64':'30,215,96';c.save();c.globalAlpha=a;c.fillStyle='rgba(20,18,26,.85)';c.strokeStyle=`rgba(${col},.9)`;c.lineWidth=2.5;c.shadowColor=`rgba(${col},.5)`;c.shadowBlur=8;c.beginPath();c.arc(SBX,SBY,19,0,7);c.fill();c.stroke();c.shadowBlur=0;c.fillStyle='#fff';c.beginPath();c.roundRect?c.roundRect(SBX-6.5,SBY-6.5,13,13,2.5):c.rect(SBX-6.5,SBY-6.5,13,13);c.fill();c.restore()}
  {const _ts=tap;tap=function(x,y){if(L2.mus&&mode==='idle'&&!fb&&!stay&&Math.hypot(x-SBX,y-SBY)<32){const was=L2.mus;L2.mus=null;toHost({buddy:'radio',k:'stop',src:was.src||'spotify'});tmp('happy',1200);hop(8);return}return _ts.apply(this,arguments)}}
- function drawMus(){const S=L2.mus;if(!S||hid('song')||mode==='sleep'||mode==='remote')return;if(malHold()&&(rmHidden()||rmView()==='bare'))return;const e=now-S.t0,a=Math.min(1,e/600),cv=musStrip(S),W=cv.width,H=cv.height,r=M-44,c=X;
+ function drawMus(){const S=L2.mus;if(!S||hid('song')||mode==='sleep'||mode==='remote'||rmBareOn())return;if(malHold()&&(rmHidden()||rmView()==='bare'))return;const e=now-S.t0,a=Math.min(1,e/600),cv=musStrip(S),W=cv.width,H=cv.height,r=M-44,c=X;
   c.save();c.globalAlpha=a*.9;for(let x=0;x<W;x+=2){const th=Math.PI/2+(W/2-x-1)/r;c.save();c.translate(M+Math.cos(th)*r,M+Math.sin(th)*r);c.rotate(th-Math.PI/2);c.drawImage(cv,x,0,2,H,-1,-H/2,2.4,H);c.restore()}c.restore()}
  // Gal: quiet mode shows a small plaster where a mouth would be, until swiped down again
  // Gal: quiet mode = small red dot at the upper side of the screen with a muted-speaker icon
@@ -2752,7 +2752,10 @@ const rmPref=()=>{try{const v=(JSON.parse(localStorage.getItem('buddyCfg1')||'{}
 const rmDet=()=>RMH.det!=null?RMH.det:rmPref()==='full';
 /* Gal 2026-12-21: the remote stays the way he left it, also for the next song and the next time music starts: closed stays closed (buddyRmHide1), open comes back in the last view (buddyRmView1) */
 const rmHidden=()=>{try{return localStorage.getItem('buddyRmHide1')==='1'}catch(_){return false}},rmHide=h=>{try{h?localStorage.setItem('buddyRmHide1','1'):localStorage.removeItem('buddyRmHide1')}catch(_){}};
-const rmWant=()=>!!(SPR&&(rmPref()!=='off'||RMH.force===SPR.id)&&!rmHidden()&&!malHold());
+/* Gal 2026-12-24: the hidden view ('bare') is the normal screen (schedule etc., a bit lower) with only the song progress ring at the very rim,
+   not a remote mode; so a song change no longer flashes the song line and top marks */
+function rmBareOn(){try{return!!SPR&&SPR.playing&&rmView()==='bare'&&!rmHidden()}catch(_){return false}}
+const rmWant=()=>!!(SPR&&(rmPref()!=='off'||RMH.force===SPR.id)&&!rmHidden()&&!malHold()&&rmView()!=='bare');
 setInterval(()=>{try{if(mode==='remote'&&!rmWant()){back();return}/* Gal 2026-12-14: music playing wakes him up, so the song shows */if(mode==='sleep'&&rmWant()&&SPR.playing&&!busyAny()&&!stay){wake('המוזיקה <b>העירה</b> אותו.');return}if(mode==='idle'&&rmWant()&&now>(RMH.brkU||0)&&!BLB&&!busyAny()&&!fb&&!stay&&!scene&&!poop){mode='remote';RMH.t0=now;tmp('glee',900);hop(10)}
  /* Gal 2026-12-14: during a song he sometimes leaves the buttons for a walk around the screen, or turns into the figure for a little dance; then the buttons come back */
  if(mode==='remote'&&SPR&&SPR.playing){if(!RMH.nb)RMH.nb=now+R(25000,45000);if(now>RMH.nb&&now-uT>15000&&!busyAny()&&!stay&&!scene){RMH.nb=now+R(40000,80000);back();RMH.brkU=now+3000;
@@ -2760,7 +2763,7 @@ setInterval(()=>{try{if(mode==='remote'&&!rmWant()){back();return}/* Gal 2026-12
 window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent===window)return;if(/^https?:$/.test(location.protocol)&&e.origin!==location.origin)return;const d=e.data;if(d&&d.buddy==='voice'&&d.k==='spl'&&Array.isArray(d.L)){SPLE=d.err||'';SPL=[...SPL0,...d.L.filter(x=>x&&x.uri&&!/:collection$/.test(x.uri)&&x.uri!==SPL0[1].uri).slice(0,8).map(x=>({n:String(x.n||'').slice(0,40),img:/^https:\/\//.test(String(x.img||''))?String(x.img):'',uri:String(x.uri)}))];return}if(!d||d.buddy!=='voice'||d.k!=='spr')return;
  if(d.err==='premium')return;/* Gal 2026-12-20: has Premium; never show that message */if(d.err){const et=d.err==='scope'?'בשביל הלב מחברים מחדש את ספוטיפיי בהגדרות':d.err==='nosp'?'ספוטיפיי לא מחובר':'ספוטיפיי לא ענה, נסה שוב';if(SPR&&RMH.p&&RMH.p.k==='like'&&now-RMH.p.t<8000&&SPR.liked!==-1)SPR.liked=SPR.liked===1?0:1;/* failed: heart back as it was */
   if(mode==='remote'){RMH.err={t:et,u:now+3200}}else toastS(et,2600);tmp('sad',900);return}
- if(d.off){SPR=null;return}
+ if(d.off){/* Gal 2026-12-24: between songs Spotify briefly reports nothing; wait 4 s before dropping the remote, so it doesn't flash the normal screen */const s0=SPR;setTimeout(()=>{if(SPR===s0)SPR=null},4000);return}
  const nw=!SPR||SPR.id!==d.id,tn=Date.now(),ts=+d.ts&&Math.abs(tn-d.ts)<6e4?+d.ts:tn,keepL=!nw&&RMH.p&&RMH.p.k==='like'&&now-RMH.p.t<6000,keepS=!nw&&RMH.p&&RMH.p.k==='shuf'&&now-RMH.p.t<5000;SPR={id:String(d.id||''),title:String(d.title||'').slice(0,60),artist:String(d.artist||'').slice(0,60),playing:!!d.playing,liked:keepL?SPR.liked:+d.liked,shuf:keepS?SPR.shuf:d.shuf==null&&SPR?SPR.shuf:!!d.shuf,prog:Math.max(0,+d.prog||0),dur:Math.max(0,+d.dur||0),at:ts};if(nw){RMH.det=null;RMH.pv=null}});
 /* Gal 2026-12-19: ring around play/pause = how much of the song has played (full ring = 100%). Position from Spotify, runs on between polls */
 const rmProg=()=>{if(!SPR||!SPR.dur)return-1;return Math.max(0,Math.min(1,(SPR.prog+(SPR.playing?Date.now()-SPR.at:0))/SPR.dur))};
@@ -2892,7 +2895,7 @@ function drawMeetHi(x,live,c){const n=Date.now(),sz={s:18,m:22,l:27}[c.mtgHiSize
  const d1=live?'עכשיו':mins<=1?'מתחילה עוד רגע':'בעוד '+mins+' דק׳',d2='⁦'+hmT(x.s)+'–'+hmT(x.e)+'⁩',pulse=st==='pulse'?.5+.5*Math.sin(now/380):1;
  X.save();if(st!=='plain'){const w=Math.min(2*half,Math.max(200,sz*13)),h=sz*2.55;X.globalAlpha=.9;X.fillStyle=`rgba(${calRGB(col)||'159,208,255'},${.14+.12*pulse})`;X.strokeStyle=`rgba(${calRGB(col)||'159,208,255'},${.45+.4*pulse})`;X.lineWidth=2;X.beginPath();X.roundRect(M-w/2,y-sz*.95,w,h,h/2);X.fill();X.stroke()}
  X.globalAlpha=1;const w=line1(x.t,y,sz,live?'#ffc46b':'#fff',Math.min(2*half-30,330));calDot(x.c,y,w,5);X.globalAlpha=.85;line1(d1+' · '+d2,y+sz*1.05,Math.round(sz*.62),st==='plain'?col:'#d8e6ff',Math.min(2*half-20,300));X.restore()}
-/* Gal 2026-12-14: next meeting goes below the top marks and the tomorrow-birthday line, never on them */const nextY=()=>{try{if(clkOn())return topStack().next;if(store.topOff)return 62;if(arcOn()&&arcText().length&&!tomBdText())return 72+arcShift()*1.2;if(tomBdText())return bdY()+40;const TL=topItems(),nb=TL.filter(i=>topBig(i.key)).length;if(nb)return 64+nb*32+6;return TL.length?96:62}catch(_){return 62}};
+/* Gal 2026-12-14: next meeting goes below the top marks and the tomorrow-birthday line, never on them */const nextY=()=>(rmBareOn()?16:0)+nextY0(),nextY0=()=>{try{if(clkOn())return topStack().next;if(store.topOff)return 62;if(arcOn()&&arcText().length&&!tomBdText())return 72+arcShift()*1.2;if(tomBdText())return bdY()+40;const TL=topItems(),nb=TL.filter(i=>topBig(i.key)).length;if(nb)return 64+nb*32+6;return TL.length?96:62}catch(_){return 62}};
 function schedHit(x,y){const ny=nextY();return!!(SCHED||SCHERR)&&y>ny-22&&y<ny+40&&Math.abs(x-M)<130}
 function openSched(){if(free())ret=mode;mode='sched';schedU=now+30000;SCHS=-1;tmp('focus',600);hop(6);say('<b>הלוז שלך</b>: היום ומחר. נגיעה או החלקה סוגרות.');
  try{const V=window.parent!==window&&window.parent.BuddyVoice;if(V&&V.sched)V.sched(true)}catch(_){}}
@@ -3021,7 +3024,7 @@ const SIT=(()=>{if(!window.BuddyScenes||!RB||!RB.add)return null;
  const ON={clk:[()=>clkOn()&&!(now<sentU||HEARD&&now-HEARD.at<14000),'השעון לא על המסך עכשיו'],next:[()=>nextOn(),'שורת הפגישה הבאה לא על המסך עכשיו'],song:[()=>!!MUSN()&&mode==='idle','אין שיר על המסך עכשיו'],up:[()=>upA().length>0,'אין קשת של פגישה שעוד לא הייתה'],up2:[()=>upA().length>1,'צריך שתי קשתות של פגישות'],past:[()=>H.arcs().some(a=>a.past),'אין קשת של פגישה שעברה'],three:[()=>H.arcs().length>2,'צריך שלוש קשתות על הטבעת'],top:[()=>clkOn()&&arcOn()&&arcText().length>0,'אין כיתוב למעלה עכשיו'],two:[()=>H.arcs().length>1,'צריך שתי קשתות על הטבעת'],arc:[()=>H.arcs().length>0,'אין קשתות על הטבעת עכשיו'],now:[()=>showCal,'הטבעת לא על המסך עכשיו'],eod:[eodOn,'נקודת סוף היום לא על המסך עכשיו'],pack:[()=>!!packOn(),'אין חבילה על המסך עכשיו'],rain:[()=>wx==='rain','לא יורד גשם על המסך עכשיו'],msg:[()=>!!MSGT,'אין הודעה שנקראה']};
  const NEED={};for(const[n,l]of Object.entries({clk:'knock hypno topstretch hang picture tightrope protest wipe weight colon domino digits tidy search blow pillow seat polish bump minute',next:'nextsit scroll tightrope protest tidy limbo near',song:'float newsong stage surf mic dj eq karaoke',up:'shove sword slide hoop swing rope boomerang bow near chameleon glasses tramp rubber stamp',up2:'brows',past:'ember salute dust',two:'xylo harp scan coaster spin',arc:'rail wheel dj',now:'race oops torch bowl ball yoyo dog bow pong marble taste laser pupil',eod:'love reach binoc fish',pack:'packpeek packpong drum lift guard shake xray magnet',rain:'drops',msg:'plane',three:'ladder',top:'topstretch wipe'}))for(const k of l.split(' '))(NEED[k]=NEED[k]||[]).push(ON[n]);
  const lack=k=>{const q=(NEED[k]||[]).find(q=>!q[0]());return q?q[1]:''};
- const RECENT=[],games=()=>{const L=Object.keys(NEED).filter(k=>!['digits','tidy','search','plane','newsong'].includes(k)),n=clkMin(),x=up1();if(eodMin()-n<120)L.push('binoc','fish');if(x&&mLeft(x)<=180)L.push('near');else L.splice(L.indexOf('near'),1);L.push(...songGames,...songGames,'xray','magnet','shake','drops','drops');return L},songGames=['surf','mic','dj','eq','karaoke','float','stage'];
+ const RECENT=[],games=()=>{const L=Object.keys(NEED).filter(k=>!['digits','tidy','search','plane','newsong'].includes(k)),n=clkMin(),x=up1();if(eodMin()-n<120)L.push('binoc','fish');if(x&&mLeft(x)<=180)L.push('near');else L.splice(L.indexOf('near'),1);L.push(...(rmBareOn()?[]:[...songGames,...songGames]),'xray','magnet','shake','drops','drops');return L},songGames=['surf','mic','dj','eq','karaoke','float','stage'];
  /* his own random ones, about two in five of his habits */
  const pool=()=>{const n=clkMin(),L=['tidy','tidy','hammock','light','fog','laundry','search','search','yoga','climb','digits','digits'];if(n>=705&&n<=840&&!did('sandwich',dk()))L.push('sandwich','sandwich','sandwich','sandwich');if(n>=780||n<540)L.push('book','book');if(H.today().length)L.push('tape');L.push(...games());return L.filter(k=>!RECENT.includes(k)&&!lack(k))};
  {const h0=habit;habit=function(n){if(!n&&free()&&!meetNow()&&Math.random()<.48&&!(curHol()&&curHol().k==='mem')){const k=pick(pool());if(k==='minute'){/* starts a few seconds before the minute really changes */RECENT.push(k);pend.push({k,at:Date.now(),wait:(114000-Date.now()%60000)%60000});nextHabit=now+R(8000,15000);return}if(gate(2,'sit:'+k)&&play(k)){RECENT.push(k);if(RECENT.length>14)RECENT.shift();if(k==='sandwich')mark('sandwich',dk());lastS=now;nextHabit=now+FB_d(k)+R(26000,50000);return}}return h0(n)}}
