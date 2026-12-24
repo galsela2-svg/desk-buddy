@@ -53,7 +53,7 @@ function build(){if(V)return V;
   x.onclick=close;mute.onclick=()=>{vid.muted=!vid.muted;mute.textContent=vid.muted?'🔇':'🔊';if(!vid.muted)vid.play().catch(()=>{})};
   again.onclick=()=>V.id&&play(V.id);
   /* Gal 2026-12-24: LIVE showed over a black picture. LIVE only once a real frame has a size */
-  const pic=()=>{if(vid.videoWidth>0){st.textContent='';live.style.display='';again.style.display='none'}};['playing','resize','timeupdate','loadeddata'].forEach(k=>vid.addEventListener(k,pic));
+  const pic=()=>{if(okPic(vid)){st.textContent='';live.style.display='';again.style.display='none'}};['playing','resize','timeupdate','loadeddata'].forEach(k=>vid.addEventListener(k,pic));
   vid.addEventListener('waiting',()=>{if(V&&V.on)st.textContent='טוען...'});
   addEventListener('keydown',e=>{if(e.key==='Escape'&&V&&V.on)close()});
   document.addEventListener('visibilitychange',()=>{if(!V||!V.on)return;if(document.hidden)stop();else if(V.id)play(V.id)});
@@ -65,6 +65,13 @@ function fail(t,diag){const v=V;if(diag)report('fail',diag,t);stop();v.st.textCo
   if(diag&&diag.length){v.dg.textContent=diag.join('\n');v.dg.style.display=''}}
 /* Gal 2026-12-24 ("looks exactly the same"): every try writes a one-line technical summary at the bottom
    of the video (version, codec, size, brightness, frames, player events), so one photo of the screen tells what happened */
+/* a real picture = size known, time moving, no decoder error (Android Chrome reported 1920x1080 with 0 frames) */
+const okPic=vid=>vid.videoWidth>0&&vid.currentTime>0.2&&!vid.error;
+/* Gal 2026-12-24: Android Chrome now says it plays HLS itself, but its own player can't read the camera's H.265 stream
+   (DEMUXER_ERROR_COULD_NOT_PARSE). So hls.js everywhere except Apple devices, whose own player reads H.265 fine */
+const mse=()=>!!window.MediaSource;
+const apple=/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)&&!/Chrome|CriOS|Android/.test(navigator.userAgent)||/iPhone|iPad|iPod/.test(navigator.userAgent);
+const nativeHls=vid=>(apple||!mse())&&!!vid.canPlayType('application/vnd.apple.mpegurl');
 function bright(vid){try{const c=document.createElement('canvas');c.width=32;c.height=18;const x=c.getContext('2d');x.drawImage(vid,0,0,32,18);const d=x.getImageData(0,0,32,18).data;let s=0;for(let i=0;i<d.length;i+=4)s+=d[i]+d[i+1]+d[i+2];return Math.round(s/(d.length/4)/3)}catch(e){return'n/a '+(e.name||'')}}
 function report(kind,diag,msg){const v=V;if(!v)return;const vid=v.vid;let hs='?';try{hs=window.MediaSource&&MediaSource.isTypeSupported('video/mp4;codecs="hvc1.1.6.L93.B0"')?'yes':'no'}catch(e){}
   const r={kind,ver:VER,ua:navigator.userAgent.slice(0,160),ms:Date.now()-(v.t0||Date.now()),diag:(diag||[]).filter(x=>!/^src:/.test(x)).map(x=>String(x).replace(/https?:\/\/\S+/g,'<url>')).slice(0,20),
@@ -85,7 +92,7 @@ async function probe(relay,diag){const get=async u=>{const ac=new AbortControlle
     else if(txt.length<400)diag.push(txt.replace(/https?:\/\/[^\s"]+/g,'<url>').slice(0,300))}
   catch(e){diag.push('probe: '+(e.name==='AbortError'?'no answer in 12 s':e.message))}}
 async function attach(url,tmo){tmo=tmo||25000;const v=V,vid=v.vid,n=v.n;
-  if(vid.canPlayType('application/vnd.apple.mpegurl')){return new Promise((ok,no)=>{const off=()=>{vid.removeEventListener('playing',y);vid.removeEventListener('error',z);clearTimeout(t)};
+  if(nativeHls(vid)||(!window.Hls&&!mse())){return new Promise((ok,no)=>{const off=()=>{vid.removeEventListener('playing',y);vid.removeEventListener('error',z);clearTimeout(t)};
     const y=()=>{off();ok()},z=()=>{const er=vid.error;off();no(new Error('media '+(er?er.code+' '+(er.message||''):'')))},t=setTimeout(()=>{off();no(new Error('slow '+vid.readyState+'/'+vid.networkState))},tmo);
     vid.addEventListener('playing',y);vid.addEventListener('error',z);vid.src=url;vid.play().catch(()=>{})})}
   const Hls=await hlsLib();if(!Hls||!Hls.isSupported())throw new Error('nohls');if(n!==v.n)return;
@@ -102,13 +109,13 @@ async function play(id){const v=build(),c=CAMS.find(x=>x.id===id)||{id,name:'מ�
   v.name.textContent=c.name;chips();stop();v.again.style.display='none';v.dg.style.display='none';v.info.style.display='none';v.st.textContent='מתחבר ל'+c.name+'...';
   let d;try{d=await call({op:'camstream',id})}catch(e){if(n===v.n)fail(e.message||'אין חיבור לשרת');return}
   if(n!==v.n)return;if(!d.ok){fail(why(d));return}
-  const diag=[];try{diag.push('src: '+new URL(d.url).host)}catch(e){}diag.push('player: '+(v.vid.canPlayType('application/vnd.apple.mpegurl')?'Safari':'hls.js'));
+  const diag=[];try{diag.push('src: '+new URL(d.url).host)}catch(e){}diag.push('player: '+(nativeHls(v.vid)?'native':'hls.js'));
   const L=[['ישיר',d.url,15000],['דרך השרת',d.relay,25000]].filter(x=>x[1]);
   v.codec='';v.acodec='';v.lastErr='';v.fatal=0;v.ev=[];v.t0=Date.now();
   for(const[nm,u,tm]of L){try{await attach(u,tm);if(n!==v.n){stop();return}
       /* connected: wait for a real picture (H.265 cameras can play sound with a black picture) */
-      for(let i=0;i<16&&v.vid.videoWidth===0&&!v.fatal;i++){await new Promise(z=>setTimeout(z,500));if(n!==v.n)return}
-      if(v.vid.videoWidth>0){diag.push(nm==='ישיר'?'direct: picture':'relay: picture');setTimeout(()=>{if(n===v.n)report('ok',diag)},5000);return}
+      for(let i=0;i<16&&!okPic(v.vid)&&!v.fatal&&!v.vid.error;i++){await new Promise(z=>setTimeout(z,500));if(n!==v.n)return}
+      if(okPic(v.vid)){diag.push(nm==='ישיר'?'direct: picture':'relay: picture');setTimeout(()=>{if(n===v.n)report('ok',diag)},5000);return}
       diag.push(nm==='ישיר'?'direct: no picture':'relay: no picture');diag.push('video codec: '+(v.codec||'?')+(v.acodec?'  audio: '+v.acodec:''));if(v.lastErr)diag.push('hls: '+v.lastErr);
       try{diag.push('h265 support: '+(window.MediaSource&&MediaSource.isTypeSupported('video/mp4;codecs="hvc1.1.6.L93.B0"')?'yes':'no'))}catch(_){}
       stop();fail('יש חיבור למצלמה, אבל התמונה לא מגיעה. צלם לי את המסך הזה.',diag);return}catch(e){if(n!==v.n)return;diag.push((nm==='ישיר'?'direct':'relay')+': '+(e.message||e));stop();v.st.textContent=nm==='ישיר'?'מנסה דרך השרת...':'בודק מה קרה...'}}
