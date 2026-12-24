@@ -250,7 +250,7 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 </details></section>
 </main>
 <script src="motion.js?v=20261224a"></script>
-<script src="look.js?v=20261224e"></script>
+<script src="look.js?v=20261224f"></script>
 <script src="figure.js?v=20261224a"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
@@ -259,9 +259,9 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <script src="jelly.js?v=20261224a"></script>
 <script src="noodle.js?v=20261224a"></script>
 <script src="news.js?v=20261224a"></script>
-<script src="eyegames.js?v=20261224e"></script>
-<script src="games.js?v=20261224e"></script>
-<script src="scenes.js?v=20261224e"></script>
+<script src="eyegames.js?v=20261224f"></script>
+<script src="games.js?v=20261224f"></script>
+<script src="scenes.js?v=20261224f"></script>
 <script src="side.js?v=20261224a"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
@@ -862,7 +862,7 @@ function thStep(){const dt=STG.clock.dt;if(!dt)return;for(const k in TH){if(TH[k
   if(!q&&!o.tr&&!(BLB&&BLB.k===k)&&Math.abs(o.x)+Math.abs(o.y)<.05&&Math.abs(o.r)<.002&&Math.hypot(o.vx,o.vy)<1)delete TH[k]}}
 let thLast=[0,0];
 /* draws f moved by the thing's offset; px,py = the point it turns around */
-function thDraw(k,px,py,f){const o=TH[k];if(!o)return f();X.save();X.translate(px+o.x,py+o.y);X.rotate(o.r);X.translate(-px,-py);f();X.restore()}
+function thDraw(k,px,py,f){const o=TH[k];if(!o)return f();X.save();X.translate(px+o.x,py+o.y);X.rotate(o.r);X.translate(-px,-py);if(o.sy&&o.sy!==1&&now-o.fx<60)X.scale(1,o.sy);/* pulled down from the rim */f();X.restore()}
 function packOn(){return PACKS.length&&bcfg().packSign!==false&&mode==='idle'&&!fb&&!scene&&!robDemo&&!busyAny()&&MAL.a<.3}
 function packHit(x,y){return packOn()&&Math.hypot(x-packBase()[0]-(TH.pack?TH.pack.x:0),y-packBase()[1]-(TH.pack?TH.pack.y:0))<30}
 /* packages that wait at the same place open together, with all their numbers */
@@ -2853,10 +2853,10 @@ function drawNext(){if(hid('next')||mode!=='idle'||fb||robDemo||scene||busyAny()
  /* Gal 2026-12-20: from 15 minutes before the next meeting, it is shown bigger with its details (settings: mtgHi, mtgHiSize, mtgHiStyle) */
  if(c.mtgHi!==false&&x.s-n<=15*6e4&&n-x.s<5*6e4){drawMeetHi(x,live,c);return}nextLine(x,nextY())}
 /* the normal line, at height y0 (also for him while he straightens it) */
-function nextLine(x,y0){const n=Date.now(),live=x.s<=n;
+function nextLine(x,y0,hold){const n=Date.now(),live=x.s<=n;
  /* Gal 2026-12-20: now and then the line rotates to the meetings after it today */
  const ups=SCHED.filter(e=>e!==x&&e.s>x.s&&e.s<dayEnd(1));let y=x,pre='',al=.82;
- if(ups.length){const P=13000,ph=n%P,cyc=Math.floor(n/P);if(ph>9000){y=ups[cyc%ups.length];pre='אחר כך: '}al=.82*Math.max(0,Math.min(1,ph/350,Math.abs(ph-9000)/350,(P-ph)/350))}
+ if(ups.length){const P=13000,ph=hold?4000:n%P,cyc=Math.floor(n/P);if(ph>9000){y=ups[cyc%ups.length];pre='אחר כך: '}al=.82*Math.max(0,Math.min(1,ph/350,Math.abs(ph-9000)/350,(P-ph)/350))}
  const t=y===x&&live?'עכשיו: '+x.t:pre+'⁦'+hmT(y.s)+'⁩ '+y.t;X.save();X.globalAlpha=al;/* Gal 2026-12-20: up to two lines instead of cutting the title *//* Gal 2026-12-22: bigger (was 15px, too small) and still wraps to a second line */const col=y===x&&live?'#ffc46b':(y.c||'#9fd0ff'),FS=21,L2=wrap2(t,FS,270);if(L2.length<2){const w=line1(t,y0,FS,col,280);calDot(y.c,y0,w,5)}else{line1(L2[0],y0,FS,col,290);line1(L2[1],y0+FS+5,FS,col,300)}X.restore()}
 function wrap2(t,size,maxW){X.font=`500 ${size}px Rubik,system-ui`;if(X.measureText(t).width<=maxW)return[t];const w=t.split(' ');let a='';for(let i=0;i<w.length;i++){const c=a?a+' '+w[i]:w[i];if(X.measureText(c).width>maxW&&a)return[a,w.slice(i).join(' ')];a=c}return[t]}
 /* Gal 2026-12-21: 15 min before a meeting (only calendars picked in mtgAlCals) its title is written big in the middle, Pikoro shrinks to the side and looks at it,
@@ -2938,9 +2938,9 @@ const SIT=(()=>{if(!window.BuddyScenes||!RB||!RB.add)return null;
   nowA:()=>ang(clkMin()),eod:()=>{const l=Math.max(1,Math.round(eodMin()-clkMin()));return{a:ang(eodMin()),c:'#'+hexRGB(bcfg().eodCol,'255,179,71').split(',').map(v=>(+v|0).toString(16).padStart(2,'0')).join(''),left:l===1?'עוד דקה':'עוד '+inDur(l)}},
   gap:()=>{const x=up1(),d=x?new Date(x.s):null;return x?{a:ang(d.getHours()*60+d.getMinutes()),t:'יש לך '+inDur(mLeft(x))+' עד \u2066'+hmT(x.s)+'\u2069'}:{a:ang(clkMin()+90),t:'אין פגישות. הכול פנוי!'}},
   clkH:()=>({y:topStack().clk,on:clkOn()}),nextI:()=>{const x=schedNext();const y=fb?topStack().next:nextY();return x?{y,t:'\u2066'+hmT(x.s)+'\u2069 '+x.t,c:x.c||'#9fd0ff',on:nextOn()}:{y:nextY(),t:'',c:'#9fd0ff',on:false}},packXY:()=>{const p=packBase();return{x:p[0],y:p[1],on:!!packOn()}},
-  shift:(k,x,y,r)=>{const o=thOf(k);o.fx=now;o.x=x;o.y=y;if(r!=null)o.r=r;o.vx=o.vy=0},signAt:()=>[M+138,M-92],bday:()=>FBDT[0]?FBDT[0].n:'חבר',
+  shift:(k,x,y,r,sy)=>{const o=thOf(k);o.sy=sy||1;o.fx=now;o.x=x;o.y=y;if(r!=null)o.r=r;o.vx=o.vy=0},signAt:()=>[M+138,M-92],bday:()=>FBDT[0]?FBDT[0].n:'חבר',
   arcs:()=>{/* the arcs exactly as the ring shows them now */if(!showCal)return[];const ln=[],n=clkMin();return MEET.slice().sort((p,q)=>p[0]-q[0]||q[1]-p[1]).map(([a,b,t,c])=>{let k=ln.findIndex(e=>e<=a);if(k<0){k=ln.length;ln.push(b)}else ln[k]=b;k=Math.min(k,5);const c6='#'+(c||'120,200,255').split(',').map(v=>(+v|0).toString(16).padStart(2,'0')).join('');return{k:a+'|'+b+'|'+k,mid:(ang(a)+(b-a)/720*Math.PI),da:(b-a)/360*Math.PI,R:222-k*10,c:c6,t:t||'',past:b<n}})},
-  wx:()=>RWX.d||{T:wx==='cold'?9:29},mus:MUSN,msg:()=>MSGT,packDraw:(c,x,y,r)=>packIcon(c,x,y,r||0),nextDraw:(c,y)=>{const x=schedNext();if(x){c.save();c.translate(-M,-y);nextLine(x,y);c.restore()}},
+  wx:()=>RWX.d||{T:wx==='cold'?9:29},mus:MUSN,msg:()=>MSGT,packDraw:(c,x,y,r)=>packIcon(c,x,y,r||0),nextDraw:(c,y)=>{const x=schedNext();if(x){c.save();c.translate(-M,-y);nextLine(x,y,1);c.restore()}},topDraw:()=>drawTopArc(),
   /* the song line as it is drawn at the bottom: th(x) angle and at(x,h) screen place of a column, h px towards the middle; draw(c,f) draws it, f(x) lifts (h) or skips a column */
   strip:()=>{const S=MUSN(),cv=window.__L2.strip(S),W=cv.width,HH=cv.height,r=M-44,th=x=>Math.PI/2+(W/2-x)/r,at=(x,h)=>[M+Math.cos(th(x))*(r-h),M+Math.sin(th(x))*(r-h)];
    const c0=document.createElement('canvas').getContext('2d');c0.font='600 19px Rubik,system-ui,sans-serif';const w=s=>c0.measureText(s).width,{txt,rtl}=S.strip,T=S.title.length<txt.length?S.title:txt,span=(i,j)=>{const a=w(txt.slice(0,i)),b=w(txt.slice(0,j));return rtl?{a:W-26-b,b:W-26-a}:{a:26+a,b:26+b}};
@@ -2983,7 +2983,7 @@ const SIT=(()=>{if(!window.BuddyScenes||!RB||!RB.add)return null;
  const free=()=>mode==='idle'&&!robDemo&&!bodyV&&present&&!busyAny()&&!scene&&!stay&&!EYS&&!BLB&&!petting&&!covered&&!poop&&!FOG&&!malHold()&&now>busyU&&!(toast&&now<toast.u)&&now-uT>2500;
  const meetNow=()=>SCHED?SCHED.find(q=>q.s<=Date.now()&&q.e>Date.now()&&q.e-q.s<=6*36e5)||null:null;
  function due(){const n=clkMin(),t=Date.now(),d=new Date(),x=up1(),mt=meetNow(),W=RWX.d,morning=n>=360&&n<660,c=bcfg();
-  if(pend.length){const p=pend[0];if(t-p.at>12e4||p.k==='minute'&&t>p.at+p.wait+3500)pend.shift();else if(t>=p.at+(p.wait||0))return[p.k,null,null,p]}
+  if(pend.length){const p=pend[0];if(t-p.at>12e4||p.k==='minute'&&t>p.at+p.wait+3500||p.k==='newsong'&&t>p.at+25e3)pend.shift();else if(t>=p.at+(p.wait||0))return[p.k,null,null,p]}
   if(c.eodOn!==false&&n>=eodMin()&&n<eodMin()+25&&!did('close',dk()))return['close','close',dk()];
   if(mt&&!SGN.on)return['signUp',null,null];if(!mt&&SGN.on)return['signDown',null,null];
   if(mt)return null; /* during a meeting: quiet */
@@ -2999,7 +2999,7 @@ const SIT=(()=>{if(!window.BuddyScenes||!RB||!RB.add)return null;
   return null}
  /* real events are spread out: at least 70 s between two of them, except direct answers (task done, package collected, AC on) and the meeting sign */
  let lastS=-1e9,wxWas=wx,upT=performance.now();
- function tick(){if(wxWas==='rain'&&wx&&wx!=='rain'&&simT<0)pend.push({k:'cloud',at:Date.now()});wxWas=wx;pollTasks();if(!free())return;const D=due();if(!D)return;
+ let SONGT='',SONGU=-1e9;function tick(){{const s=MUSN(),k=s?s.title+'|'+s.artist:'';if(k&&k!==SONGT&&now-SONGU>24e4){SONGU=now;pend.push({k:'newsong',at:Date.now(),wait:2500})}if(k)SONGT=k}/* a new song: he reads its name, at most every 4 minutes */if(wxWas==='rain'&&wx&&wx!=='rain'&&simT<0)pend.push({k:'cloud',at:Date.now()});wxWas=wx;pollTasks();if(!free())return;const D=due();if(!D)return;
   const quick=D[3]&&D[3].k!=='cloud'||D[0]==='signUp'||D[0]==='signDown'||D[0]==='close';if(!quick&&(now-lastS<70000||performance.now()-upT<25000))return;
   if(D[3]){if(D[3].task)TASK=D[3].task;if(D[3].pack)PKUP=D[3].pack}
   if(D[0]==='signUp'||D[0]==='signDown'){const on=D[0]==='signUp';if(play(D[0],{cb:()=>{}})){SGN.on=on;SGN.t=now+9000;lastS=now}return}
@@ -3018,10 +3018,10 @@ const SIT=(()=>{if(!window.BuddyScenes||!RB||!RB.add)return null;
  /* Gal 2026-12-24: he plays only with what is really on the screen right now. A game whose thing is not shown never starts, not even from the test buttons */
  const nextOn=()=>{const x=schedNext(),t=Date.now();return!!x&&mode==='idle'&&!fb&&!scene&&!robDemo&&!busyAny()&&!hid('next')&&!(bcfg().mtgHi!==false&&x.s-t<=9e5&&t-x.s<3e5)};
  const upA=()=>H.arcs().filter(a=>!a.past),eodOn=()=>{const n=clkMin();return bcfg().eodOn!==false&&n>=360&&n<eodMin()};
- const ON={clk:[()=>clkOn()&&!(now<sentU||HEARD&&now-HEARD.at<14000),'השעון לא על המסך עכשיו'],next:[()=>nextOn(),'שורת הפגישה הבאה לא על המסך עכשיו'],song:[()=>!!MUSN()&&mode==='idle','אין שיר על המסך עכשיו'],up:[()=>upA().length>0,'אין קשת של פגישה שעוד לא הייתה'],up2:[()=>upA().length>1,'צריך שתי קשתות של פגישות'],past:[()=>H.arcs().some(a=>a.past),'אין קשת של פגישה שעברה'],two:[()=>H.arcs().length>1,'צריך שתי קשתות על הטבעת'],arc:[()=>H.arcs().length>0,'אין קשתות על הטבעת עכשיו'],now:[()=>showCal,'הטבעת לא על המסך עכשיו'],eod:[eodOn,'נקודת סוף היום לא על המסך עכשיו'],pack:[()=>!!packOn(),'אין חבילה על המסך עכשיו'],rain:[()=>wx==='rain','לא יורד גשם על המסך עכשיו'],msg:[()=>!!MSGT,'אין הודעה שנקראה']};
- const NEED={};for(const[n,l]of Object.entries({clk:'weight colon domino digits tidy search blow pillow seat polish bump minute',next:'tidy limbo near',song:'surf mic dj eq karaoke',up:'sword slide hoop swing rope boomerang bow near chameleon glasses tramp rubber stamp',up2:'brows',past:'dust',two:'harp scan coaster spin',arc:'wheel dj',now:'ball yoyo dog bow pong marble taste laser pupil',eod:'binoc fish',pack:'shake xray magnet',rain:'drops',msg:'plane'}))for(const k of l.split(' '))(NEED[k]=NEED[k]||[]).push(ON[n]);
+ const ON={clk:[()=>clkOn()&&!(now<sentU||HEARD&&now-HEARD.at<14000),'השעון לא על המסך עכשיו'],next:[()=>nextOn(),'שורת הפגישה הבאה לא על המסך עכשיו'],song:[()=>!!MUSN()&&mode==='idle','אין שיר על המסך עכשיו'],up:[()=>upA().length>0,'אין קשת של פגישה שעוד לא הייתה'],up2:[()=>upA().length>1,'צריך שתי קשתות של פגישות'],past:[()=>H.arcs().some(a=>a.past),'אין קשת של פגישה שעברה'],three:[()=>H.arcs().length>2,'צריך שלוש קשתות על הטבעת'],top:[()=>clkOn()&&arcOn()&&arcText().length>0,'אין כיתוב למעלה עכשיו'],two:[()=>H.arcs().length>1,'צריך שתי קשתות על הטבעת'],arc:[()=>H.arcs().length>0,'אין קשתות על הטבעת עכשיו'],now:[()=>showCal,'הטבעת לא על המסך עכשיו'],eod:[eodOn,'נקודת סוף היום לא על המסך עכשיו'],pack:[()=>!!packOn(),'אין חבילה על המסך עכשיו'],rain:[()=>wx==='rain','לא יורד גשם על המסך עכשיו'],msg:[()=>!!MSGT,'אין הודעה שנקראה']};
+ const NEED={};for(const[n,l]of Object.entries({clk:'knock hypno topstretch hang picture tightrope protest wipe weight colon domino digits tidy search blow pillow seat polish bump minute',next:'nextsit scroll tightrope protest tidy limbo near',song:'float newsong stage surf mic dj eq karaoke',up:'shove sword slide hoop swing rope boomerang bow near chameleon glasses tramp rubber stamp',up2:'brows',past:'ember salute dust',two:'xylo harp scan coaster spin',arc:'rail wheel dj',now:'race oops torch bowl ball yoyo dog bow pong marble taste laser pupil',eod:'love reach binoc fish',pack:'packpeek packpong drum lift guard shake xray magnet',rain:'drops',msg:'plane',three:'ladder',top:'topstretch wipe'}))for(const k of l.split(' '))(NEED[k]=NEED[k]||[]).push(ON[n]);
  const lack=k=>{const q=(NEED[k]||[]).find(q=>!q[0]());return q?q[1]:''};
- const RECENT=[],games=()=>{const L=Object.keys(NEED).filter(k=>!['digits','tidy','search','plane'].includes(k)),n=clkMin(),x=up1();if(eodMin()-n<120)L.push('binoc','fish');if(x&&mLeft(x)<=180)L.push('near');else L.splice(L.indexOf('near'),1);L.push(...songGames,...songGames,'xray','magnet','shake','drops','drops');return L},songGames=['surf','mic','dj','eq','karaoke'];
+ const RECENT=[],games=()=>{const L=Object.keys(NEED).filter(k=>!['digits','tidy','search','plane','newsong'].includes(k)),n=clkMin(),x=up1();if(eodMin()-n<120)L.push('binoc','fish');if(x&&mLeft(x)<=180)L.push('near');else L.splice(L.indexOf('near'),1);L.push(...songGames,...songGames,'xray','magnet','shake','drops','drops');return L},songGames=['surf','mic','dj','eq','karaoke','float','stage'];
  /* his own random ones, about two in five of his habits */
  const pool=()=>{const n=clkMin(),L=['tidy','tidy','hammock','light','fog','laundry','search','search','yoga','climb','digits','digits'];if(n>=705&&n<=840&&!did('sandwich',dk()))L.push('sandwich','sandwich','sandwich','sandwich');if(n>=780||n<540)L.push('book','book');if(H.today().length)L.push('tape');L.push(...games());return L.filter(k=>!RECENT.includes(k)&&!lack(k))};
  {const h0=habit;habit=function(n){if(!n&&free()&&!meetNow()&&Math.random()<.48&&!(curHol()&&curHol().k==='mem')){const k=pick(pool());if(k==='minute'){/* starts a few seconds before the minute really changes */RECENT.push(k);pend.push({k,at:Date.now(),wait:(114000-Date.now()%60000)%60000});nextHabit=now+R(8000,15000);return}if(gate(2,'sit:'+k)&&play(k)){RECENT.push(k);if(RECENT.length>14)RECENT.shift();if(k==='sandwich')mark('sandwich',dk());lastS=now;nextHabit=now+FB_d(k)+R(26000,50000);return}}return h0(n)}}
