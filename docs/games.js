@@ -233,5 +233,98 @@ G.wheel={n:'רץ בטבעת כמו אוגר',d:13600,live:1,real:1,start:C=>{C.A
  under:(c,t,C)=>{const s=G.wheel.sp(t);ring(c,C,-G.wheel.an(t)*C.k,s);const v=cl((s-4)/5);if(v>0)for(let i=0;i<5;i++){const b=PI/2+.5+((i*.37+t*1.6)%1)*.8;c.save();c.globalAlpha*=v*.7;c.beginPath();c.arc(M,M,140+i*13,b,b+.22);st(c,'#fff',2.4);c.restore()}},
  over:(c,t,C)=>stars(c,C,t,pl(9.1,9.3,10.8,11.2,t)),
  ev:[...Array.from({length:12},(_,i)=>[1900+i*430-i*i*8,()=>beep(320+i*18,300,.03,.02)]),[7400,()=>beep(400,1100,.9,.025)],[8950,()=>beep(180,80,.25,.06)],[11700,()=>say(pick(['מי עצר את הגלגל?','עשיתי חמישה קילומטר','הגלגל ניצח']),1800)]]};
+/* ---------- Gal 2026-12-24, second round: 98-112 ---------- */
+const nxt=C=>{ckS(C);C.nx=H.nextI()},line=(c,y,r,x)=>at(c,M+(x||0),y,r||0,c=>H.nextDraw(c,y)),FT=y=>y-M-140;/* FT: feet at screen height y */
+/* 98. hangs on the clock and swings */
+G.hang={n:'נתלה על השעון',d:12200,live:1,real:1,start:ckS,w:t=>.34*sin((t-2)*2.6)*pl(2,3,7.6,8.4,t),
+ at:(t,C)=>{const q=pl(1.2,2,8.4,9.1,t),w=G.hang.w(t),y=FT(C.y0+178);return{x:sin(w)*120*q,y:mix(-16,y-24*(1-cos(w)),q)-(t<2?26*sin(cl((t-1.2)/.8)*PI):0),sc:.5}},
+ act:(t,C)=>{const q=pl(1.3,1.9,8.3,8.6,t),w=G.hang.w(t),c=C.cy=C.y0+7*q+3*abs(w)*q,h=s=>C.U(M+s*22,c+13+s*w*20);return pose(t,{noShadow:q>.3?1:undefined,L:mix2([.37,-.3],h(1),q),R:mix2([-.37,-.3],h(-1),q),lean:-w*.8*q,look:w*2,eyeH:t>7&&t<8.4?1.2:1,happy:t>3.4&&t<6.6||t>10,mouth:t>3&&t<7?'open':t>7&&t<8.6?'o':undefined})},
+ over:(c,t,C)=>{const y=C.cy||C.y0,r=G.hang.w(t)*.5;clk(c,C,(i,x)=>({y:y+(x-M)*r+4*damp(t-8.5,18,4),r}))},
+ ev:[[1950,()=>beep(300,500,.12,.04)],[3500,()=>say(pick(['וויייי!','נתלה על הזמן']),1700)],[7000,()=>say('איך יורדים?',1200)],[8450,()=>beep(700,250,.35,.03)],[10200,()=>say(pick(['השעון מחזיק חזק','עוד פעם? אחר כך']),1500)]]};
+/* 99. straightens the clock like a picture on a wall */
+G.picture={n:'מיישר את השעון כמו תמונה',d:12400,live:1,real:1,start:ckS,r:t=>kf([[.5,0],[1,.17],[2.4,.17],[3.2,-.13],[4.6,-.13],[5.4,.05],[6.6,.05],[7,0]],t),
+ at:t=>({x:0,y:mix(-16,-104,pl(.8,1.7,7.4,8.4,t)),sc:.46}),
+ act:(t,C)=>{const r=G.picture.r(t),a=pl(1.7,2.3,3.2,3.6,t),b=pl(3.9,4.5,5.4,5.8,t),d=pl(6.2,6.6,7,7.4,t),ck=pl(3.4,3.7,4,4.3,t)+pl(5.6,5.8,6.2,6.4,t),ok=pl(8.6,9,10.6,11,t);return pose(t,{L:mix2(mix2([.37,-.3],C.U(M+36,C.y0+12+36*r),Math.max(a,d)),[.44,-.62],ok),R:mix2([-.37,-.3],C.U(M-36,C.y0+12-36*r),b),eyeY:-.17*pl(1,1.6,8,8.6,t),tilt:.2*ck*(t<5?1:-1),eyeH:1-.35*ck,look:0,mouth:ok>.4?'smile':'flat',happy:t>9})},
+ over:(c,t,C)=>{const r=G.picture.r(t);clk(c,C,(i,x)=>({y:C.y0+(x-M)*r,r}))},
+ ev:[[1900,()=>say('זה עקום',1100)],[3150,()=>beep(620,500,.07)],[3500,()=>say('עכשיו לצד השני',1100)],[5350,()=>beep(500,620,.07)],[7000,()=>beep(620,1000,.1)],[8700,()=>say(pick(['ישר כמו סרגל','עכשיו אפשר לעבוד']),1800)]]};
+/* 100. walks on the next-meeting line like a tightrope */
+{const X=(t,C)=>C.w*kf([[1.8,-1],[3.4,-.45],[4,-.45],[5.4,.2],[6.6,.2],[8.4,1]],t),wo=t=>sin(t*3.1)*.09*pl(1.9,2.4,8.2,8.6,t)+.32*sin((t-5.4)*6.5)*pl(5.4,5.7,6.2,6.7,t),RY=(t,C)=>mix(C.nx.y,268,pl(.3,1.5,9.8,11.2,t));
+G.tightrope={n:'לוליין על שורת הפגישה',d:12600,live:1,real:1,start:C=>{nxt(C);C.w=60},
+ at:(t,C)=>{const q=pl(1.1,1.8,8.7,9.5,t),x=X(t,C),sg=5*(1-Math.pow(x/(C.w*1.6),2));return{x:x*q,y:mix(-16,FT(RY(t,C)+12+sg),q)-30*(sin(cl((t-1.1)/.7)*PI)+sin(cl((t-8.7)/.8)*PI)),sc:.44}},
+ act:(t,C)=>{const w=wo(t),q=pl(1.8,2.3,8.4,8.8,t),pn=pl(5.4,5.7,6.3,6.7,t);return pose(t,{noShadow:q>.2?1:undefined,L:mix2([.37,-.3],[.5,-.56-w*1.1],q),R:mix2([-.37,-.3],[-.5,-.56+w*1.1],q),lean:w,look:q*.6,eyeY:.12*q,eyeH:pn>.3?1.3:1,mouth:pn>.3?'o':q>.3?'flat':undefined,happy:t>9.4,hop:.015*abs(sin(t*6))*q*(1-pn)})},
+ under:(c,t,C)=>{clk(c,C);if(!C.wm){C.wm=1;C.w=Math.max(34,Math.min(112,wd(c,C.nx.t,21,500)/2-16))}const x=X(t,C),q=pl(1.8,2,8.4,8.9,t);line(c,RY(t,C)+5*q,q*(x/C.w*.035+.02*wo(t)))},
+ ev:[[1500,()=>say('לא להסתכל למטה',1400)],[5450,()=>{beep(700,300,.3,.03);say('ווואו וואו וואו',1100)}],[8800,()=>beep(500,1100,.14)],[9700,()=>say(pick(['תודה, תודה!','הגעתי לפגישה בשלום']),1900)]]}}
+/* 101. holds the next-meeting line up like a sign at a protest */
+G.protest={n:'מפגין עם שורת הפגישה',d:12200,live:1,real:1,start:nxt,on:t=>pl(1.4,2.3,9.4,10.6,t),
+ at:t=>({x:44*sin((t-2.4)*1.3)*pl(2.4,3.2,8.4,9.2,t),y:mix(-16,-10,G.protest.on(t))-6*abs(sin(t*4.2))*pl(2.6,3,8.6,9,t),sc:.5}),
+ act:(t,C)=>{const q=G.protest.on(t),b=.05*sin(t*4.2)*pl(2.6,3,8.6,9,t),y=C.ly=mix(C.nx.y,C.P(0,-1.36+b)[1],q),up=pl(1.1,1.8,10,10.9,t);C.lx=(C.P(0,0)[0]-M)*q;return pose(t,{L:mix2([.37,-.3],[.3,-1.08+b],up*q),R:mix2([-.37,-.3],[-.3,-1.08+b],up*q),lean:.05*sin(t*2.1)*q,look:.6*cos((t-2.4)*1.3)*q,mouth:q>.6?(sin(t*7)>-.1?'open':'flat'):undefined,eyeH:1-.2*q,happy:t>10.8})},
+ over:(c,t,C)=>{clk(c,C);const y=C.ly??C.nx.y,q=G.protest.on(t),r=.05*sin(t*4.2)*q;if(q>.6){c.save();c.globalAlpha*=(q-.6)/.4;for(const s of[-1,1])ln(c,[C.P(s*.3,-1.06),[M+C.lx+s*C.h*.3,y+14]],W.warm,4);c.restore()}line(c,y,r,C.lx)},
+ ev:[[2700,()=>say('הפסקה! עכשיו!',1700)],[5200,()=>say(pick(['פחות פגישות! יותר נשנושים!','העם דורש קפה!']),2100)],[8200,()=>say(pick(['לא נזוז! טוב, קצת נזוז','מי איתי?']),1700)]]};
+/* 102. wipes the words at the top with a cloth */
+{const A=t=>-PI/2+kf([[1.8,-.3],[2.6,.05],[3.2,-.2],[4.2,.3],[4.8,.02],[5.8,.34],[6.4,.2]],t);
+G.wipe={n:'מנקה את הכיתוב למעלה',d:11600,live:1,real:1,start:ckS,at:t=>({x:76*cos(A(t))/.3*pl(1,1.8,6.8,7.8,t)*.9,y:mix(-16,-104,pl(.8,1.7,7,8,t)),sc:.46}),
+ act:(t,C)=>{const a=A(t),q=pl(1.2,1.8,6.7,7.2,t),r=200+5*sin(t*16),h=C.h1=mix2([.37,-.3],C.U(M+cos(a)*r,M+sin(a)*r),q);return pose(t,{L:h,look:q*.5*sin(t*2),eyeY:-.18*q,mouth:q>.4?'flat':t>8?'smile':undefined,eyeH:1-.25*q,happy:t>8.4,lean:.03*sin(t*16)*q})},
+ over:(c,t,C)=>{H.topDraw(c);clk(c,C);const q=pl(1.1,1.5,8.8,9.4,t),p=C.P(...(C.h1||[.37,-.3]));c.save();c.globalAlpha*=q;at(c,p[0],p[1],.2*sin(t*16),c=>{ln(c,[[-13,-9],[11,-11],[14,6],[4,11],[-11,8]],W.gold,2.4,'#3a2f10',1);ln(c,[[-6,-3],[7,-4]],W.gold,1.8)});c.restore();const g=pl(6.6,6.9,8.2,9,t);if(g>0)for(let i=0;i<5;i++){const a=-PI/2+(i-2)*.17,s=(4+3*sin(t*6+i*1.9))*g,x=M+cos(a)*208,y=M+sin(a)*208;ln(c,[[x-s,y],[x+s,y]],'#fff',2);ln(c,[[x,y-s],[x,y+s]],'#fff',2)}},
+ ev:[[2000,()=>beep(900,1100,.1,.012)],[3300,()=>beep(900,1150,.1,.012)],[4400,()=>beep(950,1200,.1,.012)],[5000,()=>say('מי נגע פה עם הידיים?',1400)],[6650,()=>beep(1200,2000,.22,.03)],[8000,()=>say(pick(['מבריק','היום נראה נקי']),1600)]]}}
+/* 103. the arcs become a ladder */
+G.ladder={n:'מטפס על הקשתות כמו סולם',d:14200,live:1,start:C=>{C.A=H.arcs();C.R=C.A.filter(a=>!a.past).concat(C.A.filter(a=>a.past)).slice(0,5);C.n=C.R.length},hide:()=>'all',real:1,
+ q:(i,t,C)=>sm(.5+i*.3,1.5+i*.3,t)*(1-sm(11+(C.n-1-i)*.2,12.3+(C.n-1-i)*.2,t)),up:(t,C)=>(C.n-1)*pl(3.4,3.5+(C.n-1)*.75,9.2,9.9,t),RY:i=>M+92-i*36,
+ at:(t,C)=>{const u=G.ladder.up(t,C),on=pl(2.9,3.4,10,10.6,t),st1=Math.floor(u)+sm(.25,.75,u%1);return{x:mix(-86,42,on)*(1-sm(11,12,t)),y:mix(-16,FT(G.ladder.RY(st1)+17),on),sc:.38}},
+ act:(t,C)=>{const u=G.ladder.up(t,C),on=pl(3,3.4,9.2,9.5,t),st1=Math.floor(u),f=u%1,g=k=>C.U(M+42,G.ladder.RY(Math.min(C.n-1,k))-3),tp=pl(6.9,7.3,8.8,9.1,t),a=[g(st1+2+(st1%2?sm(0,.6,f):0)),g(st1+2+(st1%2?0:sm(0,.6,f)))];return pose(t,{noShadow:on>.2?1:undefined,L:mix2(mix2([.37,-.3],[.2,Math.max(-.95,a[0][1])],on),[.44,-.95+.05*sin(t*9)],tp),R:mix2(mix2([-.37,-.3],[-.2,Math.max(-.95,a[1][1])],on),[-.2,-.86],tp),front:tp>.3?['R']:null,eyeY:on>.4&&tp<.3?-.16:0,look:tp>.3?.8*sin((t-7)*1.9):t<3?.7:0,mouth:t>9.2&&t<10?'open':tp>.3?'smile':on>.4?'flat':undefined,happy:t>9.2&&t<11})},
+ under:(c,t,C)=>{for(const a of C.A){const i=C.R.indexOf(a),q=i<0?0:G.ladder.q(i,t,C),S={x:M+42,y:G.ladder.RY(i),r:0,len:74,b:.02};c.save();c.globalAlpha*=mix(a.past?.25:.8,1,q);bar(c,pts(q>0?mixS(home(a),S,q):home(a)),a.c,a.R<222&&q<.5?5:7);c.restore()}},
+ ev:[[1700,()=>beep(400,600,.08)],[2100,()=>beep(500,700,.08)],[2500,()=>beep(600,800,.08)],[3400,()=>beep(400,460,.05)],[4200,()=>beep(460,520,.05)],[5000,()=>beep(520,580,.05)],[7200,()=>say(pick(['מפה רואים כבר את מחר','כל פגישה היא שלב']),1900)],[9250,()=>beep(1000,300,.6,.03)],[12600,()=>say('הסולם חזר להיות יום',1400)]]};
+/* 104. leans on an arc like on a railing and looks at you */
+G.rail={n:'נשען על קשת',d:11600,live:1,real:1,start:C=>{const f=H.arcs(),k=a=>abs(sin(a.mid)-.05);C.a=f.sort((p,q)=>k(p)-k(q))[0];C.sd=cos(C.a.mid)>=0?1:-1},hide:()=>'m',
+ at:(t,C)=>{const q=pl(.5,1.7,9.6,10.8,t),N=near(C.a.mid,132);return{x:mix(0,N[0]*1.08,q),y:mix(-16,N[1],q),sc:.48}},
+ act:(t,C)=>{const q=C.q=pl(1.7,2.4,9,9.6,t),a=C.a.mid,sl=pl(6,6.12,6.3,6.8,t),h=C.U(M+cos(a)*(218+4*q),M+sin(a)*(218+4*q)),s=C.sd,H1=mix2([s*.37,-.3],h,q),wv=pl(3.4,3.8,5,5.4,t),O=mix2([-s*.37,-.3],[-s*.42,-.86+.07*sin(t*9)],wv);return pose(t,{L:s>0?H1:O,R:s>0?O:H1,lean:s*.17*q+s*.16*sl,look:0,eyeH:sl>.3?1.3:1-.22*pl(2.6,3,5.8,6,t),mouth:sl>.3?'o':'smile',happy:t>7.4&&t<9})},
+ over:(c,t,C)=>{const a=C.a;c.save();c.globalAlpha*=a.past?.25:.8;bar(c,pts(home({...a,R:a.R+3*(C.q||0)+4*damp(t-6.05,20,4)})),a.c,a.R<222?5:7);c.restore()},
+ ev:[[2500,()=>say(pick(['מה המצב?','בא לפה הרבה?']),1800)],[6050,()=>beep(700,300,.15,.04)],[7300,()=>say(pick(['התכוונתי לזה','רחב פה, המעקה']),1800)]]};
+/* 105. salutes a finished meeting and says goodbye */
+G.salute={n:'מצדיע לפגישה שעברה',d:10800,live:1,start:C=>{const L=H.arcs().filter(a=>a.past);C.a=L[L.length-1];C.sd=cos(C.a.mid)>=0?1:-1},
+ at:(t,C)=>{const q=pl(.4,1.6,8.8,10,t),N=near(C.a.mid,118);return{x:mix(0,N[0],q),y:mix(-16,N[1],q),sc:.5}},
+ act:(t,C)=>{const s=C.sd,sa=pl(2,2.3,4.8,5.1,t),wv=pl(6,6.4,7.9,8.3,t),A=mix2([-s*.37,-.3],[-s*.19,-.88],sa),B=mix2([s*.37,-.3],[s*.48,-.8+.07*sin(t*8)],wv);return pose(t,{L:s>0?B:A,R:s>0?A:B,front:sa>.4?[s>0?'R':'L']:null,sq:1+.05*sa,look:s*.7,eyeY:sin(C.a.mid)*.14,eyeH:sa>.4?1.1:1,mouth:sa>.4?'flat':'smile',happy:t>7&&t<8.6})},
+ over:(c,t,C)=>{const g=pl(2.2,3,4.8,7.6,t);if(g>0){c.save();c.globalAlpha*=g*.9;c.shadowColor=C.a.c;c.shadowBlur=20;bar(c,pts(home(C.a)),C.a.c,8);c.restore()}},
+ ev:[[2250,()=>beep(520,520,.12,.04)],[2450,()=>beep(780,780,.3,.04)],[3000,C=>say(C.a.t?'תודה על השירות, '+C.a.t:'תודה על השירות',2300)],[6600,()=>say(pick(['ביי ביי','יש פגישות שלא שוכחים']),1700)]]};
+/* 106. the white dot is a torch */
+G.torch=(()=>{const an=(t,C)=>{const k=kf([[2.6,.5],[4,1.15],[5.1,.35],[6.4,-1.1],[7.3,-.5],[8.3,.6]],t);return PI/2-k*C.sd},hd=(t,C)=>[C.sd*.45,-.55+.03*sin(t*4)],D=take({d:12000,T:[1.2,2,8.8,10.2],k:'now',r:7,hold:1,base:t=>[34*sin((t-2.6)*1),-16],
+ play:(t,C)=>C.P(...hd(t,C)),act:(t,C)=>{const a=an(t,C),on=pl(2.2,2.7,8.5,8.9,t);return{look:on>.3?cos(a)*.95:undefined,eyeY:on>.3?.12*sin(a):0,eyeH:1-.2*on,mouth:t>7.3&&t<8.4?'o':'flat',lean:cos(a)*.08*on}},
+ under:(c,t,C)=>{const q=pl(2.2,2.6,8.4,8.8,t)*(t>4.4&&t<4.75?.25+.75*(sin(t*50)>0):1);if(q<=0||!C.S.length)return;const a=an(t,C),x=C.S[0],y=C.S[1],R=250,g=c.createRadialGradient(x,y,4,x,y,R);g.addColorStop(0,'rgba(255,246,214,.55)');g.addColorStop(1,'rgba(255,246,214,0)');c.save();c.globalAlpha*=q;c.fillStyle=g;c.beginPath();c.moveTo(x,y);c.arc(x,y,R,a-.3,a+.3);c.closePath();c.fill();c.restore()},
+ ev:[[2300,()=>beep(1800,1800,.02,.05)],[3000,()=>say('איפה הנחתי את זה...',1600)],[4500,()=>beep(1500,1500,.02,.04)],[6500,()=>say(pick(['גם פה לא','יש פה מישהו?']),1300)],[8500,()=>say(pick(['לא משנה, שכחתי מה חיפשתי','מצאתי! את הנקודה']),1900)]]});D.n='מחפש עם הנקודה כמו פנס';return D})();
+/* 107. bowls the white dot along the rim */
+G.bowl=(()=>{const R0=4.1,D=take({d:12200,T:[1.2,2,8.5,9.7],k:'now',r:9,
+ play:(t,C)=>{const sw=kf([[2.5,0],[3.4,1],[4.1,-1]],t),h=C.P(C.sd*(.42-.3*sw),-.32+.08*abs(sw)*(sw>0?-1:1));if(t<R0)return h;const a0=PI/2-C.sd*.35,g=rim(a0,222),e=(t-R0)/.35;if(!C.h0)C.h0=h;if(e<1)return mix2(C.h0,g,e);let d=(C.ang-a0)*C.sd*-1;d=((d%TAU)+TAU)%TAU;if(d<1)d+=TAU;/* starts towards the side he threw it to and rolls all the way home */const q=1-Math.pow(1-cl((t-R0-.35)/3.7),1.7);return rim(a0-C.sd*d*q,222)},
+ act:(t,C)=>{const sw=kf([[2.5,0],[3.4,1],[4.1,-1],[4.8,-.4],[5.4,0]],t),on=pl(2.3,2.6,4.6,5.4,t),w=t>4.4&&t<8.4,u=w?C.U(...C.S):[0,0];return{main:on>.02?mix2([C.sd*.37,-.3],[C.sd*(.42-.3*sw),-.32+.08*abs(sw)*(sw>0?-1:1)],on):undefined,lean:C.sd*(.1*sw*-1)*on,sq:1-.1*on*abs(sw),look:w?Math.max(-1,Math.min(1,u[0]*1.2)):undefined,eyeY:w?Math.max(-.2,Math.min(.16,(u[1]+.6)*.2)):0,mouth:w?'o':'smile',happy:t>8.4&&t<11}},
+ over:(c,t,C,on)=>{if(!on||C.aw<.4)return;c.save();c.globalAlpha*=C.aw;for(const[a,r]of[[0,0],[2.1,0],[4.2,0]])dot(c,C.S[0]+cos(a+t*5)*3.4,C.S[1]+sin(a+t*5)*3.4,1.3,'#222');c.restore()},
+ ev:[[4100,()=>beep(180,120,.12,.06)],[4500,()=>beep(140,170,3.4,.018)],[5200,()=>say('קדימה, קדימה...',1400)],[8450,()=>beep(900,1500,.16,.05)],[8800,()=>say(pick(['סטרייק!','ישר לשעה הנכונה']),1800)]]});D.n='באולינג לאורך השפה';return D})();
+/* 108. reaches for the end of the day, cannot get there */
+G.reach={n:'מושיט יד לסוף היום',d:11200,live:1,start:C=>{C.e=H.eod();C.E=rim(C.e.a,222);C.sd=cos(C.e.a)>=0?1:-1},
+ at:(t,C)=>({x:C.sd*44*pl(.6,1.4,9,10,t),y:-16,sc:.54}),r:t=>pl(1.6,2.6,3.2,3.5,t)*.8+pl(3.7,5,6.2,6.5,t),
+ act:(t,C)=>{const r=G.reach.r(t),s=C.sd,g=C.P(s*.3,-.5),D=[C.E[0]-g[0],C.E[1]-g[1]],l=Math.hypot(...D)||1,k=Math.max(0,l-26)*Math.min(1,r),h=C.U(g[0]+D[0]/l*k,g[1]+D[1]/l*k+1.4*sin(t*38)*pl(4.8,5.2,6.2,6.4,t)),rs=[s*.37,-.3],H1=r>0?mix2(rs,h,cl(r*3)):rs,sad=pl(6.6,7,8.8,9.4,t),aw=pl(4.9,5.6,6.2,7,t);H.shift('eod',cos(C.e.a)*5*aw,sin(C.e.a)*5*aw);return pose(t,{[s>0?'L':'R']:H1,lean:s*.2*Math.min(1,r),look:sad>.4?0:s*.85,eyeY:sad>.4?.1:sin(C.e.a)*.15,eyeH:r>.8?.55:sad>.4?.8:1,mouth:r>.8?'flat':sad>.4?'flat':undefined,sq:1-.07*sad,happy:t>10})},
+ over:(c,t,C)=>{const q=pl(4.9,5.3,6.2,6.6,t);if(q>0){c.save();c.globalAlpha*=q*.8;dot(c,C.E[0],C.E[1],12+2*sin(t*6),null,C.e.c,2);c.restore()}},
+ ev:[[1700,()=>beep(300,450,.8,.012)],[3900,()=>beep(300,620,1.6,.015)],[5200,()=>say('עוד... קצת...',1300)],[6500,()=>beep(500,200,.3,.03)],[7000,C=>say(C.e.left,2300)]]};
+/* 109. dances on the song's name like on a stage */
+G.stage={n:'רוקד על שורת השיר',d:12800,live:1,real:1,start:C=>{const m=H.mus();C.s=H.strip();C.b=60/(m.bpm||110);while(C.b<.42)C.b*=2;C.w=Math.min(74,C.s.W/2-14)},
+ x:(t,C)=>C.w*kf([[1.8,0],[3.2,-1],[4.2,-1],[5.8,.9],[6.8,.9],[8,0]],t),bt:(t,C)=>abs(sin(t/C.b*PI))*pl(1.6,2,10.6,11,t),dip:(x,t,C)=>-5*(1-G.stage.bt(t,C))*pl(1.6,2,10.6,11,t)*Math.exp(-Math.pow((x-(C.s.W/2-G.stage.x(t,C)))/40,2)),
+ at:(t,C)=>{const cx=C.s.W/2-G.stage.x(t,C),q=pl(.4,1.5,11.3,12.4,t),p=C.s.at(cx,4+G.stage.dip(cx,t,C)+12*G.stage.bt(t,C));return{x:mix(0,p[0]-M,q),y:mix(-16,FT(p[1]),q),sc:.44}},
+ act:(t,C)=>{const b=sin(t/C.b*PI),on=pl(1.5,2,10.6,11.2,t),up=pl(6.9,7.2,8.2,8.5,t),sp=pl(9,9.3,10.4,10.8,t),A=[.44,-.62-.24*b],B=[-.44,-.62+.24*b];return pose(t,{noShadow:1,L:mix2([.37,-.3],mix2(mix2(A,[.34,-1.05],up),[.5,-.86],sp),on),R:mix2([-.37,-.3],mix2(mix2(B,[-.34,-1.05],up),[-.44,-.36],sp),on),tilt:.1*b*on,lean:.07*b*on,sq:1-.05*(1-abs(b))*on,look:.5*b*on,mouth:up>.4?'open':'smile',happy:t%3.4>1.9||up>.4||sp>.4})},
+ over:(c,t,C)=>{C.s.draw(c,x=>({h:G.stage.dip(x,t,C)}));for(let i=0;i<3;i++){const u=(t*.5+i/3)%1,p=C.P((i-1)*.6,-1);note(c,p[0]+6*sin(t*3+i),p[1]-u*40,t>2&&t<10.8?u:0,i%2?W.pink:'#1ed760')}},ev:[[9050,()=>beep(700,1300,.14,.03)]]};
+/* ---------- the real package ---------- */
+const pk0=C=>{C.b=H.packXY();C.sd=C.b.x<M?-1:1},pkAt=(d,sc)=>(t,C)=>{const q=pl(.4,1.5,C.D-1.7,C.D-.6,t);return{x:mix(0,C.b.x-M-C.sd*d,q),y:mix(-16,FT(Math.max(C.b.y+24,364)),q),sc}};
+/* 110. drums on it */
+{const T=[2,2.4,2.8,3,3.2,3.8,4.2,4.6,4.8,5,5.7,5.9,6.1,6.3,6.5,6.7,6.9,7.1,7.6];
+G.drum={n:'מתופף על החבילה',d:11200,live:1,real:1,start:C=>{pk0(C);C.D=11.2},at:pkAt(46,.46),hit:(t,k)=>T.reduce((a,x,i)=>k==null||i%2===k||i===T.length-1?Math.max(a,pl(x-.12,x,x+.02,x+.16,t)):a,0),
+ act:(t,C)=>{const on=pl(1.4,1.8,8,8.5,t),s=C.sd,p=C.U(C.b.x,C.b.y-12),h=k=>{const v=G.drum.hit(t,k);return[p[0]+(k?-.09:.09),p[1]-.3*(1-v)]},w=pl(8.4,8.8,9.6,10,t);return pose(t,{L:mix2(mix2([.37,-.3],h(0),on),[.4,-.95],w),R:mix2(mix2([-.37,-.3],h(1),on),[-.4,-.95],w),front:on>.3?['L','R']:null,lean:s*.16*on,look:on?s*.55:0,eyeY:.12*on,tilt:.05*sin(t*8)*on,hop:.02*G.drum.hit(t)*on,mouth:t>5.6&&t<7.6||w>.3?'open':'smile',happy:t>5.6&&t<7.7||w>.3})},
+ over:(c,t,C)=>{const v=G.drum.hit(t),[x,y]=[C.b.x,C.b.y];c.save();c.translate(x,y+11);c.scale(1+.07*v,1-.13*v);H.packDraw(c,0,-11,0);c.restore();for(const T0 of T){const u=(t-T0)/.4;if(u>0&&u<1){c.save();c.globalAlpha*=(1-u)*.6;for(const s of[-1,1]){c.beginPath();c.arc(x,y,20+u*14,s>0?-.5:PI-.5,s>0?.5:PI+.5);st(c,'#fff',2)}c.restore()}}},
+ ev:[...T.map((x,i)=>[x*1000,()=>beep(i%2?170:230,90,.08,.06)]),[8500,()=>say(pick(['בה דום טסס!','תודה, הופעה כל יום']),1800)]]}}
+/* 111. struggles to lift it; it is light */
+G.lift={n:'מרים חבילה כבדה. או לא',d:12000,live:1,real:1,start:C=>{pk0(C);C.D=12},at:pkAt(34,.5),
+ act:(t,C)=>{const s=C.sd,on=pl(1.4,2,10,10.5,t),st1=pl(2.2,2.8,5.2,5.5,t),wp=pl(5.5,5.8,6.1,6.4,t),up=pl(6.4,6.62,9,9.9,t),b=C.U(C.b.x,C.b.y),j=st1*sin(t*42),B=C.B=[mix(b[0],0,up)+.004*j,mix(b[1],-1.2,up)-.03*st1*abs(sin(t*2.4))-(.16*sin(cl((t-7.4)/.6)*PI)+.16*sin(cl((t-8.2)/.6)*PI))];return pose(t,{L:mix2(mix2([.37,-.3],[B[0]+.11,B[1]+.06],on),[.2,-.78],wp),R:mix2(mix2([-.37,-.3],[B[0]-.11,B[1]+.06],on),[-.37,-.3],wp),front:t<6.3||t>9.4&&t<10.5?['L','R']:null,lean:s*.16*on*(1-up)-s*.1*st1,sq:1-.1*st1,eyeH:st1>.4?.3:up>.3&&t<7.6?1.3:1,look:up>.3?0:s*.6,eyeY:up>.3?-.18:.12*on,mouth:st1>.4?'flat':up>.3&&t<7.4?'o':'smile',happy:t>7.6&&t<9.2||t>11})},
+ over:(c,t,C)=>{if(!C.B)return;const p=C.P(...C.B),s=pl(2.4,2.9,5.2,5.5,t);H.packDraw(c,p[0],p[1],.03*s*sin(t*40));if(s>0)for(let i=0;i<4;i++){const u=(t*1.1+i*.25)%1,q=C.P((i%2?1:-1)*(.3+u*.2),-.85+u*u*.5-u*.25);c.save();c.globalAlpha*=s*(1-u);dot(c,q[0],q[1],3.2,W.blue);c.restore()}},
+ ev:[[2500,()=>beep(160,220,.9,.02)],[3300,()=>say('כבדה... מאוד...',1700)],[4200,()=>beep(160,260,1,.02)],[6420,()=>beep(400,1200,.16,.04)],[7000,()=>say(pick(['אה. היא ריקה?','רגע, היא קלה!']),1800)],[9900,()=>beep(260,180,.08,.05)]]};
+/* 112. guards it with folded arms */
+G.guard={n:'שומר על החבילה',d:12200,live:1,real:1,start:C=>{pk0(C);C.D=12.2},at:pkAt(52,.52),
+ act:(t,C)=>{const s=C.sd,f=pl(1.6,2.2,9.6,10.1,t),lk=kf([[2.4,0],[2.9,-.9],[4,-.9],[4.5,.9],[5.6,.9],[6.1,0]],t),st1=pl(6.4,6.7,8.2,8.6,t),pt1=pl(6.9,7.2,8,8.3,t);return pose(t,{L:mix2(mix2([.37,-.3],[-.13,-.43],f),s>0?[.3,-.2]:[-.13,-.43],s>0?pt1:0),R:mix2(mix2([-.37,-.3],[.13,-.37],f),s<0?[-.3,-.2]:[.13,-.37],s<0?pt1:0),front:f>.3?['L','R']:null,look:f*lk,eyeH:1-.5*f+.1*st1,eyeY:0,sq:1+.04*f,lean:.05*lk*f,mouth:'flat',hop:.012*Math.max(0,sin(t*9))*pl(8.4,8.6,9.2,9.4,t),happy:t>10.6})},
+ over:(c,t,C)=>H.packDraw(c,C.b.x,C.b.y,0),
+ ev:[[2800,()=>beep(200,200,.08,.03)],[4400,()=>beep(200,200,.08,.03)],[6600,()=>say(pick(['רק עם תעודה מזהה','החבילה הזאת לא פנויה לשיחות']),2100)],[9900,()=>say(pick(['המשמרת נגמרה','הכול בטוח']),1500)]]};
 for(const k in G)G[k].game=1;
 return{body:G,eyes:window.BuddyEyeGames?window.BuddyEyeGames(H,K,{kf,pt,pts,mixS,bar,arc,home,rim,note,wrap}):{}}};
