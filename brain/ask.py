@@ -33,6 +33,7 @@ TOOLS = [
     {'name': 'get_calendar', 'description': 'Read calendar events between two local ISO times, optionally only titles containing query. Use for questions about meetings, free time, past vacations, counts.', 'parameters': S(['from_iso', 'to_iso'], from_iso=STR, to_iso=STR, query=STR)},
     {'name': 'delete_calendar_event', 'description': 'Delete one event from Google Calendar. Call get_calendar first to get its start_iso and exact title.', 'parameters': S(['title', 'start_iso'], title=STR, start_iso=STR)},
     {'name': 'move_calendar_event', 'description': 'Move (reschedule) one Google Calendar event to a new start time. Call get_calendar first to get its current start_iso and exact title. Keeps its length unless minutes is given.', 'parameters': S(['title', 'start_iso', 'new_start_iso'], title=STR, start_iso=STR, new_start_iso=STR, minutes=NUM)},
+    {'name': 'change_calendar_event_length', 'description': 'Change how long one Google Calendar event is (shorten or lengthen, e.g. from an hour to half an hour), keeping its start. minutes = the new total length. Call get_calendar first to get its start_iso and exact title.', 'parameters': S(['title', 'start_iso', 'minutes'], title=STR, start_iso=STR, minutes=NUM)},
     {'name': 'get_birthdays', 'description': "Birthdays from the owner's Google Calendar for the next year (events with a balloon). heb=1 means a Hebrew-calendar birthday. Use for any question about birthdays.", 'parameters': {'type': 'object', 'properties': {}}},
     {'name': 'get_emails', 'description': 'Short summary of unread or matching emails (Gmail search syntax optional).', 'parameters': {'type': 'object', 'properties': {'gmail_query': STR}}},
     {'name': 'get_packages', 'description': "Open packages and deliveries found in the owner's mail: state, shop, pickup place, address and pickup number. Use for any question about packages or deliveries.", 'parameters': {'type': 'object', 'properties': {}}},
@@ -236,9 +237,21 @@ class Thinker:
                 return {'ok': 1}
             if n == 'move_calendar_event':
                 st, ns = iso_ms(a.get('start_iso')), iso_ms(a.get('new_start_iso'))
+                if st and not ns and a.get('minutes'):
+                    ns = st
                 if not st or not ns:
                     return {'ok': 0, 'error': 'bad time'}
                 self.gcall('moveEvent', s=st, t=a.get('title') or '', newStart=ns, newEnd=ns + int(a['minutes']) * 60000 if a.get('minutes') else 0)
+                return {'ok': 1}
+            if n == 'change_calendar_event_length':
+                st = iso_ms(a.get('start_iso'))
+                try:
+                    mn = float(a.get('minutes') or 0)
+                except (TypeError, ValueError):
+                    mn = 0
+                if not st or mn <= 0:
+                    return {'ok': 0, 'error': 'bad time'}
+                self.gcall('moveEvent', s=st, t=a.get('title') or '', newStart=st, newEnd=st + int(mn * 60000))
                 return {'ok': 1}
             if n == 'get_birthdays':
                 d0 = datetime.datetime.combine(datetime.date.today(), datetime.time())
