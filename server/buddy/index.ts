@@ -455,6 +455,30 @@ Deno.serve(async (req) => {
         const exp = Date.now() + 2 * 3600 * 1000;
         return json({ ok: true, url: u, relay: await relayUrl(RELAY_BASE, u, exp) });
       }
+      case 'camstatus': {
+        // Gal 2026-12-24: frames arrive but are black. The camera's own switches (privacy mode, sleep...) tell why
+        await tuyaKeys();
+        const owner = await camOwner(uid, clean(b.grp), false);
+        if (!owner) return json({ ok: false, err: 'owner' }, 403);
+        const id = String(b.id || '').replace(/[^A-Za-z0-9_-]/g, '');
+        const r = await tuya('GET', '/v1.0/devices/' + id + '/status');
+        if (!r.success) return json({ ok: false, err: 'tuya', code: r.code, msg: r.msg });
+        const st: Obj = {};
+        for (const x of (r.result || []) as Obj[]) {
+          const v = x.value;
+          if (typeof v === 'boolean' || typeof v === 'number' || (typeof v === 'string' && v.length <= 24)) st[String(x.code)] = v;
+        }
+        return json({ ok: true, st });
+      }
+      case 'camprivacy': {
+        // the person tapped "turn privacy mode off" in the viewer: only this one switch, only off
+        await tuyaKeys();
+        const owner = await camOwner(uid, clean(b.grp), false);
+        if (!owner) return json({ ok: false, err: 'owner' }, 403);
+        const id = String(b.id || '').replace(/[^A-Za-z0-9_-]/g, '');
+        const r = await tuya('POST', '/v1.0/devices/' + id + '/commands', { commands: [{ code: 'basic_private', value: false }] });
+        return json({ ok: !!r.success, code: r.code, msg: r.msg });
+      }
       case 'camforget': {
         const o = await get(PRIV, 'cam', 'owner');
         if (o && o.uid && String(o.uid) !== uid) return json({ ok: false, err: 'owner' }, 403);
