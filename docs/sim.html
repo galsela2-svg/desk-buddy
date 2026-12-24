@@ -86,10 +86,11 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <style>
 /* loading (Gal 2026-12-24, his reel): three balls circle until the engine is up; then the drawn ones (THK) take over from the same angle and melt into his eyes */
 #ldr{position:absolute;inset:4%;border-radius:50%;background:#000;overflow:hidden;pointer-events:none;z-index:2;direction:ltr}body.embed #ldr{inset:0}
-#ldr i{position:absolute;left:0;top:-1.3%;width:100%;height:100%;animation:ldr 3.6s linear infinite;will-change:transform}
-#ldr b{position:absolute;width:12.9%;height:12.9%;margin:-6.45%;border-radius:50%;background:var(--ec,#9ff3e1);box-shadow:0 0 3vmin var(--ec,#9ff3e1)}
-#ldr b:nth-child(1){left:68.9%;top:50%}#ldr b:nth-child(2){left:40.55%;top:66.37%}#ldr b:nth-child(3){left:40.55%;top:33.63%}
-@keyframes ldr{to{transform:rotate(360deg)}}
+#ldr i{position:absolute;inset:0}
+/* Gal 2026-12-24: depth. The balls ride a tilted circle, big and bright when near, small and dim when far (same numbers as thk3 below) */
+#ldr b{position:absolute;left:50%;top:47.00%;width:11.59%;height:11.59%;margin:-5.79%;border-radius:50%;background:var(--ec,#9ff3e1);box-shadow:0 0 3vmin var(--ec,#9ff3e1);animation:ldr 3.6s linear infinite;will-change:transform,opacity}
+#ldr b:nth-child(2){animation-delay:-1.2s}#ldr b:nth-child(3){animation-delay:-2.4s}
+@keyframes ldr{0.00%{transform:translate(188.9%,0.0%) scale(1.000);opacity:0.725}4.17%{transform:translate(201.0%,25.3%) scale(1.101);opacity:0.785}8.33%{transform:translate(199.0%,53.9%) scale(1.216);opacity:0.841}12.50%{transform:translate(178.4%,83.7%) scale(1.336);opacity:0.890}16.67%{transform:translate(136.5%,110.9%) scale(1.445);opacity:0.927}20.83%{transform:translate(74.5%,130.4%) scale(1.523);opacity:0.950}25.00%{transform:translate(0.0%,137.6%) scale(1.552);opacity:0.958}29.17%{transform:translate(-74.5%,130.4%) scale(1.523);opacity:0.950}33.33%{transform:translate(-136.5%,110.9%) scale(1.445);opacity:0.927}37.50%{transform:translate(-178.4%,83.7%) scale(1.336);opacity:0.890}41.67%{transform:translate(-199.0%,53.9%) scale(1.216);opacity:0.841}45.83%{transform:translate(-201.0%,25.3%) scale(1.101);opacity:0.785}50.00%{transform:translate(-188.9%,0.0%) scale(1.000);opacity:0.725}54.17%{transform:translate(-167.1%,-21.0%) scale(0.916);opacity:0.665}58.33%{transform:translate(-138.9%,-37.6%) scale(0.849);opacity:0.609}62.50%{transform:translate(-106.7%,-50.1%) scale(0.799);opacity:0.560}66.67%{transform:translate(-72.2%,-58.7%) scale(0.765);opacity:0.523}70.83%{transform:translate(-36.4%,-63.7%) scale(0.744);opacity:0.500}75.00%{transform:translate(-0.0%,-65.4%) scale(0.738);opacity:0.492}79.17%{transform:translate(36.4%,-63.7%) scale(0.744);opacity:0.500}83.33%{transform:translate(72.2%,-58.7%) scale(0.765);opacity:0.523}87.50%{transform:translate(106.7%,-50.1%) scale(0.799);opacity:0.560}91.67%{transform:translate(138.9%,-37.6%) scale(0.849);opacity:0.609}95.83%{transform:translate(167.1%,-21.0%) scale(0.916);opacity:0.665}100.00%{transform:translate(188.9%,-0.0%) scale(1.000);opacity:0.725}}
 </style>
 </head>
 <body>
@@ -363,7 +364,7 @@ function rdUp(up){if(!rdOn())return;BLB=null;const P=RD.P[rdCur()],n=P.lines.len
  if(now<RD.P[0].s)gzx=.9}
 function drawRead(){const i=rdCur(),P=RD.P[i],last=i===RD.P.length-1,a=Math.min(1,(now-P.s+450)/300,last?(toast.u-now)/300:(P.s+P.d-now)/220);
  X.save();X.globalAlpha=Math.max(0,a);X.font=`500 ${RDF}px Rubik,system-ui`;X.textAlign='center';X.textBaseline='middle';X.direction='rtl';X.fillStyle='#fff';
- const n=P.lines.length;P.lines.forEach((l,k)=>X.fillText(l,M,RDY+(k-(n-1)/2)*RDH));X.restore();
+ const n=P.lines.length;if(THK.k>0&&now-THK.lowT<100)/* the text waits until the balls are above it */X.globalAlpha*=1-Math.max(0,Math.min(1,(THK.low+18-(RDY-(n-1)/2*RDH-RDF*.6))/18));P.lines.forEach((l,k)=>X.fillText(l,M,RDY+(k-(n-1)/2)*RDH));X.restore();
  if(RD.P.length>1){X.save();X.globalAlpha=Math.min(1,(toast.u-now)/300);for(let k=0;k<RD.P.length;k++){X.fillStyle=k===i?'#fff':'rgba(255,255,255,.28)';X.beginPath();X.arc(M+(k-(RD.P.length-1)/2)*14,RDY+RDMAX/2*RDH+18,3.6,0,7);X.fill()}X.restore()}}
 let drumUp=()=>0;let ASKT=null;const toastS=(t,ms=2200)=>{t=noEmo(t);if(!t||/^[!?.…\s]*$/.test(t))return;toast={t,u:now+ms};if(rdMake(toast,ms))return;if(mode==='idle'&&!BLB){gzx=0;gzy=1.15;gzU=now+Math.min(ms*.5,1100)}};
 const hop=(h=26)=>oy=-h;
@@ -614,7 +615,9 @@ const _ra1=ringAmbient;ringAmbient=function(){const r=_ra1();if(!r){const mus=wi
 /* ---------- thinking / loading (Gal 2026-12-24, his reel): the eyes melt together, split into three balls that circle, sometimes catch up and stick
    to each other, and melt back into eyes when the answer is here. THK.k 0 = eyes, 1 = three balls. One liquid outline (smooth union of distances). ---------- */
 const THK={k:1,want:-1e9,t:0,ph:0,amp:0,boot:true},NULX=document.createElement('canvas').getContext('2d');
-{const l=document.getElementById('ldr'),i=l&&l.querySelector('i');if(i){try{const m=new DOMMatrix(getComputedStyle(i).transform);THK.ph=Math.atan2(m.b,m.a)}catch(e){}}}
+{const l=document.getElementById('ldr'),i=l&&l.querySelector('b');if(i){try{THK.ph=(i.getAnimations()[0].currentTime%3600)/3600*2*Math.PI}catch(e){}}}
+/* a point on the tilted circle: x, y, size (perspective), z -1 far .. 1 near. The tilt and lean sway slowly, so the path never looks flat */
+function thk3(th,t){const tl=1.01+.16*Math.sin(t*.7),ln=.34*Math.sin(t*.52),z=Math.sin(th)*Math.sin(tl),p=1/(1-.42*z),x=102*Math.cos(th)*p,y=90*Math.sin(th)*Math.cos(tl)*p;return{x:x*Math.cos(ln)-y*Math.sin(ln),y:x*Math.sin(ln)+y*Math.cos(ln),p,z}}
 function thkTick(){const dt=Math.min(.05,STG.clock.dt||.016),on=now-THK.want<200||(THK.boot&&performance.now()<1300);if(THK.boot){const l=document.getElementById('ldr');if(l)l.remove();if(!on)THK.boot=false}
  if(!on&&THK.k<=0){THK.t=THK.amp=0;THK.ph=-2.2;return}
  THK.k=Math.max(0,Math.min(1,THK.k+(on?dt/.75:-dt/.6)));THK.t+=dt;THK.amp+=(1-THK.amp)*BM.damp(1.6,dt)}
@@ -633,15 +636,15 @@ function thkOutline(B,sm,pad){/* marching squares, joined to closed lines */
 /* draws into X; returns false when the plain eyes should be drawn */
 function drawThk(){const k=THK.k;if(k<=0)return false;if(JE)JE.init=false;const Ls=BL.eyeLayout(eyeStyle),s=lay.s,eyes=()=>{for(const[dx,dy,q]of Ls)eye(dx,dy,q)};
  const E3=[];{const x=X;X=NUL_ON();for(const[dx,dy,q]of Ls){eye(dx,dy,q);const e=EYC[dx<0?0:1];E3.push({x:e.x,y:e.y,w:e.w,h:e.h,lt:Math.max(0,Math.min(.8,GZ.lid[dx<0?0:1].top||0)),lb:Math.max(0,Math.min(.8,GZ.lid[dx<0?0:1].bot||0))})}X=x}
- const sm=(a,b)=>{const t=Math.max(0,Math.min(1,(k-a)/(b-a)));return t*t*(3-2*t)},u=sm(0,.55),v=sm(.38,1),cx=M+lay.x,cy=M+lay.y-6*s+BODY.y,t=THK.t,w=t*2*Math.PI/3.6+THK.ph,A=THK.amp*(.12+.6*Math.pow(Math.sin(t*.95),4)),B=[];
- for(let i=0;i<3;i++){const th=w+i*2*Math.PI/3+A*(Math.sin(t*1.5+i*2.1)-Math.sin(i*2.1)*(1-THK.amp)),ox=Math.cos(th),oy1=Math.sin(th),rad=88*s*v*(1+.05*THK.amp*Math.sin(t*2.1+i)),
-   e=E3[Math.min(i,E3.length-1)],born=i>=E3.length,R=30*s*(1+.17*THK.amp*Math.cos(th+2.3))*(1+.35*Math.sin(Math.PI*Math.min(1,Math.max(0,(k-.15)/.7))));
+ const sm=(a,b)=>{const t=Math.max(0,Math.min(1,(k-a)/(b-a)));return t*t*(3-2*t)},u=sm(0,.55),v=sm(.38,1),cx=M+lay.x,cy=M+lay.y-14*s+BODY.y,t=THK.t,w=t*2*Math.PI/3.6+THK.ph,A=THK.amp*(.12+.6*Math.pow(Math.sin(t*.95),4)),B=[];
+ for(let i=0;i<3;i++){const th=w+i*2*Math.PI/3+A*(Math.sin(t*1.5+i*2.1)-Math.sin(i*2.1)*(1-THK.amp)),o3=thk3(th,t),e=E3[Math.min(i,E3.length-1)],born=i>=E3.length,R=27*s*(1+(o3.p-1)*v)*(1+.35*Math.sin(Math.PI*Math.min(1,Math.max(0,(k-.15)/.7))));
   const eh=e.h*Math.max(.08,1-(e.lt+e.lb)*.8),eyy=e.y+e.h*(e.lt-e.lb)*.4,mix=(a,b)=>a+(b-a)*u,bx=born?cx:mix(e.x,cx),by=born?cy:mix(eyy,cy),g=born?sm(.25,.8):1,a=(born?R:mix(e.w/2,R))*g,b=(born?R:mix(eh/2,R))*g;
-  B.push({x:bx+ox*rad,y:by+oy1*rad,a,b,r:Math.max(Math.min(a,b)*(.75+.25*u),1),ux:ox,uy:oy1,sq:1-.1*v})}
- const P=thkOutline(B,26*s,14*s),col=ecol||eyeCol,rg=(c,a)=>BL.shade(c,0).replace('rgb(','rgba(').replace(')',`,${a})`);
- X.save();X.fillStyle=BL.shade(col,-.16);X.fill(P);X.clip(P);/* lit like his eyes: light from the upper left, soft darker rim below */
- for(const b of B){const r=Math.max(b.a,b.b);if(r<1)continue;const g=X.createRadialGradient(b.x-r*.25,b.y-r*.3,r*.5,b.x-r*.25,b.y-r*.3,r*1.5);g.addColorStop(0,rg(col,1));g.addColorStop(1,rg(col,0));X.fillStyle=g;X.fillRect(b.x-r*2,b.y-r*2,r*4,r*4)}
- for(const b of B){const r=Math.max(b.a,b.b);if(r<1)continue;const g=X.createRadialGradient(b.x-r*.35,b.y-r*.42,0,b.x-r*.35,b.y-r*.42,r*.6);g.addColorStop(0,'rgba(255,255,255,.42)');g.addColorStop(1,'rgba(255,255,255,0)');X.fillStyle=g;X.fillRect(b.x-r*2,b.y-r*2,r*4,r*4)}
+  B.push({far:v*(1-o3.z)/2,x:bx+o3.x*s*v,y:by+o3.y*s*v,a,b,r:Math.max(Math.min(a,b)*(.75+.25*u),1),ux:1,uy:0,sq:1})}
+ const P=k>=.86?null:thkOutline(B,Math.max(.5,22*s*(1-sm(.6,.86))),14*s),col=ecol||eyeCol,rg=(c,a)=>BL.shade(c,0).replace('rgb(','rgba(').replace(')',`,${a})`);
+ B.sort((p,q)=>q.far-p.far);THK.low=Math.max(...B.map(b=>b.y+b.b));THK.lowT=now;
+ /* melting = one liquid shape; apart = real balls, far (darker) first, so a near one passes in front of a far one instead of sticking to it */
+ const sep=k>=.86,lit=b=>{const r=Math.max(b.a,b.b);if(r<1)return;const c=BL.shade(col,-.55*b.far),g=X.createRadialGradient(b.x-r*.25,b.y-r*.3,r*.4,b.x-r*.25,b.y-r*.3,r*1.7);g.addColorStop(0,rg(c,1));g.addColorStop(.72,rg(BL.shade(c,-.2),1));g.addColorStop(1,rg(BL.shade(c,-.2),0));X.fillStyle=g;X.fillRect(b.x-r*2,b.y-r*2,r*4,r*4);const h=X.createRadialGradient(b.x-r*.35,b.y-r*.42,0,b.x-r*.35,b.y-r*.42,r*.6);h.addColorStop(0,`rgba(255,255,255,${.45-.32*b.far})`);h.addColorStop(1,'rgba(255,255,255,0)');X.fillStyle=h;X.fillRect(b.x-r*2,b.y-r*2,r*4,r*4)};
+ X.save();if(sep)for(const b of B){X.save();X.beginPath();X.arc(b.x,b.y,b.a,0,7);X.clip();lit(b);X.restore()}else{X.fillStyle=BL.shade(col,-.16);X.fill(P);X.clip(P);B.forEach(lit)}
  X.restore();if(k<.12){X.save();X.globalAlpha=1-k/.12;eyes();X.restore()}return true}
 const NUL_ON=()=>{NULX.canvas.width=1;return NULX};
 function draw(){thkTick();
