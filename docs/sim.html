@@ -365,7 +365,7 @@ function drawRead(){const i=rdCur(),P=RD.P[i],last=i===RD.P.length-1,a=Math.min(
  X.save();X.globalAlpha=Math.max(0,a);X.font=`500 ${RDF}px Rubik,system-ui`;X.textAlign='center';X.textBaseline='middle';X.direction='rtl';X.fillStyle='#fff';
  const n=P.lines.length;P.lines.forEach((l,k)=>X.fillText(l,M,RDY+(k-(n-1)/2)*RDH));X.restore();
  if(RD.P.length>1){X.save();X.globalAlpha=Math.min(1,(toast.u-now)/300);for(let k=0;k<RD.P.length;k++){X.fillStyle=k===i?'#fff':'rgba(255,255,255,.28)';X.beginPath();X.arc(M+(k-(RD.P.length-1)/2)*14,RDY+RDMAX/2*RDH+18,3.6,0,7);X.fill()}X.restore()}}
-let ASKT=null;const toastS=(t,ms=2200)=>{t=noEmo(t);if(!t||/^[!?.…\s]*$/.test(t))return;toast={t,u:now+ms};if(rdMake(toast,ms))return;if(mode==='idle'&&!BLB){gzx=0;gzy=1.15;gzU=now+Math.min(ms*.5,1100)}};
+let drumUp=()=>0;let ASKT=null;const toastS=(t,ms=2200)=>{t=noEmo(t);if(!t||/^[!?.…\s]*$/.test(t))return;toast={t,u:now+ms};if(rdMake(toast,ms))return;if(mode==='idle'&&!BLB){gzx=0;gzy=1.15;gzU=now+Math.min(ms*.5,1100)}};
 const hop=(h=26)=>oy=-h;
 const _st=window.setTimeout.bind(window);let actEpoch=0,inAct=0;
 window.setTimeout=function(fn,ms,...a){if(!inAct||typeof fn!=='function')return _st(fn,ms,...a);const ep=actEpoch;return _st(()=>{if(ep!==actEpoch)return;inAct++;try{fn(...a)}finally{inAct--}},ms)};
@@ -696,7 +696,7 @@ function draw(){thkTick();
  X.globalAlpha=1;
  drawRingL();
  if(BA&&BA.ok&&!covered)BA.draw(X,now,eyeCol,STG.sync());
- if(rdOn())drawRead();else if(toast&&now<toast.u){X.globalAlpha=Math.min(1,(toast.u-now)/300);(toast===ASKT&&['idle','sleep','focus'].includes(mode))?txt(toast.t,M+110,22,'#fff',214):txt(toast.t,['idle','sleep','focus'].includes(mode)?M+150:M-190,24,'#fff',260);X.globalAlpha=1}
+ if(rdOn())drawRead();else if(toast&&now<toast.u){X.globalAlpha=Math.min(1,(toast.u-now)/300);(toast===ASKT&&['idle','sleep','focus'].includes(mode))?txt(toast.t,M+110,22,'#fff',214):txt(toast.t,['idle','sleep','focus'].includes(mode)?M+150-drumUp():M-190,24,'#fff',260);X.globalAlpha=1}
  X.restore()}
 function drawMsg(m){if(m.img){const im=m.img,k=Math.max(S/im.width,S/im.height);X.drawImage(im,M-im.width*k/2,M-im.height*k/2,im.width*k,im.height*k)}
  else if(m.v){X.fillStyle=eyeCol;for(let i=0;i<11;i++){const a=now<m.play?Math.abs(Math.sin(now/90+i*1.7))*60+8:10+Math.abs(Math.sin(i*1.3))*30;rr(M-120+i*24-6+20,M-40-a/2,12,a,6);X.fill()}txt(now<m.play?'מתנגן...':'▶ הקש/י להשמעה',M+50,20,'#bbb')}
@@ -2604,10 +2604,15 @@ let TALKDBG=null;
  HAB.drum=function(){busyU=now+3600;L2.drum={t0:now};tmp('unimpressed',3400);gzx=.15;gzy=.95;gzU=now+3300;for(let i=0;i<10;i++)setTimeout(()=>{if(L2.drum)try{tone(i%2?1150:950,700,.05,'triangle',.035)}catch(_){}},200+i*300)};
  HAB.bubble=function(){busyU=now+4800;L2.bub={t0:now,x0:M+R(-30,30)};tmp('awe',900);setTimeout(()=>tmp('glee',2200),1300)};
  const _hb=habit;habit=function(n){if(!n&&mode==='idle'&&present){const r=Math.random();if(r<.08)n='drum';else if(r<.15)n='bubble'}return _hb(n)};
- function drawDrum(){const D=L2.drum;if(!D)return;const e=now-D.t0;if(e>3400){L2.drum=null;return}const a=sm(0,300,e)*(1-sm(3000,3400,e)),c=X,col=eyeCol;c.save();c.globalAlpha=a;c.fillStyle=col;c.shadowColor=col;c.shadowBlur=10;
+ /* Gal 2026-12-24: his tapping fingers covered what he writes. A one-line message moves up above the fingers (drumUp), for anything longer or a question
+    the fingers leave at once, and with a song line at the rim they stand above it. */
+ const dSong=()=>!!(L2.mus&&!hid('song')&&!rmBareOn()),dA=D=>{const e=now-D.t0;return sm(0,300,e)*(1-sm(3000,3400,e))*(D.out?1-sm(0,180,now-D.out):1)};
+ const dLong=()=>{if(!toast||now>=toast.u)return false;if(rdOn()||toast===ASKT||mouthE&&mouthE.k==='talk'&&now<mouthE.u)return true;X.save();X.font='500 24px Rubik,system-ui';const w=X.measureText(toast.t).width;X.restore();return w>200};
+ drumUp=()=>{const D=L2.drum;return D&&!D.out?dA(D)*(dSong()?62:38):0};
+ function drawDrum(){const D=L2.drum;if(!D)return;const e=now-D.t0;if(!D.out&&dLong())D.out=now;if(e>3400||D.out&&now-D.out>180){L2.drum=null;return}if(toast&&now<toast.u&&!D.out)gzy=.2;const a=dA(D),c=X,col=eyeCol;c.save();if(dSong()){c.beginPath();c.rect(0,0,S,M+164);c.clip();c.translate(0,-24)}c.globalAlpha=a;c.fillStyle=col;c.shadowColor=col;c.shadowBlur=10;
   for(let i=0;i<3;i++){const ph=((e/300)+i*.33)%1,up=Math.max(0,Math.sin(ph*Math.PI*2))*16,x=M-34+i*34,y=M+196-26*a+up*.9;c.beginPath();c.roundRect(x-11,y-24,22,48,11);c.fill();if(up<1.5&&Math.sin(ph*Math.PI*2)<-.95){c.globalAlpha=a*.5;c.strokeStyle=col;c.lineWidth=2;c.beginPath();c.arc(x,y-26,10,Math.PI*1.15,Math.PI*1.85);c.stroke();c.globalAlpha=a}}c.restore()}
  function drawBub(){const B=L2.bub;if(!B)return;const e=now-B.t0;if(e>4600){L2.bub=null;return}const c=X;
-  if(e<4000){const g=sm(0,1200,e),r=6+30*g,fy=sm(1200,4000,e),x=B.x0+Math.sin(e/420)*26*fy,y=M+112-fy*290+Math.sin(e/260)*3*(1-fy);gzx=(x-M)/150;gzy=(y-M)/130;gzU=now+200;
+  if(e<4000){const g=sm(0,1200,e),r=6+30*g,fy=sm(1200,4000,e),x=B.x0+Math.sin(e/420)*26*fy,y=M+98-fy*276+Math.sin(e/260)*3*(1-fy);gzx=(x-M)/150;gzy=(y-M)/130;gzU=now+200;
    c.save();c.lineWidth=2.5;c.strokeStyle='rgba(255,255,255,.75)';c.beginPath();c.ellipse(x,y,r*(1+.04*Math.sin(e/90)),r*(1-.04*Math.sin(e/90)),0,0,7);c.stroke();
    const gr=c.createLinearGradient(x-r,y-r,x+r,y+r);gr.addColorStop(0,'rgba(255,120,200,.35)');gr.addColorStop(.5,'rgba(120,220,255,.3)');gr.addColorStop(1,'rgba(255,230,120,.35)');c.strokeStyle=gr;c.lineWidth=5;c.beginPath();c.arc(x,y,r-3,Math.PI*.1,Math.PI*.9);c.stroke();
    c.fillStyle='rgba(255,255,255,.85)';c.beginPath();c.ellipse(x-r*.4,y-r*.45,r*.18,r*.1,-.6,0,7);c.fill();c.restore();B.lx=x;B.ly=y;B.lr=r}
