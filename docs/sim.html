@@ -123,7 +123,7 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <div class="grid"><button data-a="snapMe">אני לוחץ/ת תמונת מצב</button><button data-a="snapThem">בן/בת הזוג לחץ/ה</button><label class="file">📱 צילום ושליחה<input type="file" id="snapImg" accept="image/*" capture="user"></label><button data-a="snapFake">שליחת תמונה לדוגמה</button></div>
 <p class="hint">כולם מקבלים התראה דחופה, רואים מי כבר שלח ומי לא (⏳), ואז גלריה של כולם. במכשיר: פתוח 10 דקות, בסימולטור 90 שניות.</p></section>
 <section><h2>בלוב חי</h2><div class="chips"><button data-hb="stretchB">מתיחת בוקר</button><button data-hb="hugClock">מחבק את השעון</button><button data-hb="flyGulp">בולע זבוב</button><button data-hb="leak">טיפה דולפת</button><button data-hb="mirror">מראה</button><button data-hb="hide">מתחבא בקצה</button><button data-hb="music">מוזיקה בחדר</button><button data-hb="finger">אצבע ליד המסך</button><button data-hb="tri">מתבלבל לשלוש</button><button data-hb="bubble">בועה של חבר</button><button data-hb="pushClock">דוחף שעון (סוף יום)</button><button data-hb="sneezeB">עיטוש מתפזר</button><button data-hb="puddle">נרדם כשלולית</button><button data-hb="rainCatch">תופס טיפות גשם</button><button data-hb="angryBall">כדור כועס ורועד</button><button data-hb="whirl">מערבולת משעמום</button><button data-hb="tower">מגדל שקורס בצחוק</button><button data-hb="wander">טיפה יוצאת לטייל</button></div><p class="hint">במחשב: ריחוף עם העכבר מעל המסך = אצבע ליד הזכוכית.</p></section>
-<section><h2>26 הסיטואציות החדשות</h2><div class="chips" id="sits"></div></section>
+<section><h2>הסיטואציות והמשחקים</h2><div class="chips" id="sits"></div></section>
 <section><h2>משחק עם הזכוכית (מנסה לצאת מהמסך)</h2><div class="chips"><button data-hb="glass">נצמד לזכוכית</button><button data-hb="knock">דופק מבפנים</button><button data-hb="peek">מציץ מהקצה</button><button data-hb="escape">מנסה לצאת</button><button data-hb="wipe">מנגב את המסך</button><button data-hb="fogDraw">אדים וציור באצבע</button><button data-hb="squish">פרצוף מעוך על הזכוכית</button><button data-hb="knockTest">דפיקות שלי והוא עונה</button><button data-hb="wipeFP">מנגב טביעת אצבע</button><button data-hb="slideEdge">נתקע בקצה</button><button data-hb="mirror2">השתקפות נעלבת</button></div><p class="hint">דפיקות: הקשות מהירות על קצה המסך (הטבעת החיצונית), והוא דופק בחזרה באותו קצב. אחרי נגיעה רגילה הוא לפעמים מנגב את טביעת האצבע.</p></section>
 <section><h2>צורת הבלוב (דמות מלאה)</h2><div class="chips" id="bshapes"></div><p class="hint">10 צורות. כל המחוות, הפיזיקה והשובל עובדים בכולן. באפליקציה בוחרים בהגדרות המראה.</p></section>
 <section><h2>מחוות גוף מלא (הולך אחורה והופך לדמות)</h2><div class="chips" id="fbs"></div>
@@ -249,7 +249,8 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <script src="jelly.js?v=20261224a"></script>
 <script src="noodle.js?v=20261224a"></script>
 <script src="news.js?v=20261224a"></script>
-<script src="scenes.js?v=20261224a"></script>
+<script src="games.js?v=20261224b"></script>
+<script src="scenes.js?v=20261224b"></script>
 <script src="side.js?v=20261224a"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
@@ -602,9 +603,10 @@ function draw(){
  if(now<focusEnd){const p=1-(focusEnd-now)/25000;X.lineWidth=8;X.strokeStyle='rgba(255,255,255,.08)';X.beginPath();X.arc(M,M,222,0,7);X.stroke();X.strokeStyle='#a98bff';X.beginPath();X.arc(M,M,222,-Math.PI/2,-Math.PI/2+p*2*Math.PI);X.stroke()}
  else if(showCal&&!(fb&&!FB[fb.k].live)&&!['picker','menu','mood','home','sched','qpick','qto','remote','otp'].includes(mode)){X.lineWidth=7;
   /* Gal 2026-12-21: meetings that overlap (even partly) go on a slightly inner ring, one lane per clash */
-  {const ln=[],srt=MEET.slice().sort((p,q)=>p[0]-q[0]||q[1]-p[1]);for(const[a,b,,cc]of srt){let k=ln.findIndex(e=>e<=a);if(k<0){k=ln.length;ln.push(b)}else ln[k]=b;k=Math.min(k,5);
+  const GH=SIT?SIT.hidden():null;/* games: an arc or dot he is holding is not on the ring */
+  {const ln=[],srt=MEET.slice().sort((p,q)=>p[0]-q[0]||q[1]-p[1]);for(const[a,b,,cc]of srt){let k=ln.findIndex(e=>e<=a);if(k<0){k=ln.length;ln.push(b)}else ln[k]=b;k=Math.min(k,5);if(GH&&(GH.all||GH.m===a+'|'+b+'|'+k))continue;
    X.strokeStyle=b<clkMin()?`rgba(${cc||'120,200,255'},.25)`:`rgba(${cc||'120,200,255'},.8)`;X.lineWidth=k?5:7;const st=()=>{X.beginPath();X.arc(M,M,222-k*10,ang(a),ang(b));X.stroke()};if(a===MTH){const mm=(ang(a)+ang(b))/2;thDraw('meet',M+Math.cos(mm)*222,M+Math.sin(mm)*222,st)}else st()}X.lineWidth=7}
-  const an=ang(clkMin());thDraw('now',M+Math.cos(an)*222,M+Math.sin(an)*222,()=>{X.fillStyle='#fff';X.beginPath();X.arc(M+Math.cos(an)*222,M+Math.sin(an)*222,5,0,7);X.fill()})}
+  const an=ang(clkMin());if(!(GH&&GH.now))thDraw('now',M+Math.cos(an)*222,M+Math.sin(an)*222,()=>{X.fillStyle='#fff';X.beginPath();X.arc(M+Math.cos(an)*222,M+Math.sin(an)*222,5,0,7);X.fill()})}
  malTick();thStep();{const a=ang(eodMin());thDraw('eod',M+Math.cos(a)*216,M+Math.sin(a)*216,drawEod)}if(!thHold('pack'))drawPack();drawPokes();
  if(mode==='five'){const p=Math.max(0,(fiveEnd-now)/6000);X.lineWidth=8;X.strokeStyle='#ffd34d';X.beginPath();X.arc(M,M,222,-Math.PI/2,-Math.PI/2+p*2*Math.PI);X.stroke()}
  drawAura();malRing();
@@ -2707,7 +2709,7 @@ const rmWant=()=>!!(SPR&&(rmPref()!=='off'||RMH.force===SPR.id)&&!rmHidden()&&!m
 setInterval(()=>{try{if(mode==='remote'&&!rmWant()){back();return}/* Gal 2026-12-14: music playing wakes him up, so the song shows */if(mode==='sleep'&&rmWant()&&SPR.playing&&!busyAny()&&!stay){wake('המוזיקה <b>העירה</b> אותו.');return}if(mode==='idle'&&rmWant()&&now>(RMH.brkU||0)&&!BLB&&!busyAny()&&!fb&&!stay&&!scene&&!poop){mode='remote';RMH.t0=now;tmp('glee',900);hop(10)}
  /* Gal 2026-12-14: during a song he sometimes leaves the buttons for a walk around the screen, or turns into the figure for a little dance; then the buttons come back */
  if(mode==='remote'&&SPR&&SPR.playing){if(!RMH.nb)RMH.nb=now+R(25000,45000);if(now>RMH.nb&&now-uT>15000&&!busyAny()&&!stay&&!scene){RMH.nb=now+R(40000,80000);back();RMH.brkU=now+3000;
-   const r=Math.random();if(r<.4){const dk=danceK();fbGo(dk);RMH.brkU=now+((FB[dk]&&FB[dk].d)||6500)+800}else if(blobGo('stroll',{force:true,dir:Math.random()<.5?-1:1})){RMH.brkU=now+9500}else{const dk=danceK();fbGo(dk);RMH.brkU=now+((FB[dk]&&FB[dk].d)||6500)+800}}}}catch(_){}},400);
+   const r=Math.random();if(r<.35&&SIT&&SIT.song()){RMH.brkU=now+fb.d+800}else if(r<.6){const dk=danceK();fbGo(dk);RMH.brkU=now+((FB[dk]&&FB[dk].d)||6500)+800}else if(blobGo('stroll',{force:true,dir:Math.random()<.5?-1:1})){RMH.brkU=now+9500}else{const dk=danceK();fbGo(dk);RMH.brkU=now+((FB[dk]&&FB[dk].d)||6500)+800}}}}catch(_){}},400);
 window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent===window)return;if(/^https?:$/.test(location.protocol)&&e.origin!==location.origin)return;const d=e.data;if(d&&d.buddy==='voice'&&d.k==='spl'&&Array.isArray(d.L)){SPLE=d.err||'';SPL=[...SPL0,...d.L.filter(x=>x&&x.uri&&!/:collection$/.test(x.uri)&&x.uri!==SPL0[1].uri).slice(0,8).map(x=>({n:String(x.n||'').slice(0,40),img:/^https:\/\//.test(String(x.img||''))?String(x.img):'',uri:String(x.uri)}))];return}if(!d||d.buddy!=='voice'||d.k!=='spr')return;
  if(d.err==='premium')return;/* Gal 2026-12-20: has Premium; never show that message */if(d.err){const et=d.err==='scope'?'בשביל הלב מחברים מחדש את ספוטיפיי בהגדרות':d.err==='nosp'?'ספוטיפיי לא מחובר':'ספוטיפיי לא ענה, נסה שוב';if(SPR&&RMH.p&&RMH.p.k==='like'&&now-RMH.p.t<8000&&SPR.liked!==-1)SPR.liked=SPR.liked===1?0:1;/* failed: heart back as it was */
   if(mode==='remote'){RMH.err={t:et,u:now+3200}}else toastS(et,2600);tmp('sad',900);return}
@@ -2876,15 +2878,20 @@ function drawSched(){if(now>schedU){back();return}
 const SIT=(()=>{if(!window.BuddyScenes||!RB||!RB.add)return null;
  const col6=c=>calHex(c)||'#9fd0ff',mLeft=x=>Math.max(1,Math.ceil((x.s-Date.now())/6e4)),up1=()=>SCHED&&SCHED.find(x=>x.s>Date.now()&&x.s<dayEnd(1))||null;
  let TASK='',PKUP=null,EYS=null,OVR=null,CUR=null;const pend=[];
+ /* what the games need: the song (Spotify or radio), one ynet headline, the text of the message that was just read */
+ let HEADL='',MSGT='';const MUSN=()=>{const m=window.__L2&&window.__L2.mus;return m&&m.title&&!m.talk?m:null};
+ const heads=()=>{try{window.BuddyNews&&window.BuddyNews.get().then(L=>{if(L&&L.length)HEADL=String(pick(L.slice(0,4)).t||'').slice(0,90)},()=>{})}catch(_){}};setTimeout(heads,40000);setInterval(()=>{if(present&&mode!=='sleep')heads()},36e5);
  const DH=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
  const H={col:()=>ecol||eyeCol,pick,tone,gn:GN,toast:(t,ms)=>toastS(t,ms),face:(n,ms)=>tmp(n,ms),look:(x,y,ms)=>{gzx=x;gzy=y;gzU=now+ms},shiver:()=>{emo.tremble=1;shakeA=Math.max(shakeA,7)},
   clock:()=>{const m=clkMin()|0;return simT>=0?String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'):ILT()},
   line:()=>{const x=up1();if(x)return{t:'\u2066'+hmT(x.s)+'\u2069 '+x.t,c:col6(x.c),in:'בעוד '+(mLeft(x)===1?'דקה':mLeft(x)<60?mLeft(x)+' דק\'':inDur(mLeft(x)))};const d=new Date();return{t:'יום '+DH[d.getDay()]+', \u2066'+d.getDate()+'.'+(d.getMonth()+1)+'\u2069',c:'#9fd0ff',in:''}},
   nextY:()=>nextY(),task:()=>TASK||'משימה',open:()=>{try{const V=BVh();return V&&V.tasks?V.tasks().length:0}catch(_){return 0}},
   pack:()=>PKUP||PACKS.find(p=>p.st!=='out')||{shelf:'',place:''},hasPack:()=>PACKS.length>0,rainAt:()=>RWX.d&&RWX.d.rainAt||'',
-  nowA:()=>ang(clkMin()),eod:()=>{const l=Math.max(1,Math.round(eodMin()-clkMin()));return{a:ang(eodMin()),left:l===1?'עוד דקה':'עוד '+inDur(l)}},
+  nowA:()=>ang(clkMin()),eod:()=>{const l=Math.max(1,Math.round(eodMin()-clkMin()));return{a:ang(eodMin()),c:'#'+hexRGB(bcfg().eodCol,'255,179,71').split(',').map(v=>(+v|0).toString(16).padStart(2,'0')).join(''),left:l===1?'עוד דקה':'עוד '+inDur(l)}},
   gap:()=>{const x=up1(),d=x?new Date(x.s):null;return x?{a:ang(d.getHours()*60+d.getMinutes()),t:'יש לך '+inDur(mLeft(x))+' עד \u2066'+hmT(x.s)+'\u2069'}:{a:ang(clkMin()+90),t:'אין פגישות. הכול פנוי!'}},
   shift:(k,x,y)=>{const o=thOf(k);o.x=x;o.y=y;o.vx=o.vy=0},signAt:()=>[M+138,M-92],bday:()=>FBDT[0]?FBDT[0].n:'חבר',
+  arcs:()=>{/* the arcs exactly as the ring shows them now */if(!showCal)return[];const ln=[],n=clkMin();return MEET.slice().sort((p,q)=>p[0]-q[0]||q[1]-p[1]).map(([a,b,t,c])=>{let k=ln.findIndex(e=>e<=a);if(k<0){k=ln.length;ln.push(b)}else ln[k]=b;k=Math.min(k,5);const c6='#'+(c||'120,200,255').split(',').map(v=>(+v|0).toString(16).padStart(2,'0')).join('');return{k:a+'|'+b+'|'+k,mid:(ang(a)+(b-a)/720*Math.PI),da:(b-a)/360*Math.PI,R:222-k*10,c:c6,t:t||'',past:b<n}})},
+  wx:()=>RWX.d||{T:wx==='cold'?9:29},mus:()=>MUSN()||{title:'שיר של יום חמישי',bpm:110},news:()=>HEADL||'כותרת ראשית: הכול שקט היום במשרד',msg:()=>MSGT||'נתראה בצהריים?',
   today:()=>(SCHED||[]).filter(x=>x.s<dayEnd(1)&&x.e>Date.now()).map(x=>({hm:hmT(x.s),t:x.t,c:calHex(x.c)})),plant:()=>plantN()};
  const BS=window.BuddyScenes(H),B=BS.body,EY=BS.eyes,acts={};
  const wk=()=>{const d=new Date();d.setDate(d.getDate()-d.getDay());return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate()},dk=()=>new Date().toDateString();
@@ -2898,6 +2905,7 @@ const SIT=(()=>{if(!window.BuddyScenes||!RB||!RB.add)return null;
   FBN[key]=D.n;if(D.c&&!D.live)RING[key]=(e,q)=>ringArc(0,7,`rgba(${hex2rgb(D.c)},${(.16+.07*Math.sin(now/900))*q})`,6)}
  RB.add(acts);
  function layer(w){const D=fb&&FB[fb.k]&&FB[fb.k].scn;if(!D||!fb.C||!D[w])return;const e=now-fb.t0,a=Math.min(1,Math.max(0,(e-350)/650),Math.max(0,(fb.d-e-250)/750));if(a<=0)return;X.save();X.globalAlpha=a;try{D[w](X,e/1000,fb.C)}catch(_){}X.restore()}
+ function hidden(){const D=fb&&fb.C&&FB[fb.k]&&FB[fb.k].scn;if(!D||!D.hide)return null;const h=D.hide((now-fb.t0)/1000,fb.C);if(!h)return null;return{all:h==='all',now:h==='now'||h==='m now',m:h!=='now'&&h!=='all'&&fb.C.a?fb.C.a.k:''}}
  function play(k,o={}){if(EY[k])return eyes(k);if(k==='fog')return fog();if(!B[k]||mode!=='idle'||scene||stay||runHome||fb||faint||malHold()||poop)return false;
   FB['s_'+k].d=B[k].d;if(k==='week'){const n=Math.min(4,H.today().length);FB.s_week.d=(5.4+Math.max(1,n)*1.7)*1000}
   BLB=null;fbGo('s_'+k,o.cb);const ok=!!fb&&fb.k==='s_'+k;if(ok)OVR=k;return ok}
@@ -2931,7 +2939,7 @@ const SIT=(()=>{if(!window.BuddyScenes||!RB||!RB.add)return null;
   if(PACKS.some(p=>p.st==='wait')&&n>=600&&!did('pack',dk()+(n>=780)))return['pack','pack',dk()+(n>=780)];
   return null}
  /* real events are spread out: at least 70 s between two of them, except direct answers (task done, package collected, AC on) and the meeting sign */
- let lastS=-1e9,wxWas=wx,lastR='',upT=performance.now();
+ let lastS=-1e9,wxWas=wx,upT=performance.now();
  function tick(){if(wxWas==='rain'&&wx&&wx!=='rain'&&simT<0)pend.push({k:'cloud',at:Date.now()});wxWas=wx;pollTasks();if(!free())return;const D=due();if(!D)return;
   const quick=D[3]&&D[3].k!=='cloud'||D[0]==='signUp'||D[0]==='signDown'||D[0]==='close';if(!quick&&(now-lastS<70000||performance.now()-upT<25000))return;
   if(D[3]){if(D[3].task)TASK=D[3].task;if(D[3].pack)PKUP=D[3].pack}
@@ -2947,14 +2955,22 @@ const SIT=(()=>{if(!window.BuddyScenes||!RB||!RB.add)return null;
   /* he sweeps before a friend he invited on his own arrives; a visit Gal or a friend asked for starts right away */
   const s0=startScene;startScene=function(k){if(k==='stayIn'&&!forceHost&&!visitAsk&&free()&&visitOK('stayIn')){const go=()=>setTimeout(()=>{if(mode==='idle'&&!busyAny())s0('stayIn')},300);if(play('sweep',{cb:t=>{if(!t)go()}}))return}return s0(k)}}
  setInterval(()=>{try{tick()}catch(e){console.warn('situations',e)}},1000);
- /* his own random ones, about a third of his habits */
- const pool=()=>{const n=clkMin(),L=['tidy','tidy','hammock','light','fog','laundry','search','search','yoga','climb','digits','digits'];if(n>=705&&n<=840&&!did('sandwich',dk()))L.push('sandwich','sandwich','sandwich','sandwich');if(n>=780||n<540)L.push('book','book');if(H.today().length)L.push('tape');return L.filter(k=>k!==lastR)};
- {const h0=habit;habit=function(n){if(!n&&free()&&!meetNow()&&Math.random()<.36&&!(curHol()&&curHol().k==='mem')){const k=pick(pool());if(gate(2,'sit:'+k)&&play(k)){lastR=k;if(k==='sandwich')mark('sandwich',dk());lastS=now;nextHabit=now+FB_d(k)+R(26000,50000);return}}return h0(n)}}
- for(const k of['tidy','hammock','light','laundry','search','yoga','climb','digits','book','sandwich','plant','tape'])HAB['s_'+k]=asAct(()=>play(k));HAB.s_fog=asAct(()=>play('fog'));
+ /* the games: each one only when its thing is really there */
+ const RECENT=[],games=()=>{const L=['weight','colon','hide','domino','wheel'],n=clkMin(),c=bcfg(),A=H.arcs(),up=A.filter(a=>!a.past),e=eodMin()-n,T=RWX.d&&RWX.d.T;
+  if(up.length)L.push('sword','slide','hoop','swing','rope','boomerang','bow');if(A.length>1)L.push('harp');if(A.some(a=>a.past))L.push('dust');if(showCal)L.push('ball','yoyo','dog');
+  if(c.eodOn!==false&&n>=360&&e>0){L.push('binoc','fish');if(e<120)L.push('binoc','fish')}
+  if(T!=null&&T<=14)L.push('snow','snow');if(T!=null&&T>=27&&n>=480&&n<1080&&wx!=='rain')L.push('tan','tan');if(wx==='rain')L.push('squeeze','squeeze','squeeze');
+  if(H.hasPack())L.push('shake','box','box');if(HEADL)L.push('paper');if(MUSN())L.push(...songGames,...songGames,...songGames);return L},songGames=['surf','mic','dj'];
+ /* his own random ones, about two in five of his habits */
+ const pool=()=>{const n=clkMin(),L=['tidy','tidy','hammock','light','fog','laundry','search','search','yoga','climb','digits','digits'];if(n>=705&&n<=840&&!did('sandwich',dk()))L.push('sandwich','sandwich','sandwich','sandwich');if(n>=780||n<540)L.push('book','book');if(H.today().length)L.push('tape');L.push(...games());return L.filter(k=>!RECENT.includes(k))};
+ {const h0=habit;habit=function(n){if(!n&&free()&&!meetNow()&&Math.random()<.42&&!(curHol()&&curHol().k==='mem')){const k=pick(pool());if(gate(2,'sit:'+k)&&play(k)){RECENT.push(k);if(RECENT.length>7)RECENT.shift();if(k==='sandwich')mark('sandwich',dk());lastS=now;nextHabit=now+FB_d(k)+R(26000,50000);return}}return h0(n)}}
+ for(const k of['tidy','hammock','light','laundry','search','yoga','climb','digits','book','sandwich','plant','tape',...Object.keys(B).filter(k=>B[k].game)])HAB['s_'+k]=asAct(()=>play(k));HAB.s_fog=asAct(()=>play('fog'));
  const NM={...Object.fromEntries(Object.entries(B).map(([k,v])=>[k,v.n])),blanket:EY.blanket.n,breeze:EY.breeze.n,fog:'מצייר על האדים מה יש היום'};
  for(const k in NM)NEWHAB['s_'+k]=NM[k];
  {const b=$('sits');if(b){b.innerHTML=Object.keys(NM).map(k=>`<button data-sit="${k}">${NM[k]}</button>`).join('');b.onclick=e=>{const q=e.target.closest('[data-sit]');if(!q)return;if(mode!=='idle')back();EYS=null;if(busyAny())snapHome();TASK=TASK||'לשלוח הצעת מחיר';play(q.dataset.sit)}}}
- return{play,layer,idleLayer,due,NM,fogp:BS.FOGP,setSign:v=>{SGN.on=v},eys:()=>EYS,pend,tick}})();
+ /* a message was read and closed: at most once in 20 minutes he folds it into a paper plane */
+ {let last=-1e9;const m0=msgRead;msgRead=function(){const m=msg,r=m0.apply(this,arguments);if(m&&now-last>12e5&&!pend.some(p=>p.k==='plane')){last=now;MSGT=String(m.t||'').trim().slice(0,60)||(m.from?'הודעה מ'+m.from:'הודעה');pend.push({k:'plane',at:Date.now(),wait:2600})}return r}}
+ return{play,layer,idleLayer,hidden,song:()=>play(pick(songGames)),due,NM,fogp:BS.FOGP,setSign:v=>{SGN.on=v},eys:()=>EYS,pend,tick}})();
 /* side mode hook (wide-screen thread, shared/side.js): spare width at the side = buddy hops right, info panel on its left */
 window.__simSide={mal:()=>MAL.x&&!malSeen(MAL.x)?{s:MAL.x.s,t:MAL.x.t}:null,malSeen:()=>{if(MAL.x){malSetSeen(MAL.x);MAL.btn=null}},wx:()=>RWX.d,city:()=>cityName,col:()=>eyeCol,ILT,lookAt,hop,openNews:()=>openNews(),idle:()=>mode==='idle'&&!busyAny()};
 if(EMBED){$('status')&&($('status').style.display='none')}
