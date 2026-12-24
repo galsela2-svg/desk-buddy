@@ -61,7 +61,7 @@ function eyeClip(c,style,cx,cy,w,h,r){c.beginPath();if(style==='round'){c.ellips
 function softPupil(c,style,cx,cy,w,h,r,o,col,gx,gy,side){
  const open=Math.max(0,Math.min(1,(h/w-.14)/.26))*(o.lidA??1);if(open<=0)return false;const dil=Math.max(-1,Math.min(1,o.dil??window.BuddyPupilDil??0));
  const R=w*(.285+.1*dil),x=cx+Math.max(-1,Math.min(1,gx))*w*.2,y=cy+h*.04+Math.max(-1,Math.min(1,gy))*h*.18+(o.py||0);
- c.save();eyeClip(c,style,cx,cy,w,h,r);c.clip();pupilAt(c,x,y,R,col,open);c.restore();if(o.sparkle)pupilShine(c,x,y,R,open);return true}
+ c.save();eyeClip(c,style,cx,cy,w,h,r);c.clip();pupilAt(c,x,y,R,col,open);if(o.wp)dot(c,x,y,R*.84,'#fff');/* a white pupil: he borrowed the now-dot (eyegames.js) */c.restore();if(o.sparkle&&!o.wp)pupilShine(c,x,y,R,open);return true}
 /* Gal 2026-12-21: with pupils the shine sits ON the pupil edge: a big one upper-left and a small one lower-right, each half on the pupil, half outside */
 function pupilShine(c,x,y,R,a){c.save();c.shadowBlur=0;c.globalAlpha*=(a??1);const d=R*.72;dot(c,x-d,y-d,R*.36,'rgba(255,255,255,.95)');dot(c,x+d,y+d,R*.17,'rgba(255,255,255,.85)');c.restore()}
 /* bare pupil (iris halo + dark soft disc) at x,y with radius R; the caller clips it to its eye or blob */
