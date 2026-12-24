@@ -283,4 +283,4 @@ G.wheel={n:'רץ בטבעת כמו אוגר',d:13600,sp:t=>kf([[1.6,0],[3.4,3.6]
  over:(c,t,C)=>stars(c,C,t,pl(9.1,9.3,10.8,11.2,t)),
  ev:[...Array.from({length:12},(_,i)=>[1900+i*430-i*i*8,()=>beep(320+i*18,300,.03,.02)]),[7400,()=>beep(400,1100,.9,.025)],[8950,()=>beep(180,80,.25,.06)],[11700,()=>say(pick(['מי עצר את הגלגל?','עשיתי חמישה קילומטר','הגלגל ניצח']),1800)]]};
 for(const k in G)G[k].game=1;
-return G};
+return{body:G,eyes:window.BuddyEyeGames?window.BuddyEyeGames(H,K,{kf,pt,pts,mixS,bar,arc,home,rim,note,wrap}):{}}};
