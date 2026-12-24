@@ -1,8 +1,8 @@
 // Desk buddy service worker. VERSION is replaced by build.sh on each deploy.
-const VERSION='20261224a';
+const VERSION='20261224b';
 const CACHE='buddy-'+VERSION;
 const CORE=['./','index.html','sim.html','manifest.webmanifest','apple-touch-icon.png','icon-192.png',
-  'motion.js','look.js','figure.js','noodle-data.js','noodle.js','scenes.js','jelly.js','anim.js','anim-data.js','lottie_light_canvas.min.js','config.js','supabase.js','server.js','cloud.js','live.js','wide.js','home.html','buddy.html','buddy.webmanifest','screen.js','screenlink.js','qr.js','voice.js','radio.js','nightscreen.js'];
+  'motion.js','look.js','figure.js','noodle-data.js','noodle.js','games.js','scenes.js','jelly.js','anim.js','anim-data.js','lottie_light_canvas.min.js','config.js','supabase.js','server.js','cloud.js','live.js','wide.js','home.html','buddy.html','buddy.webmanifest','screen.js','screenlink.js','qr.js','voice.js','radio.js','nightscreen.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>Promise.all(CORE.map(u=>c.add(new Request(u,{cache:'reload'})).catch(()=>{})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 // Pages: network first so updates show up, cache when offline. Always answers with a page:

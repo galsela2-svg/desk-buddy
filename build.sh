@@ -8,7 +8,7 @@ cd "$(dirname "$0")"
 rm -rf docs && mkdir -p docs/icons
 cp "$SRC/app/index.html" docs/index.html
 cp "$SRC/simulator/index.html" docs/sim.html
-for f in motion.js motion-debug.js look.js figure.js noodle-data.js noodle.js scenes.js jelly.js anim.js anim-data.js lottie_light_canvas.min.js voice.js radio.js news.js side.js; do cp "$SRC/shared/$f" docs/; done
+for f in motion.js motion-debug.js look.js figure.js noodle-data.js noodle.js games.js scenes.js jelly.js anim.js anim-data.js lottie_light_canvas.min.js voice.js radio.js news.js side.js; do cp "$SRC/shared/$f" docs/; done
 cp "$SRC"/shared/icons/*.png docs/icons/
 cp "$SRC/shared/google-bridge.gs" docs/google-bridge.txt
 cp server/notify/index.ts docs/notify.txt; cp server/telegram/index.ts docs/telegram.txt; cp server/reminders.sql docs/reminders.txt; cp server/watch/index.ts docs/watch.txt; cp server/buddy/index.ts docs/buddy.txt
@@ -56,7 +56,7 @@ for p in ('docs/index.html','docs/sim.html','docs/home.html','docs/buddy.html'):
     extra=head+(srv if not p.endswith('sim.html') else '')+('<script src="wide.js"></script>\n<script src="cams.js"></script>\n<script src="nightscreen.js"></script>\n<script src="packs.js"></script>\n<script src="qr.js"></script>\n<script src="screenlink.js"></script>\n<script src="watchlink.js"></script>\n<script src="einklink.js"></script>\n<script src="settings-layout.js"></script>\n' if p.endswith('index.html') else '')
     s=re.sub(r'(</title>)',lambda m:m.group(1)+'\n'+extra,s,count=1)
     s=s.replace('src="voice.js"','src="voice.js?v='+sys.argv[1]+'"').replace('src="radio.js"','src="radio.js?v='+sys.argv[1]+'"').replace('src="news.js"','src="news.js?v='+sys.argv[1]+'"').replace('src="side.js"','src="side.js?v='+sys.argv[1]+'"')  # bust HTTP/SW cache for the voice module
-    for js in ('motion.js','look.js','figure.js','noodle.js','noodle-data.js','scenes.js','jelly.js','anim.js','cloud.js','server.js','brain.js','otp.js','live.js','wide.js','cams.js','nightscreen.js','packs.js','screenlink.js','watchlink.js','einklink.js','settings-layout.js'):
+    for js in ('motion.js','look.js','figure.js','noodle.js','noodle-data.js','games.js','scenes.js','jelly.js','anim.js','cloud.js','server.js','brain.js','otp.js','live.js','wide.js','cams.js','nightscreen.js','packs.js','screenlink.js','watchlink.js','einklink.js','settings-layout.js'):
         s=s.replace('src="'+js+'"','src="'+js+'?v='+sys.argv[1]+'"')
     s=s.replace('content="width=device-width, initial-scale=1"','content="width=device-width, initial-scale=1, viewport-fit=cover"',1)
     if 'theme-color' not in s: s=s.replace('</title>','</title>\n<meta name="theme-color" content="#0E0D12">',1)

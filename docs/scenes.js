@@ -235,5 +235,7 @@ const FOGP={sun:[cir(0,0,24),...[0,1,2,3,4,5,6,7].map(i=>{const a=i*Math.PI/4;re
  pack:[[[-42,-18],[42,-18],[42,42],[-42,42],[-42,-18]],[[-42,-18],[-28,-42],[28,-42],[42,-18]],[[0,-42],[0,4]]],
  cal:[[[-42,-32],[42,-32],[42,44],[-42,44],[-42,-32]],[[-42,-10],[42,-10]],[[-20,-46],[-20,-24]],[[20,-46],[20,-24]],[[-16,16],[-4,28],[20,4]]],
  cake:[[[-44,4],[44,4],[44,44],[-44,44],[-44,4]],[[-44,22],[-22,32],[0,20],[22,32],[44,22]],[[0,4],[0,-22]],cir(0,-36,8)]};
+/* games.js: 29 games with the things on the screen */
+if(window.BuddyGames)Object.assign(B,window.BuddyGames(H,{M,W,cl,sm,pl,mix,mix2,ob,damp,pose,st,ln,rr,dot,tx,wd,at,col,say,pick,beep,carton,cloud,flare}));
 return{body:B,eyes:EY,sign,FOGP,W};
 };
