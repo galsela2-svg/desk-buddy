@@ -28,7 +28,7 @@
 
 <meta name="claude:search" content="כולל תוכנית יומית שבינה מלאכותית כותבת לבאדי. עשרות סגנונות עיניים ודמויות מלאות חמודות. כמה באדים קטנים משחקים ביחד בין המסכים. סימולטור של יצור שולחני עם מסך עגול שמציג עיניים מונפשות. נוגעים במסך כדי ללטף, להקיש, להחליק או ללחוץ לחיצה ארוכה לתפריט, ומדמים חיישנים, הודעות, מצב רוח, כיף מרחוק, טיימר פוקוס, תזכורות ושעות היום בכפתורים. יש לו אופי שגדל עם הזמן. נראה כמו ראש של חתול מודפס עם מסך שחור ועיניים זוהרות, בדומה לרובוטי שולחן חמודים.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 /* VOICE: playful, warm, a toy you hold in your hand
    IDEA: the actual desk creature, printed stand with a glowing round AMOLED face
@@ -83,6 +83,14 @@ details li{margin:4px 0;color:var(--dim)}
 /* Gal 2026-12-09: no long-press menus (save image / select text) anywhere */
 html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}input,textarea,select,[contenteditable],input *,textarea *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}img,canvas,svg{-webkit-user-drag:none}
 </style>
+<style>
+/* loading (Gal 2026-12-24, his reel): three balls circle until the engine is up; then the drawn ones (THK) take over from the same angle and melt into his eyes */
+#ldr{position:absolute;inset:4%;border-radius:50%;background:#000;overflow:hidden;pointer-events:none;z-index:2;direction:ltr}body.embed #ldr{inset:0}
+#ldr i{position:absolute;left:0;top:-1.3%;width:100%;height:100%;animation:ldr 3.6s linear infinite;will-change:transform}
+#ldr b{position:absolute;width:12.9%;height:12.9%;margin:-6.45%;border-radius:50%;background:var(--ec,#9ff3e1);box-shadow:0 0 3vmin var(--ec,#9ff3e1)}
+#ldr b:nth-child(1){left:68.9%;top:50%}#ldr b:nth-child(2){left:40.55%;top:66.37%}#ldr b:nth-child(3){left:40.55%;top:33.63%}
+@keyframes ldr{to{transform:rotate(360deg)}}
+</style>
 </head>
 <body>
 <script>if(/[?&]embed=1/.test(location.search))document.body.classList.add('embed')</script>
@@ -94,6 +102,8 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <div class="stage friends" dir="ltr"><figure><canvas id="m2"></canvas><figcaption>חבר/ה</figcaption></figure><div class="buddy">
 <svg id="ears" viewBox="-15 -15 130 130" aria-hidden="true"></svg>
 <canvas id="scr" aria-label="מסך הבאדי"></canvas>
+<div id="ldr" aria-hidden="true"><i><b></b><b></b><b></b></i></div>
+<script>try{var _c=(JSON.parse(localStorage.getItem('buddyCfg1')||'{}')||{}).eye||(JSON.parse(localStorage.getItem('buddy')||'{}')||{}).col;if(/^#[0-9a-f]{3,8}$/i.test(_c))document.getElementById('ldr').style.setProperty('--ec',_c)}catch(e){}</script>
 </div><figure><canvas id="m1"></canvas><figcaption>בן/בת הזוג</figcaption></figure></div>
 <div id="robQuick" style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:6px 0 2px;font-size:14px"><span style="align-self:center;color:#ffd88a">🧍 גוף חדש:</span></div>
 <div id="status">היי! אני ער ומסתכל מסביב. נסה/י ללטף אותי באצבע.</div>
@@ -593,7 +603,40 @@ const _ra1=ringAmbient;ringAmbient=function(){const r=_ra1();if(!r){const mus=wi
  if(r.st==='rainbow')return{st:'sparks',rainbow:1,a:.9};
  return r};
 {const _dr0=drawRingL;let lt=0;drawRingL=function(){_dr0();const dt=lt?Math.min(.05,(now-lt)/1000):.016;lt=now;if(!covered)drawRingParts(dt)}}
-function draw(){
+/* ---------- thinking / loading (Gal 2026-12-24, his reel): the eyes melt together, split into three balls that circle, sometimes catch up and stick
+   to each other, and melt back into eyes when the answer is here. THK.k 0 = eyes, 1 = three balls. One liquid outline (smooth union of distances). ---------- */
+const THK={k:1,want:-1e9,t:0,ph:0,amp:0,boot:true},NULX=document.createElement('canvas').getContext('2d');
+{const l=document.getElementById('ldr'),i=l&&l.querySelector('i');if(i){try{const m=new DOMMatrix(getComputedStyle(i).transform);THK.ph=Math.atan2(m.b,m.a)}catch(e){}}}
+function thkTick(){const dt=Math.min(.05,STG.clock.dt||.016),on=now-THK.want<200||(THK.boot&&performance.now()<1300);if(THK.boot){const l=document.getElementById('ldr');if(l)l.remove();if(!on)THK.boot=false}
+ if(!on&&THK.k<=0){THK.t=THK.amp=0;THK.ph=-2.2;return}
+ THK.k=Math.max(0,Math.min(1,THK.k+(on?dt/.75:-dt/.6)));THK.t+=dt;THK.amp+=(1-THK.amp)*BM.damp(1.6,dt)}
+function thkOutline(B,sm,pad){/* marching squares, joined to closed lines */
+ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const b of B){const r=Math.max(b.a,b.b)*1.2+pad;x0=Math.min(x0,b.x-r);y0=Math.min(y0,b.y-r);x1=Math.max(x1,b.x+r);y1=Math.max(y1,b.y+r)}
+ const G=6,nx=Math.ceil((x1-x0)/G)+1,ny=Math.ceil((y1-y0)/G)+1,V=new Float32Array(nx*ny);
+ const sd=(b,px,py)=>{let dx=px-b.x,dy=py-b.y;if(b.sq<.999){const q=(dx*b.ux+dy*b.uy)*(1/b.sq-1);dx+=b.ux*q;dy+=b.uy*q}const r=Math.min(b.r,b.a,b.b),qx=Math.abs(dx)-b.a+r,qy=Math.abs(dy)-b.b+r;return Math.min(Math.max(qx,qy),0)+Math.hypot(Math.max(qx,0),Math.max(qy,0))-r};
+ for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){let d=1e9;for(const b of B){if(b.a<1)continue;const e=sd(b,x0+i*G,y0+j*G),h=Math.max(0,sm-Math.abs(d-e))/sm;d=Math.min(d,e)-h*h*sm*.25}V[j*nx+i]=d||1e-6}
+ const nxt=new Map(),pt=new Map(),ex=(i,j)=>{const k=(j*nx+i)*2,a=V[j*nx+i],b=V[j*nx+i+1];if(!pt.has(k))pt.set(k,[x0+(i+a/(a-b))*G,y0+j*G]);return k},ey=(i,j)=>{const k=(j*nx+i)*2+1,a=V[j*nx+i],b=V[j*nx+nx+i];if(!pt.has(k))pt.set(k,[x0+i*G,y0+(j+a/(a-b))*G]);return k};
+ for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const c=(V[j*nx+i]<0?1:0)|(V[j*nx+i+1]<0?2:0)|(V[j*nx+nx+i+1]<0?4:0)|(V[j*nx+nx+i]<0?8:0);if(!c||c===15)continue;
+  const T=()=>ex(i,j),D=()=>ex(i,j+1),L=()=>ey(i,j),Q=()=>ey(i+1,j),s=(a,b)=>nxt.set(a,b);
+  switch(c){case 1:s(L(),T());break;case 2:s(T(),Q());break;case 3:s(L(),Q());break;case 4:s(Q(),D());break;case 5:s(L(),T());s(Q(),D());break;case 6:s(T(),D());break;case 7:s(L(),D());break;
+   case 8:s(D(),L());break;case 9:s(D(),T());break;case 10:s(T(),Q());s(D(),L());break;case 11:s(D(),Q());break;case 12:s(Q(),L());break;case 13:s(Q(),T());break;case 14:s(T(),L());break}}
+ const P=new Path2D();while(nxt.size){let k=nxt.keys().next().value;const l=[];while(nxt.has(k)){l.push(pt.get(k));const n=nxt.get(k);nxt.delete(k);k=n}const n=l.length;if(n<4)continue;
+  for(let q=0;q<=n;q++){const a=l[q%n],b=l[(q+1)%n],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;if(!q)P.moveTo(mx,my);else P.quadraticCurveTo(a[0],a[1],mx,my)}P.closePath()}return P}
+/* draws into X; returns false when the plain eyes should be drawn */
+function drawThk(){const k=THK.k;if(k<=0)return false;if(JE)JE.init=false;const Ls=BL.eyeLayout(eyeStyle),s=lay.s,eyes=()=>{for(const[dx,dy,q]of Ls)eye(dx,dy,q)};
+ const E3=[];{const x=X;X=NUL_ON();for(const[dx,dy,q]of Ls){eye(dx,dy,q);const e=EYC[dx<0?0:1];E3.push({x:e.x,y:e.y,w:e.w,h:e.h,lt:Math.max(0,Math.min(.8,GZ.lid[dx<0?0:1].top||0)),lb:Math.max(0,Math.min(.8,GZ.lid[dx<0?0:1].bot||0))})}X=x}
+ const sm=(a,b)=>{const t=Math.max(0,Math.min(1,(k-a)/(b-a)));return t*t*(3-2*t)},u=sm(0,.55),v=sm(.38,1),cx=M+lay.x,cy=M+lay.y-6*s+BODY.y,t=THK.t,w=t*2*Math.PI/3.6+THK.ph,A=THK.amp*(.12+.6*Math.pow(Math.sin(t*.95),4)),B=[];
+ for(let i=0;i<3;i++){const th=w+i*2*Math.PI/3+A*(Math.sin(t*1.5+i*2.1)-Math.sin(i*2.1)*(1-THK.amp)),ox=Math.cos(th),oy1=Math.sin(th),rad=88*s*v*(1+.05*THK.amp*Math.sin(t*2.1+i)),
+   e=E3[Math.min(i,E3.length-1)],born=i>=E3.length,R=30*s*(1+.17*THK.amp*Math.cos(th+2.3))*(1+.35*Math.sin(Math.PI*Math.min(1,Math.max(0,(k-.15)/.7))));
+  const eh=e.h*Math.max(.08,1-(e.lt+e.lb)*.8),eyy=e.y+e.h*(e.lt-e.lb)*.4,mix=(a,b)=>a+(b-a)*u,bx=born?cx:mix(e.x,cx),by=born?cy:mix(eyy,cy),g=born?sm(.25,.8):1,a=(born?R:mix(e.w/2,R))*g,b=(born?R:mix(eh/2,R))*g;
+  B.push({x:bx+ox*rad,y:by+oy1*rad,a,b,r:Math.max(Math.min(a,b)*(.75+.25*u),1),ux:ox,uy:oy1,sq:1-.1*v})}
+ const P=thkOutline(B,26*s,14*s),col=ecol||eyeCol,rg=(c,a)=>BL.shade(c,0).replace('rgb(','rgba(').replace(')',`,${a})`);
+ X.save();X.fillStyle=BL.shade(col,-.16);X.fill(P);X.clip(P);/* lit like his eyes: light from the upper left, soft darker rim below */
+ for(const b of B){const r=Math.max(b.a,b.b);if(r<1)continue;const g=X.createRadialGradient(b.x-r*.25,b.y-r*.3,r*.5,b.x-r*.25,b.y-r*.3,r*1.5);g.addColorStop(0,rg(col,1));g.addColorStop(1,rg(col,0));X.fillStyle=g;X.fillRect(b.x-r*2,b.y-r*2,r*4,r*4)}
+ for(const b of B){const r=Math.max(b.a,b.b);if(r<1)continue;const g=X.createRadialGradient(b.x-r*.35,b.y-r*.42,0,b.x-r*.35,b.y-r*.42,r*.6);g.addColorStop(0,'rgba(255,255,255,.42)');g.addColorStop(1,'rgba(255,255,255,0)');X.fillStyle=g;X.fillRect(b.x-r*2,b.y-r*2,r*4,r*4)}
+ X.restore();if(k<.12){X.save();X.globalAlpha=1-k/.12;eyes();X.restore()}return true}
+const NUL_ON=()=>{NULX.canvas.width=1;return NULX};
+function draw(){thkTick();
  const n=nowMin(),night=n>=1320||n<360;
  X.clearRect(0,0,S,S);X.save();X.beginPath();X.arc(M,M,M,0,7);X.clip();X.fillStyle='#000';X.fillRect(0,0,S,S);if(window.__graf)window.__graf(X);
  let gc=null,pulse=false;
@@ -613,7 +656,7 @@ function draw(){
  if(!['menu','mood','home','sched','picker','snap','info','news','otp','qpick','qto','msg','remote'].includes(mode)&&!(mode==='card'&&card&&card.pack)&&!fb&&!robDemo&&MAL.a<.3)drawTops();
  if(bday&&topBig('bday')){X.save();X.translate(M+gx*12+150,130+lay.y*.15);X.rotate(.4);X.scale(.6,.6);X.fillStyle='#ff6fae';X.beginPath();X.moveTo(0,-30);X.lineTo(-42,62);X.lineTo(42,62);X.fill();
   X.fillStyle='#ffd34d';for(let i=0;i<3;i++){X.beginPath();X.arc(-14+i*14,10+i*16,6,0,7);X.fill()}X.beginPath();X.arc(0,-32,11,0,7);X.fill();X.restore()}
- if(mode==='snap'&&snap&&snap.view!=null){}else if(poopKick)drawKick();else if(robDemo&&RB&&RB.ok)drawRobDemo();else if(fb&&!scene)drawFB();else if(scene&&scene!=='group')drawWorld(X,0);else if(runHome&&now-runHome.t0<2100)drawRunHome(now-runHome.t0);else if(bodyV&&bodyState(now-bodyV.t0)){const st=bodyState(now-bodyV.t0);drawBody(X,animal,M+st.x,M+120,st.s,eyeCol,st)}else{X=OX;X.clearRect(0,0,S,S);if(!(mode==='msg'&&msg&&msg.img)){if(!drawJellyEyes()){for(const[dx,dy,k]of BL.eyeLayout(eyeStyle))eye(dx,dy,k);drawBridge()}}X=Y;const mx=MAL.a?malXf():null,dr=C.width/S;X.save();if(mx)X.setTransform(mx.k,0,0,mx.k,mx.tx*dr,mx.ty*dr);else X.setTransform(1,0,0,1,0,0);if(night)X.globalAlpha=1-.45*STG.act.weight('sleep');X.shadowColor=ecol||eyeCol;X.shadowBlur=26*(C.width/S);X.drawImage(O,0,0);X.shadowBlur=0;X.restore();if(mx){X.save();X.translate(mx.tx,mx.ty);X.scale(mx.k,mx.k)}drawBlush();drawMouth();drawSweat();drawHol();drawPoop();if(typeof nbDraw==='function')nbDraw();if(mx)X.restore()}
+ if(mode==='snap'&&snap&&snap.view!=null){}else if(poopKick)drawKick();else if(robDemo&&RB&&RB.ok)drawRobDemo();else if(fb&&!scene)drawFB();else if(scene&&scene!=='group')drawWorld(X,0);else if(runHome&&now-runHome.t0<2100)drawRunHome(now-runHome.t0);else if(bodyV&&bodyState(now-bodyV.t0)){const st=bodyState(now-bodyV.t0);drawBody(X,animal,M+st.x,M+120,st.s,eyeCol,st)}else{X=OX;X.clearRect(0,0,S,S);if(!(mode==='msg'&&msg&&msg.img)){if(!drawThk()&&!drawJellyEyes()){for(const[dx,dy,k]of BL.eyeLayout(eyeStyle))eye(dx,dy,k);drawBridge()}}X=Y;const mx=MAL.a?malXf():null,dr=C.width/S;X.save();if(mx)X.setTransform(mx.k,0,0,mx.k,mx.tx*dr,mx.ty*dr);else X.setTransform(1,0,0,1,0,0);if(night)X.globalAlpha=1-.45*STG.act.weight('sleep');X.shadowColor=ecol||eyeCol;X.shadowBlur=26*(C.width/S);X.drawImage(O,0,0);X.shadowBlur=0;X.restore();if(mx){X.save();X.translate(mx.tx,mx.ty);X.scale(mx.k,mx.k)}if(THK.k<.3){drawBlush();drawMouth();drawSweat()}drawHol();drawPoop();if(typeof nbDraw==='function')nbDraw();if(mx)X.restore()}
  if(SIT)SIT.idleLayer();
  thLast=blobAt();if(thHold('pack'))drawPack();drawScrFx();drawBolts();if(window.__dlv)window.__dlv(X);
  if(fly){const p=flyPos();X.fillStyle='#fff';X.beginPath();X.arc(p[0],p[1],5,0,7);X.fill();X.fillStyle='rgba(255,255,255,.35)';const f=Math.sin(now/15)*4;X.beginPath();X.ellipse(p[0]-5,p[1]-4-f,6,3,.5,0,7);X.ellipse(p[0]+5,p[1]-4-f,6,3,-.5,0,7);X.fill()}
@@ -2463,14 +2506,7 @@ let TALKDBG=null;
   voiceAct=now<TALKU?'talk':LS&&!LS.out?'listen':FX.think?'think':'';
   if(FX.lift){emo.tremble=Math.max(emo.tremble,.6);gzx=Math.sin(now/300)*.25;gzy=1;gzU=now+300;if(now>tmpU-200)tmp('scared',1500)}}
  function perk(){FX.perk=now;hop(18);tmp('awe',700);blinkP=now+260;setTimeout(()=>{blinkP=now},620)}
- function drawThink(){if(FX.think&&now-FX.think>9000)FX.think=null;if(!FX.think||mode==='sleep'||fb||stay)return;const t=now-FX.think,a=Math.min(1,t/500);
-  const seg=Math.floor(t/1600)%4;gzx=[.55,-.5,.35,-.2][seg]*1;gzy=-.7+Math.sin(t/700)*.06;gzU=now+300;
-  let ex=M,ey=M,ew=120,eh=90;const es=EYC.filter(e=>e&&now-e.f<200);if(es.length){const x0=Math.min(...es.map(e=>e.x-e.w/2)),x1=Math.max(...es.map(e=>e.x+e.w/2)),y0=Math.min(...es.map(e=>e.y-e.h/2)),y1=Math.max(...es.map(e=>e.y+e.h/2));ex=(x0+x1)/2;ey=(y0+y1)/2;ew=(x1-x0)/2+34;eh=(y1-y0)/2+30}
-  const c=accRGB()||eyeRGB();X.save();X.globalCompositeOperation='lighter';
-  for(let k=0;k<3;k++){const sp=[1.9,-1.4,1.1][k],ph=t/1000*sp+k*2.1,tilt=[.25,-.35,.05][k];
-   for(let j=0;j<16;j++){const q=ph-j*.06*Math.sign(sp),x=ex+Math.cos(q)*ew,y=ey+Math.sin(q)*eh*.55,rx=x-ex,ry=y-ey,X2=ex+rx*Math.cos(tilt)-ry*Math.sin(tilt),Y2=ey+rx*Math.sin(tilt)+ry*Math.cos(tilt);const f=(1-j/16);
-    const behind=Math.sin(q)<0&&j<1;X.fillStyle=`rgba(${c},${a*f*(behind?.35:.8)*(j?.45:1)})`;X.beginPath();X.arc(X2,Y2,(j?3.2:5.5)*f+1,0,7);X.fill();if(!j){X.fillStyle=`rgba(${c},${a*.18})`;X.beginPath();X.arc(X2,Y2,16,0,7);X.fill()}}}
-  X.restore()}
+ function drawThink(){if(FX.think&&now-FX.think>30000)FX.think=null;if(!FX.think||mode==='sleep'||fb||stay)return;THK.want=now;gzx=0;gzy=0;gzU=now+300}
  const _inc=incoming;incoming=function(m){if(mode==='idle'&&!busyAny()&&!FX.lift){const d=pick([-1,1]);gzx=d;gzy=.2;gzU=now+520;tmp('neutral',520);setTimeout(()=>{gzx=0;gzy=-.1;gzU=now+300;tmp('surprised',700);hop(26);FX.pulse=1;setTimeout(()=>_inc(m),380)},560);return}return _inc(m)};
  const _sl=GA.sleep;GA.sleep=function(){if(mode==='sleep'||FX.yawn)return _sl.apply(this,arguments);gzx=0;gzy=-.6;gzU=now+1000;FX.yawn={t0:now,fn:()=>_sl()};try{tone(330,220,.9,'sine',.05)}catch(_){}};
  const mouthTalk=ms=>smile('talk',ms),talkEnd=()=>{TALKU=0;if(mouthE&&mouthE.k==='talk')mouthE.u=now};
@@ -2491,7 +2527,7 @@ let TALKDBG=null;
   if(k==='drop'){FX.lift=false;emo.tremble=0;gzU=0;tmp('happy',1400);oy=10;setTimeout(()=>{FX.pulse=1;toastS(pick(['פיו. קרקע.','אף פעם יותר.','טוב, היה כיף בסוף.']),2000)},350);return}
   if(k==='listen'){chatHold(15000);ringOn('voice',{st:'breathe',c:'120,200,255',per:1300,prio:8,u:now+12000});tmp('surprised',260);hop(8);vu=now+12000;if(!LS||LS.out)LS={t0:now,out:0};setTimeout(()=>{if(LS&&!LS.out){gzx=-.95;gzy=-.5;gzU=now+11000}},380)}
   else if(k==='read'){if(!d.force)return;chatHold(8000);FX.think=null;if(!(+d.len)){FX.read=0;gzU=0;return}FX.read=now;if(LS&&!LS.out)LS.out=now;const n=+d.len,c=(n%18)/18;gzx=.8-c*1.6;gzy=.78;gzU=now+2600;if(n%18===0)oy=Math.max(oy,6);if(!d.quiet)ringOn('voice',{st:'breathe',c:'159,243,225',per:1600,a:.35,prio:6,u:now+2600})}
-  else if(k==='think'){chatHold(20000);if(LS)LS.out=now;FX.think=now;ringOn('voice',{st:'spin',c:'190,150,255',spd:.9,prio:8,u:now+15000});gzU=0;tmp('neutral',300)}
+  else if(k==='think'){chatHold(30000);if(LS)LS.out=now;FX.think=now;ringOn('voice',{st:'spin',c:'190,150,255',spd:.9,prio:8,u:now+30000});gzU=0;tmp('neutral',300)}
   else if(k==='heard'){chatHold(20000);HEARD=d.text?{t:String(d.text),at:now}:null}
   else if(k==='talk'){TALKU=now+Math.max(800,+d.ms||2500);chatU=0;chatHold(Math.max(800,+d.ms||2500)+5000);FX.think=null;if(LS&&!LS.out)LS.out=now;const ms=Math.max(800,+d.ms||2500);ringOn('voice',{st:'pulse',c:'255,211,77',prio:7,u:now+ms});gzU=0;if(d.text)toastS(d.text,ms+600);mouthTalk(ms);if(!d.ask)tmp('happy',Math.min(ms,2500))}
   else if(k==='mood'){const mm=d.mood==='focused'?'focus':d.mood;if(MO[mm])tmp(mm==='furious'?'angry':mm,1900);if(mm==='furious')setTimeout(()=>tmp('furious',1400),300);if(d.mood==='excited'||d.mood==='love')hop(22)}
