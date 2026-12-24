@@ -29,7 +29,7 @@ async function refresh(claim){const d=await call({op:'camlist',claim:!!claim});i
 
 /* ---------- viewer ---------- */
 let V=null;
-function hlsLib(){if(window.Hls)return Promise.resolve(window.Hls);return new Promise((ok,no)=>{const s=document.createElement('script');s.src='vendor/hls.light.min.js';s.onload=()=>ok(window.Hls);s.onerror=()=>no(new Error('hls'));document.head.append(s)})}
+function hlsLib(){if(window.Hls)return Promise.resolve(window.Hls);return new Promise((ok,no)=>{const s=document.createElement('script');s.src='vendor/hls.min.js?v=175f';s.onload=()=>ok(window.Hls);s.onerror=()=>no(new Error('hls'));document.head.append(s)})}
 function build(){if(V)return V;
   const o=el('div','position:fixed;inset:0;z-index:2147483000;background:#09080d;display:flex;flex-direction:column;color:#fff;font-family:Rubik,system-ui,sans-serif;direction:rtl;touch-action:manipulation');
   o.setAttribute('role','dialog');o.setAttribute('aria-label','מצלמה');
@@ -49,7 +49,8 @@ function build(){if(V)return V;
   o.append(top,stage,bar);
   x.onclick=close;mute.onclick=()=>{vid.muted=!vid.muted;mute.textContent=vid.muted?'🔇':'🔊';if(!vid.muted)vid.play().catch(()=>{})};
   again.onclick=()=>V.id&&play(V.id);
-  vid.addEventListener('playing',()=>{st.textContent='';live.style.display='';again.style.display='none'});
+  /* Gal 2026-12-24: LIVE showed over a black picture. LIVE only once a real frame has a size */
+  const pic=()=>{if(vid.videoWidth>0){st.textContent='';live.style.display='';again.style.display='none'}};['playing','resize','timeupdate','loadeddata'].forEach(k=>vid.addEventListener(k,pic));
   vid.addEventListener('waiting',()=>{if(V&&V.on)st.textContent='טוען...'});
   addEventListener('keydown',e=>{if(e.key==='Escape'&&V&&V.on)close()});
   document.addEventListener('visibilitychange',()=>{if(!V||!V.on)return;if(document.hidden)stop();else if(V.id)play(V.id)});
@@ -76,8 +77,10 @@ async function attach(url,tmo){tmo=tmo||25000;const v=V,vid=v.vid,n=v.n;
   const Hls=await hlsLib();if(!Hls||!Hls.isSupported())throw new Error('nohls');if(n!==v.n)return;
   return new Promise((ok,no)=>{const h=new Hls({lowLatencyMode:true,liveSyncDurationCount:2,manifestLoadingMaxRetry:2,fragLoadingMaxRetry:3});v.hls=h;let done=0;
     const t=setTimeout(()=>{if(!done){done=1;no(new Error('slow'))}},tmo);
+    h.on(Hls.Events.BUFFER_CODECS,(e,d)=>{v.codec=(d&&d.video&&d.video.codec)||'no video track';v.acodec=(d&&d.audio&&d.audio.codec)||''});
+    h.on(Hls.Events.ERROR,(e,d)=>{if(d&&!d.fatal)v.lastErr=(d.details||'')+(d.error&&d.error.message?' '+d.error.message:'')});
     h.on(Hls.Events.FRAG_BUFFERED,()=>{if(!done){done=1;clearTimeout(t);ok()}});
-    h.on(Hls.Events.ERROR,(e,d)=>{if(!d||!d.fatal)return;if(!done){done=1;clearTimeout(t);no(new Error('hls '+d.type+' '+(d.details||'')+(d.response&&d.response.code!=null?' '+d.response.code:'')))}else if(V&&V.on&&V.id&&v.hls===h)play(V.id)});
+    h.on(Hls.Events.ERROR,(e,d)=>{if(!d||!d.fatal)return;if(!done){done=1;clearTimeout(t);no(new Error('hls '+d.type+' '+(d.details||'')+(d.response&&d.response.code!=null?' '+d.response.code:'')))}else{v.lastErr='fatal '+(d.details||'')+(d.error&&d.error.message?' '+d.error.message:'');v.fatal=1}});
     h.loadSource(url);h.attachMedia(vid);vid.play().catch(()=>{})})}
 async function play(id){const v=build(),c=CAMS.find(x=>x.id===id)||{id,name:'מצלמה'};v.id=id;v.on=true;const n=++v.n;
   if(!v.o.isConnected)document.body.append(v.o);
@@ -86,7 +89,17 @@ async function play(id){const v=build(),c=CAMS.find(x=>x.id===id)||{id,name:'מ�
   if(n!==v.n)return;if(!d.ok){fail(why(d));return}
   const diag=[];try{diag.push('src: '+new URL(d.url).host)}catch(e){}diag.push('player: '+(v.vid.canPlayType('application/vnd.apple.mpegurl')?'Safari':'hls.js'));
   const L=[['ישיר',d.url,15000],['דרך השרת',d.relay,25000]].filter(x=>x[1]);
-  for(const[nm,u,tm]of L){try{await attach(u,tm);if(n!==v.n)stop();return}catch(e){if(n!==v.n)return;diag.push((nm==='ישיר'?'direct':'relay')+': '+(e.message||e));stop();v.st.textContent=nm==='ישיר'?'מנסה דרך השרת...':'בודק מה קרה...'}}
+  v.codec='';v.acodec='';v.lastErr='';v.fatal=0;
+  for(const[nm,u,tm]of L){try{await attach(u,tm);if(n!==v.n){stop();return}
+      /* connected: wait for a real picture (H.265 cameras can play sound with a black picture) */
+      for(let i=0;i<16&&v.vid.videoWidth===0&&!v.fatal;i++){await new Promise(z=>setTimeout(z,500));if(n!==v.n)return}
+      if(v.vid.videoWidth>0)return;
+      diag.push(nm==='ישיר'?'direct: no picture':'relay: no picture');diag.push('video codec: '+(v.codec||'?')+(v.acodec?'  audio: '+v.acodec:''));if(v.lastErr)diag.push('hls: '+v.lastErr);
+      try{diag.push('h265 support: '+(window.MediaSource&&MediaSource.isTypeSupported('video/mp4;codecs="hvc1.1.6.L93.B0"')?'yes':'no'))}catch(_){}
+      stop();fail('יש חיבור למצלמה, אבל התמונה לא מגיעה. צלם לי את המסך הזה.',diag);return}catch(e){if(n!==v.n)return;diag.push((nm==='ישיר'?'direct':'relay')+': '+(e.message||e));stop();v.st.textContent=nm==='ישיר'?'מנסה דרך השרת...':'בודק מה קרה...'}}
+  if(v.codec)diag.push('video codec: '+v.codec+(v.acodec?'  audio: '+v.acodec:''));if(v.lastErr)diag.push('hls: '+v.lastErr);
+  const hevc=/hvc|hev|hevc/i.test(v.codec||'')||/hev|hvc|hevc/i.test(v.lastErr||'');let hs=true;try{hs=!!(window.MediaSource&&MediaSource.isTypeSupported('video/mp4;codecs="hvc1.1.6.L93.B0"'))}catch(_){}
+  if(hevc&&!hs){fail('המצלמה שולחת וידאו בפורמט H.265, והדפדפן הזה לא יודע להציג אותו.',diag);return}
   if(d.relay)await probe(d.relay,diag);if(n!==v.n)return;
   fail(c.online===false?c.name+' לא מחוברת לרשת כרגע.':'לא הצלחתי לפתוח את הווידאו של '+c.name+'. צלם לי את המסך הזה.',diag)}
 function close(){if(!V)return;V.on=false;V.n++;stop();V.o.remove();V.id=null}
