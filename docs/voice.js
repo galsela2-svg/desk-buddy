@@ -612,7 +612,7 @@ function answerAsk(q){const a=pendingAsk;pendingAsk=null;clearAsk();if(!a||Date.
  if(a.kind==='how'){a.yes&&a.yes(q);return{say:pick(['וואו, תודה שסיפרת! שמרתי.','אוווו. אני זוכר את זה עכשיו.']),mood:'love'}}
  return null}
 function workHours(){const h=new Date().getHours();return h>=8&&h<19}
-let calN=0;function tick(){const now=Date.now();
+let calN=0;function tick(){const now=Date.now();if(window.BuddyNight&&window.BuddyNight.eod)return;/* end of day on this screen: nothing is said, shown or marked as done here */
  try{dndTick();alarmTick()}catch(e){}const dark=!!window.__scrOff;if(!dark&&calN%8===3)shabbatTick();if(!dark&&calN%4===2){briefing().catch(()=>{});journal().catch(()=>{})}
  if(++calN%4===1&&!dark){calTick().catch(()=>{});consolidate().catch(()=>{})}
  if(!dark){const d=new Date(),day=d.toDateString(),mi=d.getHours()*60+d.getMinutes();for(const r of MEM.rout||[]){const at=r.h*60+r.m;if(r.last!==day&&mi>=at&&mi-at<30&&(!r.days||r.days.includes(d.getDay()))&&!turn&&talkU<now){r.last=day;saveM();runRoutine(r);return}}}

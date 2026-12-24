@@ -239,18 +239,18 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="motion.js?v=ea7db5f36371"></script>
-<script src="look.js?v=ea7db5f36371"></script>
-<script src="figure.js?v=ea7db5f36371"></script>
+<script src="motion.js?v=20261224a"></script>
+<script src="look.js?v=20261224a"></script>
+<script src="figure.js?v=20261224a"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=ea7db5f36371"></script>
-<script src="noodle-data.js?v=ea7db5f36371"></script>
-<script src="jelly.js?v=ea7db5f36371"></script>
-<script src="noodle.js?v=ea7db5f36371"></script>
-<script src="news.js?v=ea7db5f36371"></script>
-<script src="scenes.js?v=ea7db5f36371"></script>
-<script src="side.js?v=ea7db5f36371"></script>
+<script src="anim.js?v=20261224a"></script>
+<script src="noodle-data.js?v=20261224a"></script>
+<script src="jelly.js?v=20261224a"></script>
+<script src="noodle.js?v=20261224a"></script>
+<script src="news.js?v=20261224a"></script>
+<script src="scenes.js?v=20261224a"></script>
+<script src="side.js?v=20261224a"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -2220,7 +2220,7 @@ function onAngry(){if(!BLB&&now-lastAngB>40000&&Math.random()<.5){lastAngB=now;s
  const wasIdle=mode==='idle'&&!busyAny();t0(x,y);
  if(wasIdle&&mode==='idle'&&d>60&&d<185&&!FP&&now-lastFP>40000&&Math.random()<.3){lastFP=now;addFP(x,y)}}}
 /* long-press menu actions, also used from the 'לחבר' ring (Gal 2026-12-13: short main menu) */
-function menuAct(k){const A=({lunch:()=>{inv=null;openPicker(nowMin()>=600&&nowMin()<=840?nowMin()+60:750)},focus:()=>{back();toggleFocus()},mood:()=>{mode='mood';say('בחר/י <b>מצב רוח</b> לשתף.')},five:()=>sendFive(),snap:()=>{if(snap&&!snap.done||snap&&now-snap.t0<SNAPD*3){mode='snap';snap.view=Object.keys(snap.sent).length?'grid':null}else startSnap('me')},friend:()=>frOpen(),home:()=>openHome(),radio:()=>{back();toHost({buddy:'radio',k:'open'});if(window.parent===window)say('הרדיו נפתח באפליקציה ובמסך הבאדי.')},send:()=>{mode='qpick';say('בחר/י <b>הודעה מוכנה</b> (שומרים אותן באפליקציה), ואז למי לשלוח.')}});if(A[k])A[k]()}
+function menuAct(k){const A=({lunch:()=>{inv=null;openPicker(nowMin()>=600&&nowMin()<=840?nowMin()+60:750)},focus:()=>{back();toggleFocus()},mood:()=>{mode='mood';say('בחר/י <b>מצב רוח</b> לשתף.')},five:()=>sendFive(),snap:()=>{if(snap&&!snap.done||snap&&now-snap.t0<SNAPD*3){mode='snap';snap.view=Object.keys(snap.sent).length?'grid':null}else startSnap('me')},friend:()=>frOpen(),eod:()=>{back();toHost({buddy:'eod'});if(window.parent===window)say('סוף יום עובד באפליקציה ובמסך הבאדי.')},home:()=>openHome(),radio:()=>{back();toHost({buddy:'radio',k:'open'});if(window.parent===window)say('הרדיו נפתח באפליקציה ובמסך הבאדי.')},send:()=>{mode='qpick';say('בחר/י <b>הודעה מוכנה</b> (שומרים אותן באפליקציה), ואז למי לשלוח.')}});if(A[k])A[k]()}
 function frOpen(){mode='fract';say('<b>לחבר</b>: הודעה, חיבוק, ליטוף, כיף, לקרוא לבוא, פרצוף או תמונת מצב.')}
 const FRACT=[['✉️','הודעה','send'],['🤗','חיבוק','hug'],['🫳','ליטוף','pat'],['✋','כיף','five'],['👋','קורא לבוא','call'],['😜','פרצוף','face'],['📸','תמונת מצב','snap']];
 function frTap(x,y){const L=mode==='fract'?FRACT:mode==='frface'?FACES:FRN(),i=L.findIndex((_,j)=>{const[px,py]=ringPos(L.length,j);return Math.hypot(x-px,y-py)<52});
@@ -2234,7 +2234,7 @@ MENU.push(['🤗','לחבר','friend']);ICONID.friend='hug';
 /* radio (Gal 2026-12-13): entry from the long-press menu; the page around the buddy (radio.js) opens the round station dial */
 MENU.push(['📻','רדיו','radio']);MENU.push(['🏠','בית חכם','home']);
 /* Gal 2026-12-13: main menu = only the practical things. Message, high-five and snapshot moved into 'לחבר' */
-MENU.splice(0,MENU.length,['🏠','בית חכם','home'],['📻','רדיו','radio'],['🎯','פוקוס','focus'],['🍽️','ארוחה?','lunch'],['🤗','לחבר','friend']);
+MENU.splice(0,MENU.length,['🏠','בית חכם','home'],['📻','רדיו','radio'],['🎯','פוקוס','focus'],['🍽️','ארוחה?','lunch'],['🤗','לחבר','friend'],['🌙','סוף יום','eod']); /* Gal 2026-12-24: end of day = this screen goes black until 07:00 (pwa/nightscreen.js) */
 function toHost(m){try{if(window.parent!==window)window.parent.postMessage(m,/^https?:$/.test(location.protocol)?location.origin:'*')}catch(_){}}
 // per-frame logic
 {const u0=nbUpdate;nbUpdate=function(dt){u0(dt);
