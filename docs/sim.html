@@ -468,7 +468,7 @@ const dropFill=(x,y,r)=>{X.fillStyle=BL.volume(X,x,y,Math.max(1,r),ecol||eyeCol)
 function drawJellyEyes(){const BJ=window.BuddyJelly,Ls=BL.eyeLayout(eyeStyle);if(!BJ||MG.k<.42||Ls.length!==2||spec||E.top>.8||mode==='sleep'){if(JE)JE.init=false;return false}
  if(!JE)JE=BJ.create(32);const dtj=Math.min(.04,(now-(JE.lt||now-16))/1000)||.016;if(now-(JE.lt||0)>120)JE.init=false;JE.lt=now;
  const L=BL.layout(eyeStyle),s=lay.s,dxE=Math.abs(Ls[1][0])*(Ls[1][2]||1),mk=Math.min(1,MG.k),w=E.w*L.w*s,h=E.h*L.h*s,bq=BLB?(now-BLB.t0)/BLB.d:0,PB0=BLB&&BPRE[BLB.p],sh=PB0&&PB0.shp?PB0.shp(bq):{sx:1,sy:1},a=(dxE*s*(1-.8*mk)+w/2)*sh.sx,b=h/2*(1+.05*BM.fbm(STG.clock.t*.9,21,2)+.14*STG.pump())*(1+BODY.s)*sh.sy;
- if(PB0&&PB0.draw&&PB0.draw(bq,M+lay.x+gx*44*s,M+lay.y+gy*40*s+BODY.y,b,s)){JE.lt=now;return true}
+ if(PB0&&PB0.draw&&PB0.draw(bq,M+lay.x+gx*44*s,M+lay.y+gy*40*s+BODY.y,b,s)){JE.lt=now;BDRAW=1;return true}
  const cx=M+lay.x+(gx+emoWob())*44*s+shakeX(),cy=M+lay.y+(gy*40)*s+BODY.y+emoBob()*s,P=(BLB&&BPRE[BLB.p])||{},J=P.jel||{k:70,d:3.4,soft:.85},T=P.tr||{k:26,neck:5},tt=now/1000;
  const shape=th=>{const c=Math.cos(th),sn=Math.sin(th),r=1+.045*BJ.swell(th,tt,5);return[a*Math.sign(c)*Math.pow(Math.abs(c),.78)*r,b*Math.sign(sn)*Math.pow(Math.abs(sn),.78)*r]};
  BJ.step(JE,dtj,{x:cx,y:cy,rot:0,shape,reset:260},{k:J.k,d:J.d,soft:Math.min(.85,J.soft),smooth:.3,press:1.3,spRef:480,maxOff:Math.max(a,b)*1.2,kmin:.22,d:J.d*.85});
@@ -767,7 +767,7 @@ function update(dt){if(typeof nbUpdate==='function')nbUpdate(dt);
   if(BLB.p==='ring'&&r.ra!=null)ringOn('blob',{st:'dir',ang:r.ra,w:.34,u:now+260,a:.85,prio:6});if(BLB.p==='msg'&&q>.3&&q<.5)ringOn('blob',{st:'dir',ang:BLB.ang,w:.4,u:now+300,a:.9,prio:6})}}
  {const L=Math.min(1,emo.laugh);if(L>.05&&!faint&&!layO){up.y=(up.y||0)-48*L;up.s=(up.s||1)*(1-.06*L);if(L>.3){tgy=-.9*L;tgx=Math.sin(now/260)*.25*L}}}
  rdUp(up);newsUp(up);otpUp(up);
- {const k=Math.min(1,dt*(mode==='info'&&!BLB?4.5:12));lay.y+=(up.y-lay.y)*k;lay.s+=(up.s-lay.s)*k;lay.x+=((up.x||0)-lay.x)*k}
+ layStep(up,dt);
  parts=parts.filter(p=>(p.l-=dt)>0);for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt}
  if(mode==='sleep'&&now-lastDream>7000){lastDream=now;const D={cat:['🐟','🦋','🧶','❤️'],dog:['🦴','🎾','🐿️','❤️'],monkey:['🍌','🌴','🐒','❤️'],robot:['⚡','🔋','⚙️','❤️']}[animal];dream={e:pick(D),s:now,u:now+3500}}
  if(wx==='rain'&&now-lastRain>60){lastRain=now;parts.push({k:'r',x:R(0,S+60),y:-20,vx:-30,vy:R(380,480),l:1.4,s:1,c:''})}
@@ -780,7 +780,18 @@ function update(dt){if(typeof nbUpdate==='function')nbUpdate(dt);
  if(alertQ.length&&curLv()<4){alertQ.shift()()}
  if(dayRun||(window.__brainOn&&Date.now()<window.__brainOn)){}else if(!scene&&!BLB&&present&&mode==='idle'&&!petting&&!fly&&now>nextScene&&now>busyU&&!covered){startScene();return}
  if(!dayRun&&!(window.__brainOn&&Date.now()<window.__brainOn)&&!scene&&present&&mode==='idle'&&!petting&&!fly&&!BLB&&!LEAK&&now>nextHabit&&now>busyU&&!malHold())habit()}
-function loop(t){const dt=STG.tick(t);now=t;update(dt);updWorld();planTick();draw();drawMini();requestAnimationFrame(loop)}
+function snapLast(){if(!XFD.c)XFD.c=document.createElement('canvas');const c=XFD.c;if(c.width!==C.width||c.height!==C.height){c.width=C.width;c.height=C.height}const g=c.getContext('2d');g.globalCompositeOperation='copy';g.drawImage(C,0,0)}
+function drawSmooth(){const bp=BLB&&BPRE[BLB.p];if(bp&&bp.draw&&now-XFD.t0>=XFD.d)snapLast();const b0=BDRAW;BDRAW=0;const k=drawnBy().replace('drop0','drop')+'|'+mode,p=XFD.k;if(p&&k!==p&&!covered){
+  snapLast();
+  XFD.t0=now;XFD.d=p.startsWith('eyes')&&k.startsWith('eyes')?150:260;
+  if(!p.startsWith('eyes')&&k.startsWith('eyes')&&now-FACE.t<120){LT.x=lay.x=FACE.x;LT.y=lay.y=FACE.y;LT.s=lay.s=FACE.s;if(p.startsWith('world')&&A.me.gz){gx=GZ.x=A.me.gz.x;gy=GZ.y=A.me.gz.y}}
+  if(p.startsWith('eyes')&&k.startsWith('world')&&A.me)A.me.gz={x:gx,y:gy,t:now};
+  /* the drop trails behind: the eyes open where the drop really is, not where it was heading */
+  if(p.startsWith('eyes:drop')&&k.startsWith('eyes:')&&!k.startsWith('eyes:drop')&&JE&&JE.p&&JE.p.length&&now-JE.lt<80){let x=0,y=0;for(const q of JE.p){x+=q.x/JE.p.length;y+=q.y/JE.p.length}
+   const dx=x-(M+lay.x+gx*44*lay.s),dy=y-(M+lay.y+gy*40*lay.s+BODY.y);if(Math.hypot(dx,dy)<260){lay.x+=dx;LT.x+=dx;lay.y+=dy;LT.y+=dy}}}
+ XFD.k=k;draw();if(b0!==BDRAW&&bp&&bp.draw&&now-XFD.t0>=XFD.d){XFD.t0=now;XFD.d=150}if(k.startsWith('world')&&A.me)faceAt(M+A.me.x*U,M+A.me.y,102*A.me.s);else if(/^body:(v|kick|rob)/.test(k)&&RB&&RB.face)faceAt(RB.face[0],RB.face[1],RB.face[2]*.33);
+ const q=(now-XFD.t0)/XFD.d;if(q>=0&&q<1){X.save();X.setTransform(1,0,0,1,0,0);X.globalAlpha=1-io2(q);X.drawImage(XFD.c,0,0);X.restore()}}
+function loop(t){const dt=STG.tick(t);now=t;update(dt);updWorld();planTick();drawSmooth();drawMini();requestAnimationFrame(loop)}
 
 const HAB={
  sneeze(){busyU=now+2200;say('אה... <b>אפצ\'י!</b> (הרגל אקראי)');tmp('sleepy',700);gzU=now+700;gzx=0;gzy=-.6;
@@ -815,7 +826,7 @@ function emoShape(T){const t={...T},L=Math.min(1,emo.laugh);
  if(emo.pant>.02)t.h*=1-.14*emo.pant*(1+Math.sin(now/130));
  return t}
 const emoBob=()=>-Math.abs(Math.sin(now/75))*12*Math.min(1,emo.laugh);
-const emoWob=()=>Math.sin(now/95)*.9*emo.wobble;
+const EW={v:0,t:0};const emoWob=()=>{if(now!==EW.t){EW.v+=(emo.wobble-EW.v)*BM.damp(7,Math.min(.05,(now-EW.t)/1000));EW.t=now}return Math.sin(now/95)*.9*EW.v};
 function drawBlush(){if(emo.blush<.03)return;const s=lay.s;X.fillStyle=`rgba(255,120,160,${.5*Math.min(1,emo.blush)})`;for(const sd of[-1,1]){X.beginPath();const q=faceP(sd*96);X.ellipse(M+lay.x+q.x*s,M+lay.y+(q.y+E.h*.62)*s+BODY.y,30*s*q.m[0],13*s,0,0,7);X.fill()}}
 /* extra small habits */
 Object.assign(HAB,{
@@ -901,7 +912,7 @@ function packIcon(X,x,y,r){X.save();X.translate(x,y);X.rotate(r);X.globalAlpha*=
  X.restore()}
 function drawPokes(){POKES=POKES.filter(p=>now-p.t<900);for(const p of POKES){const q=(now-p.t)/900;X.save();X.strokeStyle=`rgba(${p.c},${(1-q)*.9})`;X.lineWidth=3*(1-q)+1;X.beginPath();X.arc(p.x,p.y,6+q*26,0,7);X.stroke();X.restore()}}
 /* Gal 2026-12-21: several little touch stories (shy poke then laugh, boop, triple poke, zap, sneak, hug, stare-off) */
-const tkf=(K,q,o)=>{let i=0;while(i<K.length-2&&q>K[i+1][0])i++;const a=K[i],b=K[i+1],f=io2(cl01((q-a[0])/((b[0]-a[0])||1))),d=a[1]+(b[1]-a[1])*f,ao=(a[2]||0)+((b[2]||0)-(a[2]||0))*f,tr=(a[3]||0)+((b[3]||0)-(a[3]||0))*f;return{d:d+Math.sin(now/38)*tr,ao}};
+const tkf=(K,q,o)=>{let i=0;while(i<K.length-2&&q>K[i+1][0])i++;const a=K[i],b=K[i+1],f=io2(cl01((q-a[0])/((b[0]-a[0])||1))),d=a[1]+(b[1]-a[1])*f,ao=(a[2]||0)+((b[2]||0)-(a[2]||0))*f,tr=(a[3]||0)+((b[3]||0)-(a[3]||0))*f;return{d:d+Math.sin(now/38)*tr/170,ao}};
 const tpath=K=>(q,B,o)=>{const R=o.R||170,k=tkf(K,q,o),an=o.ang+k.ao*(o.side||1),bk=sstep(.86,1,q),d=k.d*R;return{x:Math.cos(an)*d*(1-bk)+B.x*bk,y:Math.sin(an)*d*(1-bk)+B.y*bk,s:.5+(B.s-.5)*bk}};
 const TJ={jel:{k:55,d:3,soft:.9},tr:{k:12,neck:6},rk:12,rd:4.5,det:85,mw:[.03,.9]};
 /* picks a thing up at o.A, goes through o.P and lets go at o.B (all from the screen centre). q .25-.83 = in his hands, see thHold */
@@ -959,7 +970,22 @@ let lastBT=0,chatU=0;function busyAny(){return isBusy()||!!fb||!!runHome||!!robD
 /* while the owner talks/types or the buddy thinks/answers: no random habits, blob tricks or ambient antics */
 function chatHold(ms){chatU=Math.max(chatU,now+ms);busyU=Math.max(busyU,now+ms);nextHabit=Math.max(nextHabit,now+ms+4000)}
 // Gal: an active gesture (fast taps, tickle, petting, hug) during any activity = drop everything, back to eyes, react to it
-function snapHome(){stopAll();runHome=null;robDemo=null;busyT=0;lay.s=Math.max(lay.s,.7);lay.y*=.3;lay.x*=.3}
+function snapHome(){stopAll();runHome=null;robDemo=null;busyT=0}
+/* Gal 2026-12-24: "sometimes there is a sudden jump when he goes from normal to running aside; every change must be smooth".
+   His place and size always ease in AND out (two steps, so the speed never jumps), and a long way takes a little longer. Set `up` (the target), never lay itself. */
+const LT={x:0,y:0,s:1};
+function layStep(up,dt){const x=up.x||0,d=Math.hypot(x-lay.x,up.y-lay.y)+Math.abs(up.s-lay.s)*150,k=BM.damp(BLB?22:mode==='info'?9:20-10*sstep(90,340,d),dt);
+ LT.x+=(x-LT.x)*k;LT.y+=(up.y-LT.y)*k;LT.s+=(up.s-LT.s)*k;lay.x+=(LT.x-lay.x)*k;lay.y+=(LT.y-lay.y)*k;lay.s+=(LT.s-lay.s)*k}
+/* A change of what draws him (eyes, merged drop, full body, visit, hearts, a screen) is a short dissolve from the last picture, and when a body scene
+   ends or is cut in the middle, the eyes start exactly where its face was (FACE) and glide home from there. */
+const FACE={x:0,y:0,s:1,t:-1e9},XFD={c:null,t0:-1e9,d:1,k:''};
+function faceAt(x,y,w){FACE.x=x-M;FACE.y=y-M;FACE.s=Math.max(.1,Math.min(1.4,w/102));FACE.t=now}
+/* where his eyes go in a zoom between eyes and full body: the real resting place, also while he is still on his way to the middle */
+const eyeHome=sd=>{const p=faceP(sd*86);return{x:M+lay.x+p.x*lay.s,y:M+lay.y+p.y*lay.s}};
+function drawnBy(){if(mode==='snap'&&snap&&snap.view!=null)return'snapv';if(poopKick)return'body:kick';if(robDemo&&RB&&RB.ok)return'body:rob';if(fb&&!scene)return'body:fb';if(scene&&scene!=='group')return'world:'+ALL.map(i=>A[i]&&A[i].e||'').join();
+ if(runHome&&now-runHome.t0<2100)return'body:run';if(bodyV&&bodyState(now-bodyV.t0))return'body:v';if(PUD&&mode==='sleep')return'eyes:puddle';
+ const g=SIT&&SIT.eyeAt(),shut=i=>g?(g.k>.6&&(i?g.e[1]:g.e[0]).hap?2:0):GZ.lid[i].base>.93||wink[i]>.9?1:0,melt=MG.k>=.42&&E.top<=.8;return'eyes:'+(spec||(melt?'drop'+BDRAW:''+shut(0)+shut(1)))+':'+eyeStyle}
+let BDRAW=0;/* 1 while a merged drop is drawn in pieces (sneeze, whirl, confused) */
 function tap(x,y){if(BLB){if(BLB.p==='hide'){toastS('מצאת אותי!',1400);setTimeout(()=>{tmp('excited',900);hop(22)},60)}BLB=null}if(poopKick)return;{const b=busyAny()&&!runHome;if(b&&now-lastBT<450){/* Gal: a double tap calls it home: it always runs toward you from far, then turns into eyes (never just pops back) */stopAll();callHome();toast=null;busyT=0;tapN=1;tapT=lastBT;lastBT=0;setTimeout(()=>toastS('טוב טוב, הגעתי!',1600),2500);return}if(b)lastBT=now}if(robDemo){robDemo=null;tmp('happy',600);return}if(Math.hypot(x-M,y-M)>70)ringOn('touch',{st:'dir',ang:Math.atan2(y-M,x-M),w:.32,u:now+600,a:.7});
  const d=Math.hypot(x-M,y-M);
  if(runHome)return;
@@ -1226,7 +1252,7 @@ function drawRunHome(e){const BN=RB;if(!(BN&&BN.ok&&BN.act)){runHome=null;return
  const x=M+f*(1-ek)*130,gy=M+30+ek*110,qo=e>1700?eio(Math.min(1,(e-1700)/400)):0,hd=runHome.hd||[x,gy-FH*.75,FH*.248],Z=1+qo*2.6;
  if(e<1700&&Math.floor(e/160)%2===0){X.save();X.fillStyle='rgba(255,255,255,.14)';X.beginPath();X.ellipse(x+(Math.floor(e/320)%2?1:-1)*FH*.08,gy,FH*.08,FH*.03,0,0,7);X.fill();X.restore()}
  X.save();if(qo>0){X.translate(hd[0]+(M-hd[0])*qo,hd[1]+(M-hd[1])*qo);X.scale(Z,Z);X.translate(-hd[0],-hd[1])}X.globalAlpha=1-Math.min(1,qo*1.35);
- BN.eyesA=1-Math.min(1,qo*9);const r=BN.act(X,e<1700?'runFront':'stand',e/1000*(e<1700?.8+.4*ek:1),x,gy,FH,eyeCol,{kind:myKind(),happy:e>900||undefined,mouth:e<1700?'open':'smile'});BN.eyesA=1;if(r&&qo===0)runHome.hd=r.face||r.head;X.restore();
+ BN.eyesA=1-Math.min(1,qo*9);const r=BN.act(X,e<1700?'runFront':'stand',e/1000*(e<1700?.8+.4*ek:1),x,gy,FH,eyeCol,{kind:myKind(),happy:e>900||undefined,mouth:e<1700?'open':'smile'});BN.eyesA=1;if(r&&qo===0)runHome.hd=r.face||r.head;X.restore();faceAt(hd[0]+(M-hd[0])*qo,hd[1]+(M-hd[1])*qo,hd[2]*.33*Z*(1-qo)+102*qo);
  if(qo>0){X.save();X.fillStyle=eyeCol;X.shadowColor=eyeCol;X.shadowBlur=20;X.globalAlpha=Math.min(1,qo*9);const er=hd[2],bx=hd[0]+(M-hd[0])*qo,by=hd[1]+(M-hd[1])*qo;for(const sd of[-1,1]){const zx=bx+sd*er*.4*Z,zw=er*.33*Z,zh=er*.56*Z,cx=zx+(M+sd*86-zx)*qo,cy=by+(M-by)*qo,w=zw+(96-zw)*qo,h=zh+(94-zh)*qo;const vw=w,vh=h/(1-.3*qo);BL.fullEye(X,'soft',cx,cy-vh*.02*qo,vw,vh,Math.min(vw,vh)*(.48-.07*qo),{col:eyeCol,gx:0,gy:0,side:sd,sparkle,pupil:pupils,lid:{top:.14*qo,tilt:0,bot:.26*qo}})}X.restore()}}
 function stepBack(){if(!gate(2,'stepBack'))return;if(mode!=='idle'||scene){say('הוא מתרחק רק כשהוא פנוי.');return}busyU=now+9800;bodyV={t0:now};say('<b>הוא התרחק צעד אחורה</b>, ואפשר לראות את כל הגוף שלו מסתובב במסך.')}
 function bodyState(e){ // returns placement for elapsed ms
@@ -1446,7 +1472,7 @@ function drawFB(){const f=fb,e=now-f.t0;if(e>f.d){fbEnd(false);return}const D=FB
  if(D.act&&RB&&RB.ok&&RB.act){const r=RB.act(X,D.act,e/1000,gx0,gy,FH,eyeCol,{kind:myKind(),lean:jl,armK:Math.min(1,k*1.3),extra:holId(curHol())==='purim'?'party':undefined,...(f.jolt&&now-f.jolt<900?{mouth:'o',eyeH:1.15,eyeY:0,happy:false}:{})});if(r)f.hd=r.face||r.head}
  else{if(D.morning)drawMorningProps(f,p,gx0,gy,sc,e,0);const rc=!D.morning?(p.pose==='run'?'Running':(RBM[f.k]||(isDance(f.k)?'Dance':null))):null;if(rc&&RB&&RB.ok)RB.draw(X,rc,e/1000*(rc==='Running'?1:.75),gx0,gy,FH,eyeCol,{flip:!!p.flip,blink:blinkFrac(),kind:myKind(),armK:Math.min(1,k*1.3)}),RB.face&&(f.hd=RB.face);else drawBody(X,animal,gx0,gy,sc,eyeCol,{...p,ph:0,lean:(p.lean||0)+jl,armK:Math.min(1,k*1.3)});if(D.morning)drawMorningProps(f,p,gx0,gy,sc,e,1)}
  if(RB)RB.eyesA=1;if(p.heart){X.fillStyle='#ff6fae';heart(gx0,gy-sc*FIGK*190,34+6*Math.sin(now/150))}
- X.restore();if(D.scn)SIT.layer('over');X.save();if(zq>0){X.fillStyle=eyeCol;X.shadowColor=eyeCol;X.shadowBlur=20;X.globalAlpha=Math.min(1,zq*9);const bx=hx+(M-hx)*qo,by=hy+(M-hy)*qo,er=hd[2];for(const sd of[-1,1]){const zx=bx+sd*eo*Z,zw=er*.33*Z,zh=er*.56*Z,cx=zx+(M+sd*86-zx)*qo,cy=by+er*.02*Z+(M-by-er*.02*Z)*qo,w=zw+(96-zw)*qo,h=zh+(94-zh)*qo;const vw=w,vh=h/(1-.3*qo);BL.fullEye(X,'soft',cx,cy-vh*.02*qo,vw,vh,Math.min(vw,vh)*(.48-.07*qo),{col:eyeCol,gx:0,gy:0,side:sd,sparkle,pupil:pupils,lid:{top:.14*qo,tilt:0,bot:.26*qo}})}X.globalAlpha=1;X.shadowBlur=0}
+ X.restore();faceAt(hx+(M+lay.x-hx)*qo,hy+(M+lay.y-hy)*qo,hd[2]*.33*Z*(1-qo)+102*lay.s*qo);if(D.scn)SIT.layer('over');X.save();if(zq>0){X.fillStyle=eyeCol;X.shadowColor=eyeCol;X.shadowBlur=20;X.globalAlpha=Math.min(1,zq*9);const bx=hx+(M-hx)*qo,by=hy+(M-hy)*qo,er=hd[2];for(const sd of[-1,1]){const zx=bx+sd*eo*Z,zw=er*.33*Z,zh=er*.56*Z,eh=eyeHome(sd),cx=zx+(eh.x-zx)*qo,cy=by+er*.02*Z+(eh.y-by-er*.02*Z)*qo,w=zw+(100*lay.s-zw)*qo,h=zh+(94*lay.s-zh)*qo;const vw=w,vh=h/(1-.3*qo);BL.fullEye(X,'soft',cx,cy-vh*.02*qo,vw,vh,Math.min(vw,vh)*(.48-.07*qo),{col:eyeCol,gx:0,gy:0,side:sd,sparkle,pupil:pupils,lid:{top:.14*qo,tilt:0,bot:.26*qo}})}X.globalAlpha=1;X.shadowBlur=0}
  if(isDance(f.k)&&Math.random()<.05)parts.push({k:'ha',t:pick(['♪','♫']),x:M+R(-120,120),y:M-60,vx:R(-15,15),vy:-50,l:1.4,s:30,c:eyeCol});
  X.restore()}
 
@@ -1915,14 +1941,14 @@ function go(a,t,ms){a.tw={f:{x:a.x,y:a.y,s:a.s},t:{x:a.x,y:a.y,s:a.s,...t},t0:no
 function ex(a,e,ms){a.e=e;a.eu=ms?now+ms:0}
 function rrc(c,x,y,w,h,r){c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h)}
 function hc(c,x,y,s){c.beginPath();c.moveTo(x,y+s*.35);c.bezierCurveTo(x-s*.7,y-s*.1,x-s*.35,y-s*.65,x,y-s*.25);c.bezierCurveTo(x+s*.35,y-s*.65,x+s*.7,y-s*.1,x,y+s*.35);c.fill()}
-function drawPair(c,a,px,py){const s=a.s,bl=a.bl>0?Math.sin(Math.min(1,(now-a.bl)/170)*Math.PI):0,L=BL.layout(a.st);
+function drawPair(c,a0,px,py){let q=a0.gz;if(!q||now-q.t>400)q=a0.gz={x:a0.gx,y:a0.gy,t:now};if(q.t!==now){const k=BM.damp(9,Math.min(.05,(now-q.t)/1000));q.x+=(a0.gx-q.x)*k;q.y+=(a0.gy-q.y)*k;q.t=now}const a={...a0,gx:q.x,gy:q.y};const s=a.s,bl=a.bl>0?Math.sin(Math.min(1,(now-a.bl)/170)*Math.PI):0,L=BL.layout(a.st);
  c.fillStyle=a.col;c.strokeStyle=a.col;c.lineWidth=12*s;c.lineCap='round';c.lineJoin='round';
  for(const[dx,dy,kk]of BL.eyeLayout(a.st)){const sd=dx<0?-1:1,w=96*s*L.w*kk,h=118*s*L.h*kk*(1-bl*.92),bp=BL.ball(dx,dy,a.gx*.8,a.gy*.8),cx=px+bp.x*s,cy=py+bp.y*s;c.save();c.translate(cx,cy);c.transform(...bp.m,0,0);c.translate(-cx,-cy);
   c.fillStyle=a.col;c.strokeStyle=a.col;
   if(a.e==='happy'){c.beginPath();c.arc(cx,cy+22*s,Math.min(w,100*s)*.42,Math.PI*1.1,Math.PI*1.9);c.stroke()}
   else if(a.e==='sq'){c.beginPath();c.moveTo(cx+sd*24*s,cy-26*s);c.lineTo(cx-sd*20*s,cy);c.lineTo(cx+sd*24*s,cy+26*s);c.stroke()}
   else if(a.e==='love')hc(c,cx,cy+8*s,Math.min(w,110*s)*1.2);
-  else{const k=a.e==='sur'?1.2:1;c.save();BL.fullEye(c,a.st,cx,cy,w*k,h*k*1.08,40*s,{lid:a.e==='mis'?{top:.3,tilt:.45,bot:.16}:a.e==='sur'?{top:0,tilt:0,bot:0}:0,col:a.col,gx:a.gx,gy:a.gy,side:sd,t:now/1000,sparkle:a===A.me&&sparkle,lashes:a===A.me&&lashes,pupil:a===A.me&&pupils});c.restore()}
+  else{const k=a.e==='sur'?1.2:1;c.save();BL.fullEye(c,a.st,cx,cy,w*k,h*k*1.08,40*s,{lid:a.e==='mis'?{top:.3,tilt:.45,bot:.16}:a.e==='sur'?{top:0,tilt:0,bot:0}:0,col:a.col,gx:a.gx,gy:a.gy,side:sd,t:now/1000,sparkle:a0===A.me&&sparkle,lashes:a0===A.me&&lashes,pupil:a0===A.me&&pupils});c.restore()}
   c.restore()}}
 function bob(a){return a.tw&&Math.abs(a.tw.t.x-a.tw.f.x)>.3&&now-a.tw.t0<a.tw.d?-Math.abs(Math.sin(now/85))*16*a.s:0}
 function drawWorld(c,wx){
