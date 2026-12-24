@@ -226,7 +226,7 @@ const VFORMS={תמחק:'מחק תמחקי מחקי תמחקו מחקו למחו�
  תשתיק:'השתק תשתיקי השתיקי תשתיקו להשתיק',תתקשר:'התקשר תתקשרי התקשרי להתקשר',תכין:'הכן תכיני הכיני תכינו להכין',
  תסיים:'סיים תסיימי סיימי לסיים',תשמיע:'השמע תשמיעי השמיעי תשמיעו להשמיע',תעדכן:'עדכן תעדכני עדכני תעדכנו לעדכן',
  תזמין:'הזמן תזמיני הזמיני תזמינו להזמין',תראה:'הראה תראי הראי תראו להראות',תספר:'תספרי ספרי תספרו לספר',תן:'תני תנו לתת',
- תעשה:'עשה תעשי עשי תעשו עשו לעשות',תרקוד:'רקוד תרקדי רקדי תרקדו לרקוד',תישן:'תישני לישון',תתעורר:'התעורר תתעוררי התעוררי להתעורר'};
+ תעשה:'עשה תעשי עשי תעשו עשו לעשות',תרקוד:'רקוד תרקדי רקדי תרקדו לרקוד',תישן:'תישני לישון',תתעורר:'התעורר תתעוררי התעוררי להתעורר',תקצר:'קצר תקצרי קצרי תקצרו קצרו לקצר',תאריך:'הארך תאריכי האריכי תאריכו האריכו להאריך'};
 const VMAP={};for(const k in VFORMS)for(const f of VFORMS[k].split(' '))VMAP[f]=k;
 function normVerb(q){let t=String(q||'').trim();const nm=(typeof bname==='function'?bname():'')||'';
  if(nm)t=t.replace(new RegExp('^(?:היי\\s+|הי\\s+)?'+nm.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'[,\\s]+'),'');
@@ -549,6 +549,18 @@ async function calMove(q){
  await gcall('moveEvent',{s:e.s,t:e.t,id:e.id||'',newStart:ns});CAL.at=0;try{localStorage.setItem(LEK,JSON.stringify({s:ns,t:e.t}))}catch(_){}return`הזזתי: ${e.t}, עכשיו ${calSay(ns)}.`}
 const CAL_DEL=/(?:^|\s)(?:ת?מחק\S*|ת?בטל\S*|ת?וריד\S*|הורד\S*)\s+(?:את\s+)?(?:כל\s+)?(?:ה)?(?:פגישה|אירוע|תור)|^(?:ת?מחק\S*|ת?בטל\S*)\s+אותה(?:\s|$)/;
 const CAL_MOVE=/(?:^|\s)(?:ת?זיז\S*|הזז\S*|ת?עביר\S*|העבר\S*|ת?דח\S*|דחה|ת?קדים\S*|הקדם\S*|ת?שנה|תשני|שנה)\s+(?:את\s+)?(?:ה)?(?:פגישה|אירוע|תור|שעה של ה(?:פגישה|תור))|^(?:ת?זיז\S*|הזז\S*|ת?עביר\S*|ת?דח\S*|ת?קדים\S*)\s+אותה(?:\s|$)/;
+/* Gal 2026-12-24: change a meeting's length ("תקצר את הפגישה לחצי שעה", "תאריך אותה בשעה", "שהפגישה עם דנה תהיה רבע שעה") */
+function calDur(x){let m;x=String(x||'');if(/שעה וחצי/.test(x))return 90;if(/שעתיים וחצי/.test(x))return 150;if(/חצי שעה/.test(x))return 30;if(/רבע שעה|רבע/.test(x))return 15;if(/שלושת רבעי שעה/.test(x))return 45;if(/שעתיים/.test(x))return 120;
+ if((m=x.match(/(\d+(?:\.\d+)?)\s*(?:דק\S*|ד'|דק')/)))return +m[1];if((m=x.match(/(\d+(?:\.\d+)?)\s*שעות/)))return +m[1]*60;if(/(?:^|\s)(?:ל|ב)?שעה(?:\s|$)/.test(x))return 60;return 0}
+const CAL_LEN=/(?:^|\s)(?:ת?קצר\S*|קצר|ת?אריך\S*|הארך)\s+(?:את\s+)?(?:ה)?(?:פגישה|אירוע|תור)|^(?:ת?קצר\S*|ת?אריך\S*)\s+אותה(?:\s|$)|(?:פגישה|אירוע|תור|אותה)\S*.*\s(?:תהיה|יהיה|שתהיה|שיהיה|תימשך|שתימשך)\s+(?:רק\s+)?(?:של\s+)?(?:חצי|רבע|שעה|שעתיים|\d)/;
+const calLenAsk=q=>CAL_LEN.test(q)||(CAL_MOVE.test(q)&&/(?:^|\s)ל(?:חצי שעה|רבע שעה|שעה|שעתיים|-?\d+\s*דק)/.test(q)&&!/\sל-?\d{1,2}(?::\d\d)?(?!\s*דק)(?:\s|$)/.test(q));
+async function calLen(q){
+ const i=q.search(/\s(?:ל|ב|של|תהיה|יהיה|שתהיה|שיהיה|תימשך|שתימשך)\s*-?(?=רק\s|חצי|רבע|שעה|שעתיים|שלושת|\d+\s*(?:דק|שעות|ד'))/);
+ const old=i<0?q:q.slice(0,i),tail=i<0?'':q.slice(i),mins=calDur(tail);if(!mins)return'לכמה זמן? למשל "תקצר את הפגישה לחצי שעה".';
+ const ev=await calFind(old.replace(/(?:^|\s)(?:תהיה|יהיה|שתהיה|שיהיה)\s*$/,''));const no=calPick(ev);if(no)return no;if(ev.length>1)return calMany(ev);const e=ev[0];
+ const cur=e.e&&e.e>e.s?Math.round((e.e-e.s)/6e4):60;let len=mins;if(/^\s*ב\s*-?/.test(tail)&&/קצר|אריך|הארך/.test(q))len=/קצר/.test(q)?cur-mins:cur+mins;if(len<5)return'זה יוצא קצר מדי. כמה זמן שהפגישה תהיה?';
+ await gcall('moveEvent',{s:e.s,t:e.t,id:e.id||'',newStart:e.s,newEnd:e.s+len*6e4});CAL.at=0;try{localStorage.setItem(LEK,JSON.stringify({s:e.s,t:e.t}))}catch(_){}
+ return`${len<cur?'קיצרתי':'הארכתי'}: ${e.t}, ${calSay(e.s)}, עכשיו ${durTxt(len*6e4)} (עד ${hm(new Date(e.s+len*6e4))}).`}
 function extras(Q){let m;
  if((m=Q.match(/^(?:תמחק|תבטל|תוריד)\s+(?:את\s+)?(?:ה)?משימה(?:\s+של)?\s+(.+)/))){const t=matchTask(m[1]);if(!t)return{say:'לא מצאתי משימה כזאת ברשימה.'};MEM.tasks=MEM.tasks.filter(x=>x!==t);taskDoneRemote(t);saveM();renderMem();return{say:`מחקתי את המשימה: ${t.t}.`,mood:'focus'}}
  if((m=Q.match(/^(?:תסמן|תעדכן)\s+(?:את\s+)?(?:ה)?משימה\s+(.+?)\s+(?:כ|ש)?(?:בוצע|בוצעה|נעשתה|גמורה|הושלמה)/))){const t=matchTask(m[1]);if(!t)return{say:'לא מצאתי משימה כזאת ברשימה.'};t.done=Date.now();taskDoneRemote(t);saveM();renderMem();setTimeout(()=>sim('victory'),900);return{say:`סימנתי: ${t.t}. כל הכבוד!`,mood:'excited'}}
@@ -556,6 +568,7 @@ function extras(Q){let m;
   if(/כל/.test(Q.split(/\s+/).slice(0,4).join(' '))){open.forEach(r=>r.done=Date.now());saveM();renderMem();return{say:`מחקתי ${open.length===1?'תזכורת אחת':open.length+' תזכורות'}.`}}
   let r=null;if(m[1]){const ws=m[1].split(/\s+/).filter(w=>w.length>1).map(w=>w.replace(/^(?:ה|ל|ב)(?=\S{2})/,''));r=open.find(x=>ws.some(w=>x.t.includes(w)))}else if(open.length===1)r=open[0];
   if(!r)return{say:open.length>1?`יש ${open.length} תזכורות: ${open.slice(0,4).map(x=>x.t).join(', ')}. איזו למחוק?`:'לא מצאתי תזכורת כזאת.'};r.done=Date.now();saveM();renderMem();return{say:`מחקתי את התזכורת: ${r.t}.`,mood:'focus'}}
+ if(calLenAsk(Q)){if(!XC.gUrl)return{say:NOG()};return{p:calLen(Q).catch(calErr),mood:'focus'}}
  if(CAL_DEL.test(Q)||CAL_MOVE.test(Q)){if(!XC.gUrl)return{say:NOG()};const mv=CAL_MOVE.test(Q);return{p:(mv?calMove(Q):calDelete(Q)).catch(calErr),mood:'focus'}}
  if(/(?:מתי|באיזה שעה)\s+(?:נכנסת|נכנס|יוצאת|יוצא)\s+(?:ה)?(?:שבת|חג)|זמני שבת|כניסת שבת|הדלקת נרות/.test(Q))return{p:shabbatTxt()};
  if((m=Q.match(/^(?:תרשום|תרשמי|רשום|תכתוב|תכתבי)\s+(?:לי\s+)?פתק:?\s*(.+)|^פתק:?\s*(.+)/))){const t=(m[1]||m[2]).trim();(MEM[NK]=MEM[NK]||[]).push({t,at:Date.now()});saveM();renderMem();return{say:pick(['רשמתי פתק.','בפתקים. לא הולך לאיבוד.','רשום! תמצא'+g('','י')+' בהגדרות.']),mood:'focus'}}
@@ -805,6 +818,7 @@ const TOOLS=[
  {name:'delete_calendar_event',description:'Delete one event from Google Calendar. Call get_calendar first to get its start_iso and exact title.',parameters:{type:'object',properties:{title:{type:'string'},start_iso:{type:'string'}},required:['title','start_iso']}},
  {name:'move_calendar_event',description:'Move (reschedule) one Google Calendar event to a new start time. Call get_calendar first to get its current start_iso and exact title. Keeps its length unless minutes is given.',parameters:{type:'object',properties:{title:{type:'string'},start_iso:{type:'string'},new_start_iso:{type:'string'},minutes:{type:'number'}},required:['title','start_iso','new_start_iso']}},
  {name:'get_birthdays',description:'Birthdays from the owner\'s Google Calendar for the next year (events with a balloon). heb=1 means a Hebrew-calendar birthday. Use for any question about birthdays.',parameters:{type:'object',properties:{}}},
+ {name:'change_calendar_event_length',description:'Change how long one Google Calendar event is (shorten or lengthen), keeping its start. minutes = the new total length. Call get_calendar first to get its start_iso and exact title.',parameters:{type:'object',properties:{title:{type:'string'},start_iso:{type:'string'},minutes:{type:'number'}},required:['title','start_iso','minutes']}},
  {name:'get_emails',description:'Short summary of unread or matching emails (Gmail search syntax optional).',parameters:{type:'object',properties:{gmail_query:{type:'string'}}}},
  {name:'get_packages',description:'Open packages and deliveries found in the owner\'s mail: state, pickup place and number. Use for any question about packages or deliveries.',parameters:{type:'object',properties:{}}},
  {name:'get_weather',description:'Current weather and today\'s forecast for the owner\'s city.',parameters:{type:'object',properties:{}}},
@@ -826,9 +840,10 @@ async function runTool(n,a){a=a||{};try{switch(n){
  case'add_calendar_event':{if(!XC.gUrl)return{ok:0,error:'google not connected'};const s=toMs(a.start_iso);if(!s)return{ok:0,error:'bad time'};await gcall('addEvent',{title:a.title,start:s,end:s+(+a.minutes||60)*6e4});try{localStorage.setItem(LEK,JSON.stringify({s,t:a.title}))}catch(_){}CAL.at=0;return{ok:1}}
  case'get_calendar':{if(!XC.gUrl)return{ok:0,error:'google not connected'};const j=await gcall('range',{from:toMs(a.from_iso),to:toMs(a.to_iso),q:a.query||''});return{total:j.total,events:(j.events||[]).slice(-25).map(e=>({title:e.t,start:new Date(e.s).toLocaleString('he-IL'),start_iso:isoL(e.s),allDay:!!e.all}))}}
  case'delete_calendar_event':{if(!XC.gUrl)return{ok:0,error:'google not connected'};const st=toMs(a.start_iso);if(!st)return{ok:0,error:'bad time'};try{await gcall('delEvent',{s:st,t:a.title||''})}catch(e){return{ok:0,error:calErr(e)}}CAL.at=0;return{ok:1}}
- case'move_calendar_event':{if(!XC.gUrl)return{ok:0,error:'google not connected'};const st=toMs(a.start_iso),ns=toMs(a.new_start_iso);if(!st||!ns)return{ok:0,error:'bad time'};try{await gcall('moveEvent',{s:st,t:a.title||'',newStart:ns,newEnd:a.minutes?ns+a.minutes*6e4:0})}catch(e){return{ok:0,error:calErr(e)}}CAL.at=0;return{ok:1}}
+ case'move_calendar_event':{if(!XC.gUrl)return{ok:0,error:'google not connected'};const st=toMs(a.start_iso),ns=toMs(a.new_start_iso)||(a.minutes?st:0);if(!st||!ns)return{ok:0,error:'bad time'};try{await gcall('moveEvent',{s:st,t:a.title||'',newStart:ns,newEnd:a.minutes?ns+a.minutes*6e4:0})}catch(e){return{ok:0,error:calErr(e)}}CAL.at=0;return{ok:1}}
  case'get_birthdays':{const L=await bdSync();return{birthdays:L.slice(0,60).map(b=>({name:b.n,heb:!!b.heb,date:isoL(b.s).slice(0,10),when:bdWhen(b.s)}))}}
  case'get_packages':{if(!XC.gUrl||!window.BuddyPacks)return{ok:0,error:'google not connected'};return{summary_he:window.BuddyPacks.say(await window.BuddyPacks.sync(6e5))}}
+ case'change_calendar_event_length':{if(!XC.gUrl)return{ok:0,error:'google not connected'};const st=toMs(a.start_iso),mn=+a.minutes;if(!st||!(mn>0))return{ok:0,error:'bad time'};try{await gcall('moveEvent',{s:st,t:a.title||'',newStart:st,newEnd:st+mn*6e4})}catch(e){return{ok:0,error:calErr(e)}}CAL.at=0;return{ok:1}}
  case'get_emails':{if(!XC.gUrl)return{ok:0,error:'google not connected'};const j=await gcall('mail',{q:a.gmail_query||''});return{mail:(j.mail||[]).map(m=>({from:m.from,subject:m.sub,snippet:m.snip,important:!!m.imp}))}}
  case'get_weather':return{text:await weather()}
  case'spotify':{const j=a.action==='now'?await sp('/currently-playing'):await sp({play:'/play',pause:'/pause',next:'/next',previous:'/previous'}[a.action],a.action==='play'||a.action==='pause'?'PUT':'POST');if(a.action==='now')return j&&j.item?{playing:!!j.is_playing,song:j.item.name,artist:(j.item.artists||[]).map(x=>x.name).join(', ')}:{playing:false};setTimeout(spPoll,1500);return{ok:1}}
