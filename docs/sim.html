@@ -2553,7 +2553,7 @@ let TALKDBG=null;
   else if(k==='unflip'){rot(d.real?0:-360,800);special('dizzy',1600);shakeA=8;setTimeout(()=>{C.style.transition='none';C.style.transform='';emo.wobble=1;tmp('skeptic',1600)},850);try{tone(400,700,.3,'sine',.06)}catch(_){}}
   lastState=''});
  // listening pose (Gal 2026-12-24, from a desk_robot reel): face turned aside with the ear to us (one eye narrow, one wide), raised brows,
- // small open mouth, an outlined hand cupped beside the near eye, and lime sound marks that grow with the voice. All of it hangs on the
+ // no mouth (Gal), an outlined hand cupped beside the near eye, and lime sound marks that grow with the voice. All of it hangs on the
  // real place of the eyes (EYC), so it follows every nod and never reaches the text lines above and below.
  const E=x=>1-Math.pow(1-Math.min(1,Math.max(0,x)),3),BK=x=>{x=Math.min(1,Math.max(0,x))-1;return 1+2.4*x*x*x+1.4*x*x};let EL=0;
  function cupHand(c,col,t,q){/* about 80x100, middle at 0,0; q = how much the fingers curl to the ear */
@@ -2570,8 +2570,6 @@ let TALKDBG=null;
   c.save();c.lineCap='round';c.lineJoin='round';c.strokeStyle=c.fillStyle=col;
   // brows: short arcs that jump a little with the voice
   if(eyeStyle!=='pw0')for(const e of L){const w=Math.max(9,e.w*.2),y=e.y-e.h/2-(13+7*inn+5*EL)*s;c.globalAlpha=a;c.lineWidth=8*s;c.beginPath();c.moveTo(e.x-w,y+3.5*s);c.quadraticCurveTo(e.x,y-6*s,e.x+w,y+3.5*s);c.stroke()}
-  if(L.length>1&&mouthEA<.05&&mouthA<.05){const f=L[0]===near?L[1]:L[0],x=f.x+f.w/2+(near.x-near.w/2-f.x-f.w/2)*.5+2*s,y=Math.max(f.y+f.h/2,near.y+near.h/2)+6*s,w=19*s,h=(17+9*EL)*s;c.globalAlpha=a;c.fillStyle='#120608';c.lineWidth=5*s;
-   c.beginPath();c.moveTo(x-w,y);c.quadraticCurveTo(x,y+4*s,x+w,y-3*s);c.quadraticCurveTo(x+w*.8,y+h,x,y+h);c.quadraticCurveTo(x-w*.8,y+h,x-w,y);c.closePath();c.fill();c.stroke()}
   // the hand swings up from the side and cups; every couple of seconds it beckons "louder"
   const bk=Math.pow(Math.max(0,Math.sin(t*2.1)),6),hx=near.x+near.w/2+(35+(1-inn)*70)*s,hy=near.y+(12+(1-inn)*70)*s-bk*3*s;
   c.save();c.globalAlpha=a;c.translate(hx,hy);c.rotate(-.05+(1-inn)*.9-.07*bk);c.scale(s*.92,s*.92);cupHand(c,col,t,.55+.45*bk+.4*EL);c.restore();
@@ -2672,7 +2670,7 @@ let TALKDBG=null;
  function drawDreamDay(){if(!dream||mode!=='sleep'||!L2.day.length)return;if(!dream.d2){dream.d2=pick(L2.day);dream.e=''}const a=Math.max(0,Math.min(1,(dream.u-now)/500,(now-dream.s)/500));X.save();X.globalAlpha=a*.9;icon(dream.d2,M+112,M-124+Math.sin(now/400)*3,58);X.restore()}
  const _inc2=incoming;incoming=function(m){try{note({heart:'hearts',food:'food',hug:'hug',five:'highfive',img:'snapshot',text:'send',voice:'send'}[m&&m.kind]||'send')}catch(_){}return _inc2.apply(this,arguments)};
  const _end2=endScene;endScene=function(){try{if(stay&&stay.guest&&stay.guest!=='me')note('visit')}catch(_){}return _end2.apply(this,arguments)};
- // smart do-not-disturb (meetings/focus): friends' messages wait quietly and arrive afterwards
+ // smart do-not-disturb (focus only, Gal 2026-12-24): friends' messages wait quietly and arrive afterwards
  {const _i3=incoming;incoming=function(m){if(window.__dnd){(window.__dndQ=window.__dndQ||[]).push(m);try{ringOn('dnd',{st:'once',c:'150,150,255',a:.35,u:now+900,prio:2})}catch(_){}return}return _i3.apply(this,arguments)}}
  ['tickle','dance','hug'].forEach(k=>{if(GA[k]){const f=GA[k];GA[k]=function(){note(k);return f.apply(this,arguments)}}});
  const _d2=draw;draw=function(){try{shyOy();music()}catch(_){}_d2.apply(this,arguments);try{X.save();X.beginPath();X.arc(M,M,M,0,7);X.clip();if(mode!=='sleep'&&!fb&&!stay){drawDrum();drawBub();drawVic();drawMus();drawStop()}drawQuiet();drawDreamDay();X.restore()}catch(_){}};
@@ -3003,12 +3001,10 @@ const SIT=(()=>{if(!window.BuddyScenes||!RB||!RB.add)return null;
  const did=(k,id)=>{const s=store.sit||(store.sit={});return s[k]===id},mark=(k,id)=>{(store.sit||(store.sit={}))[k]=id;save()};
  /* "off" for signs and alerts that Gal can already switch off stays off here too */
  const free=()=>mode==='idle'&&!robDemo&&!bodyV&&present&&!busyAny()&&!scene&&!stay&&!EYS&&!BLB&&!petting&&!covered&&!poop&&!FOG&&!malHold()&&now>busyU&&!(toast&&now<toast.u)&&now-uT>2500;
- const meetNow=()=>SCHED?SCHED.find(q=>q.s<=Date.now()&&q.e>Date.now()&&q.e-q.s<=6*36e5)||null:null;
- function due(){const n=clkMin(),t=Date.now(),d=new Date(),x=up1(),mt=meetNow(),W=RWX.d,morning=n>=360&&n<660,c=bcfg();
+ /* Gal 2026-12-24: a running meeting changes nothing about him: no quiet, no do-not-disturb sign (it stays only as a test button) */
+ function due(){const n=clkMin(),t=Date.now(),d=new Date(),x=up1(),W=RWX.d,morning=n>=360&&n<660,c=bcfg();
   if(pend.length){const p=pend[0];if(t-p.at>12e4||p.k==='minute'&&t>p.at+p.wait+3500||p.k==='newsong'&&t>p.at+25e3)pend.shift();else if(t>=p.at+(p.wait||0))return[p.k,null,null,p]}
   if(c.eodOn!==false&&n>=eodMin()&&n<eodMin()+25&&!did('close',dk()))return['close','close',dk()];
-  if(mt&&!SGN.on)return['signUp',null,null];if(!mt&&SGN.on)return['signDown',null,null];
-  if(mt)return null; /* during a meeting: quiet */
   if(c.eodOn!==false&&eodMin()-n<=12&&eodMin()-n>2&&!did('push',dk()))return['push','push',dk()];
   if(d.getDay()===0&&morning&&SCHED&&!did('week',dk()))return['week','week',dk()];
   if(x&&x.s-t<=30*6e4&&x.s-t>16*6e4&&!did('meet',x.s+x.t))return['meet','meet',x.s+x.t];
@@ -3046,7 +3042,7 @@ const SIT=(()=>{if(!window.BuddyScenes||!RB||!RB.add)return null;
  const RECENT=[],games=()=>{const L=Object.keys(NEED).filter(k=>!['digits','tidy','search','plane','newsong'].includes(k)),n=clkMin(),x=up1();if(eodMin()-n<120)L.push('binoc','fish');if(x&&mLeft(x)<=180)L.push('near');else L.splice(L.indexOf('near'),1);L.push(...(rmBareOn()?[]:[...songGames,...songGames]),'xray','magnet','shake','drops','drops');return L},songGames=['surf','mic','dj','eq','karaoke','float','stage'];
  /* his own random ones, about two in five of his habits */
  const pool=()=>{const n=clkMin(),L=['tidy','tidy','hammock','light','fog','laundry','search','search','yoga','climb','digits','digits'];if(n>=705&&n<=840&&!did('sandwich',dk()))L.push('sandwich','sandwich','sandwich','sandwich');if(n>=780||n<540)L.push('book','book');if(H.today().length)L.push('tape');L.push(...games());return L.filter(k=>!RECENT.includes(k)&&!lack(k))};
- {const h0=habit;habit=function(n){if(!n&&free()&&!meetNow()&&Math.random()<.48&&!(curHol()&&curHol().k==='mem')){const k=pick(pool());if(k==='minute'){/* starts a few seconds before the minute really changes */RECENT.push(k);pend.push({k,at:Date.now(),wait:(114000-Date.now()%60000)%60000});nextHabit=now+R(8000,15000);return}if(gate(2,'sit:'+k)&&play(k)){RECENT.push(k);if(RECENT.length>14)RECENT.shift();if(k==='sandwich')mark('sandwich',dk());lastS=now;nextHabit=now+FB_d(k)+R(26000,50000);return}}return h0(n)}}
+ {const h0=habit;habit=function(n){if(!n&&free()&&Math.random()<.48&&!(curHol()&&curHol().k==='mem')){const k=pick(pool());if(k==='minute'){/* starts a few seconds before the minute really changes */RECENT.push(k);pend.push({k,at:Date.now(),wait:(114000-Date.now()%60000)%60000});nextHabit=now+R(8000,15000);return}if(gate(2,'sit:'+k)&&play(k)){RECENT.push(k);if(RECENT.length>14)RECENT.shift();if(k==='sandwich')mark('sandwich',dk());lastS=now;nextHabit=now+FB_d(k)+R(26000,50000);return}}return h0(n)}}
  for(const k of['tidy','hammock','light','laundry','search','yoga','climb','digits','book','sandwich','plant','tape',...Object.keys(B).filter(k=>B[k].game),...Object.keys(EY).filter(k=>EY[k].game)])HAB['s_'+k]=asAct(()=>play(k));HAB.s_fog=asAct(()=>play('fog'));
  const NM={...Object.fromEntries(Object.entries(B).map(([k,v])=>[k,v.n])),...Object.fromEntries(Object.entries(EY).map(([k,v])=>[k,v.n])),fog:'מצייר על האדים מה יש היום'};
  for(const k in NM)NEWHAB['s_'+k]=NM[k];
