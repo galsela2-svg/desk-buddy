@@ -42,19 +42,23 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});
 if(navigator.usb)navigator.usb.addEventListener('connect',auto);if(navigator.serial)navigator.serial.addEventListener('connect',auto);
 /* the real buddy screen, same origin, so its picture can be read */
 fr=document.createElement('iframe');fr.src='buddy.html';fr.allow='autoplay';hid.appendChild(fr);
+/* dark hours / end of day (nightscreen.js in buddy.html): that cover isn't in the canvases copied here, so the round screen gets black too.
+   End of day: only two long presses in a row light it. */
+const night=()=>{try{return fr.contentWindow.BuddyNight}catch(e){return null}};let lpT=0;
+function darkTouch(k){const N=night();if(!N||!N.off)return false;if(!N.eod)N.wake();else if(k===3){const n=performance.now();if(n-lpT<5000){lpT=0;N.eodEnd()}else lpT=n}return true}
 function srcCanvases(){let d;try{const sf=fr.contentDocument.getElementById('simFrame');d=sf&&sf.contentDocument}catch(e){return[]}if(!d)return[];
  const cs=[...d.querySelectorAll('canvas')].filter(c=>c.width>50&&getComputedStyle(c).display!=='none'&&getComputedStyle(c).visibility!=='hidden');if(!cs.length)return[];
  let big=cs[0],ba=0;cs.forEach(c=>{const r=c.getBoundingClientRect(),a=r.width*r.height;if(a>ba){ba=a;big=c}});const R=big.getBoundingClientRect(),s=Math.min(R.width,R.height),L=R.left+(R.width-s)/2,T=R.top+(R.height-s)/2,k=W/s;
  window.__map={L,T,s,d};return cs.map(c=>{const r=c.getBoundingClientRect();return{c,x:(r.left-L)*k,y:(r.top-T)*k,w:r.width*k,h:r.height*k}})}
 function frame(){requestAnimationFrame(frame);const need=!localStorage.getItem('scr:buddyScreen1')&&performance.now()-simT>3000;
  if(need!==hid.classList.contains('show')){hid.classList.toggle('show',need);box.style.display=need?'none':''}
- const L=srcCanvases();if(!L.length)return;ox.fillStyle='#000';ox.fillRect(0,0,W,W);try{L.forEach(o=>ox.drawImage(o.c,o.x,o.y,o.w,o.h))}catch(e){}
+ const L=srcCanvases();if(!L.length)return;ox.fillStyle='#000';ox.fillRect(0,0,W,W);const N=night();if(!N||!N.off)try{L.forEach(o=>ox.drawImage(o.c,o.x,o.y,o.w,o.h))}catch(e){}
  if(!link||busy)return;busy=true;setTimeout(()=>{busy=false},1500);
  out.toBlob(b=>{if(!b||!link){busy=false;return}b.arrayBuffer().then(a=>{const h=new Uint8Array(8+a.byteLength);h.set([80,75,70,49]);new DataView(h.buffer).setUint32(4,a.byteLength,true);h.set(new Uint8Array(a),8);return link.send(h)}).then(()=>sent++).catch(()=>{busy=false})},'image/jpeg',.65);
  const n=performance.now();if(n-t0>1000){sentFps=sent*1000/(n-t0);sent=0;t0=n;show()}}
 function pev(el,type,X,Y){const o={clientX:X,clientY:Y,bubbles:true,cancelable:true,pointerId:1,pointerType:'touch',isPrimary:true,button:0,buttons:type==='pointerup'?0:1};
  try{el.dispatchEvent(new PointerEvent(type,o))}catch(e){}try{el.dispatchEvent(new MouseEvent(type.replace('pointer','mouse'),o))}catch(e){}}
-function touch(a){const[,k,x,y]=a,M=window.__map;if(!M)return;const X=M.L+x/W*M.s,Y=M.T+y/W*M.s,el=M.d.elementFromPoint(X,Y)||M.d.body;
+function touch(a){const[,k,x,y]=a,M=window.__map;if(!M||darkTouch(k))return;const X=M.L+x/W*M.s,Y=M.T+y/W*M.s,el=M.d.elementFromPoint(X,Y)||M.d.body;
  const tap=d=>{pev(el,'pointerdown',X,Y);setTimeout(()=>{pev(el,'pointerup',X,Y);try{el.dispatchEvent(new MouseEvent('click',{clientX:X,clientY:Y,bubbles:true}))}catch(e){}},d)};
  const sw=(dx,dy)=>{pev(el,'pointerdown',X,Y);for(let i=1;i<=6;i++)setTimeout(()=>pev(el,'pointermove',X+dx*i/6,Y+dy*i/6),i*25);setTimeout(()=>pev(el,'pointerup',X+dx,Y+dy),180)};
  if(k===1)tap(60);else if(k===2){tap(50);setTimeout(()=>tap(50),150)}else if(k===3)tap(800);else if(k===4)sw(-M.s*.4,0);else if(k===5)sw(M.s*.4,0);else if(k===6)sw(0,-M.s*.4);else if(k===7)sw(0,M.s*.4)}
