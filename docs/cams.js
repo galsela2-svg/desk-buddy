@@ -43,7 +43,8 @@ function build(){if(V)return V;
   const vid=el('video','width:100%;height:100%;object-fit:contain;background:#000');vid.playsInline=true;vid.muted=true;vid.autoplay=true;vid.setAttribute('playsinline','');vid.setAttribute('webkit-playsinline','');
   const st=el('div','position:absolute;inset:auto 20px;text-align:center;font-size:17px;line-height:1.5;color:#cfd6e4;pointer-events:none');
   const again=el('button','position:absolute;bottom:24px;padding:12px 22px;border-radius:99px;border:0;background:#9ff3e1;color:#09080d;font-size:16px;font-weight:700;display:none','לנסות שוב');
-  stage.append(vid,st,again);
+  const dg=el('pre','position:absolute;top:10px;left:10px;right:10px;margin:0;padding:10px;border-radius:12px;background:rgba(20,18,28,.92);color:#cfd6e4;font:12px/1.45 ui-monospace,Menlo,monospace;direction:ltr;text-align:left;white-space:pre-wrap;word-break:break-all;display:none;max-height:45%;overflow:auto');
+  stage.append(vid,st,again,dg);
   const bar=el('div','display:flex;gap:8px;overflow-x:auto;padding:10px 14px calc(env(safe-area-inset-bottom,0px) + 12px)');
   o.append(top,stage,bar);
   x.onclick=close;mute.onclick=()=>{vid.muted=!vid.muted;mute.textContent=vid.muted?'🔇':'🔊';if(!vid.muted)vid.play().catch(()=>{})};
@@ -52,29 +53,42 @@ function build(){if(V)return V;
   vid.addEventListener('waiting',()=>{if(V&&V.on)st.textContent='טוען...'});
   addEventListener('keydown',e=>{if(e.key==='Escape'&&V&&V.on)close()});
   document.addEventListener('visibilitychange',()=>{if(!V||!V.on)return;if(document.hidden)stop();else if(V.id)play(V.id)});
-  V={o,name,live,vid,st,again,bar,mute,hls:null,id:null,on:false,n:0};return V}
+  V={o,name,live,vid,st,again,dg,bar,mute,hls:null,id:null,on:false,n:0};return V}
 function chips(){const v=V;v.bar.textContent='';v.bar.style.display=CAMS.length>1?'flex':'none';
   for(const c of CAMS){const b=el('button','flex:none;padding:10px 16px;border-radius:99px;border:1px solid #3a3546;font-size:15px;color:#fff;background:'+(c.id===v.id?'#3b3550':'transparent'),c.name);b.onclick=()=>play(c.id);v.bar.append(b)}}
 function stop(){const v=V;if(!v)return;if(v.hls){try{v.hls.destroy()}catch(e){}v.hls=null}try{v.vid.pause();v.vid.removeAttribute('src');v.vid.load()}catch(e){}v.live.style.display='none'}
-function fail(t){const v=V;stop();v.st.textContent=t;v.again.style.display=''}
-async function attach(url){const v=V,vid=v.vid,n=v.n;
+function fail(t,diag){const v=V;stop();v.st.textContent=t;v.again.style.display='';v.dg.textContent='';v.dg.style.display='none';
+  if(diag&&diag.length){v.dg.textContent=diag.join('\n');v.dg.style.display=''}}
+/* Gal 2026-12-24: "loads a long time and then doesn't work". After a failure, look at what Tuya actually sends, so a screenshot says why */
+async function probe(relay,diag){const get=async u=>{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),12000);try{const r=await fetch(u,{signal:ac.signal,cache:'no-store'});return r}finally{clearTimeout(t)}};
+  try{let r=await get(relay),txt=await r.text();diag.push('list: '+r.status+' '+txt.length+'b');
+    let segs=!/^\s*#EXTM3U/.test(txt)?[]:txt.split('\n').map(x=>x.trim()).filter(x=>x&&!x.startsWith('#'));
+    const tags=(txt.match(/#EXT[-A-Z]+/g)||[]).slice(0,6).join(' ');if(tags)diag.push('tags: '+tags);
+    if(segs[0]&&/\.m3u8|%2Em3u8|m3u8/i.test(decodeURIComponent(segs[0]))){r=await get(segs[0]);txt=await r.text();diag.push('sub: '+r.status+' '+txt.length+'b');segs=txt.split('\n').map(x=>x.trim()).filter(x=>x&&!x.startsWith('#'))}
+    diag.push('segs: '+segs.length);
+    if(segs[0]){const q=await get(segs[0]);const b=await q.arrayBuffer();const u8=new Uint8Array(b.slice(0,4));diag.push('seg1: '+q.status+' '+b.byteLength+'b '+(q.headers.get('content-type')||'')+' '+[...u8].map(x=>x.toString(16).padStart(2,'0')).join(''))}
+    else if(txt.length<400)diag.push(txt.replace(/https?:\/\/[^\s"]+/g,'<url>').slice(0,300))}
+  catch(e){diag.push('probe: '+(e.name==='AbortError'?'no answer in 12 s':e.message))}}
+async function attach(url,tmo){tmo=tmo||25000;const v=V,vid=v.vid,n=v.n;
   if(vid.canPlayType('application/vnd.apple.mpegurl')){return new Promise((ok,no)=>{const off=()=>{vid.removeEventListener('playing',y);vid.removeEventListener('error',z);clearTimeout(t)};
-    const y=()=>{off();ok()},z=()=>{off();no(new Error('media'))},t=setTimeout(()=>{off();no(new Error('slow'))},20000);
+    const y=()=>{off();ok()},z=()=>{const er=vid.error;off();no(new Error('media '+(er?er.code+' '+(er.message||''):'')))},t=setTimeout(()=>{off();no(new Error('slow '+vid.readyState+'/'+vid.networkState))},tmo);
     vid.addEventListener('playing',y);vid.addEventListener('error',z);vid.src=url;vid.play().catch(()=>{})})}
   const Hls=await hlsLib();if(!Hls||!Hls.isSupported())throw new Error('nohls');if(n!==v.n)return;
   return new Promise((ok,no)=>{const h=new Hls({lowLatencyMode:true,liveSyncDurationCount:2,manifestLoadingMaxRetry:2,fragLoadingMaxRetry:3});v.hls=h;let done=0;
-    const t=setTimeout(()=>{if(!done){done=1;no(new Error('slow'))}},20000);
+    const t=setTimeout(()=>{if(!done){done=1;no(new Error('slow'))}},tmo);
     h.on(Hls.Events.FRAG_BUFFERED,()=>{if(!done){done=1;clearTimeout(t);ok()}});
-    h.on(Hls.Events.ERROR,(e,d)=>{if(!d||!d.fatal)return;if(!done){done=1;clearTimeout(t);no(new Error('hls '+d.type))}else if(V&&V.on&&V.id&&v.hls===h)play(V.id)});
+    h.on(Hls.Events.ERROR,(e,d)=>{if(!d||!d.fatal)return;if(!done){done=1;clearTimeout(t);no(new Error('hls '+d.type+' '+(d.details||'')+(d.response&&d.response.code!=null?' '+d.response.code:'')))}else if(V&&V.on&&V.id&&v.hls===h)play(V.id)});
     h.loadSource(url);h.attachMedia(vid);vid.play().catch(()=>{})})}
 async function play(id){const v=build(),c=CAMS.find(x=>x.id===id)||{id,name:'מצלמה'};v.id=id;v.on=true;const n=++v.n;
   if(!v.o.isConnected)document.body.append(v.o);
-  v.name.textContent=c.name;chips();stop();v.again.style.display='none';v.st.textContent='מתחבר ל'+c.name+'...';
+  v.name.textContent=c.name;chips();stop();v.again.style.display='none';v.dg.style.display='none';v.st.textContent='מתחבר ל'+c.name+'...';
   let d;try{d=await call({op:'camstream',id})}catch(e){if(n===v.n)fail(e.message||'אין חיבור לשרת');return}
   if(n!==v.n)return;if(!d.ok){fail(why(d));return}
-  const L=[d.url,d.relay].filter(Boolean);
-  for(const u of L){try{await attach(u);if(n!==v.n)stop();return}catch(e){if(n!==v.n)return;stop();v.st.textContent='עוד רגע...'}}
-  fail(c.online===false?c.name+' לא מחוברת לרשת כרגע.':'לא הצלחתי לפתוח את הווידאו של '+c.name+'.')}
+  const diag=[];try{diag.push('src: '+new URL(d.url).host)}catch(e){}diag.push('player: '+(v.vid.canPlayType('application/vnd.apple.mpegurl')?'Safari':'hls.js'));
+  const L=[['ישיר',d.url,15000],['דרך השרת',d.relay,25000]].filter(x=>x[1]);
+  for(const[nm,u,tm]of L){try{await attach(u,tm);if(n!==v.n)stop();return}catch(e){if(n!==v.n)return;diag.push((nm==='ישיר'?'direct':'relay')+': '+(e.message||e));stop();v.st.textContent=nm==='ישיר'?'מנסה דרך השרת...':'בודק מה קרה...'}}
+  if(d.relay)await probe(d.relay,diag);if(n!==v.n)return;
+  fail(c.online===false?c.name+' לא מחוברת לרשת כרגע.':'לא הצלחתי לפתוח את הווידאו של '+c.name+'. צלם לי את המסך הזה.',diag)}
 function close(){if(!V)return;V.on=false;V.n++;stop();V.o.remove();V.id=null}
 function find(t){t=String(t||'');if(!t)return CAMS[0]||null;const byId=CAMS.find(c=>c.id===t);if(byId)return byId;
   const q=t.replace(/[^\u0590-\u05FFa-z0-9 ]/gi,' ').toLowerCase();

@@ -340,9 +340,11 @@ async function camRelay(url: URL) {
   const r = await fetch(t.href);
   const ct = r.headers.get('content-type') || '';
   const base = RELAY_BASE;
-  if (/mpegurl/i.test(ct) || /\.m3u8(\?|$)/i.test(t.pathname + t.search)) {
-    // playlist: send every link inside it through this relay too
-    const txt = await r.text();
+  const buf = new Uint8Array(await r.arrayBuffer());
+  const head = new TextDecoder().decode(buf.slice(0, 16)).replace(/^\uFEFF/, '').trimStart();
+  if (head.startsWith('#EXTM3U') || /mpegurl/i.test(ct)) {
+    // playlist (found by its first line, Tuya's links don't always say m3u8): send every link inside it through this relay too
+    const txt = new TextDecoder().decode(buf);
     const lines = await Promise.all(txt.split('\n').map(async (ln) => {
       const l = ln.trim();
       if (!l) return ln;
@@ -355,7 +357,7 @@ async function camRelay(url: URL) {
     }));
     return new Response(lines.join('\n'), { status: r.status, headers: { ...cors, 'Content-Type': 'application/vnd.apple.mpegurl', 'Cache-Control': 'no-store' } });
   }
-  return new Response(r.body, { status: r.status, headers: { ...cors, 'Content-Type': ct || 'video/mp2t', 'Cache-Control': 'no-store' } });
+  return new Response(buf, { status: r.status, headers: { ...cors, 'Content-Type': ct || 'video/mp2t', 'Cache-Control': 'no-store' } });
 }
 
 Deno.serve(async (req) => {
