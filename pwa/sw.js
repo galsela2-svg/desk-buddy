@@ -9,7 +9,10 @@ self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.
 // a failed answer here is what Safari shows as "the server stopped responding".
 const OFFLINE='<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body dir="rtl" style="background:#0E0D12;color:#eee;font:18px system-ui;display:grid;place-items:center;height:100vh;margin:0;text-align:center"><div><p>אין כרגע חיבור לאינטרנט</p><button onclick="location.reload()" style="font:inherit;padding:10px 20px;border-radius:20px;border:0">לנסות שוב</button></div>';
 async function page(r){
-  try{const res=await fetch(r.url,{cache:'no-store',credentials:'same-origin'});if(res&&res.redirected)return Response.redirect(res.url,302);if(res&&(res.ok||res.status===404)){if(res.ok){const cp=res.clone();caches.open(CACHE).then(c=>c.put(r.url,cp)).catch(()=>{})}return res}throw new Error('status '+(res&&res.status))}
+  // Gal 2026-12-24: GitHub Pages' CDN keeps a page up to 10 minutes after a publish, so ask it for a fresh copy
+  // (a throwaway query it ignores), else a reopen right after a publish still showed the old version
+  const fresh=r.url+(r.url.includes('?')?'&':'?')+'_fresh='+Date.now();
+  try{let res=await fetch(fresh,{cache:'no-store',credentials:'same-origin'}).catch(()=>null);if(!res||!res.ok)res=await fetch(r.url,{cache:'no-store',credentials:'same-origin'});if(res&&res.redirected)return Response.redirect(res.url,302);if(res&&(res.ok||res.status===404)){if(res.ok){const cp=res.clone();caches.open(CACHE).then(c=>c.put(r.url,cp)).catch(()=>{})}return res}throw new Error('status '+(res&&res.status))}
   catch(err){
     const m=await caches.match(r,{ignoreSearch:true})||await caches.match(new URL(r.url).pathname.endsWith('/')?'./':'index.html',{ignoreSearch:true})||await caches.match('index.html',{ignoreSearch:true});
     if(m)return m;
