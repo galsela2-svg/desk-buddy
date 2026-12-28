@@ -1008,7 +1008,7 @@ function tap(x,y){if(BLB){if(BLB.p==='hide'){toastS('מצאת אותי!',1400);s
   msgRead();back();msg=null;envOpen=null;tmp('happy',900);say('סגרת את ההודעה והיא סומנה כנקראה. החלקה שמאלה מראה הודעות קודמות.');return}
  if(mode==='hist'){back();say('סגרת את ההיסטוריה.');return}
  if(mode==='info'){back();return}
- if(mode==='remote'){rmTap(x,y);return}if(mode==='idle'&&SPR&&SPR.playing&&!malHold()&&(rmHidden()||y>M+140)){if(rmView()==='bare')rmNextView();/* Gal 2026-12-14: tap on the song = big buttons */rmHide(false);RMH.det=null;if(rmPref()==='off')RMH.force=SPR.id;if(!busyAny()){mode='remote';RMH.t0=now}return}
+ if(mode==='remote'){rmTap(x,y);return}if(mode==='idle'&&SPR&&SPR.playing&&!malHold()&&(rmHidden()||rmBareOn()||y>M+140)){/* Gal 2026-12-28: in the bare view a tap anywhere brings the buttons back */if(rmView()==='bare'){const v=rmNextView();RMH.err={t:RMVN[v]||'',u:now+2200,vw:1}}/* Gal 2026-12-14: tap on the song = big buttons */rmHide(false);RMH.det=null;if(rmPref()==='off')RMH.force=SPR.id;if(!busyAny()){mode='remote';RMH.t0=now}return}
  if(mode==='sched'){back();return}if(mode==='idle'&&schedHit(x,y)){openSched();return}if(mode==='home'){homeTap(x,y);return}if(mode==='news'){newsTap();return}if(mode==='otp'){otpTap();return}
  if(mode==='qpick'||mode==='qto'){qTap(x,y);return}
  if(mode==='idle'&&poopTap(x,y))return;
