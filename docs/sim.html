@@ -250,20 +250,20 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="motion.js?v=988bca483201"></script>
-<script src="look.js?v=988bca483201"></script>
-<script src="figure.js?v=988bca483201"></script>
+<script src="motion.js?v=57f5da11619f"></script>
+<script src="look.js?v=57f5da11619f"></script>
+<script src="figure.js?v=57f5da11619f"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=988bca483201"></script>
-<script src="noodle-data.js?v=988bca483201"></script>
-<script src="jelly.js?v=988bca483201"></script>
-<script src="noodle.js?v=988bca483201"></script>
-<script src="news.js?v=988bca483201"></script>
-<script src="eyegames.js?v=988bca483201"></script>
-<script src="games.js?v=988bca483201"></script>
-<script src="scenes.js?v=988bca483201"></script>
-<script src="side.js?v=988bca483201"></script>
+<script src="anim.js?v=57f5da11619f"></script>
+<script src="noodle-data.js?v=57f5da11619f"></script>
+<script src="jelly.js?v=57f5da11619f"></script>
+<script src="noodle.js?v=57f5da11619f"></script>
+<script src="news.js?v=57f5da11619f"></script>
+<script src="eyegames.js?v=57f5da11619f"></script>
+<script src="games.js?v=57f5da11619f"></script>
+<script src="scenes.js?v=57f5da11619f"></script>
+<script src="side.js?v=57f5da11619f"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -2436,7 +2436,7 @@ function deliver(d,fn){if(!(RB&&RB.ok)||DLV.q.length>3||document.hidden){if(dHex
 function dlvNext(){const n=DLV.q.shift();if(!n){DLV.cur=null;return}const d=n.d,fr=d.from==='f'?'f':'p',side=d.k==='poop'?-1:(fr==='f'?-1:1);
  const body=dHex(d.body)?d.body:((A[fr]&&A[fr].col)||'#ffb36b');if(d.shape)FSHAPE[body]=d.shape;
  const c=dHex(d.c)?hex2rgb(d.c):hex2rgb(body);ringOn('from',{st:'breathe',c,a:.9,per:1300,prio:7,u:now+DL.end+1500});
- uT=now;if(busyAny())snapHome();if(mode==='sleep')wake('<b>'+(d.name||'')+'</b> בא/ה לבקר.');if(mode!=='idle'&&mode!=='focus'&&mode!=='msg'){try{back()}catch(_){mode='idle'}}present=true;
+ uT=now;if(busyAny())snapHome();if(mode==='sleep')wake('<b>'+(d.name||'')+'</b> בא/ה לבקר.');if(mode!=='idle'&&mode!=='focus'&&mode!=='msg'&&mode!=='otp'){try{back()}catch(_){mode='idle'}}present=true;
  const tx=d.k==='poop'?PKX+75:M+side*120,ix=d.k==='poop'?PKX:M+side*60,iy=d.k==='poop'?PKY:M+178;
  DLV.cur={t0:now,d,fn:n.fn,side,body,tx,ix,iy,late:d.k==='msg',done:0,rgb:c}}
 function dlvGlyph(k,x,y,sz,c){if(k==='poop'){if(!AF('poop',x,y-4,sz*1.3,now/1000)){X.save();X.font=Math.round(sz*.85)+'px system-ui';X.textAlign='center';X.textBaseline='middle';X.fillText('💩',x,y);X.restore()}return}
@@ -2556,7 +2556,7 @@ let TALKDBG=null;
   if(d.k==='level'){STG.audio.feed(d.v,d.src,now);return} /* how loud it is right now (mic or his own voice), many times a second: only moves him, never counts as a touch */
   uT=now;try{unlock&&unlock()}catch(_){}const k=d.k;
   /* background data (calendar, birthdays, music, weather) must not close an open screen like the smart-home ring (fix 2026-12-13) */
-  if(k!=='idle'&&k!=='mood'&&!['sched','meets','bdays','packs','music','wx','dnd','spr','spt','homeDid'].includes(k)){if(busyAny())snapHome();if(mode==='sleep')wake('קול <b>העיר</b> אותו.');else if(mode!=='idle'&&mode!=='focus'&&mode!=='msg'){try{back()}catch(_){mode='idle'}}present=true}
+  if(k!=='idle'&&k!=='mood'&&!['sched','meets','bdays','packs','music','wx','dnd','spr','spt','homeDid'].includes(k)){if(busyAny())snapHome();if(mode==='sleep')wake('קול <b>העיר</b> אותו.');else if(mode!=='idle'&&mode!=='focus'&&mode!=='msg'&&mode!=='otp'){try{back()}catch(_){mode='idle'}}present=true}
   if(k==='perk'){perk();return}
   if(k==='quiet'){window.__qm=!!d.on;if(d.silent)return;if(d.on){tmp('sleepy',600);setTimeout(()=>tmp('mischief',900),600);ringOn('quiet',{st:'once',c:'150,150,255',u:now+1200,prio:6});toastS('מצב שקט. מעכשיו אני רק כותב.',2400)}else{tmp('excited',900);hop(18);ringOn('quiet',{st:'once',c:'255,211,77',u:now+1200,prio:6});toastS('חזרתי לדבר!',2000)}return}
   if(k==='nod'){FX.pulse=1;oy=Math.max(oy,9);setTimeout(()=>{oy=Math.max(oy,7)},300);return}
