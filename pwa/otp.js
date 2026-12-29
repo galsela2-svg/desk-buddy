@@ -11,7 +11,8 @@ const K='buddySms1',SEEN='buddyOtpSeen1',FRESH=5*60e3;
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 const ub64=t=>Uint8Array.from(atob(String(t).replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 async function key(tok){return crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',new TextEncoder().encode('pikoro-sms:'+tok)),'AES-GCM',false,['decrypt'])}
-/* d = the doc's data {iv,ct,at}; answers {code,from,at} once per new code, or null */
+/* d = the doc's data {iv,ct,at}; answers {code,from,at} once per new code, or null.
+   Any doc that my key opens is mine (Gal 2026-12-29: the doc id is the uid that made the link, which may be an older sign-in). */
 async function open(d){const tok=LS.get(K);if(!tok||!d||!d.ct||!d.iv||!(window.crypto&&crypto.subtle))return null;
   const at=+d.at||0;if(at<=+(LS.get(SEEN)||0)||Date.now()-at>FRESH)return null;
   try{const o=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(d.iv)},await key(tok),ub64(d.ct))));
@@ -44,7 +45,13 @@ function card(){const host=document.getElementById('s-conn');if(!host||document.
       const ok=await copy(linkUrl(t));toast(ok?'הקישור הועתק. עכשיו בונים את האוטומציה לפי השלבים.':'לא הצלחתי להעתיק. נסו שוב.');steps.hidden=false;note.hidden=false;pk.hidden=false}
     catch(e){toast('צריך חיבור לשרת. אם זה חוזר, הפונקציה buddy בשרת עוד לא עודכנה.')}b1.disabled=false;draw()};
   b2.onclick=async()=>{const t=LS.get(K);if(!t)return;b2.disabled=true;try{const r=await fetch(linkUrl(t),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({m:'קוד אימות הנתונים: 123456'})});const j=await r.json().catch(()=>({}));
-      toast(j.ok?'נשלח. עוד רגע 123456 מופיע על פיקורו.':j.err==='link'?'הקישור לא מוכר בשרת. מכבים ומפעילים מחדש.':'השרת לא קיבל. נסו שוב עוד מעט.')}catch(e){toast('אין חיבור לשרת כרגע.')}b2.disabled=false};
+      if(!j.ok){toast(j.err==='link'?'הקישור לא מוכר בשרת. מכבים ומפעילים מחדש.':'השרת לא קיבל. נסו שוב עוד מעט.');b2.disabled=false;return}
+      toast('נשלח. בודק שהוא מגיע לפיקורו...');const t0=Date.now()-60e3;let shown=false;for(let i=0;i<12&&!shown;i++){await new Promise(r=>setTimeout(r,1000));shown=+(LS.get(SEEN)||0)>t0}
+      toast(shown?'הגיע. 123456 מופיע עכשיו על פיקורו (במסך הבית של האפליקציה ובמסכים המחוברים).':await why(t0))}catch(e){toast('אין חיבור לשרת כרגע.')}b2.disabled=false};
+  async function why(t0){try{const s=S();const r=await s.client.from('docs').select('id,data,at').eq('grp',s.group).eq('coll','otp');const L=(r.data||[]).filter(x=>!/_pk$/.test(x.id)&&+x.at>t0);
+      if(!L.length)return'השרת קיבל, אבל הקוד לא נכתב לקבוצה הפעילה בטלפון הזה. מכבים, מפעילים מחדש ומעדכנים את הקישור בקיצור.';
+      for(const x of L){try{await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(x.data.iv)},await key(LS.get(K)),ub64(x.data.ct));return'הקוד הגיע לטלפון אבל פיקורו לא הציג אותו. סוגרים את האפליקציה לגמרי, פותחים ומנסים שוב.'}catch(e){}}
+      return'הקוד הגיע עם מפתח ישן. מכבים, מפעילים מחדש ומעדכנים את הקישור בקיצור.'}catch(e){return'לא הצלחתי לבדוק. נסו שוב.'}}
   b3.onclick=async()=>{if(!confirm('לכבות את קודי האימות על פיקורו?'))return;b3.disabled=true;try{await call('smsoff')}catch(e){}LS.set(K,null);steps.hidden=true;note.hidden=true;pk.hidden=true;b3.disabled=false;draw();toast('כובה.')};
   draw();return true}
 if(document.getElementById('meSub')||/index\.html|\/$/.test(location.pathname)){let n=0;const iv=setInterval(()=>{if(card()&&document.getElementById('otpCard')||++n>60)clearInterval(iv)},1000)}
