@@ -250,20 +250,20 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="motion.js?v=20261230a"></script>
-<script src="look.js?v=20261230a"></script>
-<script src="figure.js?v=20261230a"></script>
+<script src="motion.js?v=20261230b"></script>
+<script src="look.js?v=20261230b"></script>
+<script src="figure.js?v=20261230b"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=20261230a"></script>
-<script src="noodle-data.js?v=20261230a"></script>
-<script src="jelly.js?v=20261230a"></script>
-<script src="noodle.js?v=20261230a"></script>
-<script src="news.js?v=20261230a"></script>
-<script src="eyegames.js?v=20261230a"></script>
-<script src="games.js?v=20261230a"></script>
-<script src="scenes.js?v=20261230a"></script>
-<script src="side.js?v=20261230a"></script>
+<script src="anim.js?v=20261230b"></script>
+<script src="noodle-data.js?v=20261230b"></script>
+<script src="jelly.js?v=20261230b"></script>
+<script src="noodle.js?v=20261230b"></script>
+<script src="news.js?v=20261230b"></script>
+<script src="eyegames.js?v=20261230b"></script>
+<script src="games.js?v=20261230b"></script>
+<script src="scenes.js?v=20261230b"></script>
+<script src="side.js?v=20261230b"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -661,7 +661,7 @@ function draw(){thkTick();
   /* Gal 2026-12-21: meetings that overlap (even partly) go on a slightly inner ring, one lane per clash */
   const GH=SIT?SIT.hidden():null;/* games: an arc or dot he is holding is not on the ring */
   {const ln=[],srt=MEET.slice().sort((p,q)=>p[0]-q[0]||q[1]-p[1]);for(const[a,b,,cc]of srt){let k=dlLane(ln,a,b);k=Math.min(k,5);if(GH&&(GH.all||GH.m===a+'|'+b+'|'+k||GH.s&&GH.s.includes('m:'+a+'|'+b+'|'+k)))continue;
-   X.strokeStyle=b<clkMin()?`rgba(${cc||'120,200,255'},.25)`:`rgba(${cc||'120,200,255'},.8)`;X.lineWidth=k?5:7;const st=()=>{X.beginPath();/* Gal 2026-12-27: back-to-back meetings get a small gap so they don't read as one long meeting */const g0=MEET.some(m=>m[1]===a&&m[0]<a)?.035:0,g1=MEET.some(m=>m[0]===b&&m[1]>b)?.035:0;X.arc(M,M,222-k*10,ang(a)+g0,Math.max(ang(a)+g0+.01,ang(b)-g1));X.stroke()};if(a===MTH){const mm=(ang(a)+ang(b))/2;thDraw('meet',M+Math.cos(mm)*222,M+Math.sin(mm)*222,st)}else st()}X.lineWidth=7}
+   X.strokeStyle=b<clkMin()?`rgba(${cc||'120,200,255'},.25)`:`rgba(${cc||'120,200,255'},.8)`;X.lineWidth=k?5:7;const st=()=>{X.beginPath();/* Gal 2026-12-27: back-to-back meetings get a small gap so they don't read as one long meeting */const g0=MEET.some(m=>m[1]===a&&m[0]<a)?.035:0,g1=MEET.some(m=>m[0]===b&&m[1]>b)?.035:0;/* Gal 2026-12-30: a meeting that crosses 12 or 24 on the dial became a dot; keep the clockwise span, at least ~6 min long */const s0=ang(a)+g0,sp=Math.max(.05,Math.min(b-a,719)/360*Math.PI-g0-g1);X.arc(M,M,222-k*10,s0,s0+sp);X.stroke()};if(a===MTH){const mm=(ang(a)+ang(b))/2;thDraw('meet',M+Math.cos(mm)*222,M+Math.sin(mm)*222,st)}else st()}X.lineWidth=7}
   const an=ang(clkMin());if(!(GH&&GH.now))thDraw('now',M+Math.cos(an)*222,M+Math.sin(an)*222,()=>{X.fillStyle='#fff';X.beginPath();X.arc(M+Math.cos(an)*222,M+Math.sin(an)*222,5,0,7);X.fill()})}
  malTick();thStep();{const a=ang(eodMin());thDraw('eod',M+Math.cos(a)*216,M+Math.sin(a)*216,drawEod)}if(!thHold('pack'))drawPack();drawPokes();
  if(mode==='five'){const p=Math.max(0,(fiveEnd-now)/6000);X.lineWidth=8;X.strokeStyle='#ffd34d';X.beginPath();X.arc(M,M,222,-Math.PI/2,-Math.PI/2+p*2*Math.PI);X.stroke()}
