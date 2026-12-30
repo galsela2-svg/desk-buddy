@@ -250,20 +250,20 @@ html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none
 <details style="margin-top:10px"><summary>מה ג'ימיני מחזיר (JSON)</summary><pre id="pjson" style="font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left"></pre></details>
 </details></section>
 </main>
-<script src="motion.js?v=57f5da11619f"></script>
-<script src="look.js?v=57f5da11619f"></script>
-<script src="figure.js?v=57f5da11619f"></script>
+<script src="motion.js?v=20261230a"></script>
+<script src="look.js?v=20261230a"></script>
+<script src="figure.js?v=20261230a"></script>
 <script src="lottie_light_canvas.min.js"></script>
 <script src="anim-data.js"></script>
-<script src="anim.js?v=57f5da11619f"></script>
-<script src="noodle-data.js?v=57f5da11619f"></script>
-<script src="jelly.js?v=57f5da11619f"></script>
-<script src="noodle.js?v=57f5da11619f"></script>
-<script src="news.js?v=57f5da11619f"></script>
-<script src="eyegames.js?v=57f5da11619f"></script>
-<script src="games.js?v=57f5da11619f"></script>
-<script src="scenes.js?v=57f5da11619f"></script>
-<script src="side.js?v=57f5da11619f"></script>
+<script src="anim.js?v=20261230a"></script>
+<script src="noodle-data.js?v=20261230a"></script>
+<script src="jelly.js?v=20261230a"></script>
+<script src="noodle.js?v=20261230a"></script>
+<script src="news.js?v=20261230a"></script>
+<script src="eyegames.js?v=20261230a"></script>
+<script src="games.js?v=20261230a"></script>
+<script src="scenes.js?v=20261230a"></script>
+<script src="side.js?v=20261230a"></script>
 <script>
 window.addEventListener('error',e=>{const n=document.getElementById('status');if(n)n.innerHTML='שגיאה: '+e.message});
 {
@@ -501,6 +501,8 @@ function txt(t,y,size,col='#fff',maxW=300,x=M){t=OG(t);X.font=`500 ${size}px Rub
  const F=edgeFit(X,t,y,size,maxW,4,x),L=F.L;y=F.y;
  L.forEach((l,i)=>X.fillText(l,x,y+(i-(L.length-1)/2)*size*1.2))}
 function btn(x,y,r,label,fill,size=22){label=OG(label);X.fillStyle=fill;X.beginPath();X.arc(x,y,r,0,7);X.fill();X.font=`500 ${size}px Rubik,system-ui`;X.fillStyle='#fff';X.textAlign='center';X.textBaseline='middle';X.direction='rtl';X.fillText(label,x,y+1)}
+/* Gal 2026-12-30: the ring is a 12-hour dial, so 09:00 and 21:00 sit on the same spot; meetings that overlap ON THE DIAL get their own inner ring (earlier = outer) */
+const dlOv=(a,b,c,d)=>[-720,0,720,-1440,1440].some(s=>a<d+s&&c+s<b),dlLane=(ln,a,b)=>{let k=ln.findIndex(L=>!L.some(([c,d])=>dlOv(a,b,c,d)));if(k<0){k=ln.length;ln.push([])}ln[k].push([a,b]);return k};
 const ang=m=>((m/60)%12)/12*Math.PI*2-Math.PI/2;
 const MEET=[[600,660,'פגישת צוות'],[810,840,'שיחה עם לקוח'],[960,1035,'סקירה שבועית']];
 /* Gal 2026-12-13: in the real app the ring shows only real meetings (voice.js sends them as 'meets' ev); the demo three stay in the stand-alone simulator */
@@ -658,7 +660,7 @@ function draw(){thkTick();
  else if(showCal&&!(fb&&!FB[fb.k].live)&&!['picker','menu','mood','home','sched','qpick','qto','remote','otp'].includes(mode)){X.lineWidth=7;
   /* Gal 2026-12-21: meetings that overlap (even partly) go on a slightly inner ring, one lane per clash */
   const GH=SIT?SIT.hidden():null;/* games: an arc or dot he is holding is not on the ring */
-  {const ln=[],srt=MEET.slice().sort((p,q)=>p[0]-q[0]||q[1]-p[1]);for(const[a,b,,cc]of srt){let k=ln.findIndex(e=>e<=a);if(k<0){k=ln.length;ln.push(b)}else ln[k]=b;k=Math.min(k,5);if(GH&&(GH.all||GH.m===a+'|'+b+'|'+k||GH.s&&GH.s.includes('m:'+a+'|'+b+'|'+k)))continue;
+  {const ln=[],srt=MEET.slice().sort((p,q)=>p[0]-q[0]||q[1]-p[1]);for(const[a,b,,cc]of srt){let k=dlLane(ln,a,b);k=Math.min(k,5);if(GH&&(GH.all||GH.m===a+'|'+b+'|'+k||GH.s&&GH.s.includes('m:'+a+'|'+b+'|'+k)))continue;
    X.strokeStyle=b<clkMin()?`rgba(${cc||'120,200,255'},.25)`:`rgba(${cc||'120,200,255'},.8)`;X.lineWidth=k?5:7;const st=()=>{X.beginPath();/* Gal 2026-12-27: back-to-back meetings get a small gap so they don't read as one long meeting */const g0=MEET.some(m=>m[1]===a&&m[0]<a)?.035:0,g1=MEET.some(m=>m[0]===b&&m[1]>b)?.035:0;X.arc(M,M,222-k*10,ang(a)+g0,Math.max(ang(a)+g0+.01,ang(b)-g1));X.stroke()};if(a===MTH){const mm=(ang(a)+ang(b))/2;thDraw('meet',M+Math.cos(mm)*222,M+Math.sin(mm)*222,st)}else st()}X.lineWidth=7}
   const an=ang(clkMin());if(!(GH&&GH.now))thDraw('now',M+Math.cos(an)*222,M+Math.sin(an)*222,()=>{X.fillStyle='#fff';X.beginPath();X.arc(M+Math.cos(an)*222,M+Math.sin(an)*222,5,0,7);X.fill()})}
  malTick();thStep();{const a=ang(eodMin());thDraw('eod',M+Math.cos(a)*216,M+Math.sin(a)*216,drawEod)}if(!thHold('pack'))drawPack();drawPokes();
@@ -2988,7 +2990,7 @@ const SIT=(()=>{if(!window.BuddyScenes||!RB||!RB.add)return null;
   gap:()=>{const x=up1(),d=x?new Date(x.s):null;return x?{a:ang(d.getHours()*60+d.getMinutes()),t:'יש לך '+inDur(mLeft(x))+' עד \u2066'+hmT(x.s)+'\u2069'}:{a:ang(clkMin()+90),t:'אין פגישות. הכול פנוי!'}},
   clkH:()=>({y:topStack().clk,on:clkOn()}),nextI:()=>{const x=schedNext();const y=fb?topStack().next:nextY();return x?{y,t:'\u2066'+hmT(x.s)+'\u2069 '+x.t,c:x.c||'#9fd0ff',on:nextOn()}:{y:nextY(),t:'',c:'#9fd0ff',on:false}},packXY:()=>{const p=packBase();return{x:p[0],y:p[1],on:!!packOn()}},
   shift:(k,x,y,r,sy)=>{const o=thOf(k);o.sy=sy||1;o.fx=now;o.x=x;o.y=y;if(r!=null)o.r=r;o.vx=o.vy=0},signAt:()=>[M+138,M-92],bday:()=>FBDT[0]?FBDT[0].n:'חבר',
-  arcs:()=>{/* the arcs exactly as the ring shows them now */if(!showCal)return[];const ln=[],n=clkMin();return MEET.slice().sort((p,q)=>p[0]-q[0]||q[1]-p[1]).map(([a,b,t,c])=>{let k=ln.findIndex(e=>e<=a);if(k<0){k=ln.length;ln.push(b)}else ln[k]=b;k=Math.min(k,5);const c6='#'+(c||'120,200,255').split(',').map(v=>(+v|0).toString(16).padStart(2,'0')).join('');return{k:a+'|'+b+'|'+k,mid:(ang(a)+(b-a)/720*Math.PI),da:(b-a)/360*Math.PI,R:222-k*10,c:c6,t:t||'',past:b<n}})},
+  arcs:()=>{/* the arcs exactly as the ring shows them now */if(!showCal)return[];const ln=[],n=clkMin();return MEET.slice().sort((p,q)=>p[0]-q[0]||q[1]-p[1]).map(([a,b,t,c])=>{let k=dlLane(ln,a,b);k=Math.min(k,5);const c6='#'+(c||'120,200,255').split(',').map(v=>(+v|0).toString(16).padStart(2,'0')).join('');return{k:a+'|'+b+'|'+k,mid:(ang(a)+(b-a)/720*Math.PI),da:(b-a)/360*Math.PI,R:222-k*10,c:c6,t:t||'',past:b<n}})},
   wx:()=>RWX.d||{T:wx==='cold'?9:29},mus:MUSN,msg:()=>MSGT,packDraw:(c,x,y,r)=>packIcon(c,x,y,r||0),nextDraw:(c,y)=>{const x=schedNext();if(x){c.save();c.translate(-M,-y);nextLine(x,y,1);c.restore()}},topDraw:()=>drawTopArc(),
   /* the song line as it is drawn at the bottom: th(x) angle and at(x,h) screen place of a column, h px towards the middle; draw(c,f) draws it, f(x) lifts (h) or skips a column */
   strip:()=>{const S=MUSN(),cv=window.__L2.strip(S),W=cv.width,HH=cv.height,r=M-44,th=x=>Math.PI/2+(W/2-x)/r,at=(x,h)=>[M+Math.cos(th(x))*(r-h),M+Math.sin(th(x))*(r-h)];
