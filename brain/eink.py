@@ -1040,17 +1040,13 @@ class Job:
         st, k, j = {}, 0, 0
         main = next((x['id'] for x in show if x['id'] in mine and x.get('own')), None) or next((x['id'] for x in show if x['id'] in mine), None)
         for x in show:
-            if x['id'] in mine:
-                if x['id'] == main:
-                    st[x['id']] = 0
-                elif 'עבודה' in str(named.get(x['id']) or x.get('n') or ''):
-                    st[x['id']] = 6  # Gal 2026-12-31: work = black with a white stripe down its right side
-                else:
-                    st[x['id']] = (4, 5, 7)[j % 3]
-                    j += 1
-            else:
-                st[x['id']] = 1 + k % 3
-                k += 1
+            if x['id'] == main:
+                st[x['id']] = 0
+            elif 'עבודה' in str(named.get(x['id']) or x.get('n') or ''):
+                st[x['id']] = 6  # Gal 2026-12-31: work = black with a white stripe down its right side
+            else:  # every other calendar a gray of its own (Gal 2026-12-31), then the outline styles
+                st[x['id']] = (4, 5, 7, 1, 2, 3)[j % 6]
+                j += 1
         return show, st
 
     def events(self, frm, to, ids):
