@@ -531,6 +531,21 @@ class Buddy:
             return
         d = rows[0]['data']
         o = json.loads(aesgcm.decrypt(ub64(self.vk), ub64(d['iv']), ub64(d['ct'])).decode())
+        # Gal 2026-12-31: another device of the buddy writes vault rows without the e-ink settings; keep them from the
+        # newest row that has them, or the panel stops being drawn
+        if not o.get('buddyEink1'):
+            for r in rows[1:12]:
+                try:
+                    dd = r['data']
+                    oo = json.loads(aesgcm.decrypt(ub64(self.vk), ub64(dd['iv']), ub64(dd['ct'])).decode())
+                except Exception:
+                    continue
+                if oo.get('buddyEink1'):
+                    o['buddyEink1'] = oo['buddyEink1']
+                    break
+            else:
+                if (self.vault or {}).get('buddyEink1'):
+                    o['buddyEink1'] = self.vault['buddyEink1']
         self.vault = o
         self.conn = json.loads(o.get('buddyConn1') or '{}') or {}
         self.voice = json.loads(o.get('buddyVoice1') or '{}') or {}
