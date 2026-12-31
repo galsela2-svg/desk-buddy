@@ -575,8 +575,7 @@ def agenda(cv, m, x0, y0, w, h, sections=('today', 'tomorrow', 'week')):
         ev = m.on(tom)
         for e in ev:
             row(e, tom)
-        if not ev:
-            cv.text(xr, y, 'פנוי', 'r17')
+        if not ev:  # Gal 2026-12-31: an empty day stays empty (no "פנוי")
             y += 26
         y += 6
     if 'week' in sections and y + 60 < ybot:
@@ -721,8 +720,6 @@ def week_cols(cv, m, s, y0, y1, compact=False):
             for li, l in enumerate(lines):
                 cv.text(xr - 7 - pad, y + 19 + li * 17, l, 'r15', col)
             y += bh + 4
-        if not evs and d >= m.today and not compact:
-            cv.text((xl + xr) // 2, y + 4, 'פנוי', 'r15', align='c')
 
 
 def week_start(m):
