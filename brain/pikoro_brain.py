@@ -371,14 +371,29 @@ class Buddy:
         p = self.m.get('plan')
         if p and p.get('date') == datetime.date.today().isoformat():
             d['day'] = {'face': p['face']}
-        self.sb.put(self.grp, 'brain', self.owner + '_' + self.sb.uid, d)
+        for o in self.owners():  # every phone of this buddy looks for its own heartbeat (Gal 2026-12-31: new phone saw no brain)
+            self.sb.put(self.grp, 'brain', o + '_' + self.sb.uid, d)
         self.beat_ok = time.time()
         self.dirty = False
         self.t_beat = time.time()
 
+    def owners(self):
+        return [self.owner] + sorted(x for x in self.mine if x and x != self.owner)
+
+    def rows_of(self, coll):
+        rows = []
+        for o in self.owners():
+            for r in self.sb.select(self.grp, coll, id_like=o + '_*'):
+                r['_own'] = o
+                rows.append(r)
+        return rows
+
+    def ans_id(self, dev):
+        return 'ans_' + (getattr(self, 'own_of', {}).get(dev) or self.owner) + '_' + dev
+
     # ---- in
     def read_inputs(self):
-        rows = self.sb.select(self.grp, 'brainin', id_like=self.owner + '_*')
+        rows = self.rows_of('brainin')
         now_ms = time.time() * 1000
         for r in rows:
             d = r.get('data') or {}
@@ -387,7 +402,7 @@ class Buddy:
                 continue
             if time.time() * 1000 - (d.get('at') or 0) < 86400000:
                 sc = self.screens.setdefault(dev, {})
-                sc.update({'label': d.get('label') or ('הטלפון' if dev == self.owner else 'מסך'), 'last': max(sc.get('last', 0), d.get('at') or 0)})
+                sc.update({'label': d.get('label') or ('הטלפון' if dev in self.mine else 'מסך'), 'last': max(sc.get('last', 0), d.get('at') or 0)})
             seen = self.m['seen'].get(dev, 0)
             for e in sorted(d.get('ev') or [], key=lambda e: e.get('n', 0)):
                 n = e.get('n', 0)
@@ -560,10 +575,13 @@ class Buddy:
     def read_asks(self):
         if self.asking:
             return
-        rows = self.sb.select(self.grp, 'brainask', id_like=self.owner + '_*')
+        rows = self.rows_of('brainask')
         for r in rows:
             d = r.get('data') or {}
             dev = r['created_by']
+            if not hasattr(self, 'own_of'):
+                self.own_of = {}
+            self.own_of[dev] = r['_own']
             rid = str(d.get('id') or '')
             if not rid or self.m['asked'].get(dev) == rid or time.time() * 1000 - (d.get('at') or 0) > 30000:
                 continue
@@ -583,7 +601,7 @@ class Buddy:
             if not want or not hmac.compare_digest(want, str(d.get('sig') or '')):
                 log('ignored a request that is not signed with this buddy\'s key, from', dev[:8])
                 try:
-                    self.sb.put(self.grp, 'brainans', 'ans_' + self.owner + '_' + dev, {'id': rid, 'at': int(time.time() * 1000), 'none': 1})
+                    self.sb.put(self.grp, 'brainans', self.ans_id(dev), {'id': rid, 'at': int(time.time() * 1000), 'none': 1})
                 except Exception:
                     pass
                 continue
@@ -624,7 +642,7 @@ class Buddy:
                 log('said:', o['say'][:80], '| screen does:', [x['name'] for x in o.get('dev') or []])
             else:
                 d['none'] = 1  # the screen answers by itself (no key / all models failed)
-            self.sb.put(self.grp, 'brainans', 'ans_' + self.owner + '_' + dev, d)
+            self.sb.put(self.grp, 'brainans', self.ans_id(dev), d)
         except Exception as e:
             log('answer failed:', str(e)[:200])
         finally:
@@ -637,7 +655,7 @@ class Buddy:
             log('asked to update now')
             ok = check_update()
             say = 'התעדכנתי, אני מתחיל מחדש. עוד חצי דקה אני חוזר.' if ok else 'כבר יש לי את הגרסה הכי חדשה (%s).' % VER
-            self.sb.put(self.grp, 'brainans', 'ans_' + self.owner + '_' + dev, {'id': rid, 'at': int(time.time() * 1000), 'say': say, 'mood': 'happy', 'dev': []})
+            self.sb.put(self.grp, 'brainans', self.ans_id(dev), {'id': rid, 'at': int(time.time() * 1000), 'say': say, 'mood': 'happy', 'dev': []})
             if ok:
                 RESTART = True
         except Exception as e:
