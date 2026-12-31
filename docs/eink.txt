@@ -221,6 +221,19 @@ async function api(req: Request, b: Obj) {
         try { url = await store(path, bytes, old && old.path); } catch (_) { path = ''; }
       }
       await put('img', mac, { url, path, b64: s, h: String(b.h || '').replace(/[^0-9a-f]/g, '').slice(0, 16) || 'x', every: Number(b.every) || 15, night: b.night ? 1 : 0, at: Date.now() });
+      // Mirrored panels (Gal 2026-12-31): a real panel with mirrorGrp shows what any panel of that group was last given,
+      // so a panel linked from another phone still gets this Pikoro's calendar.
+      try {
+        const mr = await admin.from('docs').select('id,data').eq('grp', PRIV).eq('coll', 'dev').eq('data->>mirrorGrp', String(d.grp));
+        for (const row of mr.data || []) {
+          const mm = String(row.id), md = row.data as Obj;
+          if (mm === mac || mm.startsWith('5E:') || !md || !md.key) continue;
+          const mo = await get('img', mm), mp = `${md.key}/cal-${hh}.${bytes[0] === 0x89 ? 'png' : 'bmp'}`;
+          let mu = '';
+          try { mu = await store(mp, bytes, mo && mo.path); } catch (_) { continue; }
+          await put('img', mm, { url: mu, path: mp, b64: s, h: hh, every: Number(b.every) || 15, night: b.night ? 1 : 0, at: Date.now() });
+        }
+      } catch (_) { /* mirrors are best effort */ }
       return json({ ok: true, bat: d.bat || 0, seen: d.seen || 0 });
     }
     default: return json({ error: 'unknown op' }, 400);

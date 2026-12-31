@@ -47,7 +47,7 @@ m = eink.Model(now, ev, tasks, {'mx': 19, 'mn': 11, 'rain': 60, 'kind': 'rain'},
 days = int(os.environ.get('DAYS') or 7)
 m.days = days
 gray = bool(os.environ.get('GRAY'))
-for mode in ('month', 'agenda', 'tasks', 'week', 'today'):
+for mode in ('month', 'agenda', 'tasks', 'week', 'week2', 'today'):
     cv = eink.render(m, mode, gray)
     open(os.path.join(out, 'eink-%s%s%s.png' % (mode, '' if days == 7 else '-%d' % days, '-g' if gray else '')), 'wb').write(cv.png())
     if gray:

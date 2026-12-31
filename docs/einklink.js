@@ -14,7 +14,7 @@ const save=()=>{C.at=Date.now();try{localStorage.setItem(K,JSON.stringify(C))}ca
   /* the look settings (no keys) also go plain to docs 'einkcfg', which the brain reads every few seconds, so a new mode shows at once */
   try{const s=window.BuddyServer;if(s&&s.client&&s.group&&s.uid){const d={};for(const k of['mode','days','mine','hide','names','every','night','gray','at'])if(C[k]!=null)d[k]=C[k];
     s.client.from('docs').upsert({grp:s.group,coll:'einkcfg',id:s.uid,data:d,at:Date.now(),created_by:s.uid,updated_at:new Date().toISOString()}).then(()=>{},()=>{})}}catch(e){}
-  fastUntil=Date.now()+9e4;if(sheet&&!sheet.hidden){const m=sheet.querySelector('#einkPeekMsg');if(m)m.textContent='מצייר מחדש...';clearTimeout(pollT);pollT=setTimeout(peek,4000)}};
+  fastUntil=Date.now()+9e4;if(sheet&&!sheet.hidden){const m=sheet.querySelector('#einkPeekMsg');if(m)m.textContent='מצייר מחדש...'+((C.devs||[]).length?' הלוח עצמו מתעדכן כשהוא מתעורר. לחיצה קצרה על הכפתור שמאחוריו מעדכנת מיד.':'');clearTimeout(pollT);pollT=setTimeout(peek,4000)}};
 const S=()=>window.BuddyServer;
 const SERVER=()=>((window.BUDDY_SERVER||{}).url||'').replace(/\/+$/,'')+'/functions/v1/eink';
 const call=async body=>{const s=S();if(!s)throw new Error('אין חיבור לשרת');await s.ready;const r=await s.client.functions.invoke('eink',{body});
@@ -24,6 +24,7 @@ const MODES=[
   ['month','חודש מלא','כל החודש, עם הפגישות כתובות בכל יום'],
   ['tasks','משימות + חודש','המשימות הפתוחות, ולצידן החודש והפגישה הבאה'],
   ['week','שבוע','שבעה ימים בטורים, כל פגישה עם השעות שלה'],
+  ['week2','שבוע + הבא','השבוע בגדול, ובחלק התחתון השבוע הבא'],
   ['today','היום שלי','תאריך גדול, הפגישה הבאה, משימות וציר זמן של היום'],
   ['auto','אוטומטי','בשעות העבודה חודש + היום, בערב השבוע, בסוף שבוע החודש']];
 const base=location.origin+location.pathname.replace(/[^/]*$/,'');
