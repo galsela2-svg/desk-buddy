@@ -21,6 +21,17 @@ const admin = createClient(SUPA, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { a
 const PRIV = 'eink-private';
 const BASE = SUPA.replace(/\/+$/, '') + '/functions/v1/eink';
 const SITE = 'https://galsela2-svg.github.io/desk-buddy/eink/';
+// Pictures go to the panel from public Storage (path holds the panel's secret key), not from this function:
+// the factory firmware (1.5.x) needs a Content-Length header and the body right after the headers,
+// which a function's streamed answer doesn't give ("WiFi connected, TRMNL content malformed", Gal 2026-12-31).
+const BUCKET = 'eink';
+const pub = (path: string) => `${SUPA.replace(/\/+$/, '')}/storage/v1/object/public/${BUCKET}/${path}`;
+async function store(path: string, b: Uint8Array, old?: unknown) {
+  const r = await admin.storage.from(BUCKET).upload(path, b, { contentType: b[0] === 0x89 ? 'image/png' : 'image/bmp', upsert: true, cacheControl: '3600' });
+  if (r.error) throw new Error('storage: ' + r.error.message);
+  if (old && old !== path) await admin.storage.from(BUCKET).remove([String(old)]).catch(() => {});
+  return pub(path);
+}
 const cors = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -35,6 +46,7 @@ let ready = false;
 async function init() {
   if (ready) return;
   await admin.from('groups').upsert({ code: PRIV }, { onConflict: 'code', ignoreDuplicates: true });
+  await admin.storage.createBucket(BUCKET, { public: true }).catch(() => {}); // fails harmlessly when it exists
   ready = true;
 }
 async function put(coll: string, id: string, data: Obj) {
@@ -69,7 +81,7 @@ async function setup(req: Request) {
   // so knowing a panel's MAC address is never enough to read its calendar.
   d = { key: rnd(24), code: await newCode(mac), fw: req.headers.get('FW-Version') || '', made: Date.now() };
   await put('dev', mac, d);
-  return json({ status: 200, api_key: d.key, friendly_id: d.code, image_url: `${BASE}/screen?d=${encodeURIComponent(mac)}&k=${d.key}`, message: 'Pikoro e-ink' });
+  return json({ status: 200, api_key: d.key, friendly_id: d.code, image_url: SITE + 'pair.bmp', message: 'Pikoro e-ink' });
 }
 
 function nightLeft(night: boolean): number {
@@ -90,14 +102,16 @@ async function display(req: Request) {
   if (!d.grp) {
     let code = String(d.code || '');
     if (!code || !(await get('code', code))) code = await newCode(mac);
-    await put('dev', mac, { ...d, ...info, code });
-    return json({ status: 0, image_url: `${BASE}/screen?d=${encodeURIComponent(mac)}&k=${d.key}`, filename: 'pair-' + code, refresh_rate: 30, update_firmware: false, reset_firmware: false, special_function: 'none' });
+    let url = `${BASE}/screen?d=${encodeURIComponent(mac)}&k=${d.key}`, pp = d.pp;
+    try { if (d.ppc !== code || !d.pp) { pp = `${d.key}/pair-${code}.bmp`; await store(String(pp), await pairScreen(code), d.pp); } url = pub(String(pp)); } catch (_) { /* keep the function URL */ }
+    await put('dev', mac, { ...d, ...info, code, pp, ppc: code });
+    return json({ status: 0, image_url: url, filename: 'pair-' + code, refresh_rate: 30, update_firmware: false, reset_firmware: false, special_function: 'none' });
   }
   await put('dev', mac, { ...d, ...info });
   const im = await get('img', mac);
   if (!im || !im.h) return json({ status: 0, image_url: SITE + 'wait.bmp', filename: 'wait-1', refresh_rate: 60, update_firmware: false, reset_firmware: false, special_function: 'none' });
   const every = Math.max(5, Number(im.every) || 15) * 60;
-  return json({ status: 0, image_url: `${BASE}/img?d=${encodeURIComponent(mac)}&k=${d.key}&h=${im.h}`, filename: 'cal-' + im.h,
+  return json({ status: 0, image_url: im.url ? String(im.url) : `${BASE}/img?d=${encodeURIComponent(mac)}&k=${d.key}&h=${im.h}`, filename: 'cal-' + im.h,
     refresh_rate: nightLeft(!!im.night) || every, update_firmware: false, reset_firmware: false, special_function: 'none' });
 }
 
@@ -200,8 +214,13 @@ async function api(req: Request, b: Obj) {
       const bytes = b64d(s);
       if (s.startsWith('Qk') ? bytes.length !== 48062 : !(isPng(bytes) && new DataView(bytes.buffer).getUint32(16) === 800 &&
         new DataView(bytes.buffer).getUint32(20) === 480 && bytes[24] === 2 && bytes[25] === 0)) return json({ error: 'bad size' }, 400);
-      const [mac, d] = hit;
-      await put('img', mac, { b64: s, h: String(b.h || '').replace(/[^0-9a-f]/g, '').slice(0, 16) || 'x', every: Number(b.every) || 15, night: b.night ? 1 : 0, at: Date.now() });
+      const [mac, d] = hit, old = await get('img', mac), hh = String(b.h || '').replace(/[^0-9a-f]/g, '').slice(0, 16) || 'x';
+      let url = '', path = '';
+      if (!String(mac).startsWith('5E:')) { // real panels only; the app's simulator reads b64
+        path = `${d.key}/cal-${hh}.${bytes[0] === 0x89 ? 'png' : 'bmp'}`;
+        try { url = await store(path, bytes, old && old.path); } catch (_) { path = ''; }
+      }
+      await put('img', mac, { url, path, b64: s, h: String(b.h || '').replace(/[^0-9a-f]/g, '').slice(0, 16) || 'x', every: Number(b.every) || 15, night: b.night ? 1 : 0, at: Date.now() });
       return json({ ok: true, bat: d.bat || 0, seen: d.seen || 0 });
     }
     default: return json({ error: 'unknown op' }, 400);
