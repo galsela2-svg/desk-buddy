@@ -453,7 +453,9 @@ def footer(cv, m):
     cv.rect(0, y - 2, W, 1)
     x = W - 12
     items = [(0, 'שלי')] + [c for c in m.cals if c[0] != 0]
-    for style, name in items[:5]:
+    for style, name in items[:8]:
+        if x - 26 - cv.width(clean(name), 'r15') < 130:
+            break  # room for the birthday mark
         mark(cv, x - 20, y + 4, 20, 11, style)
         x -= 26
         x -= cv.text(x, y + 2, name, 'r15', maxw=150) + 18
@@ -938,6 +940,7 @@ class Job:
         self.cals = None
         self.t_cals = 0
         self.bat = {}
+        self.fw = {}  # panel id -> firmware version; real grays need 1.6+ (factory 1.5.x shows only black and white)
         self.err = None
         self.quick, self.t_quick = {}, 0
 
@@ -1098,12 +1101,14 @@ class Job:
         names = c.get('names') or {}
         legend = [(st[x['id']], clean(names.get(x['id']) or x.get('n') or 'יומן')) for x in show if st.get(x['id'])]
         devs = [d for d in c.get('devs') or [] if isinstance(d, dict) and d.get('id') and d.get('rk')]
-        if devs and not all(self.bat.get(d['id']) for d in devs):  # Gal 2026-12-31: battery on the first picture too
+        if devs and not all(self.bat.get(d['id']) and self.fw.get(d['id']) for d in devs):  # Gal 2026-12-31: battery on the first picture too
             try:
                 s_, j = self.b.sb._http('POST', '/functions/v1/eink', {'op': 'status', 'devs': [{'dev': d['id'], 'rk': d['rk']} for d in devs]})
                 for x in (j or {}).get('devs') or []:
                     if x.get('ok') and x.get('bat'):
                         self.bat[x['id']] = float(x['bat'])
+                    if x.get('ok') and x.get('fw'):
+                        self.fw[x['id']] = str(x['fw'])
             except Exception:
                 pass
         vs = [v for v in self.bat.values() if v]
@@ -1112,11 +1117,20 @@ class Job:
             bat = max(0, min(100, int(round((min(vs) - 3.3) / 0.85 * 10)) * 10))
         return Model(now, evs, tasks, wx, legend, bat, self.b.prof.get('homeAt') or '15:45', int(c.get('days') or 7))
 
+    def gray_ok(self):
+        """Only send a gray PNG when every panel is known to run firmware 1.6 or newer; 1.5.x can't show it."""
+        def v(s):
+            try:
+                return tuple(int(x) for x in str(s).split('.')[:2])
+            except Exception:
+                return (0, 0)
+        return bool(self.fw) and all(v(f) >= (1, 6) for f in self.fw.values())
+
     # ---- out
     def run(self, c, devs):
         try:
             m = self.gather(c)
-            cv = render(m, c.get('mode') or 'agenda', bool(c.get('gray')))
+            cv = render(m, c.get('mode') or 'agenda', bool(c.get('gray')) and self.gray_ok())
             bmp = cv.png2() if cv.g else cv.bmp()
             h = hashlib.sha1(bmp).hexdigest()[:12]
             targets = list(devs)
@@ -1137,6 +1151,8 @@ class Job:
                     continue
                 if j.get('bat'):  # the sim target's answer carries the battery of the real panel that mirrors it
                     self.bat[d['id']] = float(j['bat'])
+                if j.get('fw'):
+                    self.fw[d['id']] = str(j['fw'])
             self.err = None
             self.log('eink: drew', pick_mode(c.get('mode') or 'agenda', m.now, m.eod), len(m.events), 'events', len(m.tasks), 'tasks ->', len(targets), 'panel(s)')
         except Exception as e:
