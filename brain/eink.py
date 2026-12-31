@@ -311,7 +311,7 @@ def chip(cv, x, y, w, h, style):
         return 1, 10
     if style == 6:
         cv.rect(x, y, w, h)
-        cv.rect(x + w - 6, y + 2, 2, h - 4, 0)
+        cv.rect(x + w - 6, y, 2, h, 0)
         return 0, 6
     if style == 7:
         cv.shade(x, y, w, h, 2)
@@ -1040,8 +1040,10 @@ class Job:
             if x['id'] in mine:
                 if x['id'] == main:
                     st[x['id']] = 0
+                elif 'עבודה' in str(named.get(x['id']) or x.get('n') or ''):
+                    st[x['id']] = 6  # Gal 2026-12-31: work = black with a white stripe down its right side
                 else:
-                    st[x['id']] = 4 + j % 4
+                    st[x['id']] = (4, 5, 7)[j % 3]
                     j += 1
             else:
                 st[x['id']] = 1 + k % 3
