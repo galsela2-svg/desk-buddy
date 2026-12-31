@@ -142,6 +142,23 @@ class Canvas:
                 if 0 <= xx < W and 0 <= yy < H:
                     self.p[yy * W + xx] = 1
 
+    def dither(self, x, y, w, h, step=2):
+        """A gray made of black dots for the 1-bit panel: step 2 = 25%, 3 = 11%."""
+        x, y, w, h = int(x), int(y), int(w), int(h)
+        for yy in range(max(0, y), min(H, y + h)):
+            if (yy - y) % step:
+                continue
+            o = ((yy - y) // step % 2) * (step // 2) if step > 2 else 0
+            for xx in range(max(0, x + o), min(W, x + w), step):
+                self.p[yy * W + xx] = 1
+
+    def shade(self, x, y, w, h, level):
+        """level 2 light gray, 3 dark gray: real gray in gray mode, dots on the 1-bit panel."""
+        if self.g:
+            self.rect(x, y, w, h, level)
+        else:
+            self.dither(x, y, w, h, 2 if level == 3 else 3)
+
     def disc(self, cx, cy, r, c=1):
         for dy in range(-r, r + 1):
             dx = int((r * r - dy * dy) ** 0.5 + 0.3)
@@ -279,10 +296,28 @@ def chip(cv, x, y, w, h, style):
     if style == 0:
         cv.rect(x, y, w, h)
         return 0, 0
-    if style == 4:  # another calendar of mine (Gal 2026-12-31: "גל וניבונת" apart from "שלי"): solid + white stripe
+    # more calendars of mine (Gal 2026-12-31: tell them apart with grays): 4 light gray, 5 darker gray, 6 solid + white stripe,
+    # 7 light gray with a dark band. On the 1-bit panel the grays are dot patterns; in gray mode real grays.
+    if style == 4:
+        cv.shade(x, y, w, h, 2)
+        cv.frame(x, y, w, h)
+        return 1, 0
+    if style == 5:
+        if cv.g:
+            cv.rect(x, y, w, h, 3)
+            return 0, 0
+        cv.frame(x, y, w, h, 2)  # dense dots only in a band: text over them is hard to read
+        cv.dither(x + w - 10, y + 2, 8, h - 4, 2)
+        return 1, 10
+    if style == 6:
         cv.rect(x, y, w, h)
         cv.rect(x + w - 6, y + 2, 2, h - 4, 0)
         return 0, 6
+    if style == 7:
+        cv.shade(x, y, w, h, 2)
+        cv.frame(x, y, w, h)
+        cv.rect(x + w - 7, y, 7, h)
+        return 1, 7
     if cv.g and style in (1, 2):  # gray mode (Gal 2026-12-15): others' calendars are a light gray block
         cv.rect(x, y, w, h, 2)
         if style == 2:
@@ -303,9 +338,8 @@ def chip(cv, x, y, w, h, style):
 def mark(cv, x, y, w, h, style):
     if style == 0:
         cv.rect(x, y, w, h)
-    elif style == 4:
-        cv.rect(x, y, w, h)
-        cv.rect(x + w // 2 - 1, y + 2, 2, h - 4, 0)
+    elif style in (4, 5, 6, 7):
+        chip(cv, x, y, w, h, style)
     elif cv.g and style == 1:
         cv.rect(x, y, w, h, 2)
     elif cv.g and style == 2:
@@ -1000,11 +1034,15 @@ class Job:
         else:
             show = [x for x in L if (x.get('sel') or x.get('own') or x['id'] in (c.get('mine') or []) or named.get(x['id'])) and x['id'] not in hide]
         mine = set(c.get('mine') or [x['id'] for x in L if x.get('own')])
-        st, k = {}, 0
+        st, k, j = {}, 0, 0
         main = next((x['id'] for x in show if x['id'] in mine and x.get('own')), None) or next((x['id'] for x in show if x['id'] in mine), None)
         for x in show:
             if x['id'] in mine:
-                st[x['id']] = 0 if x['id'] == main else 4
+                if x['id'] == main:
+                    st[x['id']] = 0
+                else:
+                    st[x['id']] = 4 + j % 4
+                    j += 1
             else:
                 st[x['id']] = 1 + k % 3
                 k += 1
