@@ -25,7 +25,7 @@ LEVEL = (255, 0, 170, 85)  # pixel value -> gray: white, black, light gray, dark
 DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת']
 DAYS1 = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳']
 MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר']
-MODES = ('month', 'agenda', 'tasks', 'week', 'today', 'auto')
+MODES = ('month', 'agenda', 'tasks', 'week', 'week2', 'today', 'auto')
 
 # ---------------------------------------------------------------- fonts
 _FONTS = None
@@ -666,51 +666,92 @@ def draw_tasks(cv, m):
     footer(cv, m)
 
 
-def draw_week(cv, m):
-    s = sunday_of(m.today)
-    if not m.shown(m.today):  # weekend with Friday/Saturday hidden: the coming week
-        s += datetime.timedelta(days=7)
-    e = s + datetime.timedelta(days=m.days - 1)
-    rng = '%d–%d ב%s' % (s.day, e.day, MONTHS[e.month - 1]) if s.month == e.month else '%d.%d–%d.%d' % (s.day, s.month, e.day, e.month)
-    header(cv, m, 'השבוע' if s <= m.today else 'השבוע הבא', rng)
-    y0, y1 = 52, H - 22
+def week_cols(cv, m, s, y0, y1, compact=False):
+    """One week in day columns (Sunday on the right) between y0 and y1.
+    compact: one line per meeting (start time + title), for the small next-week strip."""
     cw = W / m.days
+    hh = 22 if compact else 26
     for i in range(m.days):
         d = s + datetime.timedelta(days=i)
         xr, xl = int(W - i * cw), int(W - (i + 1) * cw)
         if i:
             cv.rect(xr, y0, 1, y1 - y0)
         lab = '%s %d' % (DAYS[i], d.day)
+        fl = 'b15' if compact else 'b17'
         if d == m.today:
-            cv.rect(xl + 1, y0, xr - xl - 1, 26)
-            cv.text((xl + xr) // 2, y0 + 4, lab, 'b17', 0, align='c')
+            cv.rect(xl + 1, y0, xr - xl - 1, hh)
+            cv.text((xl + xr) // 2, y0 + 3, lab, fl, 0, align='c')
         else:
-            cv.text((xl + xr) // 2, y0 + 4, lab, 'b17' if d >= m.today else 'r17', 1 if d >= m.today else cv.soft(), align='c')
-        cv.rect(xl, y0 + 26, xr - xl, 1)
-        y = y0 + 32
+            cv.text((xl + xr) // 2, y0 + 3, lab, fl if d >= m.today else fl.replace('b', 'r'), 1 if d >= m.today else cv.soft(), align='c')
+        cv.rect(xl, y0 + hh, xr - xl, 1)
+        y = y0 + hh + 5
         evs = m.on(d)
+        bw = xr - xl - 8
         for k, ev in enumerate(evs):
-            bw = xr - xl - 8
+            if compact:
+                if y + 18 > y1 or (y + 36 > y1 and k < len(evs) - 1):
+                    cv.text(xr - 6, y, '+%d' % (len(evs) - k), 'b13')
+                    break
+                if ev.get('bd'):
+                    balloon(cv, xr - 16, y + 2, 11)
+                    cv.text(xr - 19, y, ev['t'], 'b13', maxw=bw - 14)
+                else:
+                    col, pad = chip(cv, xl + 4, y, bw, 17, ev['st'])
+                    xx = xr - 7 - pad
+                    if not ev.get('all'):
+                        xx -= cv.text(xx, y + 1, m.hm(ev['s']), 'b13', col) + 4
+                    cv.text(xx, y + 1, ev['t'], 'r13', col, maxw=xx - xl - 6, ell=False)
+                y += 19
+                continue
             if ev.get('bd'):
                 if y + 20 > y1:
                     break
                 balloon(cv, xr - 17, y + 2, 12)
-                cv.text(xr - 20, y + 1, ev['t'], 'b13', maxw=bw - 16)
-                y += 20
+                cv.text(xr - 20, y + 1, ev['t'], 'b15', maxw=bw - 16)
+                y += 21
                 continue
-            lines = cv.wrap(ev['t'], 'r13', bw - 10, 2)
-            bh = 17 + 15 * len(lines) + 3
+            lines = cv.wrap(ev['t'], 'r15', bw - 10, 2)
+            bh = 19 + 17 * len(lines) + 3
             if y + bh > y1 - 18 and k < len(evs) - 1 or y + bh > y1:
                 cv.text(xr - 6, y + 1, '+%d נוספים' % (len(evs) - k), 'b13')
                 break
             col, pad = chip(cv, xl + 4, y, bw, bh, ev['st'])
             t = 'כל היום' if ev.get('all') else '%s–%s' % (m.hm(ev['s']), m.hm(ev['e']))
-            cv.text(xr - 7 - pad, y + 2, t, 'b13', col)
+            cv.text(xr - 7 - pad, y + 2, t, 'b15', col)
             for li, l in enumerate(lines):
-                cv.text(xr - 7 - pad, y + 17 + li * 15, l, 'r13', col)
+                cv.text(xr - 7 - pad, y + 19 + li * 17, l, 'r15', col)
             y += bh + 4
-        if not evs and d >= m.today:
+        if not evs and d >= m.today and not compact:
             cv.text((xl + xr) // 2, y + 4, 'פנוי', 'r15', align='c')
+
+
+def week_start(m):
+    s = sunday_of(m.today)
+    if not m.shown(m.today):  # weekend with Friday/Saturday hidden: the coming week
+        s += datetime.timedelta(days=7)
+    return s
+
+
+def rng_of(s, e):
+    return '%d–%d ב%s' % (s.day, e.day, MONTHS[e.month - 1]) if s.month == e.month else '%d.%d–%d.%d' % (s.day, s.month, e.day, e.month)
+
+
+def draw_week(cv, m):
+    s = week_start(m)
+    header(cv, m, 'השבוע' if s <= m.today else 'השבוע הבא', rng_of(s, s + datetime.timedelta(days=m.days - 1)))
+    week_cols(cv, m, s, 52, H - 22)
+    footer(cv, m)
+
+
+def draw_week2(cv, m):
+    """Gal 2026-12-31: this week big, and the next week in the bottom quarter."""
+    s = week_start(m)
+    n = s + datetime.timedelta(days=7)
+    header(cv, m, 'השבוע' if s <= m.today else 'השבוע הבא', rng_of(s, n + datetime.timedelta(days=m.days - 1)))
+    split = 52 + int((H - 22 - 52) * 0.72)
+    week_cols(cv, m, s, 52, split - 4)
+    cv.rect(0, split - 2, W, 2)
+    week_cols(cv, m, n, split + 2, H - 22, compact=True)
     footer(cv, m)
 
 
@@ -807,7 +848,7 @@ def draw_today(cv, m):
     footer(cv, m)
 
 
-DRAW = {'month': draw_month, 'agenda': draw_agenda, 'tasks': draw_tasks, 'week': draw_week, 'today': draw_today}
+DRAW = {'month': draw_month, 'agenda': draw_agenda, 'tasks': draw_tasks, 'week': draw_week, 'week2': draw_week2, 'today': draw_today}
 
 
 def pick_mode(mode, now, eod='15:45'):
@@ -950,7 +991,10 @@ class Job:
         L = self.cals
         hide = set(c.get('hide') or [])
         named = c.get('names') or {}  # Gal 2026-12-31: a calendar he gave a name to (ניבונת) is one he wants on the panel
-        show = [x for x in L if (x.get('sel') or x.get('own') or x['id'] in (c.get('mine') or []) or named.get(x['id'])) and x['id'] not in hide]
+        if c.get('hide') is not None:  # the app saved a choice: everything not hidden shows (its "אחר" means show)
+            show = [x for x in L if x['id'] not in hide]
+        else:
+            show = [x for x in L if (x.get('sel') or x.get('own') or x['id'] in (c.get('mine') or []) or named.get(x['id'])) and x['id'] not in hide]
         mine = set(c.get('mine') or [x['id'] for x in L if x.get('own')])
         st, k = {}, 0
         for x in show:
@@ -1008,6 +1052,15 @@ class Job:
             self.log('eink: weather:', str(e)[:120])
         names = c.get('names') or {}
         legend = [(st[x['id']], clean(names.get(x['id']) or x.get('n') or 'יומן')) for x in show if st.get(x['id'])]
+        devs = [d for d in c.get('devs') or [] if isinstance(d, dict) and d.get('id') and d.get('rk')]
+        if devs and not all(self.bat.get(d['id']) for d in devs):  # Gal 2026-12-31: battery on the first picture too
+            try:
+                s_, j = self.b.sb._http('POST', '/functions/v1/eink', {'op': 'status', 'devs': [{'dev': d['id'], 'rk': d['rk']} for d in devs]})
+                for x in (j or {}).get('devs') or []:
+                    if x.get('ok') and x.get('bat'):
+                        self.bat[x['id']] = float(x['bat'])
+            except Exception:
+                pass
         vs = [v for v in self.bat.values() if v]
         bat = None
         if vs:  # Li-ion 3.3 V empty .. 4.15 V full, rounded to 10% so the picture doesn't change for every millivolt
