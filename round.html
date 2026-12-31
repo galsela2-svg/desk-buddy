@@ -1,0 +1,66 @@
+<!doctype html><html dir="rtl" lang="he"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>פיקורו בעיגול</title><style>
+body{font-family:-apple-system,system-ui,sans-serif;background:#0b0d10;color:#e8eef2;margin:0;padding:16px;text-align:center}
+h1{font-size:20px;margin:6px 0}p{color:#9aa7b0;font-size:14px;margin:4px 0}
+button{font-size:18px;padding:12px 20px;margin:8px;border-radius:12px;border:0;background:#1f6f63;color:#fff}
+#box{width:300px;height:300px;margin:12px auto;border-radius:50%;overflow:hidden;background:#000}#box canvas{width:300px;height:300px}
+#hid{position:fixed;left:0;top:0;width:466px;height:466px;opacity:.01;pointer-events:none;z-index:-1;overflow:hidden}#hid iframe{width:466px;height:466px;border:0}
+#hid.show{position:static;opacity:1;pointer-events:auto;z-index:1;width:100%;height:640px}#hid.show iframe{width:100%;height:640px}
+#st{font-size:15px;line-height:1.7}b{color:#9ff3e1}
+</style></head><body>
+<h1>פיקורו בעיגול, דרך הכבל</h1><p>הטלפון מצייר את פיקורו ושולח אותו לעיגול בכבל USB. משאירים את הדף פתוח ואת המסך דלוק.</p>
+<button id="go">לחבר את העיגול</button>
+<div id="box"></div><div id="hid"></div><div id="st">מחברים את העיגול לטלפון בכבל ולוחצים על הכפתור.</div>
+<script>
+/* Gal 2026-12-23: the office guest Wi-Fi blocks phone <-> board, so the server phone sends the picture over a USB cable.
+   Web Serial where the browser has it, WebUSB (Android Chrome) otherwise. Board protocol: "PKF1" + uint32 LE length + JPEG; replies k / s,... / t,... */
+const W=466,st=document.getElementById('st'),box=document.getElementById('box'),hid=document.getElementById('hid'),out=document.createElement('canvas');out.width=out.height=W;box.appendChild(out);const ox=out.getContext('2d');
+let link=null,busy=false,board='',sent=0,sentFps=0,t0=performance.now(),fr,simT=performance.now(),touchMsg='';
+function kv(s){const o={};s.split(';').forEach(p=>{const[a,b]=p.split('=');o[a]=b});return o}
+function show(){if(!link)return;const b=kv(board);st.innerHTML='מחובר לעיגול<br>בעיגול: <b>'+(b.fps||0)+'</b> תמונות בשנייה · '+(b.kb||0)+' KB לתמונה<br>מהטלפון: '+sentFps.toFixed(1)+' בשנייה'+(touchMsg?'<br>'+touchMsg:'')}
+function onLine(m){if(m==='k')busy=false;else if(m.startsWith('s,')){board=m.slice(2);show()}else if(m.startsWith('t,'))touch(m.split(',').map(Number))}
+let acc='';function onBytes(u){for(const c of u){if(c===10){onLine(acc.trim());acc=''}else if(acc.length<200)acc+=String.fromCharCode(c)}}
+async function viaSerial(port){await port.open({baudRate:921600,bufferSize:65536});const w=port.writable.getWriter();
+ (async()=>{const r=port.readable.getReader();try{for(;;){const{value,done}=await r.read();if(done)break;onBytes(value)}}catch(e){}lost()})();
+ return{send:a=>w.write(a)}}
+async function viaUsb(d){await d.open();if(!d.configuration)await d.selectConfiguration(1);let ifc,inE,outE;
+ for(const i of d.configuration.interfaces)for(const a of i.alternates)if(a.interfaceClass===10){ifc=i.interfaceNumber;for(const e of a.endpoints){if(e.direction==='in')inE=e.endpointNumber;else outE=e.endpointNumber}}
+ if(ifc==null)throw Error('no data interface');await d.claimInterface(ifc);
+ (async()=>{try{for(;;){const r=await d.transferIn(inE,512);if(r.data)onBytes(new Uint8Array(r.data.buffer))}}catch(e){}lost()})();
+ return{send:a=>d.transferOut(outE,a)}}
+function lost(){link=null;busy=false;st.textContent='העיגול התנתק. מחברים שוב את הכבל.';setTimeout(auto,2000)}
+async function connect(pick){try{
+ const AND=/Android/i.test(navigator.userAgent);/* Android Chrome's Web Serial may only see Bluetooth: use WebUSB there */
+ if('serial'in navigator&&!(AND&&'usb'in navigator)){const ps=await navigator.serial.getPorts();const p=ps[0]||(pick?await navigator.serial.requestPort({filters:[{usbVendorId:0x303a}]}):null);if(p)link=await viaSerial(p)}
+ else if('usb'in navigator){const ds=await navigator.usb.getDevices();const d=ds[0]||(pick?await navigator.usb.requestDevice({filters:[{vendorId:0x303a}]}):null);if(d)link=await viaUsb(d)}
+ else{st.textContent='הדפדפן הזה לא יכול לדבר עם הכבל. פותחים את הדף ב-Chrome.';return}
+ if(link){busy=false;st.textContent='מחובר לעיגול';wake()}}catch(e){if(pick)st.textContent='לא הצלחתי להתחבר לעיגול ('+(e.message||e)+')'}}
+function auto(){if(!link)connect(false)}
+document.getElementById('go').onclick=()=>connect(true);
+let wl=null;async function wake(){try{if(!wl&&'wakeLock'in navigator){wl=await navigator.wakeLock.request('screen');wl.onrelease=()=>wl=null}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});
+if(navigator.usb)navigator.usb.addEventListener('connect',auto);if(navigator.serial)navigator.serial.addEventListener('connect',auto);
+/* the real buddy screen, same origin, so its picture can be read */
+fr=document.createElement('iframe');fr.src='buddy.html';fr.allow='autoplay';hid.appendChild(fr);
+/* dark hours / end of day (nightscreen.js in buddy.html): that cover isn't in the canvases copied here, so the round screen gets black too.
+   End of day: only two long presses in a row light it. */
+const night=()=>{try{return fr.contentWindow.BuddyNight}catch(e){return null}};let lpT=0;
+function darkTouch(k){const N=night();if(!N||!N.off)return false;if(!N.eod)N.wake();else if(k===3){const n=performance.now();if(n-lpT<5000){lpT=0;N.eodEnd()}else lpT=n}return true}
+function srcCanvases(){let d;try{const sf=fr.contentDocument.getElementById('simFrame');d=sf&&sf.contentDocument}catch(e){return[]}if(!d)return[];
+ const cs=[...d.querySelectorAll('canvas')].filter(c=>c.width>50&&getComputedStyle(c).display!=='none'&&getComputedStyle(c).visibility!=='hidden');if(!cs.length)return[];
+ let big=cs[0],ba=0;cs.forEach(c=>{const r=c.getBoundingClientRect(),a=r.width*r.height;if(a>ba){ba=a;big=c}});const R=big.getBoundingClientRect(),s=Math.min(R.width,R.height),L=R.left+(R.width-s)/2,T=R.top+(R.height-s)/2,k=W/s;
+ window.__map={L,T,s,d};return cs.map(c=>{const r=c.getBoundingClientRect();return{c,x:(r.left-L)*k,y:(r.top-T)*k,w:r.width*k,h:r.height*k}})}
+function frame(){requestAnimationFrame(frame);const need=!localStorage.getItem('scr:buddyScreen1')&&performance.now()-simT>3000;
+ if(need!==hid.classList.contains('show')){hid.classList.toggle('show',need);box.style.display=need?'none':''}
+ const L=srcCanvases();if(!L.length)return;ox.fillStyle='#000';ox.fillRect(0,0,W,W);const N=night();if(!N||!N.off)try{L.forEach(o=>ox.drawImage(o.c,o.x,o.y,o.w,o.h))}catch(e){}
+ if(!link||busy)return;busy=true;setTimeout(()=>{busy=false},1500);
+ out.toBlob(b=>{if(!b||!link){busy=false;return}b.arrayBuffer().then(a=>{const h=new Uint8Array(8+a.byteLength);h.set([80,75,70,49]);new DataView(h.buffer).setUint32(4,a.byteLength,true);h.set(new Uint8Array(a),8);return link.send(h)}).then(()=>sent++).catch(()=>{busy=false})},'image/jpeg',.65);
+ const n=performance.now();if(n-t0>1000){sentFps=sent*1000/(n-t0);sent=0;t0=n;show()}}
+function pev(el,type,X,Y){const o={clientX:X,clientY:Y,bubbles:true,cancelable:true,pointerId:1,pointerType:'touch',isPrimary:true,button:0,buttons:type==='pointerup'?0:1};
+ try{el.dispatchEvent(new PointerEvent(type,o))}catch(e){}try{el.dispatchEvent(new MouseEvent(type.replace('pointer','mouse'),o))}catch(e){}}
+function touch(a){const[,k,x,y]=a,M=window.__map;if(!M||darkTouch(k))return;const X=M.L+x/W*M.s,Y=M.T+y/W*M.s,el=M.d.elementFromPoint(X,Y)||M.d.body;
+ const tap=d=>{pev(el,'pointerdown',X,Y);setTimeout(()=>{pev(el,'pointerup',X,Y);try{el.dispatchEvent(new MouseEvent('click',{clientX:X,clientY:Y,bubbles:true}))}catch(e){}},d)};
+ const sw=(dx,dy)=>{pev(el,'pointerdown',X,Y);for(let i=1;i<=6;i++)setTimeout(()=>pev(el,'pointermove',X+dx*i/6,Y+dy*i/6),i*25);setTimeout(()=>pev(el,'pointerup',X+dx,Y+dy),180)};
+ if(k===1)tap(60);else if(k===2){tap(50);setTimeout(()=>tap(50),150)}else if(k===3)tap(800);else if(k===4)sw(-M.s*.4,0);else if(k===5)sw(M.s*.4,0);else if(k===6)sw(0,-M.s*.4);else if(k===7)sw(0,M.s*.4)}
+frame();auto();
+</script></body></html>

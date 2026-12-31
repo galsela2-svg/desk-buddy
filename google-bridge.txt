@@ -1,0 +1,131 @@
+// Desk buddy <-> Google bridge (Google Apps Script, free, runs in YOUR Google account).
+// Lets the buddy add meetings to your Google Calendar, sync tasks with Google Tasks,
+// search, delete and move calendar events (from the calendars you pick in the app, each in its own colour), read a short summary of unread mail (read-only).
+// Setup: see the steps Claude sent. Nothing to edit: the first app that connects sets the secret key.
+
+function doPost(e) {
+  let b = {};
+  try { b = JSON.parse((e && e.postData && e.postData.contents) || '{}'); } catch (err) { return out({ error: 'bad json' }); }
+  const P = PropertiesService.getScriptProperties();
+  let k = P.getProperty('KEY');
+  if (!k) { if (!b.key || String(b.key).length < 16) return out({ error: 'bad key' }); P.setProperty('KEY', String(b.key)); k = String(b.key); }
+  if (b.key !== k) return out({ error: 'bad key' });
+  try {
+    switch (b.op) {
+      case 'addEvent': {
+        const start = new Date(b.start), end = new Date(b.end || (b.start + 3600e3));
+        const ev = CalendarApp.getDefaultCalendar().createEvent(String(b.title || 'פגישה').slice(0, 200), start, end, { description: 'נקבע דרך הבאדי' });
+        return out({ ok: 1, id: ev.getId() });
+      }
+      case 'events': {
+        const from = new Date(), to = new Date(Date.now() + (Number(b.hours) || 24) * 3600e3);
+        const evs = getEvs(b, from, to).filter(x => !x.ev.isAllDayEvent());
+        return out({ ok: 1, events: evs.slice(0, 40).map(x => evOut(x, 0)) });
+      }
+      case 'range': {
+        // calendar search for questions like "when was my last vacation" / "how many meetings this month"
+        const from = new Date(Number(b.from) || Date.now() - 30 * 864e5), to = new Date(Number(b.to) || Date.now() + 30 * 864e5);
+        let evs = getEvs(b, from, to);
+        if (b.q) { const q = String(b.q).toLowerCase(); evs = evs.filter(x => x.ev.getTitle().toLowerCase().includes(q)); }
+        return out({ ok: 1, total: evs.length, events: evs.slice(-60).map(x => evOut(x, 1)) });
+      }
+      case 'cals': {
+        // every calendar you see in Google Calendar, with its colour, so the app can pick which ones the buddy shows
+        const def = CalendarApp.getDefaultCalendar().getId();
+        return out({ ok: 1, cals: CalendarApp.getAllCalendars().map(c => ({ id: c.getId(), n: c.getName(), c: c.getColor(), def: c.getId() === def ? 1 : 0, sel: c.isSelected() && !c.isHidden() ? 1 : 0, own: c.isOwnedByMe() ? 1 : 0 })) });
+      }
+      case 'delEvent': {
+        // delete one event, found by its start time + title (or id)
+        const ev = findEv(b);
+        if (!ev) return out({ error: 'not found' });
+        const t = ev.getTitle();
+        ev.deleteEvent();
+        return out({ ok: 1, t: t });
+      }
+      case 'moveEvent': {
+        // move one event to a new start (keeps its length unless a new end is given)
+        const ev = findEv(b);
+        if (!ev) return out({ error: 'not found' });
+        const len = +ev.getEndTime() - +ev.getStartTime();
+        const ns = new Date(Number(b.newStart)), ne = new Date(Number(b.newEnd) || (Number(b.newStart) + len));
+        ev.setTime(ns, ne);
+        return out({ ok: 1, t: ev.getTitle(), s: +ns, e: +ne });
+      }
+      case 'mail': {
+        // unread / important mail summary (read-only)
+        const th = GmailApp.search(String(b.q || 'is:unread newer_than:2d -category:promotions -category:social'), 0, Math.min(Number(b.n) || 12, b.full ? 40 : 25));
+        // full: also the text of every mail without links, so the buddy can say where a package waits (kept 20 minutes, to go easy on the daily Gmail quota)
+        if (b.full) {
+          const ck = 'mail' + Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, th.map(t => t.getId() + t.getMessageCount()).join() + (b.n || '')));
+          const C = CacheService.getScriptCache(), hit = C.get(ck);
+          if (hit) return out(JSON.parse(hit));
+          const L = [];
+          th.forEach(t => t.getMessages().slice(-6).forEach(m => L.push({ from: m.getFrom().replace(/<.*>/, '').trim(), sub: m.getSubject(), at: +m.getDate(), txt: m.getPlainBody().replace(/https?:\/\/\S+/g, ' ').replace(/(?:[?\u034f\u00ad\u200b-\u200f\u2060\ufeff]\s*){3,}/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 700) })));
+          const r = { ok: 1, mail: L };
+          try { C.put(ck, JSON.stringify(r), 1200); } catch (e) {}
+          return out(r);
+        }
+        return out({ ok: 1, mail: th.map(t => { const m = t.getMessages().slice(-1)[0]; return { from: m.getFrom().replace(/<.*>/, '').trim(), sub: t.getFirstMessageSubject(), at: +m.getDate(), snip: m.getPlainBody().replace(/\s+/g, ' ').slice(0, 160), imp: t.isImportant() ? 1 : 0 }; }) });
+      }
+      case 'drive': {
+        // driving time between two places (Google Maps, no key needed), for "how far is my package"; kept 6 hours
+        const from = String(b.from || '').slice(0, 80), to = String(b.to || '').slice(0, 120);
+        if (!from || !to) return out({ error: 'no place' });
+        const C = CacheService.getScriptCache(), ck = 'drv' + Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, from + '|' + to, Utilities.Charset.UTF_8)), hit = C.get(ck);
+        if (hit) return out(JSON.parse(hit));
+        const d = Maps.newDirectionFinder().setRegion('il').setLanguage('iw').setOrigin(from).setDestination(to).setMode(Maps.DirectionFinder.Mode.DRIVING).getDirections();
+        const g = d && d.routes && d.routes[0] && d.routes[0].legs && d.routes[0].legs[0];
+        const r = g ? { ok: 1, min: Math.max(1, Math.round(g.duration.value / 60)), km: Math.round(g.distance.value / 100) / 10 } : { ok: 1, min: 0 };
+        try { C.put(ck, JSON.stringify(r), 21600); } catch (e) {}
+        return out(r);
+      }
+      case 'tasks': {
+        const list = listId();
+        const items = (Tasks.Tasks.list(list, { showCompleted: false, maxResults: 100 }).items) || [];
+        return out({ ok: 1, tasks: items.filter(t => t.title).map(t => ({ id: t.id, t: t.title })) });
+      }
+      case 'addTask': {
+        const t = Tasks.Tasks.insert({ title: String(b.title || '').slice(0, 200) }, listId());
+        return out({ ok: 1, id: t.id });
+      }
+      case 'doneTask': {
+        Tasks.Tasks.patch({ status: 'completed' }, listId(), String(b.id));
+        return out({ ok: 1 });
+      }
+      default: return out({ error: 'unknown op' });
+    }
+  } catch (err) { return out({ error: String(err) }); }
+}
+function doGet() { return out({ ok: 1, hello: 'buddy bridge' }); }
+function findEv(b) {
+  const s = Number(b.s);
+  if (!s) return null;
+  const evs = getEvs(b, new Date(s - 60e3), new Date(s + 60e3)).map(x => x.ev);
+  const same = evs.filter(ev => Math.abs(+ev.getStartTime() - s) < 60e3);
+  return same.find(ev => b.id && ev.getId() === b.id) || same.find(ev => b.t && ev.getTitle() === b.t) || (same.length === 1 ? same[0] : null);
+}
+// which calendars to read: the ones picked in the app (b.cals), else the ones shown in Google Calendar itself
+function pickCals(b) {
+  let L = [];
+  if (Array.isArray(b.cals) && b.cals.length) L = b.cals.map(id => { try { return CalendarApp.getCalendarById(String(id)); } catch (e) { return null; } }).filter(Boolean);
+  else L = CalendarApp.getAllCalendars().filter(c => c.isSelected() && !c.isHidden());
+  return L.length ? L : [CalendarApp.getDefaultCalendar()];
+}
+// events from all picked calendars, sorted by start, each with its calendar
+function getEvs(b, from, to) {
+  const all = [];
+  for (const cal of pickCals(b)) { try { for (const ev of cal.getEvents(from, to)) all.push({ ev: ev, cal: cal }); } catch (e) {} }
+  return all.sort((x, y) => +x.ev.getStartTime() - +y.ev.getStartTime());
+}
+// an event's own colour if it has one, else its calendar's colour (like Google Calendar shows it)
+const EVC = { 1: '#7986CB', 2: '#33B679', 3: '#8E24AA', 4: '#E67C73', 5: '#F6BF26', 6: '#F4511E', 7: '#039BE5', 8: '#616161', 9: '#3F51B5', 10: '#0B8043', 11: '#D50000' };
+function evOut(x, full) {
+  const ev = x.ev; let c = '';
+  try { c = EVC[Number(ev.getColor())] || ''; } catch (e) {}
+  if (!c) { try { c = x.cal.getColor(); } catch (e) {} }
+  const o = { t: ev.getTitle(), s: +ev.getStartTime(), e: +ev.getEndTime(), c: c, cal: x.cal.getId() };
+  if (full) { o.id = ev.getId(); o.all = ev.isAllDayEvent() ? 1 : 0; }
+  return o;
+}
+function listId() { return Tasks.Tasklists.list().items[0].id; }
+function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
