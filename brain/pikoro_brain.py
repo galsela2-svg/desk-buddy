@@ -699,6 +699,29 @@ def check_update():
         return False
 
 
+def follow_groups(sb, st, buddies=None):
+    """A group whose code was changed in the app (buddy function 'recode') lives on under a new code; the old code
+    leaves a forward. Without this the brain keeps writing to the old code and every write is refused (Gal 2026-12-31:
+    HZKTAHEV became GALSELA on 2026-12-21 and the e-ink panel stopped)."""
+    moved = False
+    for i, b in enumerate(st['buddies']):
+        try:
+            s, j = sb._http('POST', '/functions/v1/buddy', {'op': 'where', 'g': b['grp']})
+        except Exception as e:
+            log('group check', b['grp'], str(e)[:120])
+            continue
+        nc = isinstance(j, dict) and j.get('code')
+        if s == 200 and nc and nc != b['grp']:
+            log('group', b['grp'], 'is now', nc, '- following it')
+            b['grp'] = nc
+            if buddies:
+                buddies[i].grp = nc
+            moved = True
+    if moved:
+        save_state(st)
+    return moved
+
+
 def run():
     st = load_state()
     if not st['buddies']:
@@ -706,10 +729,12 @@ def run():
     sb = Supa(st)
     log('Pikoro brain', VER, 'starting,', len(st['buddies']), 'buddy(s)')
     st.setdefault('mem', {})
+    follow_groups(sb, st)
     buddies = [Buddy(sb, b, st['mem'].setdefault(b['owner'], {})) for b in st['buddies']]
     dashboard.start(lambda: {'ver': VER, 'now': int(time.time() * 1000), 'device': st['auth'].get('uid'), 'buddies': [b.state() for b in buddies]})
     log('screen: open http://localhost:%d in Chrome on this phone' % dashboard.PORT)
     t_save = t_upd = time.time()
+    t_follow = 0
     backoff = 0
     while True:
         try:
@@ -720,6 +745,9 @@ def run():
         except Exception as e:
             for b in buddies:
                 b.err = str(e)[:200]
+            if 'row-level security' in str(e) and time.time() - t_follow > 300:
+                t_follow = time.time()
+                follow_groups(sb, st, buddies)
             backoff = min(60, backoff * 2 or 5)
             log('error:', str(e)[:300], '- retry in', backoff, 's')
             time.sleep(backoff)
