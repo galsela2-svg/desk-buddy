@@ -279,6 +279,10 @@ def chip(cv, x, y, w, h, style):
     if style == 0:
         cv.rect(x, y, w, h)
         return 0, 0
+    if style == 4:  # another calendar of mine (Gal 2026-12-31: "גל וניבונת" apart from "שלי"): solid + white stripe
+        cv.rect(x, y, w, h)
+        cv.rect(x + w - 6, y + 2, 2, h - 4, 0)
+        return 0, 6
     if cv.g and style in (1, 2):  # gray mode (Gal 2026-12-15): others' calendars are a light gray block
         cv.rect(x, y, w, h, 2)
         if style == 2:
@@ -299,6 +303,9 @@ def chip(cv, x, y, w, h, style):
 def mark(cv, x, y, w, h, style):
     if style == 0:
         cv.rect(x, y, w, h)
+    elif style == 4:
+        cv.rect(x, y, w, h)
+        cv.rect(x + w // 2 - 1, y + 2, 2, h - 4, 0)
     elif cv.g and style == 1:
         cv.rect(x, y, w, h, 2)
     elif cv.g and style == 2:
@@ -994,9 +1001,10 @@ class Job:
             show = [x for x in L if (x.get('sel') or x.get('own') or x['id'] in (c.get('mine') or []) or named.get(x['id'])) and x['id'] not in hide]
         mine = set(c.get('mine') or [x['id'] for x in L if x.get('own')])
         st, k = {}, 0
+        main = next((x['id'] for x in show if x['id'] in mine and x.get('own')), None) or next((x['id'] for x in show if x['id'] in mine), None)
         for x in show:
             if x['id'] in mine:
-                st[x['id']] = 0
+                st[x['id']] = 0 if x['id'] == main else 4
             else:
                 st[x['id']] = 1 + k % 3
                 k += 1
@@ -1087,7 +1095,7 @@ class Job:
                     if d.get('sim') and isinstance(j, dict) and j.get('error') == 'not yours':
                         self.b.m.pop('einksim', None)  # unlinked: make a new one next time
                     continue
-                if j.get('bat') and not d.get('sim'):
+                if j.get('bat'):  # the sim target's answer carries the battery of the real panel that mirrors it
                     self.bat[d['id']] = float(j['bat'])
             self.err = None
             self.log('eink: drew', pick_mode(c.get('mode') or 'agenda', m.now, m.eod), len(m.events), 'events', len(m.tasks), 'tasks ->', len(targets), 'panel(s)')
