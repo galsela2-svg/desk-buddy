@@ -543,8 +543,8 @@ class Buddy:
 
     # ---- questions and requests from any screen: Pikoro thinks here, the screen only does the screen things
     def read_asks(self):
-        if self.asking or self.muse_primary:
-            return  # Muse answers screen asks while it is primary; brain answers only as fallback
+        if self.asking:
+            return
         rows = self.sb.select(self.grp, 'brainask', id_like=self.owner + '_*')
         for r in rows:
             d = r.get('data') or {}
@@ -552,6 +552,9 @@ class Buddy:
             rid = str(d.get('id') or '')
             if not rid or self.m['asked'].get(dev) == rid or time.time() * 1000 - (d.get('at') or 0) > 30000:
                 continue
+            upd = is_update_word(d.get('q'))
+            if self.muse_primary and not upd:
+                continue  # Muse answers screen asks while it is primary; brain answers only as fallback
             self.m['asked'][dev] = rid
             sc = self.screens.setdefault(dev, {})
             sc.update({'label': d.get('label') or sc.get('label') or 'מסך', 'last': d.get('at') or 0})
@@ -571,6 +574,9 @@ class Buddy:
                 continue
             self.last_dev, self.last_dev_t = dev, time.time()
             self.asking = True
+            if upd:
+                threading.Thread(target=self.update_now, args=(dev, rid), daemon=True).start()
+                return
             threading.Thread(target=self.answer, args=(dev, rid, q, d.get('img'), audio), daemon=True).start()
             return
 
@@ -606,6 +612,21 @@ class Buddy:
             self.sb.put(self.grp, 'brainans', 'ans_' + self.owner + '_' + dev, d)
         except Exception as e:
             log('answer failed:', str(e)[:200])
+        finally:
+            self.asking = False
+
+    def update_now(self, dev, rid):
+        """Gal 2026-12-31: saying or typing "עדכון" to Pikoro does what `python pikoro_brain.py update` + restart did in Termux."""
+        global RESTART
+        try:
+            log('asked to update now')
+            ok = check_update()
+            say = 'התעדכנתי, אני מתחיל מחדש. עוד חצי דקה אני חוזר.' if ok else 'כבר יש לי את הגרסה הכי חדשה (%s).' % VER
+            self.sb.put(self.grp, 'brainans', 'ans_' + self.owner + '_' + dev, {'id': rid, 'at': int(time.time() * 1000), 'say': say, 'mood': 'happy', 'dev': []})
+            if ok:
+                RESTART = True
+        except Exception as e:
+            log('update on request failed:', str(e)[:200])
         finally:
             self.asking = False
 
@@ -680,6 +701,18 @@ class Buddy:
 
 
 # ---------------------------------------------------------------- self update (the site has the newest brain)
+RESTART = False
+UPDATE_WORDS = ('עדכון', 'תתעדכן', 'תעדכן', 'תעדכן את עצמך', 'עדכן', 'עדכן את עצמך', 'update')
+
+
+def is_update_word(q):
+    t = str(q or '').strip().strip('!?.,׳"\' ').strip()
+    for w in ('פיקורו', 'פיקורו,'):
+        if t.startswith(w + ' '):
+            t = t[len(w) + 1:].strip()
+    return t.lower() in UPDATE_WORDS
+
+
 def check_update():
     site = CFG.get('site')
     if not site:
@@ -757,6 +790,10 @@ def run():
         if time.time() - t_save > 30:
             t_save = time.time()
             save_state(st)
+        if RESTART:
+            save_state(st)
+            time.sleep(3)  # let the answer reach the screen
+            os.execv(sys.executable, [sys.executable] + sys.argv)
         if time.time() - t_upd > 3 * 3600:
             t_upd = time.time()
             if check_update():
