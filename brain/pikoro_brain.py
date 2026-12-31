@@ -324,6 +324,7 @@ class Buddy:
         self.t_in = self.t_prof = self.t_beat = 0
         self.dirty = True
         self.prof = {}
+        self.mine = {self.owner}  # the owner's devices: every uid that writes this buddy's vault (holds its key), see pull_vault
         self.last_dev, self.last_dev_t = None, 0
         self.wake_at = 0
         self.vk = cfg.get('vk')
@@ -506,7 +507,7 @@ class Buddy:
         rows = [r for r in rows if (r.get('data') or {}).get('snap')]
         rows.sort(key=lambda r: r['at'], reverse=True)
         for r in rows:
-            if r['created_by'] == self.owner or (r.get('data') or {}).get('dev') == self.owner:
+            if r['created_by'] in self.mine or (r.get('data') or {}).get('dev') in self.mine:
                 try:
                     c = json.loads(r['data']['snap'].get('buddyCfg1') or '{}')
                     self.prof = {k: c.get(k) for k in ('name', 'ownerName', 'ownerG', 'city', 'homeAt', 'goVisit', 'hostVisit', 'friends')}
@@ -523,6 +524,8 @@ class Buddy:
         if not self.vk:
             return
         rows = self.sb.select(self.grp, 'vault', id_like=self.bid + '_*')
+        # Gal 2026-12-31: a phone that joined later is a device of the same buddy, not a friend; its settings count too
+        self.mine = {self.owner} | {r['created_by'] for r in rows if str(r.get('id', '')).endswith('_' + str(r.get('created_by')))}
         rows.sort(key=lambda r: r['at'] or 0, reverse=True)
         if not rows or (rows[0]['at'] or 0) <= self.vault_at:
             return

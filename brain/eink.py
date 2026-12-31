@@ -879,9 +879,11 @@ class Job:
             return
         self.t_quick = time.time()
         try:
-            rows = self.b.sb.select(self.b.grp, 'einkcfg', id_eq=self.b.owner)
-            if rows and rows[0].get('created_by') == self.b.owner:
-                self.quick = rows[0].get('data') or {}
+            rows = self.b.sb.select(self.b.grp, 'einkcfg')
+            mine = getattr(self.b, 'mine', None) or {self.b.owner}
+            rows = [r for r in rows if r.get('created_by') == r.get('id') and r.get('id') in mine]
+            if rows:
+                self.quick = max((r.get('data') or {} for r in rows), key=lambda d: d.get('at') or 0)
         except Exception:
             pass
 
@@ -947,7 +949,8 @@ class Job:
             self.t_cals = time.time()
         L = self.cals
         hide = set(c.get('hide') or [])
-        show = [x for x in L if (x.get('sel') or x.get('own') or x['id'] in (c.get('mine') or [])) and x['id'] not in hide]
+        named = c.get('names') or {}  # Gal 2026-12-31: a calendar he gave a name to (ניבונת) is one he wants on the panel
+        show = [x for x in L if (x.get('sel') or x.get('own') or x['id'] in (c.get('mine') or []) or named.get(x['id'])) and x['id'] not in hide]
         mine = set(c.get('mine') or [x['id'] for x in L if x.get('own')])
         st, k = {}, 0
         for x in show:
